@@ -99,6 +99,132 @@ final class HttpMusicBrainzGatewayTest extends TestCase
         $this->assertStringContainsString('label:"Parlophone"', $queries['release']);
     }
 
+    public function test_a_fuzzy_recording_query_over_twenty_fuzzy_words_is_sent_without_fuzzy_marks(): void
+    {
+        // A long soundtrack name: 10 + 8 + 4 = 22 words of four or more letters (#1289).
+        $query = $this->sentRecordingQuery(new RecordingQuery(
+            title: 'alpha bravo charlie delta echo foxtrot golf hotel india juliet',
+            artist: 'kilo lima mike november oscar papa quebec romeo',
+            releaseTitle: 'sierra tango uniform victor',
+            durationMs: 264_000,
+            musicBrainzReleaseTrackId: '55555555-5555-4555-8555-555555555555',
+            artistId: '66666666-6666-4666-8666-666666666666',
+            fuzzy: true,
+        ));
+
+        $this->assertSame(0, substr_count($query, '~'));
+        $this->assertSame(
+            '(recording:"alpha bravo charlie delta echo foxtrot golf hotel india juliet" OR '
+            .'(recording:alpha AND recording:bravo AND recording:charlie AND recording:delta AND recording:echo'
+            .' AND recording:foxtrot AND recording:golf AND recording:hotel AND recording:india AND recording:juliet))'
+            .' AND (artist:"kilo lima mike november oscar papa quebec romeo" OR '
+            .'(artist:kilo AND artist:lima AND artist:mike AND artist:november AND artist:oscar'
+            .' AND artist:papa AND artist:quebec AND artist:romeo))'
+            .' AND (release:"sierra tango uniform victor" OR '
+            .'(release:sierra AND release:tango AND release:uniform AND release:victor))'
+            .' AND tid:"55555555\\-5555\\-4555\\-8555\\-555555555555"'
+            .' AND arid:"66666666\\-6666\\-4666\\-8666\\-666666666666"'
+            .' AND qdur:[129 TO 134]',
+            $query,
+        );
+    }
+
+    public function test_a_fuzzy_recording_query_with_exactly_twenty_fuzzy_words_keeps_every_fuzzy_mark(): void
+    {
+        // 10 + 6 + 4 = 20 words of four or more letters; the short words are not counted (#1289).
+        $query = $this->sentRecordingQuery(new RecordingQuery(
+            title: 'alpha of bravo charlie delta echo foxtrot golf hotel india juliet',
+            artist: 'kilo lima mike november oscar papa',
+            releaseTitle: 'the sierra tango uniform victor',
+            fuzzy: true,
+        ));
+
+        $this->assertSame(20, substr_count($query, '~'));
+        $this->assertSame(
+            '(recording:"alpha of bravo charlie delta echo foxtrot golf hotel india juliet" OR '
+            .'(recording:alpha~ AND recording:bravo~ AND recording:charlie~ AND recording:delta~ AND recording:echo~'
+            .' AND recording:foxtrot~ AND recording:golf~ AND recording:hotel~ AND recording:india~ AND recording:juliet~))'
+            .' AND (artist:"kilo lima mike november oscar papa" OR '
+            .'(artist:kilo~ AND artist:lima~ AND artist:mike~ AND artist:november~ AND artist:oscar~ AND artist:papa~))'
+            .' AND (release:"the sierra tango uniform victor" OR '
+            .'(release:sierra~ AND release:tango~ AND release:uniform~ AND release:victor~))',
+            $query,
+        );
+    }
+
+    public function test_a_fuzzy_recording_query_with_twenty_one_fuzzy_words_is_sent_without_fuzzy_marks(): void
+    {
+        // 10 + 7 + 4 = 21 words of four or more letters: one over the cap (#1289).
+        $query = $this->sentRecordingQuery(new RecordingQuery(
+            title: 'alpha bravo charlie delta echo foxtrot golf hotel india juliet',
+            artist: 'kilo lima mike november oscar papa quebec',
+            releaseTitle: 'sierra tango uniform victor',
+            fuzzy: true,
+        ));
+
+        $this->assertSame(0, substr_count($query, '~'));
+        $this->assertStringContainsString('recording:"alpha bravo charlie delta echo foxtrot golf hotel india juliet"', $query);
+        $this->assertStringContainsString('(artist:kilo AND artist:lima AND artist:mike', $query);
+        $this->assertStringContainsString('(release:sierra AND release:tango AND release:uniform AND release:victor)', $query);
+    }
+
+    public function test_a_fuzzy_release_query_over_twenty_fuzzy_words_is_sent_without_fuzzy_marks(): void
+    {
+        // 13 + 8 = 21 words of four or more letters (#1289).
+        $query = $this->sentReleaseQuery(new ReleaseQuery(
+            title: 'alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike',
+            artist: 'november oscar papa quebec romeo sierra tango uniform',
+            artistId: '66666666-6666-4666-8666-666666666666',
+            year: 1997,
+            barcode: '724385522925',
+            catalogNumber: '7243 8 55229 2 5',
+            label: 'Parlophone',
+            fuzzy: true,
+        ));
+
+        $this->assertSame(0, substr_count($query, '~'));
+        $this->assertSame(
+            '(release:"alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike" OR '
+            .'(release:alpha AND release:bravo AND release:charlie AND release:delta AND release:echo'
+            .' AND release:foxtrot AND release:golf AND release:hotel AND release:india AND release:juliet'
+            .' AND release:kilo AND release:lima AND release:mike))'
+            .' AND (artist:"november oscar papa quebec romeo sierra tango uniform" OR '
+            .'(artist:november AND artist:oscar AND artist:papa AND artist:quebec AND artist:romeo'
+            .' AND artist:sierra AND artist:tango AND artist:uniform))'
+            .' AND arid:"66666666\\-6666\\-4666\\-8666\\-666666666666"'
+            .' AND date:1997'
+            .' AND barcode:"724385522925"'
+            .' AND catno:"7243 8 55229 2 5"'
+            .' AND label:"Parlophone"',
+            $query,
+        );
+    }
+
+    public function test_a_non_fuzzy_query_is_unchanged_at_any_word_count(): void
+    {
+        $recording = $this->sentRecordingQuery(new RecordingQuery(
+            title: 'alpha bravo charlie delta echo foxtrot golf hotel india juliet',
+            artist: 'kilo lima mike november oscar papa quebec romeo',
+            releaseTitle: 'sierra tango uniform victor',
+        ));
+        $release = $this->sentReleaseQuery(new ReleaseQuery(
+            title: 'alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike',
+            artist: 'november oscar papa quebec romeo sierra tango uniform',
+        ));
+
+        $this->assertSame(
+            'recording:"alpha bravo charlie delta echo foxtrot golf hotel india juliet"'
+            .' AND artist:"kilo lima mike november oscar papa quebec romeo"'
+            .' AND release:"sierra tango uniform victor"',
+            $recording,
+        );
+        $this->assertSame(
+            'release:"alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike"'
+            .' AND artist:"november oscar papa quebec romeo sierra tango uniform"',
+            $release,
+        );
+    }
+
     public function test_recording_search_rejects_browse_pagination_fields(): void
     {
         $payload = $this->fixture('recording-search.json');
@@ -853,6 +979,50 @@ final class HttpMusicBrainzGatewayTest extends TestCase
             'music-identity.musicbrainz.browse_limit' => 100,
             'music-identity.musicbrainz.public_min_interval_milliseconds' => 1000,
         ]);
+    }
+
+    /** The `query` parameter of the one recording search the gateway sends for this query. */
+    private function sentRecordingQuery(RecordingQuery $query): string
+    {
+        $this->fakeSearches();
+
+        $this->gateway()->candidatesFor($query);
+
+        return $this->onlySentQuery('/recording?');
+    }
+
+    /** The `query` parameter of the one release search the gateway sends for this query. */
+    private function sentReleaseQuery(ReleaseQuery $query): string
+    {
+        $this->fakeSearches();
+
+        $this->gateway()->releaseCandidatesFor($query);
+
+        return $this->onlySentQuery('/release?');
+    }
+
+    /** One fake for both searches, so a test may send a recording and a release search. */
+    private function fakeSearches(): void
+    {
+        $release = $this->fixture('release-lookup.json');
+        $recordings = $this->fixture('recording-search.json');
+        Http::fake(static fn (Request $request) => str_contains($request->url(), '/release?')
+            ? Http::response(['count' => 1, 'offset' => 0, 'releases' => [$release]])
+            : Http::response($recordings));
+    }
+
+    /** The `query` parameter of the one request sent to this search path. */
+    private function onlySentQuery(string $path): string
+    {
+        $queries = [];
+        foreach (Http::recorded() as [$request]) {
+            if (str_contains($request->url(), $path)) {
+                $queries[] = $this->queryParameters($request)['query'];
+            }
+        }
+        $this->assertCount(1, $queries);
+
+        return $queries[0];
     }
 
     /** @return array<string, string> */
