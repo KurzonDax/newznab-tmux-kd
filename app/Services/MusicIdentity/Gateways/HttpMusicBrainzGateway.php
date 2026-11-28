@@ -50,6 +50,13 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
 
     private const string RELEASE_GROUP_INCLUDES = 'artist-credits+releases+aliases+genres+tags+url-rels';
 
+    /**
+     * The most fuzzy words (`field:word~`) one search may hold. Solr allows 1024 clauses in a
+     * query and Lucene expands each fuzzy word into up to 50 terms, so at most 20 fit; the
+     * mirror refuses a search with 21 (#1289). A search over the cap is sent without `~`.
+     */
+    private const int MAX_FUZZY_TERMS = 20;
+
     public function __construct(
         private readonly MusicBrainzNormalizer $normalizer,
         private readonly MusicBrainzRequestPacer $requestPacer,
@@ -428,12 +435,7 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
      */
     private function luceneQuery(array $query): ?string
     {
-        $clauses = [];
-        foreach (['title' => 'recording', 'artist' => 'artist', 'releaseTitle' => 'release'] as $key => $field) {
-            if ($query[$key] !== null) {
-                $clauses[] = $this->textClause($field, (string) $query[$key], $query['fuzzy']);
-            }
-        }
+        $clauses = $this->textClauses($query, ['title' => 'recording', 'artist' => 'artist', 'releaseTitle' => 'release']);
         foreach (['musicBrainzReleaseTrackId' => 'tid', 'artistId' => 'arid'] as $key => $field) {
             if ($query[$key] !== null) {
                 $clauses[] = sprintf('%s:"%s"', $field, $this->escapeLucene((string) $query[$key]));
@@ -456,12 +458,7 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
     /** @param NormalizedReleaseQuery $query */
     private function releaseLuceneQuery(array $query): ?string
     {
-        $clauses = [];
-        foreach (['title' => 'release', 'artist' => 'artist'] as $key => $field) {
-            if ($query[$key] !== null) {
-                $clauses[] = $this->textClause($field, (string) $query[$key], $query['fuzzy']);
-            }
-        }
+        $clauses = $this->textClauses($query, ['title' => 'release', 'artist' => 'artist']);
         if ($query['artistId'] !== null) {
             $clauses[] = sprintf('arid:"%s"', $this->escapeLucene($query['artistId']));
         }
@@ -477,24 +474,58 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
         return $clauses === [] ? null : implode(' AND ', $clauses);
     }
 
-    private function textClause(string $field, string $value, bool $fuzzy): string
+    /**
+     * The text clauses of one search, in field order. Their word branches carry `~` only while
+     * the whole search holds at most {@see self::MAX_FUZZY_TERMS} fuzzy words (#1289).
+     *
+     * @param  array<string, mixed>  $query
+     * @param  array<string, string>  $textFields  query key => Lucene field
+     * @return list<string>
+     */
+    private function textClauses(array $query, array $textFields): array
+    {
+        $fuzzy = $query['fuzzy'] === true;
+        $values = [];
+        $fuzzyWords = 0;
+        foreach ($textFields as $key => $field) {
+            if ($query[$key] !== null) {
+                $values[$field] = (string) $query[$key];
+                $fuzzyWords += $fuzzy ? count($this->fuzzyTokens($values[$field])) : 0;
+            }
+        }
+        $fuzzyMarks = $fuzzyWords <= self::MAX_FUZZY_TERMS;
+
+        $clauses = [];
+        foreach ($values as $field => $value) {
+            $clauses[] = $this->textClause($field, $value, $fuzzy, $fuzzyMarks);
+        }
+
+        return $clauses;
+    }
+
+    /** @return list<string> the words of a text value that get a word clause: four or more characters */
+    private function fuzzyTokens(string $value): array
+    {
+        return array_values(array_filter(
+            preg_split('/\s+/u', $value) ?: [],
+            static fn (string $token): bool => mb_strlen($token) >= 4,
+        ));
+    }
+
+    private function textClause(string $field, string $value, bool $fuzzy, bool $fuzzyMarks): string
     {
         $exact = sprintf('%s:"%s"', $field, $this->escapeLucene($value));
         if (! $fuzzy) {
             return $exact;
         }
 
-        $tokens = preg_split('/\s+/u', $value) ?: [];
-        $tokens = array_values(array_filter(
-            $tokens,
-            static fn (string $token): bool => mb_strlen($token) >= 4,
-        ));
+        $tokens = $this->fuzzyTokens($value);
         if ($tokens === []) {
             return $exact;
         }
 
         $fuzzyClauses = array_map(
-            fn (string $token): string => sprintf('%s:%s~', $field, $this->escapeLucene($token)),
+            fn (string $token): string => sprintf($fuzzyMarks ? '%s:%s~' : '%s:%s', $field, $this->escapeLucene($token)),
             $tokens,
         );
 
