@@ -195,6 +195,20 @@ class SevenZipSetProcessingTest extends TestCase
         $this->assertWorkingSetsWereRemoved();
     }
 
+    public function test_a_long_named_set_is_verified_from_three_volume_heads(): void
+    {
+        config(['archive-inspection.seven_zip.max_articles' => 6]);
+        // 22 volumes: twenty of 1024 bytes, a shorter one, then a last volume holding only the header.
+        $contents = $this->sevenZipPosting($this->sevenZipFixture('obfuscated-plain'), 1024, 512, named: true,
+            partSizes: [...array_fill(0, 20, 1024), 769, 129]);
+
+        [, $context] = $this->processRelease($contents, null);
+
+        $this->assertSame(PasswordVerdict::VerifiedUnencrypted, $context->passwordVerdict);
+        $this->assertSame(ReleaseBrowseService::PASSWD_NONE, $this->release()->passwordstatus);
+        $this->assertSame(['p0s0@fixture', 'p21s0@fixture', 'p20s0@fixture'], $this->requestedIds('inspection'));
+    }
+
     /**
      * Fixture (a) in parts of 7168 bytes, every part two articles, with the
      * first part last in NZB order.

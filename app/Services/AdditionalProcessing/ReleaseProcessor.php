@@ -2059,7 +2059,9 @@ class ReleaseProcessor
         if (isset($context->inspectedSevenZipTitles[$anchor->title])) {
             return;
         }
-        $volumes ??= $sniffed ? [$anchor] : ($context->workPlan?->sevenZipVolumes($anchor->title) ?? []);
+        // A named set (name.7z.001, …): every volume is known from its title.
+        $namedSet = ! $sniffed && $volumes === null ? ($context->workPlan?->sevenZipVolumes($anchor->title) ?? []) : null;
+        $volumes ??= $namedSet ?? [$anchor];
         $context->inspectedSevenZipTitles[$anchor->title] = true;
         foreach ($volumes as $volume) {
             if ($volume instanceof ArchiveCandidate) {
@@ -2072,19 +2074,24 @@ class ReleaseProcessor
             max(1, min((int) config('archive-inspection.seven_zip.max_seconds', 20),
                 $this->config->releaseProcessingTimeout > 0 ? $this->config->releaseProcessingTimeout - $context->getElapsedSeconds() : 20)),
         );
-        $ranges = new SevenZip\ArchiveRanges(
-            $volumes,
-            function (string $id) use ($context, $budget, $held): array {
-                if (isset($held[$id])) {
-                    return $held[$id];
-                }
-                $result = $this->downloadService->downloadInspectionArticle($id, $context->releaseGroupName, $budget);
-                $context->groupUnavailable = $context->groupUnavailable || $result['groupUnavailable'];
+        // Held by reference: what the size check below fetches is not fetched again.
+        $fetch = function (string $id) use ($context, $budget, &$held): array {
+            if (isset($held[$id])) {
+                return $held[$id];
+            }
+            $result = $this->downloadService->downloadInspectionArticle($id, $context->releaseGroupName, $budget);
+            $context->groupUnavailable = $context->groupUnavailable || $result['groupUnavailable'];
 
-                return $result;
-            },
-            $budget,
-        );
+            return $result;
+        };
+        if ($namedSet !== null) {
+            // The header is at the end of the set: confirm the sizes from there
+            // instead of fetching the head of every volume on the way.
+            $resolved = (new SevenZip\NamedVolumeSizes)->resolve($namedSet, $fetch);
+            $volumes = $resolved['volumes'];
+            $held += $resolved['held'];
+        }
+        $ranges = new SevenZip\ArchiveRanges($volumes, $fetch, $budget);
         $workingSet = $context->tmpPath === '' ? null : new SevenZip\WorkingSet($ranges, $context->tmpPath.'sevenzip/');
         try {
             // The service performs validation before it can return a positive verdict.
