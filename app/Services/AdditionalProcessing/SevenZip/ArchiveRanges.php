@@ -23,7 +23,7 @@ final class ArchiveRanges
     private int $requests = 0;
 
     /**
-     * @param  list<ArchiveCandidate|PlaceholderVolume>  $candidates
+     * @param  list<ArchiveCandidate|PlaceholderVolume|PresumedVolume>  $candidates
      * @param  Closure(string): array<string, mixed>  $fetch
      */
     public function __construct(
@@ -110,16 +110,21 @@ final class ArchiveRanges
             throw new RuntimeException('missing-volume');
         }
         $start = $index === 0 ? 0 : $this->volumes[$index - 1]['start'] + $this->volumes[$index - 1]['size'];
-        if ($candidate instanceof PlaceholderVolume) {
-            if ($candidate->size < 1 || $candidate->size > PHP_INT_MAX - $start) {
-                throw new RuntimeException('volume-size-overflow');
-            }
-
-            return $this->volumes[$index] = ['start' => $start, 'size' => $candidate->size, 'ids' => [], 'placeholder' => true];
+        // A placeholder or presumed volume states its size; nothing is fetched to learn it.
+        $statedSize = $candidate instanceof ArchiveCandidate ? null : $candidate->size;
+        if ($statedSize !== null && ($statedSize < 1 || $statedSize > PHP_INT_MAX - $start)) {
+            throw new RuntimeException('volume-size-overflow');
         }
-        $ids = [...$candidate->messageIds, ...$candidate->expansionMessageIds];
+        if ($candidate instanceof PlaceholderVolume) {
+            return $this->volumes[$index] = ['start' => $start, 'size' => $statedSize, 'ids' => [], 'placeholder' => true];
+        }
+        $posted = $candidate instanceof PresumedVolume ? $candidate->candidate : $candidate;
+        $ids = [...$posted->messageIds, ...$posted->expansionMessageIds];
         if ($ids === [] || count(array_unique($ids)) !== count($ids)) {
             throw new RuntimeException('invalid-volume-segments');
+        }
+        if ($statedSize !== null) {
+            return $this->volumes[$index] = ['start' => $start, 'size' => $statedSize, 'ids' => $ids, 'placeholder' => false];
         }
         $head = $this->article($ids, 0);
         $metadata = $head['metadata'];
@@ -144,6 +149,18 @@ final class ArchiveRanges
             if ($cached !== null && $cached['metadata']->offset <= $offset
                 && $offset < $cached['metadata']->offset + $cached['metadata']->length) {
                 return $cached;
+            }
+        }
+        $head = $this->articles[$ids[0]] ?? null;
+        if ($head !== null) {
+            // A posting's articles are normally one length, so the offset names its article.
+            $article = $this->article($ids, min(intdiv($offset, $head['metadata']->length), count($ids) - 1));
+            $metadata = $article['metadata'];
+            if ($metadata->fileSize !== $fileSize) {
+                throw new RuntimeException('inconsistent-volume-size');
+            }
+            if ($metadata->offset <= $offset && $offset < $metadata->offset + $metadata->length) {
+                return $article;
             }
         }
         $low = 0;
@@ -186,7 +203,7 @@ final class ArchiveRanges
             $metadata = $result['metadata'] ?? null;
             if (! ($result['success'] ?? false) || ($result['crcFailed'] ?? false)
                 || ! is_string($data) || ! $metadata instanceof YencArticleMetadata) {
-                throw new RuntimeException('unavailable-article-geometry');
+                throw new RuntimeException($this->failureReason($result));
             }
             $this->bytes += strlen($data);
             if ($this->bytes > $this->budget->maxBytes) {
@@ -216,6 +233,27 @@ final class ArchiveRanges
         }
 
         return $this->articles[$id];
+    }
+
+    /**
+     * Why a fetch gave no usable article: a spent budget is named as that
+     * budget, anything else stays an unavailable article.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    private function failureReason(array $result): string
+    {
+        if (($result['success'] ?? false) || ($result['crcFailed'] ?? false)) {
+            return 'unavailable-article-geometry';
+        }
+
+        return match ($result['error'] ?? null) {
+            // The pool refuses a reservation for spent bytes and spent articles alike.
+            'budget_exhausted' => $this->budget->remainingBytes() < 1 ? 'byte-budget' : 'article-budget',
+            'response_limit' => 'byte-budget',
+            'deadline', 'inspection-time-budget' => 'inspection-time-budget',
+            default => 'unavailable-article-geometry',
+        };
     }
 
     private function checkTime(): void

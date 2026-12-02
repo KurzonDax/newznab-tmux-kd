@@ -40,14 +40,27 @@ trait BuildsSevenZipPostings
     /**
      * NZB files for an archive cut into parts. $order lists which part each
      * NZB position holds; titles are random names, or fixture.7z.NNN when
-     * $named. Every article is registered with the downloader.
+     * $named. Every article is registered with the downloader. $partSizes
+     * cuts the parts at those sizes instead of at $partSize.
      *
      * @param  list<int>|null  $order
+     * @param  list<int>|null  $partSizes
      * @return list<array<string, mixed>>
      */
-    private function sevenZipPosting(string $data, int $partSize, int $articleSize, ?array $order = null, bool $named = false): array
+    private function sevenZipPosting(string $data, int $partSize, int $articleSize, ?array $order = null, bool $named = false, ?array $partSizes = null): array
     {
         $parts = str_split($data, $partSize);
+        if ($partSizes !== null) {
+            if (array_sum($partSizes) !== strlen($data)) {
+                throw new \InvalidArgumentException('Part sizes must add up to the archive size.');
+            }
+            $parts = [];
+            $start = 0;
+            foreach ($partSizes as $size) {
+                $parts[] = substr($data, $start, $size);
+                $start += $size;
+            }
+        }
         $files = [];
         foreach ($parts as $part => $bytes) {
             $articles = str_split($bytes, $articleSize);
