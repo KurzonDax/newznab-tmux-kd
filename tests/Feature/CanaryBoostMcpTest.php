@@ -98,7 +98,7 @@ HTTP]);
             sort($names);
             $this->assertSame(['application-info', 'browser-logs', 'database-connections', 'database-query', 'database-schema', 'get-absolute-url', 'last-error', 'read-log-entries', 'search-docs'], $names);
             $this->assertFalse($responses[2]['result']['isError']);
-            $this->assertStringContainsString('probe', json_encode($responses[2]));
+            $this->assertStringContainsString('sqlite', json_encode($responses[2]));
             $this->assertFalse($responses[3]['result']['isError']);
             $this->assertStringContainsString('diagnostic_probe', json_encode($responses[3]));
             $this->assertStringContainsString('fixture-canary', json_encode($responses[4]));
