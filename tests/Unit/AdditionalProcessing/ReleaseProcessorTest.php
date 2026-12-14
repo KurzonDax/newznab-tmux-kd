@@ -2226,6 +2226,94 @@ class ReleaseProcessorTest extends TestCase
     }
 
     #[Test]
+    public function a_stored_entry_with_no_video_name_is_used_when_its_bytes_are_mp4(): void
+    {
+        $moov = $this->validMoovAtom();
+        $finalFirst = str_repeat('F', 100);
+        $finalTail = str_repeat('t', 130 - strlen($moov)).$moov.str_repeat('e', 20);
+
+        [$downloadCalls, $result, $fragmentPath] = $this->processStoredRarVideo(
+            parts: [$this->rarPart(1, 6), $this->rarPart(2, 6)],
+            responses: [$this->successfulDownload($finalFirst), $this->successfulDownload($finalTail)],
+            listings: [$finalFirst => [$this->storedVideoEntry(530)]],
+            anchorEntryOverrides: ['name' => 'movie'],
+            anchorHead: $this->anchorHeadAtEntryStart("\x00\x00\x00\x20ftypisom"),
+        );
+
+        $this->assertSame(
+            [DownloadKind::Compressed, DownloadKind::CompressedTail, DownloadKind::CompressedTail],
+            array_column($downloadCalls->calls, 'kind'),
+        );
+        $this->assertSame(['<p2s1>'], $downloadCalls->calls[1]['messageIds']);
+        $this->assertSame(['<p2s5>', '<p2s6>'], $downloadCalls->calls[2]['messageIds']);
+        $this->assertSame($this->splicedFragment(300, $moov), file_get_contents($fragmentPath));
+        $this->assertSame(1, $result->mp4TailMetrics->moovFoundCount);
+        $this->assertSame(0, $result->mp4TailMetrics->moovMissingCount);
+        $this->assertSame(2, $result->mp4TailMetrics->tailsFetched);
+        $this->assertSame(250, $result->mp4TailMetrics->tailBytes);
+    }
+
+    #[Test]
+    public function a_stored_entry_with_no_video_name_is_extracted_when_its_bytes_are_matroska(): void
+    {
+        [$downloadCalls, , $fragmentPath, $extraction] = $this->processStoredRarVideo(
+            parts: [$this->rarPart(1, 6), $this->rarPart(2, 6)],
+            responses: [],
+            listings: [],
+            extractSizes: [300],
+            anchorEntryOverrides: ['name' => 'movie'],
+            anchorHead: $this->anchorHeadAtEntryStart("\x1A\x45\xDF\xA3"),
+            fragmentHead: "\x1A\x45\xDF\xA3",
+        );
+
+        $this->assertCount(1, $extraction->archivePaths);
+        $this->assertSame([DownloadKind::Compressed], array_column($downloadCalls->calls, 'kind'));
+        $this->assertFileExists($fragmentPath);
+        $this->assertStringStartsWith("\x1A\x45\xDF\xA3", (string) file_get_contents($fragmentPath));
+    }
+
+    #[Test]
+    public function a_stored_entry_with_no_video_name_and_unrecognized_bytes_is_not_used(): void
+    {
+        [$downloadCalls, , , $extraction] = $this->processStoredRarVideo(
+            parts: [$this->rarPart(1, 6), $this->rarPart(2, 6)],
+            responses: [],
+            listings: [],
+            extractSizes: [],
+            anchorEntryOverrides: ['name' => 'movie'],
+        );
+
+        $this->assertSame([], $extraction->archivePaths);
+        $this->assertSame([DownloadKind::Compressed], array_column($downloadCalls->calls, 'kind'));
+    }
+
+    #[Test]
+    #[DataProvider('extractedVideoFileDescriptions')]
+    public function the_extracted_file_check_reads_libmagic_descriptions(string $description, bool $isVideo): void
+    {
+        $pattern = (new \ReflectionClassConstant(ReleaseProcessor::class, 'VIDEO_FILE_INFO_PATTERN'))->getValue();
+        $this->assertIsString($pattern);
+
+        $this->assertSame($isVideo, preg_match($pattern, $description) === 1);
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function extractedVideoFileDescriptions(): array
+    {
+        return [
+            'MP4 v2' => ['ISO Media, MP4 v2 [ISO 14496-14]', true],
+            'MP4 base media' => ['ISO Media, MP4 Base Media v1 [ISO 14496-12:2003]', true],
+            'QuickTime' => ['ISO Media, Apple QuickTime movie, Apple QuickTime (.MOV/QT)', true],
+            'M4V' => ['ISO Media, Apple iTunes Video (.M4V) Video', true],
+            'Matroska' => ['Matroska data', true],
+            'HEIF still' => ['ISO Media, HEIF Image HEVC Main or Main Still Picture Profile', false],
+            'AVIF still' => ['ISO Media, AVIF Image', false],
+        ];
+    }
+
+    #[Test]
     public function the_budget_toggle_off_still_splices_and_makes_no_top_up_request(): void
     {
         $moov = $this->validMoovAtom();
@@ -3816,6 +3904,15 @@ class ReleaseProcessorTest extends TestCase
     private function splicedFragment(int $rawBytes, string $moov): string
     {
         return $this->mp4Atom('ftyp', 'isom0000').pack('N', $rawBytes - 16).'mdat'.str_repeat('x', $rawBytes - 24).$moov;
+    }
+
+    /**
+     * A 300-byte anchor head whose stored entry (its range starts at offset
+     * 10) begins with $entryStart.
+     */
+    private function anchorHeadAtEntryStart(string $entryStart): string
+    {
+        return str_pad(str_repeat('a', 10).$entryStart, 300, 'a');
     }
 
     /**
