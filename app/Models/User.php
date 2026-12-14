@@ -749,7 +749,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
      */
     public static function verifiedApiTokenQuery(string $token): Builder // @phpstan-ignore missingType.generics
     {
-        return static::query()
+        return self::query()
             ->verified()
             ->whereApiToken($token);
     }
@@ -759,7 +759,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
      */
     public static function findVerifiedByApiToken(string $token): ?static
     {
-        return static::verifiedApiTokenQuery($token)->first();
+        return self::verifiedApiTokenQuery($token)->first();
     }
 
     // ===== User Management Methods =====
@@ -783,7 +783,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
         int $bookview,
         string $style = 'None',
     ): int {
-        $user = static::findOrFail($id);
+        $user = self::findOrFail($id);
         $roleModel = Role::find($role);
 
         $user->update([
@@ -844,7 +844,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
             return false;
         }
 
-        $user = static::find($uid);
+        $user = self::find($uid);
         if (! $user) {
             Log::error('User not found', ['uid' => $uid]);
 
@@ -1159,7 +1159,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
         ];
 
         foreach ($periods as $period) {
-            $users = static::whereDate('rolechangedate', '=', $period)->get();
+            $users = self::whereDate('rolechangedate', '=', $period)->get();
             $days = $now->diffInDays($period, true);
 
             foreach ($users as $user) {
@@ -1173,7 +1173,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
      */
     private static function processExpiredRoles(CarbonImmutable $now): void
     {
-        static::expired()->each(function (self $user) use ($now) {
+        self::expired()->each(function (self $user) use ($now) {
             $oldRoleId = $user->roles_id;
             $oldExpiryDate = $user->rolechangedate;
 
@@ -1400,7 +1400,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
      */
     public static function updateRssKey(int $uid): int
     {
-        static::find($uid)?->update([
+        self::find($uid)?->update([
             'api_token' => md5(Str::random(60)),
         ]);
 
@@ -1412,7 +1412,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
      */
     public static function updatePassResetGuid(int $id, ?string $guid): int
     {
-        static::find($id)?->update(['resetguid' => $guid]);
+        self::find($id)?->update(['resetguid' => $guid]);
 
         return SignupError::SUCCESS->value;
     }
@@ -1422,7 +1422,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
      */
     public static function updatePassword(int $id, string $password): int
     {
-        static::find($id)?->update(['password' => Hash::make($password)]);
+        self::find($id)?->update(['password' => Hash::make($password)]);
 
         return SignupError::SUCCESS->value;
     }
@@ -1432,7 +1432,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
      */
     public static function updateUserRoleChangeDate(int $id, string $roleChangeDate): int
     {
-        static::find($id)?->update(['rolechangedate' => $roleChangeDate]);
+        self::find($id)?->update(['rolechangedate' => $roleChangeDate]);
 
         return SignupError::SUCCESS->value;
     }
@@ -1442,7 +1442,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
      */
     public static function incrementGrabs(int $id, int $num = 1): void
     {
-        static::query()
+        self::query()
             ->whereKey($id)
             ->increment('grabs', $num, ['lastdownload' => now()]);
     }
@@ -1524,7 +1524,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
             return -1;
         }
 
-        static::where('id', $invite->invited_by)->decrement('invites');
+        self::where('id', $invite->invited_by)->decrement('invites');
         $invite->markAsUsed(0);
 
         return $invite->invited_by;
@@ -1547,7 +1547,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
 
         $storeIps = config('nntmux:settings.store_user_ip') === true ? $host : '';
 
-        $user = static::create([
+        $user = self::create([
             'username' => $userName,
             'password' => $hashedPassword,
             'email' => $email,
@@ -1576,9 +1576,9 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
     public static function getCachedCategoryExclusionById(int $userId): array
     {
         return Cache::remember(
-            static::categoryExclusionCacheKey($userId),
+            self::categoryExclusionCacheKey($userId),
             300,
-            static fn (): array => static::getCategoryExclusionById($userId)
+            static fn (): array => self::getCategoryExclusionById($userId)
         );
     }
 
@@ -1592,7 +1592,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
      */
     public static function getCategoryExclusionById(int $userId): array
     {
-        $user = static::findOrFail($userId);
+        $user = self::findOrFail($userId);
         $excludedRoots = $user->hiddenRootCategoryIds();
 
         // Get all subcategories that belong to excluded root categories
@@ -1662,7 +1662,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
             ]);
         }
 
-        Cache::forget(static::categoryExclusionCacheKey($this->id));
+        Cache::forget(self::categoryExclusionCacheKey($this->id));
     }
 
     // ===== Cleanup Methods =====
@@ -1672,7 +1672,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
      */
     public static function deleteUnVerified(): void
     {
-        static::query()
+        self::query()
             ->where('verified', false)
             ->whereNull('email_verified_at')
             ->where('created_at', '<', now()->subDays(3))
@@ -1684,6 +1684,6 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
      */
     public static function canPost(int $userId): bool
     {
-        return (bool) static::where('id', $userId)->value('can_post');
+        return (bool) self::where('id', $userId)->value('can_post');
     }
 }
