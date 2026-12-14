@@ -46,6 +46,9 @@ class ReleaseProcessor
 {
     private const string NESTED_ARCHIVE_PATTERN = '/.*\.([rz]\d{2,}|rar|zipx?)($|[^a-z0-9])|\.0{0,2}1$/i';
 
+    /** libmagic descriptions of video an extracted file without a video name holds; HEIF and AVIF stills are ISO Media too. */
+    private const string VIDEO_FILE_INFO_PATTERN = '/Matroska data|MPEG v4|MPEG sequence, v2|\WAVI\W|ISO Media(?!, (?:HEIF|AVIF) Image)/i';
+
     /**
      * @var array<int, string>
      */
@@ -1995,25 +1998,49 @@ class ReleaseProcessor
 
     /**
      * The first video file the fetched archive head lists, or null when the
-     * data is not a listable archive or holds no video.
+     * data is not a listable archive or holds no video. With no video name
+     * listed, the first stored, unencrypted entry whose bytes in the head
+     * are Matroska, MP4 or AVI is used instead.
      *
      * @return array{name: string, size: int, compressed: int, pass: int, range?: mixed, next_offset?: mixed}|null
      */
     private function leadingArchiveVideoEntry(string $compressedData): ?array
     {
-        foreach ($this->archiveService->listArchiveContents($compressedData)['files'] as $file) {
+        $files = $this->archiveService->listArchiveContents($compressedData)['files'];
+        foreach ($files as $file) {
             $name = (string) ($file['name'] ?? '');
             if ($name !== '' && PostedFileClassifier::matchesTerminalExtension($name, $this->config->videoFileRegex)) {
-                return [
-                    'name' => $name,
-                    'size' => max((int) ($file['size'] ?? 0), 0),
-                    'compressed' => is_int($file['compressed'] ?? null) ? $file['compressed'] : 1,
-                    'pass' => is_int($file['pass'] ?? null) ? $file['pass'] : 1,
-                ] + array_intersect_key($file, ['range' => true, 'next_offset' => true]);
+                return $this->archiveVideoEntry($name, $file);
+            }
+        }
+        // Obfuscated uploads can drop the extension; the stored bytes decide.
+        foreach ($files as $file) {
+            $name = (string) ($file['name'] ?? '');
+            if ($name === '' || ! empty($file['is_dir']) || ($file['compressed'] ?? null) !== 0 || ($file['pass'] ?? null) !== 0
+                || preg_match('/^(\d+)-/', (string) ($file['range'] ?? ''), $range) !== 1) {
+                continue;
+            }
+            $head = substr($compressedData, (int) $range[1], 64);
+            if ($this->payloadSniffer->classify($head)->classification->mediaExtension() !== null) {
+                return $this->archiveVideoEntry($name, $file);
             }
         }
 
         return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $file
+     * @return array{name: string, size: int, compressed: int, pass: int, range?: mixed, next_offset?: mixed}
+     */
+    private function archiveVideoEntry(string $name, array $file): array
+    {
+        return [
+            'name' => $name,
+            'size' => max((int) ($file['size'] ?? 0), 0),
+            'compressed' => is_int($file['compressed'] ?? null) ? $file['compressed'] : 1,
+            'pass' => is_int($file['pass'] ?? null) ? $file['pass'] : 1,
+        ] + array_intersect_key($file, ['range' => true, 'next_offset' => true]);
     }
 
     /**
@@ -2108,7 +2135,9 @@ class ReleaseProcessor
     /**
      * A preview from inside a verified 7z: 7-Zip lists the working set, and the
      * first video entry's head is fetched where its block starts, written into
-     * the set, and extracted. Any step that cannot complete ends it quietly.
+     * the set, and extracted. With no video name listed, the largest entry with
+     * no extension is tried instead, and its head is probed only when its bytes
+     * are Matroska, MP4 or AVI. Any step that cannot complete ends it quietly.
      */
     private function processSevenZipPreview(SevenZip\WorkingSet $workingSet, ReleaseProcessingContext $context): void
     {
@@ -2125,21 +2154,32 @@ class ReleaseProcessor
         if ($listing->exitCode !== 0) {
             return;
         }
-        $video = null;
-        $blockStart = 32;
-        $solidBytes = 0;
-        $before = [];
-        foreach ($listing->entries as $entry) {
+        $chosen = null;
+        foreach ($listing->entries as $index => $entry) {
             if (PostedFileClassifier::matchesTerminalExtension($entry['path'], $this->config->videoFileRegex)) {
-                $video = $entry;
+                $chosen = $index;
 
                 break;
             }
-            $before[] = $entry;
         }
-        if ($video === null) {
+        // Obfuscated uploads can strip the extension; its content decides below.
+        $byContent = false;
+        if ($chosen === null) {
+            foreach ($listing->entries as $index => $entry) {
+                if (pathinfo($entry['path'], PATHINFO_EXTENSION) === ''
+                    && ($chosen === null || $entry['size'] > $listing->entries[$chosen]['size'])) {
+                    $chosen = $index;
+                }
+            }
+            $byContent = $chosen !== null;
+        }
+        if ($chosen === null) {
             return;
         }
+        $video = $listing->entries[$chosen];
+        $before = array_slice($listing->entries, 0, $chosen);
+        $blockStart = 32;
+        $solidBytes = 0;
         // Blocks are stored one after another from byte 32, in listing order;
         // a solid block decodes the entries before the video first.
         foreach ($before as $entry) {
@@ -2228,6 +2268,18 @@ class ReleaseProcessor
             $this->archiveService->extractSevenZipHead($workingSet, $context, $video['path'], $bytes, $fragment);
             if (! File::isFile($fragment) || File::size($fragment) < 1) {
                 return;
+            }
+            if ($byContent) {
+                $mediaExtension = $this->payloadSniffer->classify((string) file_get_contents($fragment, false, null, 0, 64))
+                    ->classification->mediaExtension();
+                if ($mediaExtension === null) {
+                    return;
+                }
+                $named = substr($fragment, 0, -strlen($extension)).$mediaExtension;
+                if (! File::move($fragment, $named)) {
+                    return;
+                }
+                $fragment = $named;
             }
             $this->mediaService->processVideoFile(
                 $fragment,
@@ -2475,7 +2527,7 @@ class ReleaseProcessor
                 }
                 File::delete($filePath);
             } elseif ((! $context->foundMediaInfo || ! $context->foundSample || ! $context->foundVideo)
-                && preg_match('/Matroska data|MPEG v4|MPEG sequence, v2|\WAVI\W/i', $output) === 1
+                && preg_match(self::VIDEO_FILE_INFO_PATTERN, $output) === 1
             ) {
                 $this->mediaService->processVideoFile(
                     $filePath,

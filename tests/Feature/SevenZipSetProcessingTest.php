@@ -48,7 +48,7 @@ class SevenZipSetProcessingTest extends TestCase
 
     private const string PASSWORD = 'fixture-only-pass';
 
-    /** @var list<array{bytes: string, foundSample: bool, foundVideo: bool}> */
+    /** @var list<array{path: string, bytes: string, foundSample: bool, foundVideo: bool}> */
     private array $videos = [];
 
     private ?ReleaseProcessingContext $currentContext = null;
@@ -209,6 +209,43 @@ class SevenZipSetProcessingTest extends TestCase
         $this->assertSame(['p0s0@fixture', 'p21s0@fixture', 'p20s0@fixture'], $this->requestedIds('inspection'));
     }
 
+    public function test_an_extensionless_video_entry_is_probed_by_its_content(): void
+    {
+        $this->requireSevenZip();
+        $contents = $this->sevenZipPosting($this->sevenZipFixture('obfuscated-extensionless'), 6144, 4096, named: true);
+
+        $this->processRelease($contents, self::PASSWORD);
+
+        $this->assertCount(1, $this->videos);
+        $this->assertSame('ftyp', substr($this->videos[0]['bytes'], 4, 4));
+        $this->assertStringEndsWith('.mp4', $this->videos[0]['path']);
+        $this->assertSame(ReleaseBrowseService::PASSWD_NONE, $this->release()->passwordstatus);
+        $this->assertWorkingSetsWereRemoved();
+    }
+
+    public function test_an_extensionless_entry_that_is_not_video_is_not_probed(): void
+    {
+        $this->requireSevenZip();
+        $contents = $this->sevenZipPosting($this->sevenZipFixture('obfuscated-extensionless-data'), 2048, 1024, named: true);
+
+        $this->processRelease($contents, self::PASSWORD);
+
+        $this->assertSame([], $this->videos);
+        $this->assertSame(['a.txt', 'd'], DB::table('release_files')->orderBy('name')->pluck('name')->all());
+        $this->assertWorkingSetsWereRemoved();
+    }
+
+    public function test_an_entry_with_a_video_extension_wins_over_a_larger_extensionless_one(): void
+    {
+        $this->requireSevenZip();
+        $contents = $this->sevenZipPosting($this->sevenZipFixture('obfuscated-mixed'), 6144, 4096, named: true);
+
+        $this->processRelease($contents, null);
+
+        $this->assertCount(1, $this->videos);
+        $this->assertSame('ftyp', substr($this->videos[0]['bytes'], 4, 4));
+    }
+
     /**
      * Fixture (a) in parts of 7168 bytes, every part two articles, with the
      * first part last in NZB order.
@@ -258,7 +295,7 @@ class SevenZipSetProcessingTest extends TestCase
         $context = $this->currentContext = new ReleaseProcessingContext(Release::query()->findOrFail(1));
         $media = Mockery::mock(MediaExtractionService::class);
         $media->shouldReceive('processVideoFile')->andReturnUsing(function (string $path, ReleaseProcessingContext $context): array {
-            $this->videos[] = ['bytes' => (string) file_get_contents($path), 'foundSample' => $context->foundSample, 'foundVideo' => $context->foundVideo];
+            $this->videos[] = ['path' => $path, 'bytes' => (string) file_get_contents($path), 'foundSample' => $context->foundSample, 'foundVideo' => $context->foundVideo];
             $context->foundMediaInfo = true;
 
             return ['sample' => false, 'video' => false, 'mediaInfo' => true];

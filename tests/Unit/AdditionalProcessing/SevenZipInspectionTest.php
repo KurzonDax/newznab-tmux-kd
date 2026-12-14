@@ -250,6 +250,13 @@ class SevenZipInspectionTest extends TestCase
      *   (cd b && 7z a -t7z -m0=Copy -v6k ../out/obfuscated-plain.7z -- *)
      *   (cd c && 7z a -t7z -m0=Copy -mhe=off -pfixture-only-pass -v6k ../out/obfuscated-visible.7z -- *)
      *   (cd h && 7z a -t7z -m0=Copy -v6k ../out/obfuscated-hostile.7z -- *)
+     *   e/: a.txt, c (clip.mp4)    x/: a.txt, d (the b.pad content)
+     *   m/: a.txt, c.mp4, d (32,768 bytes: SHA-256(LE32(0..1023)))
+     *   (cd e && 7z a -t7z -m0=Copy -mhe=on -pfixture-only-pass -v6k ../out/obfuscated-extensionless.7z -- *)
+     *   (cd x && 7z a -t7z -m0=Copy -mhe=on -pfixture-only-pass -v2k ../out/obfuscated-extensionless-data.7z -- *)
+     *   (cd m && TZ=UTC touch -d '2026-12-14 00:14:00' * && 7z a -t7z -m0=Copy -v6k ../out/obfuscated-mixed.7z -- *)
+     *   The pinned mtime gives mixed an LZMA header the Inspector decodes; most
+     *   other times give one its raw decoder reads one byte past.
      */
     private function fixture(string $name): string
     {
