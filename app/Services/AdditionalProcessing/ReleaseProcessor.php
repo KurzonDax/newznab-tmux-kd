@@ -2108,7 +2108,9 @@ class ReleaseProcessor
     /**
      * A preview from inside a verified 7z: 7-Zip lists the working set, and the
      * first video entry's head is fetched where its block starts, written into
-     * the set, and extracted. Any step that cannot complete ends it quietly.
+     * the set, and extracted. With no video name listed, the largest entry with
+     * no extension is tried instead, and its head is probed only when its bytes
+     * are Matroska, MP4 or AVI. Any step that cannot complete ends it quietly.
      */
     private function processSevenZipPreview(SevenZip\WorkingSet $workingSet, ReleaseProcessingContext $context): void
     {
@@ -2125,21 +2127,32 @@ class ReleaseProcessor
         if ($listing->exitCode !== 0) {
             return;
         }
-        $video = null;
-        $blockStart = 32;
-        $solidBytes = 0;
-        $before = [];
-        foreach ($listing->entries as $entry) {
+        $chosen = null;
+        foreach ($listing->entries as $index => $entry) {
             if (PostedFileClassifier::matchesTerminalExtension($entry['path'], $this->config->videoFileRegex)) {
-                $video = $entry;
+                $chosen = $index;
 
                 break;
             }
-            $before[] = $entry;
         }
-        if ($video === null) {
+        // Obfuscated uploads can strip the extension; its content decides below.
+        $byContent = false;
+        if ($chosen === null) {
+            foreach ($listing->entries as $index => $entry) {
+                if (pathinfo($entry['path'], PATHINFO_EXTENSION) === ''
+                    && ($chosen === null || $entry['size'] > $listing->entries[$chosen]['size'])) {
+                    $chosen = $index;
+                }
+            }
+            $byContent = $chosen !== null;
+        }
+        if ($chosen === null) {
             return;
         }
+        $video = $listing->entries[$chosen];
+        $before = array_slice($listing->entries, 0, $chosen);
+        $blockStart = 32;
+        $solidBytes = 0;
         // Blocks are stored one after another from byte 32, in listing order;
         // a solid block decodes the entries before the video first.
         foreach ($before as $entry) {
@@ -2228,6 +2241,18 @@ class ReleaseProcessor
             $this->archiveService->extractSevenZipHead($workingSet, $context, $video['path'], $bytes, $fragment);
             if (! File::isFile($fragment) || File::size($fragment) < 1) {
                 return;
+            }
+            if ($byContent) {
+                $mediaExtension = $this->payloadSniffer->classify((string) file_get_contents($fragment, false, null, 0, 64))
+                    ->classification->mediaExtension();
+                if ($mediaExtension === null) {
+                    return;
+                }
+                $named = substr($fragment, 0, -strlen($extension)).$mediaExtension;
+                if (! File::move($fragment, $named)) {
+                    return;
+                }
+                $fragment = $named;
             }
             $this->mediaService->processVideoFile(
                 $fragment,
