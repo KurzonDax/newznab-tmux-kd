@@ -155,6 +155,8 @@ final class Inspector
         }
         // Python is already part of the processing runtime. Its raw LZMA decoder
         // caps output and dictionary memory; no archive payload is extracted.
+        // The raw LZMA1 decoder can return one byte past the declared size; the
+        // first `size` bytes are the header, and inspect() checks their CRC.
         $program = <<<'PY'
 import sys,lzma,resource
 resource.setrlimit(resource.RLIMIT_AS, (134217728,134217728))
@@ -172,6 +174,8 @@ if dictionary>33554432:
     raise ValueError('header-dictionary-budget')
 decoder=lzma.LZMADecompressor(format=lzma.FORMAT_RAW,filters=filters)
 data=decoder.decompress(sys.stdin.buffer.read(1048577),max_length=size+1)
+if method=='030101' and len(data)==size+1:
+    data=data[:size]
 if len(data)!=size:
     raise ValueError('decoded-header-size')
 sys.stdout.buffer.write(data)

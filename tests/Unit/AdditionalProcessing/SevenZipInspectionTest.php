@@ -20,8 +20,10 @@ use App\Services\AdditionalProcessing\ReleaseFileManager;
 use App\Services\AdditionalProcessing\ReleaseFilesArchiveFallback;
 use App\Services\AdditionalProcessing\ReleaseProcessor;
 use App\Services\AdditionalProcessing\SevenZip\ArchiveRanges;
+use App\Services\AdditionalProcessing\SevenZip\HeaderParser;
 use App\Services\AdditionalProcessing\SevenZip\InspectionBudget;
 use App\Services\AdditionalProcessing\SevenZip\Inspector;
+use App\Services\AdditionalProcessing\SevenZip\MetadataReader;
 use App\Services\AdditionalProcessing\State\ReleaseProcessingContext;
 use App\Services\AdditionalProcessing\UsenetDownloadService;
 use App\Services\DTO\YencArticleMetadata;
@@ -72,6 +74,31 @@ class SevenZipInspectionTest extends TestCase
         $result = (new Inspector)->inspect(static fn (int $offset, int $length): string => substr($data, $offset, $length));
         $this->assertSame(PasswordVerdict::VerifiedUnencrypted, $result['verdict'], $result['reason']);
         $this->assertContains('nested/Descriptive.Title.2026.mkv', array_column($result['files'], 'name'));
+    }
+
+    public function test_lzma1_header_decoded_one_byte_past_its_size_is_validated(): void
+    {
+        $data = $this->fixture('obfuscated-mixed-overrun');
+        $result = (new Inspector)->inspect(static fn (int $offset, int $length): string => substr($data, $offset, $length));
+        $this->assertSame(PasswordVerdict::VerifiedUnencrypted, $result['verdict'], $result['reason']);
+        $this->assertSame('validated-header', $result['reason']);
+        $this->assertSame(['a.txt', 'c.mp4', 'd'], array_column($result['files'], 'name'));
+    }
+
+    public function test_corrupt_overrunning_lzma1_header_is_incomplete(): void
+    {
+        $data = $this->fixture('obfuscated-mixed-overrun');
+        $start = substr($data, 0, 32);
+        $next = Inspector::startHeader($start);
+        $header = substr($data, 32 + $next['offset'], $next['size']);
+        $this->assertSame(23, ord($header[0]), 'The fixture header is encoded.');
+        $streams = (new HeaderParser)->streams(new MetadataReader(substr($header, 1)));
+        $this->assertSame('030101', $streams['folders'][0]['coders'][0]['method']);
+        $position = 32 + $streams['offset'] + intdiv($streams['packed'][0], 2);
+        $corrupt = substr_replace($data, chr(ord($data[$position]) ^ 255), $position, 1);
+        $result = (new Inspector)->inspect(static fn (int $offset, int $length): string => substr($corrupt, $offset, $length));
+        $this->assertSame(PasswordVerdict::Incomplete, $result['verdict'], $result['reason']);
+        $this->assertSame('header-crc-mismatch', $result['reason']);
     }
 
     public function test_head_fragment_is_incomplete_through_archive_service(): void
@@ -255,8 +282,7 @@ class SevenZipInspectionTest extends TestCase
      *   (cd e && 7z a -t7z -m0=Copy -mhe=on -pfixture-only-pass -v6k ../out/obfuscated-extensionless.7z -- *)
      *   (cd x && 7z a -t7z -m0=Copy -mhe=on -pfixture-only-pass -v2k ../out/obfuscated-extensionless-data.7z -- *)
      *   (cd m && TZ=UTC touch -d '2026-12-14 00:14:00' * && 7z a -t7z -m0=Copy -v6k ../out/obfuscated-mixed.7z -- *)
-     *   The pinned mtime gives mixed an LZMA header the Inspector decodes; most
-     *   other times give one its raw decoder reads one byte past.
+     *   (cd m && TZ=UTC touch -d '2026-12-14 00:00:00' * && 7z a -t7z -m0=Copy -v6k ../out/obfuscated-mixed-overrun.7z -- *)
      */
     private function fixture(string $name): string
     {
