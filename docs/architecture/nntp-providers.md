@@ -41,20 +41,30 @@ Article *numbers* are per-server, so each provider keeps its own positions:
   position per group in `usenet_group_provider_cursors`. `groups:update --provider=NAME` records
   its server positions there and finds a starting article for any group it has no position for,
   `secondary_header_start_hours` back (Usenet Ingest → Header download). The binaries pane
-  queues its `articles:get-range --provider=NAME` ranges after all of provider 1's. Each pass
-  reads a group's newest unread articles first, then works down into its backlog with what is
-  left of `max_headers_iteration`, so a provider that starts far behind covers new posts at once
-  and fills the backlog behind them. A completed range above the position is parked in
-  `usenet_group_provider_ingested_ranges`; the position moves when the backlog below it is
-  complete. Parts first stored from a secondary provider keep `parts.number = 0`, because their
-  article number is another server's. A cursor's `last_record_postdate` follows the group
+  queues its `articles:get-range --provider=NAME` ranges after all of provider 1's, up to
+  `max_headers_iteration` unread articles per group. At position 0 a pass queues only the first
+  range from article 1, because the first range to complete sets the position wherever it
+  starts; a failed first range is queued again on the next pass. Above 0, the order depends on
+  how far the position's posting date is behind provider 1's. Within the release delay
+  (`delaytime`), each pass queues the lowest unread range first, even after a stall, so a gap
+  that holds the position back is retried before newer articles use up the budget. Further
+  behind, or with either posting date missing, it queues the newest unread articles first and
+  works down into the backlog, so a provider that starts far behind covers new posts at once
+  and fills the backlog behind them. Workers can finish ranges out of order. A completed range
+  above the position is parked in `usenet_group_provider_ingested_ranges`; the position moves
+  when the gap below it is filled. Parts first stored from a secondary provider keep
+  `parts.number = 0`, because their article number is another server's. A cursor's `last_record_postdate` follows the group
   frontier's rule: newest published posting date, capped at now, never backwards (see
   "Collection clocks" in [the indexing pipeline](indexing-pipeline.md)).
 
 Release formation waits for a secondary provider that is live and caught up: an incomplete
 collection is not formed until every such provider has scanned past its newest header plus the
-release delay. A provider that has not completed a range for an hour, or whose position is more
-than the delay behind provider 1, holds nothing back.
+release delay. Live means the position moved within the past hour (`last_moved_at`). A provider
+whose position has not moved for an hour, or whose position is more than the delay behind
+provider 1, holds nothing back, even while it still parks ranges above a gap. Parking counts
+only for header health (`last_advanced_at`). Positions that existed before `last_moved_at` was
+added have no movement stamp and hold nothing back until their first move or reinitialisation;
+failed refreshes, rejected ranges or a lack of unread work can extend that gap indefinitely.
 
 A collection formed from scanned headers that still has 0-size parts is held from the size check
 and from release creation until it is quiet and the delay has passed since its last stored

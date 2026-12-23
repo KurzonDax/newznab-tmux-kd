@@ -441,9 +441,10 @@ class ReleaseFormationSelectionTest extends TestCase
         // A live secondary provider still reading the stretch holds a head that is due by provider 1.
         $this->waiting(15, ['last_seen_head_postdate' => '2026-01-01 10:30:00']);
         (require database_path('migrations/2026_10_02_000000_create_usenet_group_provider_cursors.php'))->up();
+        (require database_path('migrations/2026_12_23_120000_add_last_moved_at_to_usenet_group_provider_cursors.php'))->up();
         DB::table('usenet_group_provider_cursors')->insert(['usenet_groups_id' => 1, 'provider' => 'second',
             'provider_host' => 'news.example.invalid', 'last_record' => 1, 'last_record_postdate' => '2026-01-01 11:00:00',
-            'last_advanced_at' => $this->databaseNow('-5 minutes')]);
+            'last_advanced_at' => $this->databaseNow('-5 minutes'), 'last_moved_at' => $this->databaseNow('-5 minutes')]);
         foreach ([16, 17, 18] as $id) {
             $this->waiting($id, ['last_seen_head_postdate' => '2026-01-01 10:00:00']);
         }

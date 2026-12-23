@@ -3669,7 +3669,8 @@ CREATE TABLE `usenet_group_provider_cursors` (
   `provider_host` varchar(255) NOT NULL COMMENT 'Provider host the position was found on; a different host re-initialises it',
   `last_record` bigint(20) unsigned NOT NULL COMMENT 'Newest article number scanned contiguously on this provider',
   `last_record_postdate` datetime DEFAULT NULL COMMENT 'Post date of last_record',
-  `last_advanced_at` datetime DEFAULT NULL COMMENT 'When last_record last increased',
+  `last_advanced_at` datetime DEFAULT NULL COMMENT 'When a range last completed, parked or not',
+  `last_moved_at` datetime DEFAULT NULL COMMENT 'When last_record last increased',
   `server_first` bigint(20) unsigned DEFAULT NULL COMMENT 'First article from the last LIST ACTIVE',
   `server_last` bigint(20) unsigned DEFAULT NULL COMMENT 'Last article from the last LIST ACTIVE',
   `server_checked_at` datetime DEFAULT NULL COMMENT 'When server_first/server_last were written',
@@ -4396,3 +4397,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (339,'2026_11_16_12
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (340,'2026_11_16_130000_switch_backup_settings_to_daily_only',46);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (341,'2026_11_16_130100_drop_kind_from_database_backups',46);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (342,'2026_11_21_120000_group_media_named_par2_in_multimedia_collection_regex',47);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (343,'2026_12_23_120000_add_last_moved_at_to_usenet_group_provider_cursors',48);

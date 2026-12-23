@@ -7,6 +7,9 @@ namespace App\Services\Runners;
 use App\Models\Settings;
 use App\Services\NNTP\NntpProvider;
 use App\Services\NNTP\NntpProviderPool;
+use App\Services\Releases\CollectionQuietPredicate;
+use App\Support\Data\ProcessReleasesSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
@@ -171,9 +174,17 @@ class BinariesRunner extends BaseRunner
      * The article ranges each of a secondary provider's cursors is behind its server's newest
      * article, read from positions refreshed since $checkedSince. Database reads only.
      *
-     * Each group's ranges run newest first: a cursor far behind reads the present before its
-     * backlog, which fills behind it in later passes. Ranges ahead of the cursor are parked
-     * when they complete, and the cursor moves once the backlog below them is read.
+     * Each cursor's work follows the first matching rule:
+     * - At position 0, only the first range from article 1. The cursor accepts the first range
+     *   that completes wherever it starts, so a later range finishing first would skip a failed
+     *   one; with one range queued, a rejected range leaves the cursor at 0 to start again.
+     * - Within the release delay of provider 1 (both position dates stored, the cursor's at or
+     *   above provider 1's less `delaytime` hours), the oldest unread articles first, so a gap
+     *   that holds the cursor back is retried before newer articles take the budget.
+     * - Further behind, or with either date missing, the newest unread articles first: a cursor
+     *   far behind reads the present before its backlog, which fills behind it in later passes.
+     * Workers may finish ranges in any order. Ranges ahead of the cursor are parked when they
+     * complete, and the cursor moves once the gap below them is read.
      *
      * @return list<array{provider: string, group: string, ranges: list<array{int, int}>}>
      */
@@ -186,7 +197,12 @@ class BinariesRunner extends BaseRunner
             ->where('c.server_checked_at', '>=', $checkedSince)
             ->where('g.active', 1)
             ->orderByDesc('c.server_last')
-            ->get(['c.usenet_groups_id', 'g.name', 'c.last_record', 'c.server_last']);
+            ->get(['c.usenet_groups_id', 'g.name', 'c.last_record', 'c.server_last', 'c.last_record_postdate',
+                'g.last_record_postdate as group_postdate']);
+
+        $delayHours = ProcessReleasesSettings::forDatabase([
+            'delaytime' => Settings::settingValue('delaytime'),
+        ])->collectionDelayTime;
 
         $parked = [];
         foreach (DB::table('usenet_group_provider_ingested_ranges')
@@ -206,10 +222,19 @@ class BinariesRunner extends BaseRunner
                 continue;
             }
 
+            $groupParked = $parked[(int) $cursor->usenet_groups_id] ?? [];
+            if ($last === 0) {
+                $ranges = [[1, min($serverLast, $budget, $maxMessages)]];
+            } elseif ($this->withinDelay($cursor->last_record_postdate, $cursor->group_postdate, $delayHours)) {
+                $ranges = $this->oldestUnreadRanges($last + 1, $serverLast, $groupParked, $budget, $maxMessages);
+            } else {
+                $ranges = $this->newestUnreadRanges($last + 1, $serverLast, $groupParked, $budget, $maxMessages);
+            }
+
             $work[] = [
                 'provider' => $provider->name,
                 'group' => (string) $cursor->name,
-                'ranges' => $this->newestUnreadRanges($last + 1, $serverLast, $parked[(int) $cursor->usenet_groups_id] ?? [], $budget, $maxMessages),
+                'ranges' => $ranges,
             ];
         }
 
@@ -305,6 +330,44 @@ class BinariesRunner extends BaseRunner
         }
 
         return $queues;
+    }
+
+    /**
+     * Whether a secondary position date is at or above provider 1's less $delayHours. The stored
+     * DATETIMEs are compared as wall-clock strings, moved as SQL's own date arithmetic moves
+     * them, so the floor agrees with {@see CollectionQuietPredicate} across clock changes. UTC
+     * is only a fixed arithmetic basis here: the values are not converted between timezones
+     * (docs/adr/0009-naive-datetimes-use-the-app-timezone.md).
+     */
+    private function withinDelay(?string $cursorPostdate, ?string $groupPostdate, int $delayHours): bool
+    {
+        return $cursorPostdate !== null
+            && $groupPostdate !== null
+            && $cursorPostdate >= CarbonImmutable::parse($groupPostdate, 'UTC')
+                ->addSeconds(-3600 * $delayHours)
+                ->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * Cut the unread articles of [$first, $last] -- those outside $parked -- into ranges of at
+     * most $maxMessages, from the oldest up, until $budget articles are covered. Each unread
+     * interval is cut from its bottom, so only its highest range can be shorter.
+     *
+     * @param  list<array{int, int}>  $parked  Sorted by first article
+     * @return list<array{int, int}>
+     */
+    private function oldestUnreadRanges(int $first, int $last, array $parked, int $budget, int $maxMessages): array
+    {
+        $ranges = [];
+        foreach ($this->subtractRanges([[$first, $last]], $parked) as [$start, $end]) {
+            for ($bottom = $start; $bottom <= $end && $budget > 0; $bottom = $top + 1) {
+                $top = min($end, $bottom + $maxMessages - 1, $bottom + $budget - 1);
+                $ranges[] = [$bottom, $top];
+                $budget -= $top - $bottom + 1;
+            }
+        }
+
+        return $ranges;
     }
 
     /**
