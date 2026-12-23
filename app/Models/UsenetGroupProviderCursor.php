@@ -15,9 +15,11 @@ use Illuminate\Support\Facades\DB;
  *
  * Article numbers are per-server, so each secondary provider keeps its own position here,
  * keyed by `(usenet_groups_id, provider)`; provider 1 keeps its position on `usenet_groups`.
- * A secondary provider reads newest first and fills its backlog behind: completed ranges above
- * the position are parked in `usenet_group_provider_ingested_ranges`, and the position moves
- * when the backlog below them is complete.
+ * Completed ranges above the position are parked in `usenet_group_provider_ingested_ranges`,
+ * and the position moves when the gap below them is filled. At position 0 the first completed
+ * range is accepted wherever it starts, so the binaries pass queues only one range there.
+ * Otherwise it queues the lowest unread articles first while the position's date is within the
+ * release delay of provider 1, and the newest first while it is further behind or undated.
  *
  * @property int $usenet_groups_id
  * @property string $provider
@@ -25,6 +27,7 @@ use Illuminate\Support\Facades\DB;
  * @property int $last_record
  * @property string|null $last_record_postdate
  * @property string|null $last_advanced_at
+ * @property string|null $last_moved_at
  * @property int|null $server_first
  * @property int|null $server_last
  * @property string|null $server_checked_at
@@ -80,10 +83,10 @@ class UsenetGroupProviderCursor extends Model
      * The posting date follows the same rule: the newest date of the ranges published so far,
      * capped at now, never moving backwards ({@see FrontierPostdate}).
      *
-     * The binaries pass reads a secondary provider newest first, so the cursor moves only when
-     * the lowest backlog range completes. `last_advanced_at` therefore stamps any completed
-     * range, parked or not: the release wait and the header health probe read it as "still
-     * scanning".
+     * Ranges complete out of order, so the cursor moves only when the lowest unread range
+     * completes. `last_advanced_at` stamps any completed range, parked or not: the header health
+     * probe reads it as "still scanning". `last_moved_at` stamps only a real increase of
+     * `last_record`: the release wait reads it as "still moving through this stretch".
      */
     public static function advanceContiguously(int $groupId, string $provider, int $first, int $last, ?int $newestPostdate): int
     {
@@ -126,6 +129,7 @@ class UsenetGroupProviderCursor extends Model
                 'last_record' => $frontier,
                 'last_record_postdate' => FrontierPostdate::advance($cursor->last_record_postdate, $published),
                 'last_advanced_at' => now(),
+                'last_moved_at' => now(),
             ]);
         }, 5);
     }

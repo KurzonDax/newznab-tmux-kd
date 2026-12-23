@@ -36,8 +36,9 @@ final class CollectionQuietPredicate
 
         // A live secondary provider that is still reading this stretch of the group holds the
         // head open: its headers for the post may not be stored yet. One more than $hours
-        // behind provider 1 is catching up and holds nothing; one that has not advanced for an
-        // hour has stalled and holds nothing.
+        // behind provider 1 is catching up and holds nothing. One whose position has not moved
+        // for an hour, or never moved, has stalled and holds nothing, even while it still parks
+        // ranges above a gap: parking counts only for the header health probe.
         $secondaryHold = '';
         $secondaryBindings = [];
         if (SchemaCapabilities::hasTable('usenet_group_provider_cursors')) {
@@ -49,7 +50,7 @@ final class CollectionQuietPredicate
             $secondaryHold = "
                             AND NOT EXISTS (SELECT 1 FROM {$cursors} pc
                                 WHERE pc.usenet_groups_id = g.id
-                                AND pc.last_advanced_at >= {$stall['sql']}
+                                AND pc.last_moved_at >= {$stall['sql']}
                                 AND pc.last_record_postdate >= {$lagFloor}
                                 AND pc.last_record_postdate < {$headLimit}{$lock})";
             $secondaryBindings = [...$stall['bindings'], $hours, $hours];

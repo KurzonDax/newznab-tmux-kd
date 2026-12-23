@@ -29,6 +29,7 @@ class UsenetGroupProviderCursorTest extends TestCase
             DB::table('usenet_group_provider_cursors')->insert([
                 'usenet_groups_id' => 1, 'provider' => $provider, 'provider_host' => $provider.'.example.com',
                 'last_record' => 1_000, 'last_record_postdate' => '2026-08-16 00:00:00', 'last_advanced_at' => null,
+                'last_moved_at' => null,
             ]);
         }
     }
@@ -54,6 +55,7 @@ class UsenetGroupProviderCursorTest extends TestCase
         $this->assertSame(1200, $cursor->last_record);
         $this->assertSame('2026-08-17 12:00:00', $cursor->last_record_postdate);
         $this->assertSame('2026-08-17 14:30:00', $cursor->last_advanced_at);
+        $this->assertSame('2026-08-17 14:30:00', $cursor->last_moved_at);
         $this->assertSame(0, DB::table('usenet_group_provider_ingested_ranges')->count());
     }
 
@@ -69,6 +71,7 @@ class UsenetGroupProviderCursorTest extends TestCase
         $this->assertSame(1200, $cursor->last_record);
         $this->assertSame('2026-08-17 12:00:00', $cursor->last_record_postdate);
         $this->assertSame('2026-08-17 14:30:00', $cursor->last_advanced_at);
+        $this->assertSame('2026-08-17 14:30:00', $cursor->last_moved_at);
     }
 
     /**
@@ -104,7 +107,21 @@ class UsenetGroupProviderCursorTest extends TestCase
         $this->assertSame(1000, $cursor->last_record);
         $this->assertSame('2026-08-16 00:00:00', $cursor->last_record_postdate);
         $this->assertSame('2026-08-17 15:00:00', $cursor->last_advanced_at);
+        $this->assertNull($cursor->last_moved_at);
         $this->assertNull($this->cursor('other')->last_advanced_at);
+    }
+
+    public function test_parking_above_a_gap_keeps_the_last_move(): void
+    {
+        UsenetGroupProviderCursor::advanceContiguously(1, 'super', 1001, 1100, (int) strtotime('2026-08-17 12:00:00'));
+        Carbon::setTestNow('2026-08-17 15:00:00');
+
+        $this->assertSame(0, UsenetGroupProviderCursor::advanceContiguously(1, 'super', 1201, 1300, (int) strtotime('2026-08-17 13:00:00')));
+
+        $cursor = $this->cursor('super');
+        $this->assertSame(1100, $cursor->last_record);
+        $this->assertSame('2026-08-17 14:30:00', $cursor->last_moved_at);
+        $this->assertSame('2026-08-17 15:00:00', $cursor->last_advanced_at);
     }
 
     public function test_a_missing_cursor_row_writes_nothing(): void
@@ -170,6 +187,36 @@ class UsenetGroupProviderCursorTest extends TestCase
 
         $migration->up();
         $this->assertSame('36', DB::table('settings')->where('name', 'secondary_header_start_hours')->value('value'));
+    }
+
+    public function test_the_movement_migration_keeps_existing_rows_and_rolls_back(): void
+    {
+        Schema::drop('usenet_group_provider_ingested_ranges');
+        Schema::drop('usenet_group_provider_cursors');
+        $tables = ProductionTables::fromAuthority();
+        $tables->create('settings', ['name', 'value']);
+        $tables->create('usenet_groups', ['id']);
+        DB::table('usenet_groups')->insert(['id' => 1]);
+        (require database_path('migrations/2026_10_02_000000_create_usenet_group_provider_cursors.php'))->up();
+        DB::table('usenet_group_provider_cursors')->insert([
+            'usenet_groups_id' => 1, 'provider' => 'super', 'provider_host' => 'super.example.com',
+            'last_record' => 1_000, 'last_advanced_at' => '2026-08-17 13:00:00',
+        ]);
+        $migration = require database_path('migrations/2026_12_23_120000_add_last_moved_at_to_usenet_group_provider_cursors.php');
+
+        $migration->up();
+
+        $row = DB::table('usenet_group_provider_cursors')->where('provider', 'super')->first();
+        $this->assertSame(1_000, (int) $row->last_record);
+        $this->assertNull($row->last_moved_at);
+        $this->assertSame('2026-08-17 13:00:00', $row->last_advanced_at);
+
+        $migration->down();
+
+        $this->assertFalse(Schema::hasColumn('usenet_group_provider_cursors', 'last_moved_at'));
+        $row = DB::table('usenet_group_provider_cursors')->where('provider', 'super')->first();
+        $this->assertSame(1_000, (int) $row->last_record);
+        $this->assertSame('2026-08-17 13:00:00', $row->last_advanced_at);
     }
 
     private function cursor(string $provider): UsenetGroupProviderCursor

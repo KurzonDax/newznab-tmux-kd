@@ -82,6 +82,8 @@ class GroupsUpdateProviderTest extends TestCase
         $this->assertSame(900_000, (int) $known->last_record);
         $this->assertSame([self::SERVER_FIRST, self::SERVER_LAST + 1], [(int) $known->server_first, (int) $known->server_last]);
         $this->assertSame('2026-10-02 12:00:00', $known->server_checked_at);
+        $this->assertSame('2026-10-02 10:00:00', $known->last_advanced_at);
+        $this->assertSame('2026-10-02 09:00:00', $known->last_moved_at);
         $this->assertSame(1, DB::table('usenet_group_provider_ingested_ranges')->where('usenet_groups_id', 1)->count());
 
         $located = (new ArticleTimeLocator)->locate($this->server(), ['first' => self::SERVER_FIRST, 'last' => self::SERVER_LAST], $this->startTime());
@@ -91,6 +93,7 @@ class GroupsUpdateProviderTest extends TestCase
             $this->assertSame('super.example.invalid', $cursor->provider_host);
             $this->assertSame('2026-10-01 00:00:00', $cursor->last_record_postdate);
             $this->assertSame('2026-10-02 12:00:00', $cursor->last_advanced_at);
+            $this->assertSame('2026-10-02 12:00:00', $cursor->last_moved_at);
             $this->assertSame([self::SERVER_FIRST, self::SERVER_LAST + $groupId], [(int) $cursor->server_first, (int) $cursor->server_last]);
             $this->assertSame('2026-10-02 12:00:00', $cursor->server_checked_at);
         }
@@ -168,7 +171,7 @@ class GroupsUpdateProviderTest extends TestCase
         return [
             'usenet_groups_id' => $groupId, 'provider' => 'super', 'provider_host' => $host,
             'last_record' => $lastRecord, 'last_record_postdate' => '2026-10-02 10:00:00',
-            'last_advanced_at' => '2026-10-02 10:00:00', 'server_first' => 1, 'server_last' => 2,
+            'last_advanced_at' => '2026-10-02 10:00:00', 'last_moved_at' => '2026-10-02 09:00:00', 'server_first' => 1, 'server_last' => 2,
             'server_checked_at' => '2026-10-01 00:00:00',
         ];
     }

@@ -213,6 +213,7 @@ class GroupsUpdate extends Command
                 'last_record' => max(0, $article - 1),
                 'last_record_postdate' => $goal->format('Y-m-d H:i:s'),
                 'last_advanced_at' => now(),
+                'last_moved_at' => now(),
                 'server_first' => $server['first'],
                 'server_last' => $server['last'],
                 'server_checked_at' => now(),

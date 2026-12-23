@@ -1417,14 +1417,15 @@ final class CbpMariaDbIngestionTest extends TestCase
         };
         $dropCursorTables();
         (require database_path('migrations/2026_10_02_000000_create_usenet_group_provider_cursors.php'))->up();
+        (require database_path('migrations/2026_12_23_120000_add_last_moved_at_to_usenet_group_provider_cursors.php'))->up();
         DB::statement('DROP TABLE IF EXISTS releases');
         DB::statement('CREATE TABLE releases (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, collectionhash BINARY(20) NULL,
             UNIQUE KEY ux_releases_collectionhash (collectionhash)) ENGINE=InnoDB');
         try {
             DB::table('usenet_groups')->where('id', 1)->update(['last_record_postdate' => now()]);
             DB::table('usenet_group_provider_cursors')->insert([
-                ['usenet_groups_id' => 1, 'provider' => 'second', 'provider_host' => 'a.example.invalid', 'last_record' => 1, 'last_record_postdate' => now(), 'last_advanced_at' => now()],
-                ['usenet_groups_id' => 1, 'provider' => 'third', 'provider_host' => 'b.example.invalid', 'last_record' => 1, 'last_record_postdate' => now(), 'last_advanced_at' => now()],
+                ['usenet_groups_id' => 1, 'provider' => 'second', 'provider_host' => 'a.example.invalid', 'last_record' => 1, 'last_record_postdate' => now(), 'last_advanced_at' => now(), 'last_moved_at' => now()],
+                ['usenet_groups_id' => 1, 'provider' => 'third', 'provider_host' => 'b.example.invalid', 'last_record' => 1, 'last_record_postdate' => now(), 'last_advanced_at' => now(), 'last_moved_at' => now()],
             ]);
             DB::table('releases')->insert([['collectionhash' => sha1('one', true)], ['collectionhash' => sha1('two', true)]]);
             foreach ([40, 41, 42, 43] as $id) {
