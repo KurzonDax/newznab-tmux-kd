@@ -1249,8 +1249,10 @@ final class CbpMariaDbIngestionTest extends TestCase
                 'groups_id' => $group, 'collectionhash' => hash('sha1', 'due-'.$id, true), 'filecheck' => 0,
                 'last_seen_head_postdate' => $head, 'last_seen_at' => DB::raw($seen)]);
         };
-        $collection(1, 1, null, 'NOW()');
-        $collection(2, 1, '2026-01-01 09:00:00', 'NOW()');
+        // An hour old: outside every touched and late window below, so only the frontier-due
+        // lookups return 1 and 2, whatever second each pass starts in.
+        $collection(1, 1, null, 'DATE_SUB(NOW(), INTERVAL 1 HOUR)');
+        $collection(2, 1, '2026-01-01 09:00:00', 'DATE_SUB(NOW(), INTERVAL 1 HOUR)');
         $collection(3, 1, '2026-01-01 11:00:00', 'DATE_SUB(NOW(), INTERVAL 40 MINUTE)');
         $collection(7, 2, '2026-01-01 11:00:00', 'DATE_SUB(NOW(), INTERVAL 3 HOUR)');
         $collection(8, 2, '2026-01-01 11:00:00', 'DATE_SUB(NOW(), INTERVAL 10 MINUTE)');
