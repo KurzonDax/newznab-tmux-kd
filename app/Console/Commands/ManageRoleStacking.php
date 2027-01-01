@@ -193,17 +193,13 @@ class ManageRoleStacking extends Command
         $rows = [];
 
         foreach ($history as $change) {
-            $oldRole = $change->old_role_id ? Role::find($change->old_role_id) : null;
-            $newRole = Role::find($change->new_role_id);
-            $changedBy = $change->changed_by ? User::find($change->changed_by) : null;
-
             $rows[] = [
                 $change->effective_date->format('Y-m-d H:i'),
-                $oldRole ? $oldRole->name : 'None',
-                $newRole ? $newRole->name : 'Unknown',
+                $change->oldRole ? $change->oldRole->name : 'None',
+                $change->newRole ? $change->newRole->name : 'Unknown',
                 $change->is_stacked ? 'Stacked' : 'Immediate',
                 $change->change_reason ?? 'N/A',
-                $changedBy ? $changedBy->username : 'System',
+                $change->changedByUser ? $change->changedByUser->username : 'System',
             ];
         }
 

@@ -106,15 +106,15 @@ class ReleasesOptimizePreflight extends Command
             'duplicate_release_guids',
         )->count();
 
-        if (in_array(DB::getDriverName(), ['mariadb', 'mysql'], true)) {
+        if (ReleasesNormalizeGuids::isMySql()) {
             $invalidGuids = DB::table('releases')
                 ->whereNull('guid')
-                ->orWhereRaw("guid NOT REGEXP '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$'")
+                ->orWhereRaw("guid NOT REGEXP '".ReleasesNormalizeGuids::UUID_REGEXP."'")
                 ->count();
         } else {
             $invalidGuids = DB::table('releases')->pluck('guid')->filter(
                 static fn (mixed $guid): bool => ! is_string($guid)
-                    || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD', $guid) !== 1,
+                    || preg_match(ReleasesNormalizeGuids::UUID_PATTERN, $guid) !== 1,
             )->count();
         }
 
@@ -131,7 +131,7 @@ class ReleasesOptimizePreflight extends Command
     /** @return array{data_bytes: int|null, index_bytes: int|null, total_bytes: int|null, required_free_bytes: int|null} */
     private function storage(): array
     {
-        if (! in_array(DB::getDriverName(), ['mariadb', 'mysql'], true)) {
+        if (! ReleasesNormalizeGuids::isMySql()) {
             return ['data_bytes' => null, 'index_bytes' => null, 'total_bytes' => null, 'required_free_bytes' => null];
         }
 
@@ -209,8 +209,8 @@ class ReleasesOptimizePreflight extends Command
 
         // Raw SQL with explicit prefixed names: Laravel prefixes query aliases
         // too, so `releases as r` would not match a raw `r.comments` reference.
-        $releases = $this->prefixedTable('releases');
-        $comments = $this->prefixedTable('release_comments');
+        $releases = ReleasesNormalizeGuids::prefixedTable('releases');
+        $comments = ReleasesNormalizeGuids::prefixedTable('release_comments');
 
         return count(DB::select(
             "SELECT r.`id` FROM {$releases} r LEFT JOIN {$comments} c
@@ -218,11 +218,6 @@ class ReleasesOptimizePreflight extends Command
              GROUP BY r.`id`, r.`comments`
              HAVING r.`comments` <> COUNT(c.`id`)"
         ));
-    }
-
-    private function prefixedTable(string $name): string
-    {
-        return '`'.DB::getTablePrefix().$name.'`';
     }
 
     private function countNonEmpty(string $table, string $column): int

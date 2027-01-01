@@ -734,6 +734,16 @@ class MovieService
         return 'tmdb_movie_v3_'.md5($lookupId);
     }
 
+    public static function traktCacheKey(string $imdbId): string
+    {
+        return 'trakt_movie_'.md5($imdbId);
+    }
+
+    public static function omdbCacheKey(string $imdbId): string
+    {
+        return 'omdb_movie_'.md5($imdbId);
+    }
+
     /**
      * The first non-empty certification of the US entry of TMDB's `release_dates`.
      *
@@ -796,7 +806,7 @@ class MovieService
 
         $result = app(ProviderGateway::class)->remember(
             'trakt',
-            'trakt_movie_'.md5($imdbId),
+            self::traktCacheKey($imdbId),
             now()->addDays(7),
             now()->addHours(6),
             fn (): ProviderResult => $this->lookupTraktMovie($imdbId),
@@ -883,7 +893,7 @@ class MovieService
 
         $result = app(ProviderGateway::class)->remember(
             'omdb',
-            'omdb_movie_'.md5($imdbId),
+            self::omdbCacheKey($imdbId),
             now()->addDays(7),
             now()->addHours(6),
             fn (): ProviderResult => $this->lookupOmdbMovie($imdbId),

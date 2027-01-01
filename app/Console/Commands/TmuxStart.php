@@ -45,13 +45,9 @@ class TmuxStart extends Command
         try {
             cli()->header('Starting Tmux Processing');
 
-            // Get session name
-            $sessionName = $this->option('session')
-                ?? Settings::settingValue('tmux_session')
-                ?? config('tmux.session.default_name', 'nntmux');
-
             // Initialize services
-            $this->sessionManager = new TmuxSessionManager($sessionName);
+            $this->sessionManager = new TmuxSessionManager($this->option('session'));
+            $sessionName = $this->sessionManager->sessionName();
             $this->layoutBuilder = new TmuxLayoutBuilder($this->sessionManager);
 
             // Check if tmux is installed

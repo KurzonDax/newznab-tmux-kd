@@ -9,6 +9,7 @@ use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
 use Illuminate\Console\Command;
+use Psr\Http\Message\ResponseInterface;
 
 class NntmuxCheckIndex extends Command
 {
@@ -69,18 +70,7 @@ class NntmuxCheckIndex extends Command
     private function checkManticoreIndex(string $index): void
     {
         try {
-            $indexName = match ($index) {
-                'releases' => 'releases_rt',
-                'predb' => 'predb_rt',
-                'movies' => 'movies_rt',
-                'music' => 'music_rt',
-                'books' => 'books_rt',
-                'games' => 'games_rt',
-                'console' => 'console_rt',
-                'steam' => 'steam_rt',
-                'anime' => 'anime_rt',
-                default => 'releases_rt',
-            };
+            $indexName = $index.'_rt';
             $manticoreConfig = config('search.drivers.manticore', []);
             $host = (string) ($manticoreConfig['host'] ?? '127.0.0.1');
             $port = (int) ($manticoreConfig['port'] ?? 9308);
@@ -95,16 +85,17 @@ class NntmuxCheckIndex extends Command
                 'timeout' => 10,
                 'http_errors' => false, // Don't throw on HTTP errors
             ]));
-
-            // Use raw mode which seems to work
-            $query = "SELECT COUNT(*) FROM {$indexName}";
-
-            $response = $client->post('/sql?mode=raw', [
-                'body' => $query,
+            $rawSql = fn (string $sql): ResponseInterface => $client->post('/sql?mode=raw', [
+                'body' => $sql,
                 'headers' => [
                     'Content-Type' => 'text/plain',
                 ],
             ]);
+
+            // Use raw mode which seems to work
+            $query = "SELECT COUNT(*) FROM {$indexName}";
+
+            $response = $rawSql($query);
 
             $statusCode = $response->getStatusCode();
             $body = $response->getBody()->getContents();
@@ -141,12 +132,7 @@ class NntmuxCheckIndex extends Command
             if ($docCount > 0) {
                 $sampleQuery = "SELECT * FROM {$indexName} LIMIT 1";
 
-                $sampleResponse = $client->post('/sql?mode=raw', [
-                    'body' => $sampleQuery,
-                    'headers' => [
-                        'Content-Type' => 'text/plain',
-                    ],
-                ]);
+                $sampleResponse = $rawSql($sampleQuery);
 
                 if ($sampleResponse->getStatusCode() === 200) {
                     $sampleBody = $sampleResponse->getBody()->getContents();
@@ -173,12 +159,7 @@ class NntmuxCheckIndex extends Command
             // Get table structure
             try {
                 $describeQuery = "DESCRIBE {$indexName}";
-                $describeResponse = $client->post('/sql?mode=raw', [
-                    'body' => $describeQuery,
-                    'headers' => [
-                        'Content-Type' => 'text/plain',
-                    ],
-                ]);
+                $describeResponse = $rawSql($describeQuery);
 
                 if ($describeResponse->getStatusCode() === 200) {
                     $describeBody = $describeResponse->getBody()->getContents();

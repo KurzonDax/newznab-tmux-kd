@@ -20,6 +20,7 @@ use App\Support\ReleaseSearchIndexDocument;
 use App\Support\SecondaryIndexDocuments;
 use Exception;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 class NntmuxPopulateSearchIndexes extends Command
@@ -281,7 +282,7 @@ class NntmuxPopulateSearchIndexes extends Command
             ])
             ->orderBy('id');
 
-        return $this->processManticoreMoviesData(
+        return $this->processManticoreData(
             $indexName,
             $total,
             $query,
@@ -305,101 +306,80 @@ class NntmuxPopulateSearchIndexes extends Command
 
     private function manticoreMusic(): int
     {
-        $indexName = (string) config('search.drivers.manticore.indexes.music', 'music_rt');
-        Search::truncateIndex([$indexName]);
-        $total = MusicInfo::count();
-        if (! $total) {
-            $this->warn('MusicInfo table is empty. Nothing to do.');
-
-            return Command::SUCCESS;
-        }
-        $query = MusicInfo::query()->orderBy('id');
-
-        return $this->processManticoreData(
-            $indexName,
-            $total,
-            $query,
+        return $this->populateSecondaryIndex(
+            'music',
+            MusicInfo::class,
+            'MusicInfo table is empty. Nothing to do.',
             fn (MusicInfo $m): array => array_merge(['id' => $m->id], SecondaryIndexDocuments::music($m))
         );
     }
 
     private function manticoreBooks(): int
     {
-        $indexName = (string) config('search.drivers.manticore.indexes.books', 'books_rt');
-        Search::truncateIndex([$indexName]);
-        $total = BookInfo::count();
-        if (! $total) {
-            $this->warn('BookInfo table is empty. Nothing to do.');
-
-            return Command::SUCCESS;
-        }
-        $query = BookInfo::query()->orderBy('id');
-
-        return $this->processManticoreData(
-            $indexName,
-            $total,
-            $query,
+        return $this->populateSecondaryIndex(
+            'books',
+            BookInfo::class,
+            'BookInfo table is empty. Nothing to do.',
             fn (BookInfo $b): array => array_merge(['id' => $b->id], SecondaryIndexDocuments::book($b))
         );
     }
 
     private function manticoreGames(): int
     {
-        $indexName = (string) config('search.drivers.manticore.indexes.games', 'games_rt');
-        Search::truncateIndex([$indexName]);
-        $total = GamesInfo::count();
-        if (! $total) {
-            $this->warn('GamesInfo table is empty. Nothing to do.');
-
-            return Command::SUCCESS;
-        }
-        $query = GamesInfo::query()->orderBy('id');
-
-        return $this->processManticoreData(
-            $indexName,
-            $total,
-            $query,
+        return $this->populateSecondaryIndex(
+            'games',
+            GamesInfo::class,
+            'GamesInfo table is empty. Nothing to do.',
             fn (GamesInfo $g): array => array_merge(['id' => $g->id], SecondaryIndexDocuments::games($g))
         );
     }
 
     private function manticoreConsole(): int
     {
-        $indexName = (string) config('search.drivers.manticore.indexes.console', 'console_rt');
-        Search::truncateIndex([$indexName]);
-        $total = ConsoleInfo::count();
-        if (! $total) {
-            $this->warn('ConsoleInfo table is empty. Nothing to do.');
-
-            return Command::SUCCESS;
-        }
-        $query = ConsoleInfo::query()->orderBy('id');
-
-        return $this->processManticoreData(
-            $indexName,
-            $total,
-            $query,
+        return $this->populateSecondaryIndex(
+            'console',
+            ConsoleInfo::class,
+            'ConsoleInfo table is empty. Nothing to do.',
             fn (ConsoleInfo $c): array => array_merge(['id' => $c->id], SecondaryIndexDocuments::console($c))
         );
     }
 
     private function manticoreSteam(): int
     {
-        $indexName = (string) config('search.drivers.manticore.indexes.steam', 'steam_rt');
+        return $this->populateSecondaryIndex(
+            'steam',
+            SteamApp::class,
+            'Steam apps table is empty. Nothing to do.',
+            fn (SteamApp $s): array => array_merge(['id' => (int) $s->id], SecondaryIndexDocuments::steam($s))
+        );
+    }
+
+    /**
+     * Truncate one secondary metadata index and refill it from its model's table.
+     *
+     * @template TModel of Model
+     *
+     * @param  string  $indexKey  key under search.drivers.manticore.indexes; the default table is "{key}_rt"
+     * @param  class-string<TModel>  $modelClass
+     * @param  callable(TModel): array<string, mixed>  $documentBuilder
+     */
+    private function populateSecondaryIndex(string $indexKey, string $modelClass, string $emptyWarning, callable $documentBuilder): int
+    {
+        $indexName = (string) config("search.drivers.manticore.indexes.{$indexKey}", "{$indexKey}_rt");
         Search::truncateIndex([$indexName]);
-        $total = SteamApp::count();
+        $total = $modelClass::count();
         if (! $total) {
-            $this->warn('Steam apps table is empty. Nothing to do.');
+            $this->warn($emptyWarning);
 
             return Command::SUCCESS;
         }
-        $query = SteamApp::query()->orderBy('id');
+        $query = $modelClass::query()->orderBy('id');
 
         return $this->processManticoreData(
             $indexName,
             $total,
             $query,
-            fn (SteamApp $s): array => array_merge(['id' => (int) $s->id], SecondaryIndexDocuments::steam($s))
+            $documentBuilder
         );
     }
 
@@ -483,8 +463,11 @@ class NntmuxPopulateSearchIndexes extends Command
 
                         // Process in optimized batch sizes
                         if (count($batchData) >= $batchSize) {
-                            $this->processBatch($indexName, $batchData); // @phpstan-ignore argument.type
+                            // Empty the buffer first: a batch that still fails after its
+                            // retries is counted once and dropped, not sent again later.
+                            $batch = $batchData;
                             $batchData = [];
+                            $this->processBatch($indexName, $batch); // @phpstan-ignore argument.type
                         }
                     } catch (Exception $e) {
                         $errorCount++;
@@ -542,149 +525,39 @@ class NntmuxPopulateSearchIndexes extends Command
     }
 
     /**
-     * Process data for ManticoreSearch movies index
-     */
-    private function processManticoreMoviesData(string $indexName, int $total, mixed $query, callable $transformer): int
-    {
-        $chunkSize = $this->getChunkSize();
-        $batchSize = $this->getBatchSize();
-
-        $this->optimizeDatabase();
-
-        $this->info(sprintf(
-            "Populating search index '%s' with %s rows using chunks of %s and batch size of %s.",
-            $indexName,
-            number_format($total),
-            number_format($chunkSize),
-            number_format($batchSize)
-        ));
-
-        $bar = $this->output->createProgressBar($total);
-        $bar->setFormat('verbose');
-        $bar->start();
-
-        $processedCount = 0;
-        $errorCount = 0;
-        $batchData = [];
-
-        try {
-            $query->chunk($chunkSize, function ($items) use ($transformer, $bar, &$processedCount, &$errorCount, $batchSize, &$batchData) {
-                foreach ($items as $item) {
-                    try {
-                        $batchData[] = $transformer($item);
-                        $processedCount++;
-
-                        // Process in optimized batch sizes
-                        if (count($batchData) >= $batchSize) {
-                            $this->processMoviesBatch($batchData); // @phpstan-ignore argument.type
-                            $batchData = [];
-                        }
-                    } catch (Exception $e) {
-                        $errorCount++;
-                        if ($this->output->isVerbose()) {
-                            $this->error("Error processing item {$item->id}: {$e->getMessage()}");
-                        }
-                    }
-                    $bar->advance();
-                }
-            });
-
-            // Process remaining items
-            if (! empty($batchData)) {
-                $this->processMoviesBatch($batchData); // @phpstan-ignore argument.type
-            }
-
-            $bar->finish();
-            $this->newLine();
-
-            if ($errorCount > 0) {
-                $this->warn("Completed with {$errorCount} errors out of {$processedCount} processed items.");
-            } else {
-                $this->info('Movies index population completed successfully!');
-            }
-
-            return Command::SUCCESS;
-
-        } catch (Exception $e) {
-            $bar->finish();
-            $this->newLine();
-            $this->error("Failed to populate movies index: {$e->getMessage()}");
-
-            return Command::FAILURE;
-        } finally {
-            $this->restoreDatabase();
-        }
-    }
-
-    /**
      * Process search index batch with retry logic
      *
      * @param  array<string, mixed>  $data
      */
     private function processBatch(string $indexName, array $data): void
     {
-        $retries = 3;
-        $attempt = 0;
-
-        while ($attempt < $retries) {
-            try {
-                // Use the correct bulk insert method based on index name
-                $result = [];
-                if ($indexName === (string) config('search.drivers.manticore.indexes.releases', 'releases_rt')) {
-                    $result = Search::bulkInsertReleases($data);
-                } elseif ($indexName === (string) config('search.drivers.manticore.indexes.predb', 'predb_rt')) {
-                    $result = Search::bulkInsertPredb($data);
-                } elseif ($indexName === (string) config('search.drivers.manticore.indexes.music', 'music_rt')) {
-                    $result = Search::bulkInsertSecondary(SecondarySearchIndex::Music, $data);
-                } elseif ($indexName === (string) config('search.drivers.manticore.indexes.books', 'books_rt')) {
-                    $result = Search::bulkInsertSecondary(SecondarySearchIndex::Books, $data);
-                } elseif ($indexName === (string) config('search.drivers.manticore.indexes.games', 'games_rt')) {
-                    $result = Search::bulkInsertSecondary(SecondarySearchIndex::Games, $data);
-                } elseif ($indexName === (string) config('search.drivers.manticore.indexes.console', 'console_rt')) {
-                    $result = Search::bulkInsertSecondary(SecondarySearchIndex::Console, $data);
-                } elseif ($indexName === (string) config('search.drivers.manticore.indexes.steam', 'steam_rt')) {
-                    $result = Search::bulkInsertSecondary(SecondarySearchIndex::Steam, $data);
-                } elseif ($indexName === (string) config('search.drivers.manticore.indexes.anime', 'anime_rt')) {
-                    $result = Search::bulkInsertSecondary(SecondarySearchIndex::Anime, $data);
-                } else {
-                    throw new Exception("Unknown index: {$indexName}");
-                }
-                if (($result['errors'] ?? 0) > 0) {
-                    throw new Exception('Bulk operation reported '.(int) $result['errors'].' error(s).');
-                }
-                break;
-            } catch (Exception $e) {
-                $attempt++;
-                if ($attempt >= $retries) {
-                    throw $e;
-                }
-                usleep(100000); // 100ms delay before retry
+        retry(3, function () use ($indexName, $data): void {
+            // Use the correct bulk insert method based on index name
+            if ($indexName === (string) config('search.drivers.manticore.indexes.releases', 'releases_rt')) {
+                $result = Search::bulkInsertReleases($data);
+            } elseif ($indexName === (string) config('search.drivers.manticore.indexes.predb', 'predb_rt')) {
+                $result = Search::bulkInsertPredb($data);
+            } elseif ($indexName === (string) config('search.drivers.manticore.indexes.movies', 'movies_rt')) {
+                $result = Search::bulkInsertMovies($data);
+            } elseif ($indexName === (string) config('search.drivers.manticore.indexes.music', 'music_rt')) {
+                $result = Search::bulkInsertSecondary(SecondarySearchIndex::Music, $data);
+            } elseif ($indexName === (string) config('search.drivers.manticore.indexes.books', 'books_rt')) {
+                $result = Search::bulkInsertSecondary(SecondarySearchIndex::Books, $data);
+            } elseif ($indexName === (string) config('search.drivers.manticore.indexes.games', 'games_rt')) {
+                $result = Search::bulkInsertSecondary(SecondarySearchIndex::Games, $data);
+            } elseif ($indexName === (string) config('search.drivers.manticore.indexes.console', 'console_rt')) {
+                $result = Search::bulkInsertSecondary(SecondarySearchIndex::Console, $data);
+            } elseif ($indexName === (string) config('search.drivers.manticore.indexes.steam', 'steam_rt')) {
+                $result = Search::bulkInsertSecondary(SecondarySearchIndex::Steam, $data);
+            } elseif ($indexName === (string) config('search.drivers.manticore.indexes.anime', 'anime_rt')) {
+                $result = Search::bulkInsertSecondary(SecondarySearchIndex::Anime, $data);
+            } else {
+                throw new Exception("Unknown index: {$indexName}");
             }
-        }
-    }
-
-    /**
-     * Process movies batch with retry logic
-     *
-     * @param  array<string, mixed>  $data
-     */
-    private function processMoviesBatch(array $data): void
-    {
-        $retries = 3;
-        $attempt = 0;
-
-        while ($attempt < $retries) {
-            try {
-                Search::bulkInsertMovies($data);
-                break;
-            } catch (Exception $e) {
-                $attempt++;
-                if ($attempt >= $retries) {
-                    throw $e;
-                }
-                usleep(100000); // 100ms delay before retry
+            if (($result['errors'] ?? 0) > 0) {
+                throw new Exception('Bulk operation reported '.(int) $result['errors'].' error(s).');
             }
-        }
+        }, 100, fn (\Throwable $e): bool => $e instanceof Exception); // 100ms delay before retry; an Error is not retried
     }
 
     /**

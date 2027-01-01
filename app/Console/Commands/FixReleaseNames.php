@@ -6,10 +6,42 @@ namespace App\Console\Commands;
 
 use App\Services\NameFixing\NameFixingService;
 use App\Services\NNTP\NNTPService;
+use App\Traits\ConnectsToUsenet;
 use Illuminate\Console\Command;
 
 class FixReleaseNames extends Command
 {
+    use ConnectsToUsenet;
+
+    /**
+     * NameFixingService method run by each level. Odd levels look back over
+     * the past 6 hours (first argument 1); even levels cover everything (2).
+     *
+     * @var array<int, string>
+     */
+    private const array LEVEL_METHODS = [
+        3 => 'fixNamesWithNfo',
+        4 => 'fixNamesWithNfo',
+        5 => 'fixNamesWithFiles',
+        6 => 'fixNamesWithFiles',
+        7 => 'fixNamesWithPar2',
+        8 => 'fixNamesWithPar2',
+        9 => 'fixNamesWithMedia',
+        10 => 'fixNamesWithMedia',
+        11 => 'fixXXXNamesWithFiles',
+        12 => 'fixXXXNamesWithFiles',
+        13 => 'fixNamesWithSrr',
+        14 => 'fixNamesWithSrr',
+        15 => 'fixNamesWithParHash',
+        16 => 'fixNamesWithParHash',
+        17 => 'fixNamesWithMediaMovieName',
+        18 => 'fixNamesWithMediaMovieName',
+        19 => 'fixNamesWithCrc',
+        20 => 'fixNamesWithCrc',
+        21 => 'fixNamesWithSrrdb',
+        22 => 'fixNamesWithSrrdb',
+    ];
+
     /**
      * The name and signature of the console command.
      *
@@ -50,84 +82,36 @@ class FixReleaseNames extends Command
 
         // Connect to NNTP if method requires it
         if ($method === '7' || $method === '8') {
-            $connectResult = $nntp->doConnect();
-
-            if ($connectResult !== true) {
-                $errorMessage = 'Unable to connect to usenet.';
-                if (NNTPService::isError($connectResult)) {
-                    $errorMessage .= ' Error: '.$connectResult->getMessage();
-                }
-                $this->error($errorMessage);
+            $message = $this->usenetConnectError($nntp);
+            if ($message !== null) {
+                $this->error($message);
 
                 return 1;
             }
         }
 
-        switch ($method) {
-            case '3':
-                $nameFixingService->fixNamesWithNfo(1, $update, $other, $setStatus, $show);
+        $level = null;
+        foreach (array_keys(self::LEVEL_METHODS) as $candidate) {
+            // Loose comparison, as the switch it replaces used ('03' runs level 3).
+            if ($method == (string) $candidate) {
+                $level = $candidate;
                 break;
-            case '4':
-                $nameFixingService->fixNamesWithNfo(2, $update, $other, $setStatus, $show);
-                break;
-            case '5':
-                $nameFixingService->fixNamesWithFiles(1, $update, $other, $setStatus, $show);
-                break;
-            case '6':
-                $nameFixingService->fixNamesWithFiles(2, $update, $other, $setStatus, $show);
-                break;
-            case '7':
-                $nameFixingService->fixNamesWithPar2(1, $update, $other, $setStatus, $show, $nntp);
-                break;
-            case '8':
-                $nameFixingService->fixNamesWithPar2(2, $update, $other, $setStatus, $show, $nntp);
-                break;
-            case '9':
-                $nameFixingService->fixNamesWithMedia(1, $update, $other, $setStatus, $show);
-                break;
-            case '10':
-                $nameFixingService->fixNamesWithMedia(2, $update, $other, $setStatus, $show);
-                break;
-            case '11':
-                $nameFixingService->fixXXXNamesWithFiles(1, $update, $other, $setStatus, $show);
-                break;
-            case '12':
-                $nameFixingService->fixXXXNamesWithFiles(2, $update, $other, $setStatus, $show);
-                break;
-            case '13':
-                $nameFixingService->fixNamesWithSrr(1, $update, $other, $setStatus, $show);
-                break;
-            case '14':
-                $nameFixingService->fixNamesWithSrr(2, $update, $other, $setStatus, $show);
-                break;
-            case '15':
-                $nameFixingService->fixNamesWithParHash(1, $update, $other, $setStatus, $show);
-                break;
-            case '16':
-                $nameFixingService->fixNamesWithParHash(2, $update, $other, $setStatus, $show);
-                break;
-            case '17':
-                $nameFixingService->fixNamesWithMediaMovieName(1, $update, $other, $setStatus, $show);
-                break;
-            case '18':
-                $nameFixingService->fixNamesWithMediaMovieName(2, $update, $other, $setStatus, $show);
-                break;
-            case '19':
-                $nameFixingService->fixNamesWithCrc(1, $update, $other, $setStatus, $show);
-                break;
-            case '20':
-                $nameFixingService->fixNamesWithCrc(2, $update, $other, $setStatus, $show);
-                break;
-            case '21':
-                $nameFixingService->fixNamesWithSrrdb(1, $update, $other, $setStatus, $show);
-                break;
-            case '22':
-                $nameFixingService->fixNamesWithSrrdb(2, $update, $other, $setStatus, $show);
-                break;
-            default:
-                $this->showHelp();
+            }
+        }
 
-                return 1;
+        if ($level === null) {
+            $this->showHelp();
+
+            return 1;
+        }
+
+        $fixMethod = self::LEVEL_METHODS[$level];
+        $time = $level % 2 === 1 ? 1 : 2;
+
+        if ($fixMethod === 'fixNamesWithPar2') {
+            $nameFixingService->fixNamesWithPar2($time, $update, $other, $setStatus, $show, $nntp);
+        } else {
+            $nameFixingService->{$fixMethod}($time, $update, $other, $setStatus, $show);
         }
 
         return 0;

@@ -47,7 +47,7 @@ class NameWriteOwnershipGuardTest extends TestCase
         'app/Services/Search/Drivers/ManticoreSearchDriver.php' => [2, 'search queries'],
         'app/Services/Search/Support/ManticoreIndexRegistry.php' => [2, 'index schema'],
         'app/Console/Commands/DeleteReleases.php' => [1, 'a search query'],
-        'app/Console/Commands/UpdateReleasesIndexSchema.php' => [2, 'index schema and documents'],
+        'app/Console/Commands/UpdateReleasesIndexSchema.php' => [1, 'index schema and documents'],
     ];
 
     public function test_only_the_name_writer_writes_a_releases_name_columns(): void

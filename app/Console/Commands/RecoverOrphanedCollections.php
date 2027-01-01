@@ -53,20 +53,12 @@ final class RecoverOrphanedCollections extends Command
             }
             $report = ['version' => 1, 'entries' => $recovery->discover($limit, $afterId)];
             $json = json_encode($report, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL;
-            $path = (string) $this->option('manifest-out');
-            if ($path !== '') {
-                $file = @fopen($path, 'xb');
-                if ($file === false) {
-                    throw new RuntimeException('Cannot create manifest; choose a new writable path.');
-                }
-                try {
-                    if (fwrite($file, $json) !== strlen($json)) {
-                        throw new RuntimeException('Could not write the complete manifest.');
-                    }
-                } finally {
-                    fclose($file);
-                }
-            }
+            ReconcileReleaseFragments::writeNewReport(
+                (string) $this->option('manifest-out'),
+                $json,
+                'Cannot create manifest; choose a new writable path.',
+                'Could not write the complete manifest.',
+            );
             $this->line($json);
 
             return self::SUCCESS;

@@ -6,10 +6,13 @@ namespace App\Console\Commands;
 
 use App\Services\Backfill\BackfillService;
 use App\Services\NNTP\NNTPService;
+use App\Traits\ConnectsToUsenet;
 use Illuminate\Console\Command;
 
 class UpdateBackfill extends Command
 {
+    use ConnectsToUsenet;
+
     /**
      * The name and signature of the console command.
      *
@@ -35,7 +38,7 @@ class UpdateBackfill extends Command
         $quantity = $this->argument('quantity');
 
         try {
-            $nntp = $this->getNntp();
+            $nntp = $this->connectUsenet(new NNTPService);
             $backfill = new BackfillService(nntp: $nntp);
 
             match (true) {
@@ -67,25 +70,5 @@ class UpdateBackfill extends Command
             ."  php artisan update:backfill alt.binaries.ath 200000       - Backfills a group by name by number of articles\n"
             ."  php artisan update:backfill alph 200000                   - Backfills all groups (alphabetically) by number of articles\n"
             ."  php artisan update:backfill date 200000                   - Backfills all groups (by least backfilled) by number of articles\n";
-    }
-
-    /**
-     * Get NNTP connection.
-     */
-    private function getNntp(): NNTPService
-    {
-        $nntp = new NNTPService;
-
-        $connectResult = $nntp->doConnect();
-
-        if ($connectResult !== true) {
-            $errorMessage = 'Unable to connect to usenet.';
-            if (NNTPService::isError($connectResult)) {
-                $errorMessage .= ' Error: '.$connectResult->getMessage();
-            }
-            throw new \Exception($errorMessage);
-        }
-
-        return $nntp;
     }
 }

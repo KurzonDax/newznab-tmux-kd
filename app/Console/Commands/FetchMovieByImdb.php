@@ -43,8 +43,8 @@ class FetchMovieByImdb extends Command
 
         // Clear all caches for this movie to force fresh data retrieval
         Cache::forget(MovieService::tmdbCacheKey('tt'.$imdbId));
-        Cache::forget('trakt_movie_'.md5($imdbId));
-        Cache::forget('omdb_movie_'.md5($imdbId));
+        Cache::forget(MovieService::traktCacheKey($imdbId));
+        Cache::forget(MovieService::omdbCacheKey($imdbId));
 
         $ok = $movie->updateMovieInfo($imdbId);
 

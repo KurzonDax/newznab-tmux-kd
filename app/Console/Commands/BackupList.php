@@ -10,6 +10,7 @@ use App\Services\Backup\BackupLocationValidator;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Number;
 
 #[Signature('backup:list')]
 #[Description('List database backups and check their files against their manifests')]
@@ -39,7 +40,7 @@ class BackupList extends Command
                 $rows[] = [
                     $set['set_id'],
                     (string) ($manifest['finished_at'] ?? 'unknown'),
-                    $this->formatBytes((int) ($manifest['bytes'] ?? 0)),
+                    Number::fileSize((int) ($manifest['bytes'] ?? 0), 1),
                     $file['verified'] ? 'verified' : 'FAILED',
                 ];
             }
@@ -48,14 +49,5 @@ class BackupList extends Command
         $this->table(['Folder', 'Finished', 'Size', 'Checksum'], $rows);
 
         return self::SUCCESS;
-    }
-
-    private function formatBytes(int $bytes): string
-    {
-        if ($bytes < 1024) {
-            return $bytes.' B';
-        }
-
-        return number_format($bytes / 1024, 1).' KiB';
     }
 }

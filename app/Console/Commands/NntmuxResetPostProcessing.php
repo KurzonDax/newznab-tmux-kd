@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Release;
 use App\Services\AdditionalProcessing\ReleaseClaimant;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 
 class NntmuxResetPostProcessing extends Command
 {
@@ -210,168 +211,98 @@ class NntmuxResetPostProcessing extends Command
 
     private function resetConsole(): void
     {
-        $qry = Release::query()->whereNotNull('consoleinfo_id')->whereBetween('categories_id', [Category::GAME_ROOT, Category::GAME_OTHER])->get();
-        $total = $qry->count();
-        if ($total > 0) {
-            $bar = $this->output->createProgressBar($total);
-            $bar->setOverwrite(true); // Terminal needs to support ANSI Encoding for this?
-            $bar->start();
-            foreach ($qry as $releases) {
-                Release::query()->where('id', $releases->id)->update(
-                    [
-                        'consoleinfo_id' => null,
-                    ]);
-                $bar->advance();
-            }
-            $bar->finish();
-            $this->newLine();
-            $this->info(number_format($total).' consoleinfo_id\'s reset.');
-        } else {
-            $this->info('No releases to reset');
-        }
+        $this->resetCategory(
+            Release::query()->whereNotNull('consoleinfo_id')->whereBetween('categories_id', [Category::GAME_ROOT, Category::GAME_OTHER]),
+            ['consoleinfo_id' => null],
+            'consoleinfo_id\'s reset.',
+            false,
+        );
     }
 
     private function resetMovies(): void
     {
-        $qry = Release::query()->whereNotNull('movieinfo_id')->whereBetween('categories_id', [Category::MOVIE_ROOT, Category::MOVIE_OTHER])->get();
-        $total = $qry->count();
-        if ($total > 0) {
-            $bar = $this->output->createProgressBar($total);
-            $bar->setOverwrite(true); // Terminal needs to support ANSI Encoding for this?
-            $bar->start();
-            foreach ($qry as $releases) {
-                Release::query()->where('id', $releases->id)->update(
-                    [
-                        'movieinfo_id' => null,
-                        'imdbid' => null,
-                    ]);
-                Search::updateRelease((int) $releases->id);
-                $bar->advance();
-            }
-            $bar->finish();
-            $this->newLine();
-            $this->info(number_format($total).' movieinfo_id\'s reset.');
-        } else {
-            $this->info('No releases to reset');
-        }
+        $this->resetCategory(
+            Release::query()->whereNotNull('movieinfo_id')->whereBetween('categories_id', [Category::MOVIE_ROOT, Category::MOVIE_OTHER]),
+            ['movieinfo_id' => null, 'imdbid' => null],
+            'movieinfo_id\'s reset.',
+            true,
+        );
     }
 
     private function resetGames(): void
     {
-        $qry = Release::query()->whereNotNull('gamesinfo_id')->where('categories_id', '=', Category::PC_GAMES)->get();
-        $total = $qry->count();
-        if ($total > 0) {
-            $bar = $this->output->createProgressBar($total);
-            $bar->setOverwrite(true); // Terminal needs to support ANSI Encoding for this?
-            $bar->start();
-            foreach ($qry as $releases) {
-                Release::query()->where('id', $releases->id)->update(
-                    [
-                        'gamesinfo_id' => null,
-                    ]);
-                $bar->advance();
-            }
-            $bar->finish();
-            $this->newLine();
-            $this->info(number_format($total).' gamesinfo_id\'s reset.');
-        } else {
-            $this->info('No releases to reset');
-        }
+        $this->resetCategory(
+            Release::query()->whereNotNull('gamesinfo_id')->where('categories_id', '=', Category::PC_GAMES),
+            ['gamesinfo_id' => null],
+            'gamesinfo_id\'s reset.',
+            false,
+        );
     }
 
     private function resetBooks(): void
     {
-        $qry = Release::query()->whereNotNull('bookinfo_id')->whereBetween('categories_id', [Category::BOOKS_ROOT, Category::BOOKS_UNKNOWN])->get();
-        $total = $qry->count();
-        if ($total > 0) {
-            $bar = $this->output->createProgressBar($total);
-            $bar->setOverwrite(true); // Terminal needs to support ANSI Encoding for this?
-            $bar->start();
-            foreach ($qry as $releases) {
-                Release::query()->where('id', $releases->id)->update(
-                    [
-                        'bookinfo_id' => null,
-                    ]);
-                $bar->advance();
-            }
-            $bar->finish();
-            $this->newLine();
-            $this->info(number_format($total).' bookinfo_id\'s reset.');
-        } else {
-            $this->info('No releases to reset');
-        }
+        $this->resetCategory(
+            Release::query()->whereNotNull('bookinfo_id')->whereBetween('categories_id', [Category::BOOKS_ROOT, Category::BOOKS_UNKNOWN]),
+            ['bookinfo_id' => null],
+            'bookinfo_id\'s reset.',
+            false,
+        );
     }
 
     private function resetMusic(): void
     {
-        $qry = Release::query()->whereNotNull('musicinfo_id')->whereBetween('categories_id', [Category::MUSIC_ROOT, Category::MUSIC_OTHER])->get();
-        $total = $qry->count();
-        if ($total > 0) {
-            $bar = $this->output->createProgressBar($total);
-            $bar->setOverwrite(true); // Terminal needs to support ANSI Encoding for this?
-            $bar->start();
-            foreach ($qry as $releases) {
-                Release::query()->where('id', $releases->id)->update(
-                    [
-                        'musicinfo_id' => null,
-                    ]);
-                $bar->advance();
-            }
-            $bar->finish();
-            $this->newLine();
-            $this->info(number_format($total).' musicinfo_id\'s reset.');
-        } else {
-            $this->info('No releases to reset');
-        }
+        $this->resetCategory(
+            Release::query()->whereNotNull('musicinfo_id')->whereBetween('categories_id', [Category::MUSIC_ROOT, Category::MUSIC_OTHER]),
+            ['musicinfo_id' => null],
+            'musicinfo_id\'s reset.',
+            false,
+        );
     }
 
     private function resetTv(): void
     {
-        $qry = Release::query()->where('videos_id', '!=', 0)->whereBetween('categories_id', [Category::TV_ROOT, Category::TV_OTHER])->get();
-        $total = $qry->count();
-        if ($total > 0) {
-            $bar = $this->output->createProgressBar($total);
-            $bar->setOverwrite(true); // Terminal needs to support ANSI Encoding for this?
-            $bar->start();
-            foreach ($qry as $releases) {
-                Release::query()->where('id', $releases->id)->update(
-                    [
-                        'videos_id' => 0,
-                        'tv_episodes_id' => 0,
-                        'tv_episode_lookup_attempted_at' => null,
-                    ]);
-                Search::updateRelease((int) $releases->id);
-                $bar->advance();
-            }
-            $bar->finish();
-            $this->newLine();
-            $this->info(number_format($total).' video_id\'s reset.');
-        } else {
-            $this->info('No releases to reset');
-        }
+        $this->resetCategory(
+            Release::query()->where('videos_id', '!=', 0)->whereBetween('categories_id', [Category::TV_ROOT, Category::TV_OTHER]),
+            ['videos_id' => 0, 'tv_episodes_id' => 0, 'tv_episode_lookup_attempted_at' => null],
+            'video_id\'s reset.',
+            true,
+        );
     }
 
     private function resetMisc(): void
     {
-        $qry = Release::query()->whereBetween('categories_id', [Category::OTHER_ROOT, Category::OTHER_HASHED])->get();
+        $this->resetCategory(
+            Release::query()->whereBetween('categories_id', [Category::OTHER_ROOT, Category::OTHER_HASHED]),
+            array_merge(['jpgstatus' => 0, 'videostatus' => 0, 'nfostatus' => -1], ReleaseClaimant::rependValues()),
+            'misc releases reset.',
+            true,
+        );
+    }
+
+    /**
+     * Apply one category's reset to every release the query selects, with a progress bar.
+     *
+     * @param  Builder<Release>  $query
+     * @param  array<string, mixed>  $values
+     */
+    private function resetCategory(Builder $query, array $values, string $label, bool $reindex): void
+    {
+        $qry = $query->get();
         $total = $qry->count();
         if ($total > 0) {
             $bar = $this->output->createProgressBar($total);
             $bar->setOverwrite(true); // Terminal needs to support ANSI Encoding for this?
             $bar->start();
             foreach ($qry as $releases) {
-                Release::query()->where('id', $releases->id)->update(
-                    array_merge([
-                        'jpgstatus' => 0,
-                        'videostatus' => 0,
-                        'nfostatus' => -1,
-                    ], ReleaseClaimant::rependValues()));
-                Search::updateRelease((int) $releases->id);
+                Release::query()->where('id', $releases->id)->update($values);
+                if ($reindex) {
+                    Search::updateRelease((int) $releases->id);
+                }
                 $bar->advance();
             }
             $bar->finish();
             $this->newLine();
-            $this->info(number_format($total).' misc releases reset.');
+            $this->info(number_format($total).' '.$label);
         } else {
             $this->info('No releases to reset');
         }

@@ -7,11 +7,14 @@ namespace App\Console\Commands;
 use App\Models\Settings;
 use App\Services\Backfill\BackfillService;
 use App\Services\NNTP\NNTPService;
+use App\Traits\ConnectsToUsenet;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class BackfillGroup extends Command
 {
+    use ConnectsToUsenet;
+
     /**
      * The name and signature of the console command.
      *
@@ -57,7 +60,7 @@ class BackfillGroup extends Command
                 $status->targetDate,
             ));
 
-            $nntp = $this->getNntp();
+            $nntp = $this->connectUsenet(new NNTPService);
 
             if ($quantity === null) {
                 $value = Settings::settingValue('backfill_qty');
@@ -73,25 +76,5 @@ class BackfillGroup extends Command
 
             return self::FAILURE;
         }
-    }
-
-    /**
-     * Get NNTP connection.
-     */
-    private function getNntp(): NNTPService
-    {
-        $nntp = new NNTPService;
-
-        $connectResult = $nntp->doConnect();
-
-        if ($connectResult !== true) {
-            $errorMessage = 'Unable to connect to usenet.';
-            if (NNTPService::isError($connectResult)) {
-                $errorMessage .= ' Error: '.$connectResult->getMessage();
-            }
-            throw new \Exception($errorMessage);
-        }
-
-        return $nntp;
     }
 }

@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Facades\Search;
 use App\Models\Release;
 use App\Services\Search\Support\ManticoreClientFactory;
+use App\Services\Search\Support\ManticoreIndexRegistry;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -37,39 +38,29 @@ class UpdateReleasesIndexSchema extends Command
     protected $description = 'Update releases_rt search index schema with new media fields and/or populate media IDs for existing releases';
 
     /**
-     * The expected schema fields for releases_rt
+     * Media + filter/sort fields that --add-fields adds with ALTER TABLE.
      *
-     * @var array<string, mixed>
+     * @var array<string, string>
      */
-    private array $expectedFields = [
-        'name' => ['type' => 'text'],
-        'searchname' => ['type' => 'text'],
-        'fromname' => ['type' => 'text'],
-        'filename' => ['type' => 'text'],
-        'categories_id' => ['type' => 'int'],
-        // External media IDs for efficient searching
-        'imdbid' => ['type' => 'int'],
-        'tmdbid' => ['type' => 'int'],
-        'traktid' => ['type' => 'int'],
-        'tvdb' => ['type' => 'int'],
-        'tvmaze' => ['type' => 'int'],
-        'tvrage' => ['type' => 'int'],
-        'videos_id' => ['type' => 'int'],
-        'movieinfo_id' => ['type' => 'int'],
-        'media_movie_name' => ['type' => 'text'],
-        'media_file_name' => ['type' => 'text'],
-        'media_unique_id' => ['type' => 'string'],
-        'media_container_format' => ['type' => 'text'],
-        'media_video_format' => ['type' => 'text'],
-        'media_video_codec' => ['type' => 'text'],
-        'media_video_width' => ['type' => 'int'],
-        'media_video_height' => ['type' => 'int'],
-        'media_audio_format' => ['type' => 'text'],
-        'media_audio_channels' => ['type' => 'text'],
-        'media_audio_language' => ['type' => 'text'],
-        'media_subtitle_language' => ['type' => 'text'],
-        'has_media_info' => ['type' => 'int'],
-        'is_imported' => ['type' => 'int'],
+    private const array MEDIA_FIELDS = [
+        'imdbid' => 'int',
+        'tmdbid' => 'int',
+        'traktid' => 'int',
+        'tvdb' => 'int',
+        'tvmaze' => 'int',
+        'tvrage' => 'int',
+        'videos_id' => 'int',
+        'movieinfo_id' => 'int',
+        'size' => 'bigint',
+        'postdate_ts' => 'bigint',
+        'adddate_ts' => 'bigint',
+        'totalpart' => 'int',
+        'grabs' => 'int',
+        'passwordstatus' => 'int',
+        'groups_id' => 'int',
+        'nzbstatus' => 'int',
+        'haspreview' => 'int',
+        'is_imported' => 'int',
     ];
 
     protected Client $client;
@@ -159,8 +150,9 @@ class UpdateReleasesIndexSchema extends Command
             $this->newLine();
 
             // Check for missing fields
+            $expectedFields = ManticoreIndexRegistry::definitions()['releases']['columns'];
             $missingFields = [];
-            foreach ($this->expectedFields as $field => $config) {
+            foreach ($expectedFields as $field => $config) {
                 if (! isset($existingFields[$field]) && $field !== 'id') {
                     $missingFields[] = $field;
                 }
@@ -169,24 +161,19 @@ class UpdateReleasesIndexSchema extends Command
             if (! empty($missingFields)) {
                 $this->warn('Missing fields that should be added:');
                 foreach ($missingFields as $field) {
-                    $this->line("  - {$field} ({$this->expectedFields[$field]['type']})");
+                    $this->line("  - {$field} ({$expectedFields[$field]['type']})");
                 }
                 $this->newLine();
-                $this->info('Run with --add-fields to add missing fields.');
+                $addable = array_intersect($missingFields, array_keys(self::MEDIA_FIELDS));
+                if ($addable !== []) {
+                    $this->info('Run with --add-fields to add missing fields.');
+                }
+                if (count($addable) < count($missingFields)) {
+                    $this->info('Columns that --add-fields cannot add need a rebuild; run php artisan manticore:inspect for details.');
+                }
             } else {
                 $this->info('All expected fields are present in the index.');
             }
-
-            // Show usage hints
-            $this->newLine();
-            $this->info('Available options:');
-            $this->line('  --add-fields         Add missing media-related fields to the index');
-            $this->line('  --update-media-ids   Update indexed releases with media IDs from database');
-            $this->line('  --movies-only        Only update releases with movie info');
-            $this->line('  --tv-only            Only update releases with TV show info');
-            $this->line('  --missing-only       Only update releases with zero media IDs');
-            $this->line('  --batch-size=N       Set batch size for updates (default: 5000)');
-
         } catch (\Throwable $e) {
             $this->error('Failed to describe index: '.$e->getMessage());
             $this->info('The index may not exist. Run `php artisan manticore:create-indexes` first.');
@@ -217,30 +204,8 @@ class UpdateReleasesIndexSchema extends Command
                 $existingFields[$field] = strtolower($props['Type'] ?? 'unknown');
             }
 
-            // Media + filter/sort fields that should exist
-            $mediaFields = [
-                'imdbid' => 'int',
-                'tmdbid' => 'int',
-                'traktid' => 'int',
-                'tvdb' => 'int',
-                'tvmaze' => 'int',
-                'tvrage' => 'int',
-                'videos_id' => 'int',
-                'movieinfo_id' => 'int',
-                'size' => 'bigint',
-                'postdate_ts' => 'bigint',
-                'adddate_ts' => 'bigint',
-                'totalpart' => 'int',
-                'grabs' => 'int',
-                'passwordstatus' => 'int',
-                'groups_id' => 'int',
-                'nzbstatus' => 'int',
-                'haspreview' => 'int',
-                'is_imported' => 'int',
-            ];
-
             $fieldsToAdd = [];
-            foreach ($mediaFields as $field => $type) {
+            foreach (self::MEDIA_FIELDS as $field => $type) {
                 if (! isset($existingFields[$field]) || $this->option('force')) {
                     $fieldsToAdd[$field] = $type;
                 }

@@ -55,42 +55,15 @@ class BackfillUserActivityStats extends Command
      */
     protected function backfillDaily(bool $force): int
     {
-        $days = (int) $this->option('days');
-
-        $this->info("Backfilling daily user activity stats for the last {$days} days...");
-
-        $progressBar = $this->output->createProgressBar($days);
-
-        $statsCollected = 0;
-        $statsSkipped = 0;
-
-        for ($i = $days - 1; $i >= 0; $i--) {
-            $date = Carbon::now()->subDays($i)->format('Y-m-d');
-
-            // Check if stats already exist for this date
-            if (! $force && UserActivityStat::where('stat_date', $date)->exists()) {
-                $statsSkipped++;
-                $progressBar->advance();
-
-                continue;
-            }
-
-            UserActivityStat::collectDailyStats($date);
-
-            $statsCollected++;
-            $progressBar->advance();
-        }
-
-        $progressBar->finish();
-        $this->newLine(2);
-
-        $this->info('Daily backfill complete!');
-        $this->info("Stats collected: {$statsCollected}");
-        if ($statsSkipped > 0) {
-            $this->info("Stats skipped (already existed): {$statsSkipped}");
-        }
-
-        return Command::SUCCESS;
+        return $this->backfill(
+            'daily',
+            (int) $this->option('days'),
+            'days',
+            $force,
+            fn (int $i): string => Carbon::now()->subDays($i)->format('Y-m-d'),
+            fn (string $date): bool => UserActivityStat::where('stat_date', $date)->exists(),
+            fn (string $date) => UserActivityStat::collectDailyStats($date),
+        );
     }
 
     /**
@@ -98,27 +71,45 @@ class BackfillUserActivityStats extends Command
      */
     protected function backfillHourly(bool $force): int
     {
-        $hours = (int) $this->option('hours');
+        return $this->backfill(
+            'hourly',
+            (int) $this->option('hours'),
+            'hours',
+            $force,
+            fn (int $i): string => Carbon::now()->subHours($i)->startOfHour()->format('Y-m-d H:00:00'),
+            fn (string $hour): bool => DB::table('user_activity_stats_hourly')->where('stat_hour', $hour)->exists(),
+            fn (string $hour) => UserActivityStat::collectHourlyStats($hour),
+        );
+    }
 
-        $this->info("Backfilling hourly user activity stats for the last {$hours} hours...");
+    /**
+     * Collect one period's stats for each of the last $periods periods, oldest first.
+     *
+     * @param  callable(int): string  $periodAgo  the period key $i periods back
+     * @param  callable(string): bool  $exists  whether stats already exist for a period
+     * @param  callable(string): mixed  $collect  collects the stats for a period
+     */
+    private function backfill(string $type, int $periods, string $unit, bool $force, callable $periodAgo, callable $exists, callable $collect): int
+    {
+        $this->info("Backfilling {$type} user activity stats for the last {$periods} {$unit}...");
 
-        $progressBar = $this->output->createProgressBar($hours);
+        $progressBar = $this->output->createProgressBar($periods);
 
         $statsCollected = 0;
         $statsSkipped = 0;
 
-        for ($i = $hours - 1; $i >= 0; $i--) {
-            $hour = Carbon::now()->subHours($i)->startOfHour()->format('Y-m-d H:00:00');
+        for ($i = $periods - 1; $i >= 0; $i--) {
+            $period = $periodAgo($i);
 
-            // Check if stats already exist for this hour
-            if (! $force && DB::table('user_activity_stats_hourly')->where('stat_hour', $hour)->exists()) {
+            // Check if stats already exist for this period
+            if (! $force && $exists($period)) {
                 $statsSkipped++;
                 $progressBar->advance();
 
                 continue;
             }
 
-            UserActivityStat::collectHourlyStats($hour);
+            $collect($period);
 
             $statsCollected++;
             $progressBar->advance();
@@ -127,7 +118,7 @@ class BackfillUserActivityStats extends Command
         $progressBar->finish();
         $this->newLine(2);
 
-        $this->info('Hourly backfill complete!');
+        $this->info(ucfirst($type).' backfill complete!');
         $this->info("Stats collected: {$statsCollected}");
         if ($statsSkipped > 0) {
             $this->info("Stats skipped (already existed): {$statsSkipped}");

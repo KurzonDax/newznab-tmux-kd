@@ -53,20 +53,12 @@ final class ReconcileReleaseFragments extends Command
             }
             $plan = $recovery->plan($ids, $anchor);
             $json = json_encode($plan, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL;
-            $path = (string) $this->option('report');
-            if ($path !== '') {
-                $file = @fopen($path, 'xb');
-                if ($file === false) {
-                    throw new RuntimeException('Report path must be new and writable.');
-                }
-                try {
-                    if (fwrite($file, $json) !== strlen($json)) {
-                        throw new RuntimeException('Incomplete report write.');
-                    }
-                } finally {
-                    fclose($file);
-                }
-            }
+            self::writeNewReport(
+                (string) $this->option('report'),
+                $json,
+                'Report path must be new and writable.',
+                'Incomplete report write.',
+            );
             $this->line($json);
 
             return self::SUCCESS;
@@ -74,6 +66,31 @@ final class ReconcileReleaseFragments extends Command
             $this->error($e->getMessage());
 
             return self::FAILURE;
+        }
+    }
+
+    /**
+     * Write a JSON report to a path that must not exist yet (exclusive create).
+     * An empty path writes nothing.
+     *
+     * @throws RuntimeException when the file cannot be created or fully written
+     */
+    public static function writeNewReport(string $path, string $json, string $createError, string $writeError): void
+    {
+        if ($path === '') {
+            return;
+        }
+
+        $file = @fopen($path, 'xb');
+        if ($file === false) {
+            throw new RuntimeException($createError);
+        }
+        try {
+            if (fwrite($file, $json) !== strlen($json)) {
+                throw new RuntimeException($writeError);
+            }
+        } finally {
+            fclose($file);
         }
     }
 }

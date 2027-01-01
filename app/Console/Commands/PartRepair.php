@@ -7,11 +7,14 @@ namespace App\Console\Commands;
 use App\Models\UsenetGroup;
 use App\Services\Binaries\BinariesService;
 use App\Services\NNTP\NNTPService;
+use App\Traits\ConnectsToUsenet;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class PartRepair extends Command
 {
+    use ConnectsToUsenet;
+
     /**
      * The name and signature of the console command.
      *
@@ -42,7 +45,7 @@ class PartRepair extends Command
                 return self::FAILURE;
             }
 
-            $nntp = $this->getNntp();
+            $nntp = $this->connectUsenet(new NNTPService);
 
             $data = $nntp->selectGroup($groupMySQL['name']);
 
@@ -61,25 +64,5 @@ class PartRepair extends Command
 
             return self::FAILURE;
         }
-    }
-
-    /**
-     * Get NNTP connection.
-     */
-    private function getNntp(): NNTPService
-    {
-        $nntp = new NNTPService;
-
-        $connectResult = $nntp->doConnect();
-
-        if ($connectResult !== true) {
-            $errorMessage = 'Unable to connect to usenet.';
-            if (NNTPService::isError($connectResult)) {
-                $errorMessage .= ' Error: '.$connectResult->getMessage();
-            }
-            throw new \Exception($errorMessage);
-        }
-
-        return $nntp;
     }
 }

@@ -45,9 +45,9 @@ class InstallNntmux extends Command
             } else {
                 if ($this->confirm('Install is locked. Do you want to remove the "install.lock" file to continue?')) {
                     $this->info('Removing install.lock file so we can continue with install process...');
-                    $remove = Process::timeout(600)->run('rm _install/install.lock');
-                    echo $remove->output();
-                    echo $remove->errorOutput();
+                    if (! File::delete(base_path().'/_install/install.lock')) {
+                        $this->error('Could not remove the "install.lock" file.');
+                    }
                 } else {
                     $this->info('Installation aborted. The file "install.lock" was not removed.');
                     exit;

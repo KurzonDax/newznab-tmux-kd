@@ -113,10 +113,7 @@ class NntmuxResetDb extends Command
                     $this->info('Truncating '.$value.' completed.');
                 }
 
-                Search::truncateIndex([
-                    'releases_rt', 'predb_rt', 'movies_rt',
-                    'music_rt', 'books_rt', 'games_rt', 'console_rt', 'steam_rt', 'anime_rt',
-                ]);
+                Search::truncateIndex(array_values((array) config('search.drivers.manticore.indexes')));
 
                 $this->info('Deleting nzbfiles subfolders.');
                 $this->cleanTree($cleaner, (string) config('nntmux_settings.path_to_nzbs'), [], 'NZB');
