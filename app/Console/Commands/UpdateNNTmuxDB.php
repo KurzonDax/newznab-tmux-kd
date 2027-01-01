@@ -157,19 +157,7 @@ class UpdateNNTmuxDB extends Command
      */
     private function runMigrations(): void
     {
-        $migrateOptions = [];
-
-        if (app()->environment('production')) {
-            $migrateOptions['--force'] = true;
-        }
-
-        $exitCode = $this->call('migrate', $migrateOptions);
-
-        if ($exitCode !== 0) {
-            throw new \Exception('Migration failed');
-        }
-
-        $this->line('  ✓ Migrations completed successfully');
+        $this->runStep('migrate', 'Migration failed', '  ✓ Migrations completed successfully');
     }
 
     /**
@@ -177,19 +165,27 @@ class UpdateNNTmuxDB extends Command
      */
     private function runSeeders(): void
     {
-        $seedOptions = [];
+        $this->runStep('db:seed', 'Seeding failed', '  ✓ Seeders completed successfully');
+    }
+
+    /**
+     * Run one artisan step (forced in production) and throw when it fails.
+     */
+    private function runStep(string $command, string $failure, string $success): void
+    {
+        $options = [];
 
         if (app()->environment('production')) {
-            $seedOptions['--force'] = true;
+            $options['--force'] = true;
         }
 
-        $exitCode = $this->call('db:seed', $seedOptions);
+        $exitCode = $this->call($command, $options);
 
         if ($exitCode !== 0) {
-            throw new \Exception('Seeding failed');
+            throw new \Exception($failure);
         }
 
-        $this->line('  ✓ Seeders completed successfully');
+        $this->line($success);
     }
 
     /**

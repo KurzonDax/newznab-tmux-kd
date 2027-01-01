@@ -9,11 +9,14 @@ use App\Models\UsenetGroup;
 use App\Services\Binaries\BinariesService;
 use App\Services\NNTP\NNTPService;
 use App\Support\ElapsedTimeFormatter;
+use App\Traits\ConnectsToUsenet;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class UpdateBinaries extends Command
 {
+    use ConnectsToUsenet;
+
     /**
      * The name and signature of the console command.
      *
@@ -51,7 +54,7 @@ class UpdateBinaries extends Command
         try {
             $this->outputBanner();
 
-            $nntp = $this->getNntp();
+            $nntp = $this->connectUsenet(new NNTPService);
             $binaries = new BinariesService;
             $binaries->setNntp($nntp);
 
@@ -89,26 +92,6 @@ class UpdateBinaries extends Command
         }
 
         $binaries->updateGroup($group->toArray(), $maxHeaders);
-    }
-
-    /**
-     * Get NNTP connection.
-     */
-    private function getNntp(): NNTPService
-    {
-        $nntp = new NNTPService;
-
-        $connectResult = $nntp->doConnect();
-
-        if ($connectResult !== true) {
-            $errorMessage = 'Unable to connect to usenet.';
-            if (NNTPService::isError($connectResult)) {
-                $errorMessage .= ' Error: '.$connectResult->getMessage();
-            }
-            throw new \RuntimeException($errorMessage);
-        }
-
-        return $nntp;
     }
 
     /**

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\Category;
 use App\Models\Release;
-use App\Services\TvProcessing\TvProcessingPipeline;
+use App\Traits\ReprocessesTvReleases;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 /**
  * Reprocess TV releases that have a matched show (videos_id > 0) but no matched episode (tv_episodes_id = 0).
@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Log;
  */
 class ReprocessMissingEpisodes extends Command
 {
+    use ReprocessesTvReleases;
+
     /**
      * The name and signature of the console command.
      *
@@ -45,151 +47,61 @@ class ReprocessMissingEpisodes extends Command
      */
     public function handle(): int
     {
-        $limit = (int) $this->option('limit');
+        return $this->reprocessTvReleases();
+    }
+
+    protected function constrainReprocessQuery(Builder $query): void
+    {
+        $query->where('videos_id', '>', 0)->where('tv_episodes_id', 0);
+
         $videoId = $this->option('video-id');
-        $dryRun = (bool) $this->option('dry-run');
-        $debug = (bool) $this->option('debug');
-        $sleep = (int) $this->option('sleep');
-
-        // Build query for TV releases with matched show but no episode match
-        $query = Release::query()
-            ->select(['id', 'guid', 'searchname', 'videos_id', 'tv_episodes_id', 'categories_id', 'adddate', 'postdate'])
-            ->where('videos_id', '>', 0)
-            ->where('tv_episodes_id', 0)
-            ->whereBetween('categories_id', [Category::TV_ROOT, Category::TV_OTHER])
-            ->orderBy('adddate', 'desc')
-            ->orderBy('postdate', 'desc');
-
         if ($videoId !== null) {
             $query->where('videos_id', (int) $videoId);
             $this->info("Filtering by video ID: {$videoId}");
         }
+    }
 
-        $totalCount = (clone $query)->count();
+    protected function reprocessNoun(): string
+    {
+        return 'TV release(s) with missing episode matches';
+    }
 
-        if ($totalCount === 0) {
-            $this->info('No TV releases with missing episode matches found.');
+    protected function reprocessNoneFoundMessage(): string
+    {
+        return 'No TV releases with missing episode matches found.';
+    }
 
-            return self::SUCCESS;
-        }
+    protected function reprocessSampleLimit(): int
+    {
+        return 15;
+    }
 
-        $this->info("Found {$totalCount} TV release(s) with missing episode matches.");
+    protected function reprocessSampleHeaders(): array
+    {
+        return ['ID', 'Video ID', 'Search Name'];
+    }
 
-        if ($limit > 0) {
-            $query->limit($limit);
-            $processCount = min($limit, $totalCount);
-            $this->info("Processing limited to {$processCount} release(s).");
-        } else {
-            $processCount = $totalCount;
-        }
+    protected function reprocessSampleRow(Release $release): array
+    {
+        return [
+            $release->id,
+            $release->videos_id,
+            Str::limit($release->searchname, 55),
+        ];
+    }
 
-        if ($dryRun) {
-            $this->line("[Dry Run] Would process {$processCount} TV release(s) with missing episode matches.");
+    protected function reprocessMatched(array $result): bool
+    {
+        return isset($result['episode_id']) && $result['episode_id'] > 0;
+    }
 
-            // Show sample of releases that would be processed
-            $sample = (clone $query)->limit(15)->get();
-            if ($sample->isNotEmpty()) {
-                $this->newLine();
-                $this->info('Sample of releases to be processed:');
-                $rows = $sample->map(fn ($release) => [
-                    $release->id,
-                    $release->videos_id,
-                    mb_substr($release->searchname, 0, 55).(strlen($release->searchname) > 55 ? '...' : ''),
-                ])->toArray();
-                $this->table(['ID', 'Video ID', 'Search Name'], $rows);
-            }
+    protected function reprocessDebugLabels(): array
+    {
+        return ['Episode matched:', 'Episode not found:'];
+    }
 
-            return self::SUCCESS;
-        }
-
-        $this->info("Starting to process {$processCount} TV release(s) with missing episode matches...");
-        $this->newLine();
-
-        $bar = $this->output->createProgressBar($processCount);
-        $bar->setFormat(' %current%/%max% [%bar%] %percent:3s%% | Matched: %matched% | Failed: %failed% | Elapsed: %elapsed:6s%');
-        $bar->setMessage('0', 'matched');
-        $bar->setMessage('0', 'failed');
-        $bar->start();
-
-        $matched = 0;
-        $failed = 0;
-        $processed = 0;
-
-        try {
-            $pipeline = TvProcessingPipeline::createDefault(echoOutput: false);
-
-            // Use cursor to iterate without chunking issues when ordering by non-id columns
-            $cursor = $query->cursor();
-
-            foreach ($cursor as $release) {
-                if ($limit > 0 && $processed >= $limit) {
-                    break;
-                }
-
-                try {
-                    $result = $pipeline->processRelease($release, $debug);
-
-                    // Check if episode was matched (episode_id > 0)
-                    $episodeMatched = isset($result['episode_id']) && $result['episode_id'] > 0;
-
-                    if ($episodeMatched) {
-                        $matched++;
-                        if ($debug) {
-                            $this->newLine();
-                            cli()->primary("Episode matched: {$release->searchname}");
-                            $this->info('  Provider: '.($result['provider'] ?? 'Unknown'));
-                            $this->info('  Video ID: '.($result['video_id'] ?? 'N/A'));
-                            $this->info('  Episode ID: '.($result['episode_id'] ?? 'N/A'));
-                        }
-                    } else {
-                        $failed++;
-                        if ($debug) {
-                            $this->newLine();
-                            cli()->warning("Episode not found: {$release->searchname}");
-                        }
-                    }
-                } catch (\Throwable $e) {
-                    $failed++;
-                    Log::error("Error processing release {$release->guid}: ".$e->getMessage());
-                    if ($debug) {
-                        $this->newLine();
-                        $this->error("Error processing {$release->searchname}: ".$e->getMessage());
-                    }
-                }
-
-                $processed++;
-                $bar->setMessage((string) $matched, 'matched');
-                $bar->setMessage((string) $failed, 'failed');
-                $bar->advance();
-
-                if ($sleep > 0) {
-                    usleep($sleep * 1000);
-                }
-            }
-
-        } catch (\Throwable $e) {
-            $bar->finish();
-            $this->newLine();
-            $this->error('Fatal error during processing: '.$e->getMessage());
-            Log::error('Fatal error in tv:reprocess-missing-episodes: '.$e->getMessage()."\n".$e->getTraceAsString());
-
-            return self::FAILURE;
-        }
-
-        $bar->finish();
-        $this->newLine(2);
-
-        $this->info('Processing complete!');
-        $this->table(
-            ['Total Processed', 'Episodes Matched', 'Not Matched', 'Match Rate'],
-            [[
-                number_format($processed),
-                number_format($matched),
-                number_format($failed),
-                $processed > 0 ? round(($matched / $processed) * 100, 2).'%' : '0%',
-            ]]
-        );
-
-        return self::SUCCESS;
+    protected function reprocessMatchedHeader(): string
+    {
+        return 'Episodes Matched';
     }
 }

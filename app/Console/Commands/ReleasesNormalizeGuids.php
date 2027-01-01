@@ -41,9 +41,9 @@ class ReleasesNormalizeGuids extends Command
 
     private const string SUPPORTED_REGEXP = '^[ -~]{1,40}$';
 
-    private const string UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
+    public const string UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
 
-    private const string UUID_REGEXP = '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$';
+    public const string UUID_REGEXP = '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$';
 
     private const int SAMPLE_SIZE = 20;
 
@@ -138,7 +138,7 @@ class ReleasesNormalizeGuids extends Command
      */
     private function countUnsupportedGuids(): int
     {
-        if ($this->isMySql()) {
+        if (self::isMySql()) {
             return $this->unsupportedGuidQuery()->count();
         }
 
@@ -160,7 +160,7 @@ class ReleasesNormalizeGuids extends Command
      */
     private function countLegacyGuids(): int
     {
-        if ($this->isMySql()) {
+        if (self::isMySql()) {
             return DB::table('releases')
                 ->whereRaw("`guid` NOT REGEXP '".self::UUID_REGEXP."'")
                 ->count();
@@ -185,7 +185,7 @@ class ReleasesNormalizeGuids extends Command
     private function countDuplicateGuids(): int
     {
         $row = DB::selectOne(
-            'SELECT COUNT(*) AS total, COUNT(DISTINCT LOWER(`guid`)) AS distinct_guids FROM '.$this->prefixedTable('releases')
+            'SELECT COUNT(*) AS total, COUNT(DISTINCT LOWER(`guid`)) AS distinct_guids FROM '.self::prefixedTable('releases')
         );
 
         return max(0, (int) ($row->total ?? 0) - (int) ($row->distinct_guids ?? 0));
@@ -223,7 +223,7 @@ class ReleasesNormalizeGuids extends Command
     /** @return list<object> */
     private function sampleBlockingReleases(): array
     {
-        if ($this->isMySql()) {
+        if (self::isMySql()) {
             $unsupported = $this->unsupportedGuidQuery()
                 ->select(['id', 'guid', 'name'])
                 ->orderBy('id')
@@ -261,7 +261,7 @@ class ReleasesNormalizeGuids extends Command
         }
 
         $excludedIds = array_map(static fn (object $row): int => (int) $row->id, $exclude);
-        $releases = $this->prefixedTable('releases');
+        $releases = self::prefixedTable('releases');
 
         return DB::select(
             "SELECT r.`id` AS id, r.`guid` AS guid, r.`name` AS name
@@ -315,12 +315,12 @@ class ReleasesNormalizeGuids extends Command
         return ! is_string($guid) || preg_match(self::SUPPORTED_PATTERN, $guid) !== 1;
     }
 
-    private function isMySql(): bool
+    public static function isMySql(): bool
     {
         return in_array(DB::getDriverName(), ['mariadb', 'mysql'], true);
     }
 
-    private function prefixedTable(string $name): string
+    public static function prefixedTable(string $name): string
     {
         return '`'.DB::getTablePrefix().$name.'`';
     }

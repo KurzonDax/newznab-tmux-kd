@@ -8,6 +8,7 @@ use App\Models\Release;
 use App\Services\TvProcessing\TvProcessingPipeline;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class ReprocessTvRelease extends Command
 {
@@ -57,7 +58,7 @@ class ReprocessTvRelease extends Command
             [[
                 $release->id,
                 $release->guid,
-                mb_substr($release->searchname, 0, 60).(strlen($release->searchname) > 60 ? '...' : ''),
+                Str::limit($release->searchname, 60),
                 $release->videos_id,
                 $release->tv_episodes_id,
                 $release->categories_id,

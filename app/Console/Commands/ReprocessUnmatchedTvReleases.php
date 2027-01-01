@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\Category;
 use App\Models\Release;
-use App\Services\TvProcessing\TvProcessingPipeline;
+use App\Traits\ReprocessesTvReleases;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 class ReprocessUnmatchedTvReleases extends Command
 {
+    use ReprocessesTvReleases;
+
     /**
      * The name and signature of the console command.
      *
@@ -40,142 +42,56 @@ class ReprocessUnmatchedTvReleases extends Command
      */
     public function handle(): int
     {
-        $limit = (int) $this->option('limit');
-        $dryRun = (bool) $this->option('dry-run');
-        $debug = (bool) $this->option('debug');
-        $sleep = (int) $this->option('sleep');
+        return $this->reprocessTvReleases();
+    }
 
-        // Build query for unmatched TV releases (newest to oldest by adddate, then postdate)
-        $query = Release::query()
-            ->select(['id', 'guid', 'searchname', 'videos_id', 'tv_episodes_id', 'categories_id', 'adddate', 'postdate'])
-            ->where('videos_id', 0)
-            ->whereBetween('categories_id', [Category::TV_ROOT, Category::TV_OTHER])
-            ->orderBy('adddate', 'desc')
-            ->orderBy('postdate', 'desc');
+    protected function constrainReprocessQuery(Builder $query): void
+    {
+        $query->where('videos_id', 0);
+    }
 
-        $totalCount = (clone $query)->count();
+    protected function reprocessNoun(): string
+    {
+        return 'unmatched TV release(s)';
+    }
 
-        if ($totalCount === 0) {
-            $this->info('No unmatched TV releases found.');
+    protected function reprocessNoneFoundMessage(): string
+    {
+        return 'No unmatched TV releases found.';
+    }
 
-            return self::SUCCESS;
-        }
+    protected function reprocessSampleLimit(): int
+    {
+        return 10;
+    }
 
-        $this->info("Found {$totalCount} unmatched TV release(s).");
+    protected function reprocessSampleHeaders(): array
+    {
+        return ['ID', 'GUID', 'Search Name', 'Category'];
+    }
 
-        if ($limit > 0) {
-            $query->limit($limit);
-            $processCount = min($limit, $totalCount);
-            $this->info("Processing limited to {$processCount} release(s).");
-        } else {
-            $processCount = $totalCount;
-        }
+    protected function reprocessSampleRow(Release $release): array
+    {
+        return [
+            $release->id,
+            $release->guid,
+            Str::limit($release->searchname, 60),
+            $release->categories_id,
+        ];
+    }
 
-        if ($dryRun) {
-            $this->line("[Dry Run] Would process {$processCount} unmatched TV release(s).");
+    protected function reprocessMatched(array $result): bool
+    {
+        return (bool) $result['matched'];
+    }
 
-            // Show sample of releases that would be processed
-            $sample = (clone $query)->limit(10)->get();
-            if ($sample->isNotEmpty()) {
-                $this->newLine();
-                $this->info('Sample of releases to be processed:');
-                $rows = $sample->map(fn ($release) => [
-                    $release->id,
-                    $release->guid,
-                    mb_substr($release->searchname, 0, 60).(strlen($release->searchname) > 60 ? '...' : ''),
-                    $release->categories_id,
-                ])->toArray();
-                $this->table(['ID', 'GUID', 'Search Name', 'Category'], $rows);
-            }
+    protected function reprocessDebugLabels(): array
+    {
+        return ['Matched:', 'No match:'];
+    }
 
-            return self::SUCCESS;
-        }
-
-        $this->info("Starting to process {$processCount} unmatched TV release(s)...");
-        $this->newLine();
-
-        $bar = $this->output->createProgressBar($processCount);
-        $bar->setFormat(' %current%/%max% [%bar%] %percent:3s%% | Matched: %matched% | Failed: %failed% | Elapsed: %elapsed:6s%');
-        $bar->setMessage('0', 'matched');
-        $bar->setMessage('0', 'failed');
-        $bar->start();
-
-        $matched = 0;
-        $failed = 0;
-        $processed = 0;
-
-        try {
-            $pipeline = TvProcessingPipeline::createDefault(echoOutput: false);
-
-            // Use cursor to iterate without chunking issues when ordering by non-id columns
-            $cursor = $query->cursor();
-
-            foreach ($cursor as $release) {
-                if ($limit > 0 && $processed >= $limit) {
-                    break;
-                }
-
-                try {
-                    $result = $pipeline->processRelease($release, $debug);
-
-                    if ($result['matched']) {
-                        $matched++;
-                        if ($debug) {
-                            $this->newLine();
-                            cli()->primary("Matched: {$release->searchname}");
-                            $this->info('  Provider: '.($result['provider'] ?? 'Unknown'));
-                            $this->info('  Video ID: '.($result['video_id'] ?? 'N/A'));
-                            $this->info('  Episode ID: '.($result['episode_id'] ?? 'N/A'));
-                        }
-                    } else {
-                        $failed++;
-                        if ($debug) {
-                            $this->newLine();
-                            cli()->warning("No match: {$release->searchname}");
-                        }
-                    }
-                } catch (\Throwable $e) {
-                    $failed++;
-                    Log::error("Error processing release {$release->guid}: ".$e->getMessage());
-                    if ($debug) {
-                        $this->newLine();
-                        $this->error("Error processing {$release->searchname}: ".$e->getMessage());
-                    }
-                }
-
-                $processed++;
-                $bar->setMessage((string) $matched, 'matched');
-                $bar->setMessage((string) $failed, 'failed');
-                $bar->advance();
-
-                if ($sleep > 0) {
-                    usleep($sleep * 1000);
-                }
-            }
-
-        } catch (\Throwable $e) {
-            $bar->finish();
-            $this->newLine();
-            $this->error('Fatal error during processing: '.$e->getMessage());
-            Log::error('Fatal error in tv:reprocess-unmatched: '.$e->getMessage()."\n".$e->getTraceAsString());
-
-            return self::FAILURE;
-        }
-
-        $bar->finish();
-        $this->newLine(2);
-
-        $this->info('Processing complete!');
-        $this->table(
-            ['Total Processed', 'Matched', 'Not Matched', 'Match Rate'],
-            [[
-                number_format($processed),
-                number_format($matched),
-                number_format($failed),
-                $processed > 0 ? round(($matched / $processed) * 100, 2).'%' : '0%',
-            ]]
-        );
-
-        return self::SUCCESS;
+    protected function reprocessMatchedHeader(): string
+    {
+        return 'Matched';
     }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\Settings;
 use App\Services\Tmux\TmuxMonitorService;
 use App\Services\Tmux\TmuxOutput;
 use App\Services\Tmux\TmuxSessionManager;
@@ -44,9 +43,7 @@ class TmuxMonitor extends Command
 
         try {
             // Initialize services
-            $sessionName = $this->option('session')
-                ?? Settings::settingValue('tmux_session')
-                ?? config('tmux.session.default_name', 'nntmux');
+            $sessionName = (new TmuxSessionManager($this->option('session')))->sessionName();
 
             $this->bootMonitorServices($sessionName);
 

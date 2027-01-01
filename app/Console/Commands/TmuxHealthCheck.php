@@ -46,11 +46,8 @@ class TmuxHealthCheck extends Command
                 $this->warn('Recovered stale database Backup pause and restored the prior tmux state.');
             }
 
-            $this->sessionName = $this->option('session')
-                ?? Settings::settingValue('tmux_session')
-                ?? config('tmux.session.default_name', 'nntmux');
-
-            $this->sessionManager = new TmuxSessionManager($this->sessionName);
+            $this->sessionManager = new TmuxSessionManager($this->option('session'));
+            $this->sessionName = $this->sessionManager->sessionName();
             $shouldBeRunning = $this->shouldBeRunning();
             $autoRestart = (bool) $this->option('auto-restart');
 

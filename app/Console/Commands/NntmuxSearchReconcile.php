@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Facades\Search;
 use App\Models\Release;
 use App\Services\Search\Drivers\ManticoreSearchDriver;
+use App\Traits\ReadsManticoreSqlRows;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -14,6 +15,8 @@ use Throwable;
 
 class NntmuxSearchReconcile extends Command
 {
+    use ReadsManticoreSqlRows;
+
     protected $signature = 'nntmux:search-reconcile
                             {--since=24h : Only releases with adddate after this window (e.g. 24h, 7d)}
                             {--all : Scan every release row instead of applying --since}
@@ -212,44 +215,9 @@ class NntmuxSearchReconcile extends Command
 
         $requested = array_flip($ids);
         $out = [];
-
-        // In raw mode (sql($q, true)) the response goes through
-        // Manticoresearch\Response\SqlToArray::getResponse() which FLATTENS a SELECT result
-        // into [id => id] for single-column projections (or [id => rowArray] for multi-column).
-        // The old `$response['data']` shape only exists for non-raw mode or pre-4.x clients.
-        foreach ($response as $key => $value) {
-            // Top-level numeric keys mirror row ids (single-column id projection).
-            if (\is_int($key) || ctype_digit($key)) {
-                $id = (int) $key;
-                if (isset($requested[$id])) {
-                    $out[$id] = $id;
-                }
-            }
-            // Multi-column rows: value is an array possibly containing 'id'.
-            if (\is_array($value) && isset($value['id'])) {
-                $id = (int) $value['id'];
-                if (isset($requested[$id])) {
-                    $out[$id] = $id;
-                }
-            }
-            // Scalar value that itself is the id (defensive).
-            if (\is_int($value) || (\is_string($value) && ctype_digit($value))) {
-                $id = (int) $value;
-                if (isset($requested[$id])) {
-                    $out[$id] = $id;
-                }
-            }
-        }
-
-        // Legacy fallback: ['data' => [['id' => N], ...]] (non-raw / older client).
-        if ($out === [] && isset($response['data']) && \is_array($response['data'])) {
-            foreach ($response['data'] as $row) {
-                if (\is_array($row) && isset($row['id'])) {
-                    $id = (int) $row['id'];
-                    if (isset($requested[$id])) {
-                        $out[$id] = $id;
-                    }
-                }
+        foreach (self::manticoreResponseIds($response) as $id) {
+            if (isset($requested[$id])) {
+                $out[$id] = $id;
             }
         }
 

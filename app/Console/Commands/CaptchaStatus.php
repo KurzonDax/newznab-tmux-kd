@@ -35,46 +35,36 @@ class CaptchaStatus extends Command
         $this->line("Active Provider: <fg=cyan>{$provider}</>");
         $this->newLine();
 
-        // Check reCAPTCHA
-        $this->info('Google reCAPTCHA:');
-        $recaptchaEnabled = config('captcha.recaptcha.enabled');
-        $recaptchaSitekey = config('captcha.recaptcha.sitekey');
-        $recaptchaSecret = config('captcha.recaptcha.secret');
+        $ready = [];
+        foreach (['recaptcha' => 'Google reCAPTCHA:', 'turnstile' => 'Cloudflare Turnstile:'] as $key => $heading) {
+            $this->info($heading);
+            $enabled = config("captcha.{$key}.enabled");
+            $sitekey = config("captcha.{$key}.sitekey");
+            $secret = config("captcha.{$key}.secret");
 
-        $this->line('  Enabled: '.($recaptchaEnabled ? '<fg=green>Yes</>' : '<fg=red>No</>'));
-        $this->line('  Site Key: '.(! empty($recaptchaSitekey) ? '<fg=green>Configured</>' : '<fg=red>Missing</>'));
-        $this->line('  Secret: '.(! empty($recaptchaSecret) ? '<fg=green>Configured</>' : '<fg=red>Missing</>'));
-        $this->newLine();
+            $this->line('  Enabled: '.($enabled ? '<fg=green>Yes</>' : '<fg=red>No</>'));
+            $this->line('  Site Key: '.(! empty($sitekey) ? '<fg=green>Configured</>' : '<fg=red>Missing</>'));
+            $this->line('  Secret: '.(! empty($secret) ? '<fg=green>Configured</>' : '<fg=red>Missing</>'));
+            $this->newLine();
 
-        // Check Turnstile
-        $this->info('Cloudflare Turnstile:');
-        $turnstileEnabled = config('captcha.turnstile.enabled');
-        $turnstileSitekey = config('captcha.turnstile.sitekey');
-        $turnstileSecret = config('captcha.turnstile.secret');
-
-        $this->line('  Enabled: '.($turnstileEnabled ? '<fg=green>Yes</>' : '<fg=red>No</>'));
-        $this->line('  Site Key: '.(! empty($turnstileSitekey) ? '<fg=green>Configured</>' : '<fg=red>Missing</>'));
-        $this->line('  Secret: '.(! empty($turnstileSecret) ? '<fg=green>Configured</>' : '<fg=red>Missing</>'));
-        $this->newLine();
+            $ready[$key] = $enabled && ! empty($sitekey) && ! empty($secret);
+        }
 
         // Validation
-        $recaptchaReady = $recaptchaEnabled && ! empty($recaptchaSitekey) && ! empty($recaptchaSecret);
-        $turnstileReady = $turnstileEnabled && ! empty($turnstileSitekey) && ! empty($turnstileSecret);
-
-        if ($recaptchaReady && $turnstileReady) {
+        if ($ready['recaptcha'] && $ready['turnstile']) {
             $this->error('⚠ WARNING: Both providers are enabled!');
             $this->warn('Only one CAPTCHA provider should be enabled at a time.');
             $this->warn("The system will use: {$provider}");
             $this->newLine();
         }
 
-        if ($provider === 'recaptcha' && $recaptchaReady) {
+        if ($provider === 'recaptcha' && $ready['recaptcha']) {
             $this->info('✓ reCAPTCHA is properly configured and active');
-        } elseif ($provider === 'turnstile' && $turnstileReady) {
+        } elseif ($provider === 'turnstile' && $ready['turnstile']) {
             $this->info('✓ Turnstile is properly configured and active');
-        } elseif ($provider === 'recaptcha' && ! $recaptchaReady) {
+        } elseif ($provider === 'recaptcha' && ! $ready['recaptcha']) {
             $this->error('✗ reCAPTCHA is selected but not properly configured');
-        } elseif ($provider === 'turnstile' && ! $turnstileReady) {
+        } elseif ($provider === 'turnstile' && ! $ready['turnstile']) {
             $this->error('✗ Turnstile is selected but not properly configured');
         } else {
             $this->warn('⚠ No CAPTCHA provider is active');

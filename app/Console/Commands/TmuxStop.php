@@ -35,12 +35,8 @@ class TmuxStop extends Command
     {
 
         try {
-            // Get session name
-            $sessionName = $this->option('session')
-                ?? Settings::settingValue('tmux_session')
-                ?? config('tmux.session.default_name', 'nntmux');
-
-            $this->sessionManager = new TmuxSessionManager($sessionName);
+            $this->sessionManager = new TmuxSessionManager($this->option('session'));
+            $sessionName = $this->sessionManager->sessionName();
 
             // Check if session exists
             if (! $this->sessionManager->sessionExists()) {

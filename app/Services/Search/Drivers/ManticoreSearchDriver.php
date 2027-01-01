@@ -16,6 +16,7 @@ use App\Services\Search\Support\ManticoreIndexRegistry;
 use App\Services\Search\Support\ReleaseIndexProjection;
 use App\Support\MovieSearchIndexDocument;
 use App\Support\ReleaseSearchIndexDocument;
+use App\Traits\ReadsManticoreSqlRows;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Manticoresearch\Client;
@@ -28,6 +29,8 @@ use Manticoresearch\Search;
  */
 class ManticoreSearchDriver implements SearchDriverInterface
 {
+    use ReadsManticoreSqlRows;
+
     private const AVAILABILITY_CHECK_CACHE_TTL = 30;
 
     /** @var list<string> */
@@ -183,31 +186,9 @@ class ManticoreSearchDriver implements SearchDriverInterface
             return [];
         }
 
-        $ids = [];
-        foreach ($response as $key => $value) {
-            if (ctype_digit((string) $key)) {
-                $ids[(int) $key] = true;
-            }
-            if (is_array($value) && isset($value['id'])) {
-                $ids[(int) $value['id']] = true;
-            }
-            if (
-                ($key === 'id' || is_int($key) || ctype_digit((string) $key))
-                && (is_int($value) || (is_string($value) && ctype_digit($value)))
-            ) {
-                $ids[(int) $value] = true;
-            }
-        }
+        $ids = array_unique(self::manticoreResponseIds($response));
 
-        if (isset($response['data']) && is_array($response['data'])) {
-            foreach ($response['data'] as $row) {
-                if (is_array($row) && isset($row['id'])) {
-                    $ids[(int) $row['id']] = true;
-                }
-            }
-        }
-
-        return array_values(array_filter(array_map('intval', array_keys($ids)), static fn (int $id): bool => $id > 0));
+        return array_values(array_filter($ids, static fn (int $id): bool => $id > 0));
     }
 
     /**

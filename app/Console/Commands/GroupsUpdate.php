@@ -12,7 +12,6 @@ use App\Services\NNTP\NntpProvider;
 use App\Services\NNTP\NntpProviderPool;
 use App\Services\NNTP\NNTPService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -84,13 +83,11 @@ class GroupsUpdate extends Command
             DB::statement('TRUNCATE TABLE short_groups');
 
             // Get all active groups
-            $activeGroups = Arr::pluck(
-                UsenetGroup::query()
-                    ->where('active', '=', 1)
-                    ->orWhere('backfill', '=', 1)
-                    ->get(['name']),
-                'name'
-            );
+            $activeGroups = UsenetGroup::query()
+                ->where('active', '=', 1)
+                ->orWhere('backfill', '=', 1)
+                ->pluck('name')
+                ->all();
 
             $updated = 0;
             $bar = $this->output->createProgressBar(count($data));

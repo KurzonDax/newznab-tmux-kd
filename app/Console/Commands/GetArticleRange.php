@@ -12,11 +12,14 @@ use App\Services\Binaries\BinariesService;
 use App\Services\NNTP\NntpProvider;
 use App\Services\NNTP\NntpProviderPool;
 use App\Services\NNTP\NNTPService;
+use App\Traits\ConnectsToUsenet;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class GetArticleRange extends Command
 {
+    use ConnectsToUsenet;
+
     /**
      * The name and signature of the console command.
      *
@@ -179,16 +182,6 @@ class GetArticleRange extends Command
             $nntp->useProvider($secondary, poolFailover: false);
         }
 
-        $connectResult = $nntp->doConnect();
-
-        if ($connectResult !== true) {
-            $errorMessage = 'Unable to connect to usenet.';
-            if (NNTPService::isError($connectResult)) {
-                $errorMessage .= ' Error: '.$connectResult->getMessage();
-            }
-            throw new \Exception($errorMessage);
-        }
-
-        return $nntp;
+        return $this->connectUsenet($nntp);
     }
 }

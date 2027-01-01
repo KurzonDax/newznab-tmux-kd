@@ -7,18 +7,6 @@ parameters:
 			path: app/Actions/Passkeys/FindPasskeyToAuthenticateAction.php
 
 		-
-			message: '#^Method App\\Console\\Commands\\NntmuxOffsetPopulate\:\:createOffsetRanges\(\) should return array\<string, mixed\> but returns list\<array\<string, float\|int\<0, max\>\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Console/Commands/NntmuxOffsetPopulate.php
-
-		-
-			message: '#^PHPDoc tag @return with type list\<array\<string, float\|int\<0, max\>\>\> is incompatible with native type string\.$#'
-			identifier: return.phpDocType
-			count: 1
-			path: app/Console/Commands/NntmuxOffsetPopulate.php
-
-		-
 			message: '#^Method App\\Console\\Commands\\NntmuxResetPostProcessing\:\:normalizeCategories\(\) should return array\<string, mixed\> but returns array\<int, string\>\.$#'
 			identifier: return.type
 			count: 1

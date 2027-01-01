@@ -502,31 +502,7 @@ class DeleteReleases extends Command
         $this->line('php artisan nntmux:delete-releases --force --poster-like="spammer"');
         $this->newLine();
 
-        $this->info('Available Options:');
-        $this->line('--group           : Exact group name');
-        $this->line('--group-like      : Group name pattern');
-        $this->line('--poster          : Exact poster name');
-        $this->line('--poster-like     : Poster name pattern');
-        $this->line('--name            : Exact release name');
-        $this->line('--name-like       : Release name pattern');
-        $this->line('--search          : Exact search name');
-        $this->line('--search-like     : Search name pattern');
-        $this->line('--category        : Category ID');
-        $this->line('--guid            : Specific GUID');
-        $this->line('--size            : Exact size in bytes');
-        $this->line('--size-min        : Minimum size in bytes');
-        $this->line('--size-max        : Maximum size in bytes');
-        $this->line('--hours-old       : Delete releases older than X hours');
-        $this->line('--hours-new       : Delete releases newer than X hours');
-        $this->line('--parts           : Exact number of parts');
-        $this->line('--parts-min       : Minimum number of parts');
-        $this->line('--parts-max       : Maximum number of parts');
-        $this->line('--completion-max  : Maximum completion percentage');
-        $this->line('--nzb-status      : NZB status');
-        $this->line('--imdb            : IMDB ID (use NULL for no IMDB)');
-        $this->line('--rage            : Rage ID');
-        $this->line('--dry-run         : Preview without deleting');
-        $this->line('--force           : Skip confirmation');
+        $this->line('Run php artisan nntmux:delete-releases --help to see every option.');
         $this->newLine();
 
         $this->info('Advanced Usage:');

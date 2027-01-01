@@ -241,16 +241,7 @@ class RefreshAnimeData extends Command
 
                         // Show summary of what was processed before the error
                         $this->info('Summary (before rate limit error):');
-                        $this->table(
-                            ['Status', 'Count'],
-                            [
-                                ['Total Processed', $processed],
-                                ['Successful', $successful],
-                                ['Failed', $failed],
-                                ['Not Found', $notFound],
-                                ['Skipped', $skipped],
-                            ]
-                        );
+                        $this->summaryTable($processed, $successful, $failed, $notFound, $skipped);
 
                         // Show failed searchnames if any
                         if (! empty($failedSearchnames)) {
@@ -288,16 +279,7 @@ class RefreshAnimeData extends Command
 
         // Summary
         $this->info('Summary:');
-        $this->table(
-            ['Status', 'Count'],
-            [
-                ['Total Processed', $processed],
-                ['Successful', $successful],
-                ['Failed', $failed],
-                ['Not Found', $notFound],
-                ['Skipped', $skipped],
-            ]
-        );
+        $this->summaryTable($processed, $successful, $failed, $notFound, $skipped);
 
         // Show failed searchnames if any
         if (! empty($failedSearchnames) && $notFound > 0) {
@@ -328,6 +310,23 @@ class RefreshAnimeData extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Print the Status/Count summary of a refresh run.
+     */
+    private function summaryTable(int $processed, int $successful, int $failed, int $notFound, int $skipped): void
+    {
+        $this->table(
+            ['Status', 'Count'],
+            [
+                ['Total Processed', $processed],
+                ['Successful', $successful],
+                ['Failed', $failed],
+                ['Not Found', $notFound],
+                ['Skipped', $skipped],
+            ]
+        );
     }
 
     /**

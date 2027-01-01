@@ -6,10 +6,13 @@ namespace App\Console\Commands;
 
 use App\Services\NNTP\NNTPService;
 use App\Services\PostProcessService;
+use App\Traits\ConnectsToUsenet;
 use Illuminate\Console\Command;
 
 class UpdatePostProcess extends Command
 {
+    use ConnectsToUsenet;
+
     /**
      * The name and signature of the console command.
      *
@@ -66,12 +69,12 @@ class UpdatePostProcess extends Command
         }
 
         try {
-            $nntp = self::VALID_TYPES[$type] ? $this->getNntp() : null;
+            $nntp = self::VALID_TYPES[$type] ? $this->connectUsenet(new NNTPService) : null;
 
             match ($type) {
-                'all' => $this->postProcessService->processAll($nntp ?? $this->getNntp()),
+                'all' => $this->postProcessService->processAll($nntp ?? $this->connectUsenet(new NNTPService)),
                 'amazon' => $this->processAmazon(),
-                'nfo' => $this->postProcessService->processNfos($nntp ?? $this->getNntp()),
+                'nfo' => $this->postProcessService->processNfos($nntp ?? $this->connectUsenet(new NNTPService)),
                 'movies' => $this->postProcessService->processMovies(),
                 'music' => $this->postProcessService->processMusic(),
                 'console' => $this->postProcessService->processConsoles(),
@@ -119,25 +122,5 @@ class UpdatePostProcess extends Command
         $this->postProcessService->processMusic();
         $this->postProcessService->processConsoles();
         $this->postProcessService->processGames();
-    }
-
-    /**
-     * Get NNTP connection.
-     */
-    private function getNntp(): NNTPService
-    {
-        $nntp = new NNTPService;
-
-        $connectResult = $nntp->doConnect();
-
-        if ($connectResult !== true) {
-            $errorMessage = 'Unable to connect to usenet.';
-            if (NNTPService::isError($connectResult)) {
-                $errorMessage .= ' Error: '.$connectResult->getMessage();
-            }
-            throw new \RuntimeException($errorMessage);
-        }
-
-        return $nntp;
     }
 }

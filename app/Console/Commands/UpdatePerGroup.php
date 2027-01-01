@@ -12,11 +12,14 @@ use App\Services\Binaries\BinariesService;
 use App\Services\NfoService;
 use App\Services\NNTP\NNTPService;
 use App\Services\ReleaseProcessingService;
+use App\Traits\ConnectsToUsenet;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class UpdatePerGroup extends Command
 {
+    use ConnectsToUsenet;
+
     /**
      * The name and signature of the console command.
      *
@@ -60,7 +63,7 @@ class UpdatePerGroup extends Command
             }
 
             $groupMySQL = $group->toArray();
-            $nntp = $this->getNntp();
+            $nntp = $this->connectUsenet(new NNTPService);
             $backfillService = new BackfillService(nntp: $nntp);
 
             // Update the group for new binaries
@@ -114,27 +117,5 @@ class UpdatePerGroup extends Command
         if (! $this->option('orchestrated')) {
             $this->releaseProcessingService->deleteCollections($groupID);
         }
-    }
-
-    /**
-     * Get NNTP connection.
-     *
-     * @throws \Exception If unable to connect to usenet
-     */
-    private function getNntp(): NNTPService
-    {
-        $nntp = new NNTPService;
-
-        $connectResult = $nntp->doConnect();
-
-        if ($connectResult !== true) {
-            $errorMessage = 'Unable to connect to usenet.';
-            if (NNTPService::isError($connectResult)) {
-                $errorMessage .= ' Error: '.$connectResult->getMessage();
-            }
-            throw new \RuntimeException($errorMessage);
-        }
-
-        return $nntp;
     }
 }

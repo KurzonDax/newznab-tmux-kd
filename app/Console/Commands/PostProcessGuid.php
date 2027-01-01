@@ -14,11 +14,14 @@ use App\Services\AudioProcessing\DTO\AudioProcessingResult;
 use App\Services\NfoService;
 use App\Services\NNTP\NNTPService;
 use App\Services\PostProcessService;
+use App\Traits\ConnectsToUsenet;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class PostProcessGuid extends Command
 {
+    use ConnectsToUsenet;
+
     /**
      * The name and signature of the console command.
      *
@@ -56,7 +59,7 @@ class PostProcessGuid extends Command
         $guid = $this->argument('guid');
         $renamed = $this->argument('renamed') ?? '';
 
-        if (! $this->isValidChar($guid)) {
+        if (! self::isValidChar($guid)) {
             $this->error('GUID character must be a-f or 0-9.');
 
             return self::FAILURE;
@@ -219,7 +222,7 @@ class PostProcessGuid extends Command
      */
     private function processNfo(string $guid): void
     {
-        $nntp = $this->getNntp();
+        $nntp = $this->connectUsenet(new NNTPService);
         (new NfoService)->processNfoFiles(
             $nntp,
             '',
@@ -232,32 +235,12 @@ class PostProcessGuid extends Command
     /**
      * Check if the character contains a-f or 0-9.
      */
-    private function isValidChar(string $char): bool
+    public static function isValidChar(string $char): bool
     {
         return \in_array(
             $char,
             ['a', 'b', 'c', 'd', 'e', 'f', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
             true
         );
-    }
-
-    /**
-     * Get NNTP connection.
-     */
-    private function getNntp(): NNTPService
-    {
-        $nntp = new NNTPService;
-
-        $connectResult = $nntp->doConnect();
-
-        if ($connectResult !== true) {
-            $errorMessage = 'Unable to connect to usenet.';
-            if (NNTPService::isError($connectResult)) {
-                $errorMessage .= ' Error: '.$connectResult->getMessage();
-            }
-            throw new \RuntimeException($errorMessage);
-        }
-
-        return $nntp;
     }
 }

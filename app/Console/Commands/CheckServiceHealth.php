@@ -28,21 +28,10 @@ class CheckServiceHealth extends Command
         $rows = [];
 
         foreach ($services as $service) {
-            if ($service->endpoint_url === null || $service->endpoint_url === '') {
-                if ($service->check_type === 'probe') {
-                    $result = $statusService->checkServiceHealth($service);
-                    $statusService->handleHealthCheckResult($service, $result);
+            $hasEndpoint = $service->endpoint_url !== null && $service->endpoint_url !== '';
 
-                    $rows[] = [
-                        $service->name,
-                        strtoupper($service->check_type),
-                        $result['status_code'] ?: '—',
-                        $result['response_time_ms'] ? $result['response_time_ms'].'ms' : '—',
-                        $result['ok'] ? 'Healthy' : $result['reason'],
-                    ];
-                } else {
-                    $rows[] = [$service->name, strtoupper($service->check_type), '—', '—', 'Skipped (no endpoint)'];
-                }
+            if (! $hasEndpoint && $service->check_type !== 'probe') {
+                $rows[] = [$service->name, strtoupper($service->check_type), '—', '—', 'Skipped (no endpoint)'];
 
                 continue;
             }

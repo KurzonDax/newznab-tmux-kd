@@ -26,6 +26,8 @@ final class UserActivityStatsTest extends TestCase
         ]);
         DB::purge();
         DB::reconnect();
+        // The hourly collector stamps created_at through MariaDB's NOW().
+        $this->registerSqliteFunction('NOW', static fn (): string => Carbon::now()->format('Y-m-d H:i:s'), 0);
         Cache::flush();
         Carbon::setTestNow('2026-07-20 14:37:00');
 
@@ -159,6 +161,71 @@ final class UserActivityStatsTest extends TestCase
         $daily = DB::table('user_activity_stats')->where('stat_date', '2026-07-19')->first();
         $this->assertSame(11, $daily->downloads_count);
         $this->assertSame(17, $daily->api_hits_count);
+    }
+
+    public function test_hourly_backfill_skips_existing_hours_unless_forced_and_then_recounts_them_from_raw_logs(): void
+    {
+        // The collector's insert of a brand-new hour reads created_at inside VALUES,
+        // which only MariaDB accepts, so every hour in the window already exists.
+        $this->insertHourly('2026-07-20 12:00:00', 9, 9);
+        $this->insertHourly('2026-07-20 13:00:00', 9, 9);
+        $this->insertHourly('2026-07-20 14:00:00', 9, 9);
+        DB::table('user_requests')->insert([
+            'users_id' => 1,
+            'request' => '/api/v1/api?t=search',
+            'timestamp' => '2026-07-20 12:10:00',
+        ]);
+        DB::table('user_downloads')->insert([
+            ['users_id' => 1, 'timestamp' => '2026-07-20 13:20:00'],
+            ['users_id' => 1, 'timestamp' => '2026-07-20 14:05:00'],
+            ['users_id' => 1, 'timestamp' => '2026-07-20 14:06:00'],
+            ['users_id' => 1, 'timestamp' => '2026-07-20 11:59:59'],
+        ]);
+
+        $this->artisan('nntmux:backfill-user-activity-stats', [
+            '--type' => 'hourly',
+            '--hours' => 3,
+        ])
+            ->expectsOutput('Backfilling hourly user activity stats for the last 3 hours...')
+            ->expectsOutput('Hourly backfill complete!')
+            ->expectsOutput('Stats collected: 0')
+            ->expectsOutput('Stats skipped (already existed): 3')
+            ->assertSuccessful();
+
+        $this->assertSame([
+            ['2026-07-20 12:00:00', 9, 9],
+            ['2026-07-20 13:00:00', 9, 9],
+            ['2026-07-20 14:00:00', 9, 9],
+        ], $this->hourlyRows());
+
+        $this->artisan('nntmux:backfill-user-activity-stats', [
+            '--type' => 'hourly',
+            '--hours' => 3,
+            '--force' => true,
+        ])
+            ->expectsOutput('Hourly backfill complete!')
+            ->expectsOutput('Stats collected: 3')
+            ->doesntExpectOutputToContain('Stats skipped')
+            ->assertSuccessful();
+
+        $this->assertSame([
+            ['2026-07-20 12:00:00', 0, 1],
+            ['2026-07-20 13:00:00', 1, 0],
+            ['2026-07-20 14:00:00', 2, 0],
+        ], $this->hourlyRows());
+    }
+
+    /**
+     * @return list<array{string, int, int}>
+     */
+    private function hourlyRows(): array
+    {
+        return DB::table('user_activity_stats_hourly')
+            ->orderBy('stat_hour')
+            ->get(['stat_hour', 'downloads_count', 'api_hits_count'])
+            ->map(fn (object $row): array => [(string) $row->stat_hour, (int) $row->downloads_count, (int) $row->api_hits_count])
+            ->values()
+            ->all();
     }
 
     private function insertHourly(string $hour, int $downloads, int $apiHits): void

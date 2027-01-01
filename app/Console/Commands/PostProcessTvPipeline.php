@@ -37,7 +37,7 @@ class PostProcessTvPipeline extends Command
         $renamed = $this->argument('renamed') ?? '';
         $mode = $this->option('mode') ?? 'pipeline';
 
-        if (! $this->isValidChar($guid)) {
+        if (! PostProcessGuid::isValidChar($guid)) {
             $this->error('GUID character must be a-f or 0-9.');
 
             return self::FAILURE;
@@ -67,17 +67,5 @@ class PostProcessTvPipeline extends Command
 
             return self::FAILURE;
         }
-    }
-
-    /**
-     * Check if the character contains a-f or 0-9.
-     */
-    private function isValidChar(string $char): bool
-    {
-        return \in_array(
-            $char,
-            ['a', 'b', 'c', 'd', 'e', 'f', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
-            true
-        );
     }
 }
