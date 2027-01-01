@@ -105,9 +105,6 @@ npm ci
 npm run build
 ```
 
-`npm run build` runs `php artisan typescript:transform` first, so it needs a
-working `.env`.
-
 ## 5. Permissions
 
 The web server and the workers must be able to write `storage`,

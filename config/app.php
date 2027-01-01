@@ -1,9 +1,5 @@
 <?php
 
-use App\Facades\Yenc;
-use Illuminate\Support\Facades\Facade;
-use Illuminate\Support\Facades\Redis;
-
 return [
 
     /*
@@ -39,11 +35,5 @@ return [
     */
 
     'timezone' => env('APP_TIMEZONE', 'UTC'),
-
-    'aliases' => Facade::defaultAliases()->merge([
-        'Google2FA' => PragmaRX\Google2FALaravel\Facade::class,
-        'RedisManager' => Redis::class,
-        'Yenc' => Yenc::class,
-    ])->toArray(),
 
 ];

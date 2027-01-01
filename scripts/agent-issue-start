@@ -82,7 +82,7 @@ current_login="$(gh api user --jq .login)" || agent_fail 'could not resolve the 
 
 # Read all ownership and readiness signals before the first GitHub write.
 issue_snapshot="$(gh issue view "$issue_number" --repo "$AGENT_EXPECTED_REPOSITORY" \
-    --json number,title,state,labels,assignees,comments,url \
+    --json state,labels,assignees \
     --jq "[.state, ([.labels[] | select(.name == \"ready-for-agent\")] | length), (.assignees | length), ([.assignees[] | select(.login == \"$current_login\")] | length)] | @tsv")" ||
     agent_fail "could not read issue #$issue_number; verify the issue number and gh auth status, then rerun scripts/agent-issue-start $issue_number"
 IFS=$'\t' read -r issue_state ready_label_count assignee_count current_user_assignment_count \
@@ -92,7 +92,7 @@ open_blocker_count="$(gh api "repos/$AGENT_EXPECTED_REPOSITORY/issues/$issue_num
     --jq '[.[] | select(.state == "open" or .state == "OPEN")] | length')" ||
     agent_fail "could not read dependencies for issue #$issue_number; check gh auth status, then rerun scripts/agent-issue-start $issue_number"
 pull_request_count="$(gh pr list --repo "$AGENT_EXPECTED_REPOSITORY" --state all --head "$branch" \
-    --json number,state,headRefName,url,mergedAt --jq 'length')" ||
+    --json number --jq 'length')" ||
     agent_fail 'could not inspect existing pull requests; check gh auth status, then rerun scripts/agent-issue-start'
 
 [[ "$issue_state" == OPEN ]] ||

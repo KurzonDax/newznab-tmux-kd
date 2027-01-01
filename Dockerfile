@@ -43,8 +43,6 @@ COPY --chmod=755 ./docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 
 COPY . /app
 
-RUN rm -Rf tests/
-
 RUN CAPTAINHOOK_DISABLE=true composer install --no-scripts
 
 RUN chmod -R 755 /app/vendor/

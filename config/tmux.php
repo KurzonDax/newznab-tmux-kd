@@ -18,47 +18,7 @@ return [
         'default_name' => 'nntmux',
     ],
 
-    'panes' => [
-        'history_limit' => 6000,
-        'remain_on_exit' => true,
-        'aggressive_resize' => true,
-        'monitor_activity' => true,
-        'border_style' => 'heavy',    // heavy for bolder lines
-        'active_border_color' => 'colour75',   // Sapphire blue (Catppuccin)
-        'inactive_border_color' => 'colour238', // Dark grey
-    ],
-
-    'colors' => [
-        // Modern color scheme (Catppuccin Mocha inspired)
-        'base' => 'colour234',        // Darkest background (crust)
-        'background' => 'colour235',  // Main background (base)
-        'surface' => 'colour237',     // Surface for elevated elements
-        'foreground' => 'colour255',  // Main text (text)
-        'subtext' => 'colour250',     // Dimmed text (subtext0)
-        'overlay' => 'colour238',     // Overlay elements
-
-        // Accent colors (Catppuccin)
-        'sapphire' => 'colour75',     // Primary accent
-        'teal' => 'colour116',        // Secondary accent
-        'green' => 'colour114',       // Success
-        'yellow' => 'colour221',      // Warning
-        'peach' => 'colour215',       // Attention
-        'red' => 'colour210',         // Error/danger
-        'pink' => 'colour218',        // Special
-        'mauve' => 'colour141',       // Purple
-    ],
-
-    'keys' => [
-        'mode' => 'vi',
-        'prefix' => 'C-a',
-    ],
-
-    'mouse' => [
-        'enabled' => true,
-    ],
-
     'paths' => [
-        'scripts' => base_path('app/Services/Tmux/Scripts'),
         'logs' => storage_path('logs/tmux'),
     ],
 

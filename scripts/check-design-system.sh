@@ -2,7 +2,7 @@
 #
 # Design-system regression checks (issue #10).
 # Fails the commit when app views drift off the styling foundation
-# documented in AGENTS.md > Frontend > Design system.
+# documented in .ai/rules/resources.md > Design system.
 #
 # Scope: app-owned frontend, including the live blade-tailwind forum preset.
 # Excluded: email views (cannot use the app stylesheet), unused forum presets,
@@ -120,7 +120,7 @@ hits=$(printf '%s\n%s\n' "$hits" "$icon_hits" | grep -v '^$' || true)
 [ -n "$hits" ] && report "arrow-button reorder control (reordering is drag and drop; DESIGN.md > The Drag to Reorder Rule)" "$hits"
 
 if [ "$fail" -ne 0 ]; then
-    echo "design-system: see AGENTS.md > Frontend > Design system" >&2
+    echo "design-system: see .ai/rules/resources.md > Design system" >&2
     exit 1
 fi
 

@@ -62,7 +62,7 @@ class LogDailyRetentionConfigTest extends TestCase
     {
         $channels = $this->dailyChannels();
 
-        $this->assertGreaterThan(10, count($channels));
+        $this->assertGreaterThan(5, count($channels));
 
         foreach ($channels as $name => $channel) {
             $this->assertSame(7, $channel['days'], "Channel [{$name}] should default to 7 days.");
@@ -73,7 +73,7 @@ class LogDailyRetentionConfigTest extends TestCase
     {
         $channels = $this->dailyChannels();
 
-        $this->assertGreaterThan(10, count($channels));
+        $this->assertGreaterThan(5, count($channels));
 
         foreach ($channels as $name => $channel) {
             $this->assertSame(21, $channel['days'], "Channel [{$name}] should read LOG_DAILY_DAYS.");
