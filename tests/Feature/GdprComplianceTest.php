@@ -348,14 +348,6 @@ class GdprComplianceTest extends TestCase
             $table->timestamps();
         });
 
-        Schema::create('gdpr_consents', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('user_id')->nullable();
-            $table->string('consent_type');
-            $table->string('status')->default('granted');
-            $table->timestamps();
-        });
-
         Schema::create('gdpr_audit_logs', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('gdpr_request_id')->nullable();

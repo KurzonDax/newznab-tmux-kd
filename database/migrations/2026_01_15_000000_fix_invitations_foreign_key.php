@@ -74,19 +74,6 @@ return new class extends Migration
             }
         });
 
-        // Migrate data from guid to token if guid still exists and has data
-        if (Schema::hasColumn('invitations', 'guid') && Schema::hasColumn('invitations', 'token')) {
-            DB::table('invitations')
-                ->whereNull('token')
-                ->orWhere('token', '')
-                ->update(['token' => DB::raw('guid')]);
-
-            // Now drop guid
-            Schema::table('invitations', function (Blueprint $table) {
-                $table->dropColumn('guid');
-            });
-        }
-
         // Add indexes safely
         $this->addIndexSafely('invitations', ['invited_by'], 'invitations_invited_by_index');
         $this->addIndexSafely('invitations', ['used_by'], 'invitations_used_by_index');

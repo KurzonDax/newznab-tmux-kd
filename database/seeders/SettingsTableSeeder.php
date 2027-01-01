@@ -222,10 +222,6 @@ class SettingsTableSeeder extends Seeder
                 'value' => '10',
             ],
             [
-                'name' => 'nzbpath',
-                'value' => '/var/www/nntmux/storage/nzb/',
-            ],
-            [
                 'name' => 'nzbsplitlevel',
                 'value' => '4',
             ],
@@ -328,14 +324,6 @@ class SettingsTableSeeder extends Seeder
             [
                 'name' => 'collection_timeout',
                 'value' => '48',
-            ],
-            [
-                'name' => 'last_run_time',
-                'value' => '3015-08-04 15:58:23',
-            ],
-            [
-                'name' => 'code',
-                'value' => 'NNTmux',
             ],
             [
                 'name' => 'dereferrer_link',

@@ -27,30 +27,6 @@ class ContentTableSeeder extends Seeder
                 'ordinal' => 0,
                 'role' => 0,
             ],
-            1 => [
-                'id' => 2,
-                'title' => 'example content',
-                'url' => '/great/seo/content/page/',
-                'body' => '<p>this is an example content page</p>',
-                'metadescription' => '""',
-                'metakeywords' => '""',
-                'contenttype' => 1,
-                'status' => 1,
-                'ordinal' => 1,
-                'role' => 0,
-            ],
-            2 => [
-                'id' => 3,
-                'title' => 'another example',
-                'url' => '/another/great/seo/content/page/',
-                'body' => '<p>this is another example content page</p>',
-                'metadescription' => '""',
-                'metakeywords' => '""',
-                'contenttype' => 1,
-                'status' => 1,
-                'ordinal' => 0,
-                'role' => 0,
-            ],
         ]);
     }
 }

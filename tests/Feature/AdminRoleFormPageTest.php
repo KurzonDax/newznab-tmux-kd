@@ -22,8 +22,6 @@ final class AdminRoleFormPageTest extends TestCase
 
     /** Input name => permission name, in the order the form renders them. */
     private const PERMISSIONS = [
-        'canpreview' => 'preview',
-        'hideads' => 'hideads',
         'editrelease' => 'edit release',
         'viewconsole' => 'view console',
         'viewmovies' => 'view movies',
@@ -58,7 +56,7 @@ final class AdminRoleFormPageTest extends TestCase
             $box = $this->checkbox($html, $input);
             $this->assertStringNotContainsString('checked', $box, $input.' must start unticked.');
         }
-        $this->assertSame(11, substr_count($html, 'type="checkbox"'));
+        $this->assertSame(9, substr_count($html, 'type="checkbox"'));
         $this->assertDoesNotMatchRegularExpression('/name="isdefault"/', $html, 'The add form has no Default Role select.');
         $this->assertMatchesRegularExpression('/<input[^>]*name="rate_limit"[^>]*value="60"/', $html);
         $this->assertMatchesRegularExpression('/<input[^>]*name="apirequests"[^>]*value="0"/', $html);

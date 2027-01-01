@@ -6,8 +6,12 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\TrustedDevice2FAMiddleware;
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
@@ -368,6 +372,51 @@ final class AdminListActionsTest extends TestCase
 
         $this->actingAs($admin)->from('/admin/role-list')->post(route('admin.role-delete'), ['id' => $roleId])->assertRedirect('/admin/role-list');
         $this->assertSame([$adminRoleId], DB::table('roles')->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all());
+    }
+
+    public function test_a_seeded_role_opens_and_saves_without_the_removed_preview_and_hideads_permissions(): void
+    {
+        // issue #1335: the seeder writes role columns the hand-built roles table lacks
+        Schema::drop('roles');
+        ProductionTables::fromAuthority()->create('roles');
+        $this->seed(RolesAndPermissionsSeeder::class);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $admin = $this->admin();
+
+        $this->assertSame([], Permission::query()->whereIn('name', ['preview', 'hideads'])->pluck('name')->all());
+        $this->assertSame(['web'], Permission::query()->distinct()->pluck('guard_name')->all());
+
+        $role = Role::findByName('User', 'web');
+        $held = $role->permissions()->pluck('name')->sort()->values()->all();
+        $this->assertSame(['view adult', 'view audio', 'view books', 'view console', 'view movies', 'view pc', 'view tv'], $held);
+
+        $html = (string) $this->actingAs($admin)->get('/admin/role-edit?id='.$role->id)->assertOk()->getContent();
+        $this->assertStringContainsString('name="viewconsole"', $html);
+        $this->assertStringNotContainsString('name="canpreview"', $html);
+        $this->assertStringNotContainsString('name="hideads"', $html);
+
+        $this->actingAs($admin)->post('/admin/role-edit', [
+            'action' => 'submit',
+            'id' => $role->id,
+            'name' => 'User',
+            'apirequests' => 10,
+            'downloadrequests' => 10,
+            'defaultinvites' => 1,
+            'isdefault' => 1,
+            'donation' => 0,
+            'addyears' => 0,
+            'rate_limit' => 60,
+            'viewconsole' => 1,
+            'viewmovies' => 1,
+            'viewaudio' => 1,
+            'viewpc' => 1,
+            'viewtv' => 1,
+            'viewadult' => 1,
+            'viewbooks' => 1,
+        ])->assertRedirect('admin/role-list');
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->assertSame($held, $role->fresh()->permissions()->pluck('name')->sort()->values()->all());
     }
 
     public function test_the_failed_releases_file_count_is_a_plain_pill_and_the_name_still_opens_the_edit_page(): void
