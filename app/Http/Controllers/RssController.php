@@ -212,7 +212,7 @@ class RssController extends BasePageController
     /**
      * Parse common RSS request parameters (show, anidb, airdate, num, limit, outputXML).
      *
-     * @return array{int, int, int, int, int|string, bool}
+     * @return array{int, int, int, int, int, bool}
      */
     private function parseCommonRssParams(Request $request): array
     {
@@ -225,10 +225,28 @@ class RssController extends BasePageController
 
         $userAirDate = $request->has('airdate') && is_numeric($request->input('airdate')) ? abs((int) $request->input('airdate')) : -1;
         $userNum = $request->has('num') && is_numeric($request->input('num')) ? abs((int) $request->input('num')) : 0;
-        $userLimit = $request->has('limit') && is_numeric($request->input('limit')) ? $request->input('limit') : 100;
+        $userLimit = $this->feedLimit($request->input('limit'));
         $outputXML = ! ($request->has('o') && $request->input('o') === 'json');
 
         return [$userShow, $userAnidb, $userAirDate, $userNum, $userLimit, $outputXML];
+    }
+
+    /**
+     * The feed's `limit` as 1-500: -1 (formerly "no limit") and values above 500 become 500;
+     * a missing or non-numeric value, and any value below 1, fall back to the default of 100.
+     */
+    private function feedLimit(mixed $limit): int
+    {
+        if (! is_numeric($limit)) {
+            return 100;
+        }
+
+        $limit = (float) $limit;
+        if ($limit === -1.0) {
+            return 500;
+        }
+
+        return $limit < 1 ? 100 : (int) min($limit, 500);
     }
 
     /**
