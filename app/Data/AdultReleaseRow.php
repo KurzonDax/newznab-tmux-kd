@@ -9,6 +9,7 @@ use App\Enums\ReleaseResolution;
 /** One release row of the Adult releases screen (docs/proposals/adult-redesign/SPEC.md 5.4-5.7 and 5.10) or card of the Previews wall (5B.4), ready to render. */
 final readonly class AdultReleaseRow
 {
+    use ReleaseRowFileCount;
     use ReleaseRowParts {
         hasChips as private hasReleaseChips;
     }
@@ -52,18 +53,6 @@ final readonly class AdultReleaseRow
     public function hasChips(): bool
     {
         return $this->hasReleaseChips() || $this->clip !== null;
-    }
-
-    /** Whether the release has a stored file count; without one the details page reads "Files" and "—" (SPEC 5A.2, appendix A). */
-    public function hasFileCount(): bool
-    {
-        return $this->files > 0;
-    }
-
-    /** The file count as the details page's facts and Similar releases show it: "—" when none is stored. */
-    public function filesShown(): string
-    {
-        return $this->hasFileCount() ? (string) $this->files : '—';
     }
 
     /**

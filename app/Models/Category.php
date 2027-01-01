@@ -385,12 +385,8 @@ class Category extends Model
             $categoryInt = (int) $category;
             if (is_numeric($category) && $categoryInt !== -1 && self::isParent($categoryInt)) {
                 // Cache child category IDs for parent categories
-                $childCacheKey = 'cat_children_'.$categoryInt;
-                $children = Cache::get($childCacheKey);
-                if ($children === null) {
-                    $children = RootCategory::find($categoryInt)->categories->pluck('id')->toArray();
-                    Cache::put($childCacheKey, $children, now()->addHours(24));
-                }
+                $children = Cache::remember('cat_children_'.$categoryInt, now()->addHours(24),
+                    static fn () => RootCategory::find($categoryInt)->categories->pluck('id')->toArray());
                 $categories = array_merge($categories, $children);
             } elseif (is_numeric($category) && $categoryInt > 0) {
                 $categories[] = $categoryInt;
@@ -426,20 +422,10 @@ class Category extends Model
      */
     public static function isParent(mixed $cid): bool
     {
-        // Cache the parent category check to avoid repeated DB queries
-        $cacheKey = 'cat_is_parent_'.$cid;
-        $cached = Cache::get($cacheKey);
-        if ($cached !== null) {
-            return $cached;
-        }
-
-        $ret = RootCategory::query()->where(['id' => $cid])->first();
-        $isParent = $ret !== null;
-
-        // Cache for a long time since parent categories rarely change
-        Cache::put($cacheKey, $isParent, now()->addHours(24));
-
-        return $isParent;
+        // Cache the parent category check to avoid repeated DB queries, for a long time since
+        // parent categories rarely change
+        return Cache::remember('cat_is_parent_'.$cid, now()->addHours(24),
+            static fn (): bool => RootCategory::query()->where(['id' => $cid])->first() !== null);
     }
 
     public static function getFlat(): mixed
@@ -453,7 +439,7 @@ class Category extends Model
     public static function getDisabledIDs(): mixed
     {
         return self::query()
-            ->where('status', '=', 2)
+            ->where('status', '=', self::STATUS_DISABLED)
             ->get(['id']);
     }
 
@@ -495,18 +481,8 @@ class Category extends Model
      */
     public static function getForApi(): Collection
     {
-        $expiresAt = now()->addMinutes(config('nntmux.cache_expiry_long'));
-        /** @var Collection<int, RootCategory>|null $result */
-        $result = Cache::get(md5('ForApi'));
-        if ($result !== null) {
-            return $result;
-        }
-
-        $result = RootCategory::query()->select(['id', 'title'])->where('status', '=', self::STATUS_ACTIVE)->get();
-
-        Cache::put(md5('ForApi'), $result, $expiresAt);
-
-        return $result;
+        return Cache::remember(md5('ForApi'), now()->addMinutes(config('nntmux.cache_expiry_long')),
+            static fn (): Collection => RootCategory::query()->select(['id', 'title'])->where('status', '=', self::STATUS_ACTIVE)->get());
     }
 
     /**

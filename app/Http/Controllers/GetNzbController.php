@@ -140,12 +140,7 @@ class GetNzbController extends BasePageController
 
         $user->loadMissing('role');
 
-        return [
-            'uid' => $user->id,
-            'userName' => $user->username,
-            'maxDownloads' => $user->role->downloadrequests,
-            'rssToken' => $user->api_token,
-        ];
+        return $this->downloadUserData($user);
     }
 
     /**
@@ -155,19 +150,21 @@ class GetNzbController extends BasePageController
      */
     private function getUserDataFromSession(): array|Response
     {
-        if (! $this->userdata->hasVerifiedEmail()) {
-            return showApiError(100);
-        }
+        return $this->getUserDataFromResolvedUser($this->userdata);
+    }
 
-        if ($this->userdata->is_disabled || $this->userdata->hasRole('Disabled')) {
-            return showApiError(101);
-        }
-
+    /**
+     * What the download needs to know about the user.
+     *
+     * @return array{uid: int, userName: string, maxDownloads: mixed, rssToken: mixed}
+     */
+    private function downloadUserData(User $user): array
+    {
         return [
-            'uid' => $this->userdata->id,
-            'userName' => $this->userdata->username,
-            'maxDownloads' => $this->userdata->role->downloadrequests,
-            'rssToken' => $this->userdata->api_token,
+            'uid' => $user->id,
+            'userName' => $user->username,
+            'maxDownloads' => $user->role->downloadrequests,
+            'rssToken' => $user->api_token,
         ];
     }
 
@@ -191,12 +188,7 @@ class GetNzbController extends BasePageController
             return showApiError(101);
         }
 
-        return [
-            'uid' => $user->id,
-            'userName' => $user->username,
-            'maxDownloads' => $user->role->downloadrequests,
-            'rssToken' => $user->api_token,
-        ];
+        return $this->downloadUserData($user);
     }
 
     /**
@@ -373,7 +365,7 @@ class GetNzbController extends BasePageController
         User::incrementGrabs($uid);
 
         if ($request->has('del') && (int) $request->input('del') === 1) {
-            UsersRelease::delCartByUserAndRelease($releaseId, $uid);
+            UsersRelease::delCartByGuid([$releaseId], $uid);
         }
     }
 

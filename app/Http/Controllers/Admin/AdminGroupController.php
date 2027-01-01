@@ -26,16 +26,7 @@ class AdminGroupController extends BasePageController
      */
     public function index(AdminGroupListRequest $request): mixed
     {
-        $groupname = $request->groupName();
-        $grouplist = UsenetGroup::getGroupsRange($groupname);
-        $rootCategories = $this->rootCategories();
-        $title = 'Group List';
-
-        return view(
-            'admin.groups.index',
-            compact('title', 'groupname', 'grouplist', 'rootCategories')
-                + AdminGroupReturnContext::forList($request, AdminGroupListOrigin::ALL)->listViewData()
-        );
+        return $this->groupList($request, null, 'Group List', AdminGroupListOrigin::ALL);
     }
 
     /**
@@ -174,16 +165,7 @@ class AdminGroupController extends BasePageController
      */
     public function active(AdminGroupListRequest $request): mixed
     {
-        $groupname = $request->groupName();
-        $grouplist = UsenetGroup::getGroupsRange($groupname, true);
-        $rootCategories = $this->rootCategories();
-        $title = 'Active Groups';
-
-        return view(
-            'admin.groups.index',
-            compact('title', 'groupname', 'grouplist', 'rootCategories')
-                + AdminGroupReturnContext::forList($request, AdminGroupListOrigin::ACTIVE)->listViewData()
-        );
+        return $this->groupList($request, true, 'Active Groups', AdminGroupListOrigin::ACTIVE);
     }
 
     /**
@@ -191,15 +173,24 @@ class AdminGroupController extends BasePageController
      */
     public function inactive(AdminGroupListRequest $request): mixed
     {
+        return $this->groupList($request, false, 'Inactive Groups', AdminGroupListOrigin::INACTIVE);
+    }
+
+    /**
+     * A group list page: every group, or only the active or inactive ones.
+     *
+     * @param  bool|null  $active  null for every group
+     */
+    private function groupList(AdminGroupListRequest $request, ?bool $active, string $title, AdminGroupListOrigin $origin): View
+    {
         $groupname = $request->groupName();
-        $grouplist = UsenetGroup::getGroupsRange($groupname, false);
+        $grouplist = UsenetGroup::getGroupsRange($groupname, $active);
         $rootCategories = $this->rootCategories();
-        $title = 'Inactive Groups';
 
         return view(
             'admin.groups.index',
             compact('title', 'groupname', 'grouplist', 'rootCategories')
-                + AdminGroupReturnContext::forList($request, AdminGroupListOrigin::INACTIVE)->listViewData()
+                + AdminGroupReturnContext::forList($request, $origin)->listViewData()
         );
     }
 

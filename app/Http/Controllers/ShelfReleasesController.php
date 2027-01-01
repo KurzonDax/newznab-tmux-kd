@@ -39,7 +39,7 @@ final class ShelfReleasesController extends BasePageController
     private function bookPcList(Request $request, ShelfReleaseList $list, ShelfReleaseRows $rows, BrowseRoot $preferenceRoot, string $route, int $root,
         string $heading, string $emptyText): View|RedirectResponse
     {
-        $exclusions = array_values(array_map('intval', (array) $this->userdata->categoryexclusions));
+        $exclusions = $this->exclusions();
         $menu = [];
         $sort = $this->userdata->releaseViewPreferences($preferenceRoot->value)['sort'] ?? null;
         // The name search is never remembered, but a bare open's redirect to the remembered filters keeps it.

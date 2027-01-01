@@ -5,48 +5,23 @@ declare(strict_types=1);
 namespace App\Observers;
 
 use App\Enums\SecondarySearchIndex;
-use App\Facades\Search;
 use App\Models\GamesInfo;
 use App\Support\SecondaryIndexDocuments;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Database\Eloquent\Model;
 
 class GamesInfoObserver
 {
-    public function created(GamesInfo $gamesInfo): void
+    /** @use SyncsSecondarySearchIndex<GamesInfo> */
+    use SyncsSecondarySearchIndex;
+
+    protected function searchIndex(): SecondarySearchIndex
     {
-        $this->sync($gamesInfo);
+        return SecondarySearchIndex::Games;
     }
 
-    public function updated(GamesInfo $gamesInfo): void
+    /** @param GamesInfo $model */
+    protected function searchDocument(Model $model): array
     {
-        $this->sync($gamesInfo);
-    }
-
-    public function deleted(GamesInfo $gamesInfo): void
-    {
-        try {
-            Search::deleteSecondary(SecondarySearchIndex::Games, $gamesInfo->id);
-        } catch (\Throwable $e) {
-            Log::error('GamesInfoObserver: delete from search index failed', [
-                'id' => $gamesInfo->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
-    }
-
-    private function sync(GamesInfo $gamesInfo): void
-    {
-        try {
-            Search::insertSecondary(
-                SecondarySearchIndex::Games,
-                $gamesInfo->id,
-                SecondaryIndexDocuments::games($gamesInfo)
-            );
-        } catch (\Throwable $e) {
-            Log::error('GamesInfoObserver: sync to search index failed', [
-                'id' => $gamesInfo->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        return SecondaryIndexDocuments::games($model);
     }
 }

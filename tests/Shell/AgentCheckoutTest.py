@@ -179,5 +179,19 @@ else: print('usable fixture index')
         self.assertTrue((self.root / 'worktrees/issue-123/.git').is_file())
 
 
+    def test_exists_reports_any_owner_without_session_identity(self):
+        checkout = ['python3', 'scripts/agent-checkout']
+        common = str(self.primary / '.git')
+        env = {key: value for key, value in self.env.items()
+               if key not in ('AGENT_SESSION_ID', 'CODEX_THREAD_ID', 'CLAUDE_SESSION_ID')}
+        run = lambda *args, **kwargs: subprocess.run(checkout + list(args), cwd=self.primary, capture_output=True,
+                                                     text=True, timeout=20, **kwargs)
+        result = run('exists', str(self.primary), common, env=env)
+        self.assertEqual((1, '', ''), (result.returncode, result.stdout, result.stderr))
+        self.assertEqual(0, run('reserve', str(self.primary), common, '123', env=self.env).returncode)
+        result = run('exists', str(self.primary), common, env=env)
+        self.assertEqual((0, '', ''), (result.returncode, result.stdout, result.stderr))
+        self.assertEqual(2, run('check', str(self.primary), common, env=self.env).returncode)
+
 if __name__ == '__main__':
     unittest.main()

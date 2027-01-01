@@ -94,7 +94,7 @@ class AdminInvitationController extends BasePageController
         }
 
         // Paginate results
-        $invitations = $query->paginate(config('nntmux.items_per_page', 25))->withQueryString();
+        $invitations = $query->paginate(config('nntmux.items_per_page'))->withQueryString();
 
         // Get overall statistics
         $stats = $this->getOverallStats();

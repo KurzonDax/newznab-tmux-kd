@@ -14,13 +14,12 @@ use Illuminate\Http\Request;
  */
 final readonly class ConsoleGamePageFilters
 {
+    use TableSortQuery;
+
     public const PER_PAGE = ReleaseListFilters::PER_PAGE;
 
     /** The sortable headings, in table order. */
     public const SORTS = ['category', 'size', 'posted'];
-
-    /** The URL suffix of an ascending sort (`?sort=size_asc`). */
-    private const ASCENDING = '_asc';
 
     /** @param string $sort one of SORTS */
     public function __construct(
@@ -32,16 +31,12 @@ final readonly class ConsoleGamePageFilters
     /** The request's table state: `?sort=<key>` descending, `?sort=<key>_asc` ascending; an unknown sort is newest posted first. */
     public static function fromRequest(Request $request): self
     {
-        $sort = $request->query('sort');
-        $sort = is_string($sort) ? $sort : '';
-        $ascending = str_ends_with($sort, self::ASCENDING);
-        $column = $ascending ? substr($sort, 0, -strlen(self::ASCENDING)) : $sort;
+        [$column, $ascending] = self::tableSort($request, self::SORTS);
         $page = $request->query('page');
-        $known = in_array($column, self::SORTS, true);
 
         return new self(
-            sort: $known ? $column : 'posted',
-            ascending: $known && $ascending,
+            sort: $column,
+            ascending: $ascending,
             page: is_string($page) && ctype_digit($page) ? max(1, (int) $page) : 1,
         );
     }

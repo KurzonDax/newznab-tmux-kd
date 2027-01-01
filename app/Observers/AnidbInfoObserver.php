@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Observers;
 
-use App\Enums\SecondarySearchIndex;
-use App\Facades\Search;
 use App\Models\AnidbInfo;
 use App\Models\AnidbTitle;
 use Illuminate\Support\Facades\Log;
@@ -33,13 +31,7 @@ class AnidbInfoObserver
     {
         try {
             foreach (AnidbTitle::query()->where('anidbid', $anidbInfo->anidbid)->cursor() as $titleRow) {
-                $docId = SecondarySearchIndex::animeTitleDocumentId(
-                    (int) $titleRow->anidbid,
-                    (string) $titleRow->type,
-                    (string) $titleRow->lang,
-                    (string) $titleRow->title
-                );
-                Search::deleteSecondary(SecondarySearchIndex::Anime, $docId);
+                $this->titleObserver->deleted($titleRow);
             }
         } catch (\Throwable $e) {
             Log::error('AnidbInfoObserver: delete from search index failed', [

@@ -16,6 +16,8 @@ use Illuminate\Http\Request;
  */
 final readonly class AdultReleaseFilters extends ReleaseListFilters
 {
+    use ReleaseNameSearch;
+
     /** The list's dropdown filter URL keys: the release menus without Source. */
     public const KEYS = ['category', 'resolution', 'audio', 'completion'];
 
@@ -68,18 +70,13 @@ final readonly class AdultReleaseFilters extends ReleaseListFilters
      */
     public function describe(array $categoryMenu, array $audioMenu): string
     {
-        $parts = $this->describeRelease($categoryMenu, $audioMenu);
-        if ($this->search !== '') {
-            $parts[] = 'names containing “'.$this->search.'”';
-        }
-
-        return implode(' · ', $parts);
+        return $this->describedWithSearch($this->describeRelease($categoryMenu, $audioMenu));
     }
 
     /** Whether a filter or the name search is set; Clear all empties both. */
     public function any(): bool
     {
-        return $this->anyRelease() || $this->search !== '';
+        return $this->anyWithSearch($this->anyRelease());
     }
 
     public function withPage(int $page): static
@@ -97,14 +94,11 @@ final readonly class AdultReleaseFilters extends ReleaseListFilters
     /** @return array<string, list<int|string>|int|string> the URL query for this page; page 1 carries no page */
     public function query(?int $page = null): array
     {
-        $page ??= $this->page;
-
-        return array_filter([...$this->releaseQuery(), self::SEARCH => $this->search === '' ? [] : $this->search, 'page' => $page > 1 ? $page : []],
-            static fn (array|int|string $value): bool => $value !== []);
+        return $this->queryWithSearch($this->releaseQuery(), $page ?? $this->page);
     }
 
     public function countKey(): string
     {
-        return json_encode([...$this->releaseCountKey(), $this->search], JSON_THROW_ON_ERROR);
+        return $this->countKeyWithSearch($this->releaseCountKey());
     }
 }

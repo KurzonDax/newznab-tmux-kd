@@ -195,25 +195,19 @@ class Predb extends Model
     public static function getAll(string $search = '')
     {
         $expiresAt = now()->addMinutes(config('nntmux.cache_expiry_medium'));
-        $cacheKey = self::listingCacheKey($search, Paginator::resolveCurrentPage());
-        $predb = Cache::get($cacheKey);
-        if ($predb !== null) {
-            return $predb;
-        }
-        $sql = self::query()
-            ->leftJoin('releases', 'releases.predb_id', '=', 'predb.id')
-            ->select('predb.*', 'releases.guid')
-            ->orderByDesc('predb.predate');
-        if (! empty($search)) {
-            $ids = array_column(Search::searchPredb($search), 'id');
-            $sql->whereIn('predb.id', $ids);
-        }
 
-        $predb = $sql->paginate(config('nntmux.items_per_page'));
-        $predb->withPath(url('admin/predb'));
-        Cache::put($cacheKey, $predb, $expiresAt);
+        return Cache::remember(self::listingCacheKey($search, Paginator::resolveCurrentPage()), $expiresAt, static function () use ($search) {
+            $sql = self::query()
+                ->leftJoin('releases', 'releases.predb_id', '=', 'predb.id')
+                ->select('predb.*', 'releases.guid')
+                ->orderByDesc('predb.predate');
+            if (! empty($search)) {
+                $ids = array_column(Search::searchPredb($search), 'id');
+                $sql->whereIn('predb.id', $ids);
+            }
 
-        return $predb;
+            return $sql->paginate(config('nntmux.items_per_page'))->withPath(url('admin/predb'));
+        });
     }
 
     /**

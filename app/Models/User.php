@@ -8,7 +8,7 @@ use App\Enums\BrowseRoot;
 use App\Enums\SignupError;
 use App\Enums\UserRole;
 use App\Jobs\SendAccountExpiredEmail;
-use App\Jobs\SendAccountWillExpireEmail;
+use App\Mail\AccountWillExpire;
 use App\Notifications\VerifyEmailBranded;
 use App\Rules\ValidEmailDomain;
 use Carbon\CarbonImmutable;
@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Spatie\LaravelPasskeys\Models\Concerns\HasPasskeys;
@@ -1163,7 +1164,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
             $days = $now->diffInDays($period, true);
 
             foreach ($users as $user) {
-                SendAccountWillExpireEmail::dispatch($user, $days)->onQueue('emails'); // @phpstan-ignore argument.type
+                Mail::to($user->email)->queue((new AccountWillExpire($user, (int) $days))->onQueue('emails'));
             }
         }
     }
@@ -1345,10 +1346,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
             ->when($role, fn (Builder $q) => $q->where('roles_id', $role))
             ->when($createdFrom, fn (Builder $q) => $q->where('created_at', '>=', "{$createdFrom} 00:00:00"))
             ->when($createdTo, fn (Builder $q) => $q->where('created_at', '<=', "{$createdTo} 23:59:59"))
-            ->when($verified === '1', fn (Builder $q) => $q->where(function (Builder $verifiedQuery): void {
-                $verifiedQuery->where('verified', true)
-                    ->orWhereNotNull('email_verified_at');
-            }))
+            ->when($verified === '1', fn (Builder $q) => $q->verified())
             ->when($verified === '0', fn (Builder $q) => $q->where('verified', false)->whereNull('email_verified_at'));
     }
 

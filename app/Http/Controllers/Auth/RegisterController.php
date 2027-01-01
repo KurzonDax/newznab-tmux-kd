@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\RegisterRegisterRequest;
+use App\Http\Requests\Auth\CaptchaRequest;
 use App\Models\Invitation;
 use App\Models\User;
 use App\Rules\ValidEmailDomain;
@@ -85,7 +85,7 @@ class RegisterController extends Controller
      *
      * @throws ValidationException
      */
-    public function register(RegisterRegisterRequest $request)
+    public function register(CaptchaRequest $request)
     {
         $error = '';
         $showRegister = 1;

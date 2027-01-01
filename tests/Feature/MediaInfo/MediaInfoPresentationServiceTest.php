@@ -256,7 +256,7 @@ class MediaInfoPresentationServiceTest extends TestCase
             static fn (\Illuminate\Routing\Route $route): bool => $route->uri() === 'api/release/{id}/mediainfo',
         ));
         self::assertEqualsCanonicalizing(
-            ['web', 'auth', 'isVerified', '2fa', 'throttle:60,1'],
+            ['web', 'auth', 'verified', '2fa', 'throttle:60,1'],
             Route::getRoutes()->getByName('release.mediainfo')?->gatherMiddleware(),
         );
     }

@@ -15,7 +15,7 @@ final class MovieFilmsController extends BasePageController
 {
     public function index(Request $request, MovieFilmWall $wall): View|RedirectResponse
     {
-        $exclusions = array_values(array_map('intval', (array) $this->userdata->categoryexclusions));
+        $exclusions = $this->exclusions();
         $options = $wall->options();
         $filters = MovieFilmWallFilters::fromRequest($request, $options, $this->userdata->releaseViewPreferences('movies')['films_sort'] ?? null);
         $person = $filters->person === null ? null : $wall->personName($filters->person);

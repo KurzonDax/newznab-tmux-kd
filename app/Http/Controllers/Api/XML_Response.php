@@ -152,7 +152,7 @@ class XML_Response
             case 'api':
                 $this->namespace = 'newznab';
 
-                return $this->returnApiXml();
+                return $this->returnApiRssXml(false);
             case 'rss':
                 $this->namespace = 'nntmux';
 
@@ -319,38 +319,19 @@ class XML_Response
     }
 
     /**
-     * XML writes and returns the API data.
+     * XML writes and returns the API data: the RSS feed, or the API search answer without the
+     * feed's atom self link.
      *
      * @return string The XML Formatted string data
      */
-    protected function returnApiRssXml(): string
+    protected function returnApiRssXml(bool $atomLink = true): string
     {
         $this->xml->startDocument('1.0', 'UTF-8');
         $this->includeRssAtom(); // Open RSS
         $this->xml->startElement('channel'); // Open channel
-        $this->includeRssAtomLink();
-        $this->includeMetaInfo();
-        $this->includeImage();
-        $this->includeTotalRows();
-        $this->includeLimits();
-        $this->includeReleases();
-        $this->xml->endElement(); // End channel
-        $this->xml->endElement(); // End RSS
-        $this->xml->endDocument();
-
-        return $this->xml->outputMemory();
-    }
-
-    /**
-     * XML writes and returns the API data.
-     *
-     * @return string The XML Formatted string data
-     */
-    protected function returnApiXml(): string
-    {
-        $this->xml->startDocument('1.0', 'UTF-8');
-        $this->includeRssAtom(); // Open RSS
-        $this->xml->startElement('channel'); // Open channel
+        if ($atomLink) {
+            $this->includeRssAtomLink();
+        }
         $this->includeMetaInfo();
         $this->includeImage();
         $this->includeTotalRows();

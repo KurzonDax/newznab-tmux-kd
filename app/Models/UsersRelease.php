@@ -121,14 +121,6 @@ class UsersRelease extends Model
             ->delete() > 0;
     }
 
-    public static function delCartByUserAndRelease(mixed $guid, mixed $uid): void
-    {
-        self::query()
-            ->where('users_id', $uid)
-            ->whereIn('releases_id', Release::query()->select('id')->where('guid', $guid))
-            ->delete();
-    }
-
     /**
      * Remove multiple releases from a user's cart in one query.
      *

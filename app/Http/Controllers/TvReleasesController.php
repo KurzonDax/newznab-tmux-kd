@@ -20,7 +20,7 @@ final class TvReleasesController extends BasePageController
 {
     public function index(Request $request, TvReleaseList $list, TvReleaseRows $rows): View|RedirectResponse
     {
-        $exclusions = array_map('intval', (array) $this->userdata->categoryexclusions);
+        $exclusions = $this->exclusions();
         $menu = self::categoryMenu($exclusions);
         $audioMenu = $list->audioMenu();
         $showOptions = $list->showOptions(array_values($exclusions));

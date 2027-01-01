@@ -26,8 +26,8 @@ class StoreIncidentRequest extends FormRequest
             'description' => ['required', 'string'],
             'service_status_ids' => ['required', 'array', 'min:1'],
             'service_status_ids.*' => ['integer', 'distinct', 'exists:service_statuses,id'],
-            'impact' => ['required', 'string', Rule::in(IncidentImpactEnum::values())],
-            'status' => ['required', 'string', Rule::in(IncidentStatusEnum::values())],
+            'impact' => ['required', 'string', Rule::enum(IncidentImpactEnum::class)],
+            'status' => ['required', 'string', Rule::enum(IncidentStatusEnum::class)],
             'started_at' => ['required', 'date'],
             'resolved_at' => ['nullable', 'date', 'after_or_equal:started_at'],
         ];

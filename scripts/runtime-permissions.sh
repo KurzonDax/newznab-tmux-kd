@@ -211,7 +211,7 @@ require_tree_access() {
 }
 
 source_roots=(app bootstrap config resources routes scripts tests)
-entry_points=(artisan public/index.php server.php)
+entry_points=(artisan public/index.php)
 declare -A tracked_runtime_modes=()
 
 while IFS= read -r -d '' index_record; do
@@ -399,13 +399,6 @@ else
             [[ -v 'tracked_runtime_modes[$file]' ]] && continue
             require_mode 0664 "$file"
         done < <(find -P "$repository_root/storage/framework/views" -type f ! -perm 0664 -print0)
-        inaccessible_view="$(run_as_application find -P "$repository_root/storage/framework/views" -type f ! -name .gitignore \( ! -readable -o ! -writable \) -print -quit 2>/dev/null)"
-        view_access_status=$?
-        if [[ "$view_access_status" -ne 0 ]]; then
-            error "could not check compiled views as application user $application_user"
-        elif [[ -n "$inaccessible_view" ]]; then
-            error "$inaccessible_view is not readable/writable by application user $application_user; observed $(describe "$inaccessible_view"); run 'make fix-permissions'"
-        fi
     fi
 
     for path in "${!tracked_runtime_modes[@]}"; do

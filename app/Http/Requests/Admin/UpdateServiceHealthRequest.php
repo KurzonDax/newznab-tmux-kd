@@ -21,7 +21,7 @@ class UpdateServiceHealthRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['required', 'string', Rule::in(ServiceStatusEnum::values())],
+            'status' => ['required', 'string', Rule::enum(ServiceStatusEnum::class)],
         ];
     }
 }

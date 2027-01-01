@@ -11,7 +11,6 @@ use App\Services\MetadataProcessing\ConsoleGenres;
 use App\Services\ReleaseImageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class AdminConsoleController extends BasePageController
@@ -67,19 +66,10 @@ class AdminConsoleController extends BasePageController
                         'title' => ['required', 'string', 'max:255'],
                     ]);
 
-                    $coverDirectory = storage_path('covers/console/');
-
-                    if ($request->hasFile('cover') && $request->file('cover')->isValid()) {
-                        $this->imageService->saveUploadedImage((string) $id, $request->file('cover'), $coverDirectory);
-                    }
-
-                    $hasCover = (int) $this->imageService->imageExists($coverDirectory, (string) $id);
+                    $hasCover = $this->savedCover($request, $this->imageService, storage_path('covers/console/'), $id);
                     $salesrank = $this->nullableIntegerInput($request, 'salesrank');
                     $genreId = $this->nullableIntegerInput($request, 'genre');
-                    $releasedateInput = $this->scalarInput($request, 'releasedate');
-                    $releasedate = ($releasedateInput === '' || ! strtotime($releasedateInput))
-                        ? $this->storedAttribute($con, 'releasedate')
-                        : Carbon::parse($releasedateInput)->toDateTimeString();
+                    $releasedate = $this->submittedDate($request, $con, 'releasedate');
 
                     $save = fn () => $this->consoleService->update(
                         $id,

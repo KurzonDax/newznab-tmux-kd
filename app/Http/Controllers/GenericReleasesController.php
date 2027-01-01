@@ -69,7 +69,7 @@ final class GenericReleasesController extends BasePageController
 
     private function list(Request $request, User $user, GenericListContext $context): View|RedirectResponse
     {
-        $exclusions = array_values(array_map('intval', (array) $user->categoryexclusions));
+        $exclusions = $this->exclusions($user);
         $sort = $user->releaseViewPreferences($context->preferenceRoot())['sort'] ?? null;
         $noIdentity = $context->isPoster() && $context->key === '';
         $menu = $noIdentity ? [] : $this->list->categoryMenu($context, $exclusions, (int) $user->id);

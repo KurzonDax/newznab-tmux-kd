@@ -677,14 +677,9 @@ class Release extends Model
      */
     public static function getFailedRange(): LengthAwarePaginator // @phpstan-ignore missingType.generics
     {
-        $failedList = self::query()
-            ->select(['name', 'searchname', 'size', 'guid', 'totalpart', 'postdate', 'adddate', 'grabs', 'cp.title as parent_category', 'c.title as sub_category', DB::raw("CONCAT(cp.title, ' > ', c.title) AS category_name")])
+        return self::adminReleaseListQuery()
             ->rightJoin('dnzb_failures', 'dnzb_failures.release_id', '=', 'releases.id')
-            ->leftJoin('categories as c', 'c.id', '=', 'releases.categories_id')
-            ->leftJoin('root_categories as cp', 'cp.id', '=', 'c.root_categories_id')
-            ->orderByDesc('postdate');
-
-        return $failedList->paginate(config('nntmux.items_per_page'));
+            ->paginate(config('nntmux.items_per_page'));
     }
 
     /**

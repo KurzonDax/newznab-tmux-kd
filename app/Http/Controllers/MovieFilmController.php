@@ -22,7 +22,7 @@ final class MovieFilmController extends BasePageController
     public function show(Request $request, MovieFilmPage $page, MovieReleaseRows $rows, MovieSimilarFilms $similar, string $movieinfoId): View|RedirectResponse
     {
         $id = (int) $movieinfoId;
-        $exclusions = array_values(array_map('intval', (array) $this->userdata->categoryexclusions));
+        $exclusions = $this->exclusions();
         $film = $page->header($id, $exclusions);
         abort_if($film === null, 404);
         $filters = MovieFilmPageFilters::fromRequest($request);

@@ -33,20 +33,15 @@ class AdminAjaxController extends BasePageController
                     break;
 
                 case 'category_regex_delete':
-                    $id = (int) $request->input('row_id');
-                    (new RegexService('category_regexes'))->deleteRegex($id);
-                    echo "Regex $id deleted.";
-                    break;
-
                 case 'collection_regex_delete':
-                    $id = (int) $request->input('row_id');
-                    (new RegexService('collection_regexes'))->deleteRegex($id);
-                    echo "Regex $id deleted.";
-                    break;
-
                 case 'release_naming_regex_delete':
                     $id = (int) $request->input('row_id');
-                    (new RegexService('release_naming_regexes'))->deleteRegex($id);
+                    $table = match ($request->input('action')) {
+                        'category_regex_delete' => 'category_regexes',
+                        'collection_regex_delete' => 'collection_regexes',
+                        default => 'release_naming_regexes',
+                    };
+                    (new RegexService($table))->deleteRegex($id);
                     echo "Regex $id deleted.";
                     break;
 

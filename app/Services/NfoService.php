@@ -21,6 +21,7 @@ use App\Services\ObfuscationRecovery\RecoveryIdentityPolicy;
 use App\Services\ObfuscationRecovery\RecoveryInspection;
 use App\Services\ObfuscationRecovery\RecoveryNfo;
 use App\Services\ObfuscationRecovery\RecoveryReleaseGate;
+use App\Support\CacheFallback;
 use dariusiii\rarinfo\Par2Info;
 use dariusiii\rarinfo\SfvInfo;
 use Illuminate\Support\Facades\Cache;
@@ -170,9 +171,11 @@ class NfoService
     private function getNzbs(): int
     {
         if ($this->nzbs === null) {
-            $this->nzbs = (int) $this->rememberNfoSetting(
+            $this->nzbs = (int) CacheFallback::remember(
                 'nfo_maxnfoprocessed',
-                fn (): int => (int) Settings::settingValueOr('maxnfoprocessed', 100)
+                self::SETTINGS_CACHE_TTL,
+                fn (): int => (int) Settings::settingValueOr('maxnfoprocessed', 100),
+                'NfoService'
             );
         }
 
@@ -191,25 +194,6 @@ class NfoService
         $configured = (int) Settings::settingValueOr('maxnforetries', self::DEFAULT_MAX_NFO_RETRIES);
 
         return max($configured >= 0 ? -($configured + 1) : self::NFO_UNPROC, -8);
-    }
-
-    /**
-     * Read a setting through the cache when available; fall back to the callback if the
-     * cache store is unreachable (e.g. Redis down while CACHE_STORE=redis).
-     *
-     * @param  callable(): mixed  $callback
-     */
-    private function rememberNfoSetting(string $key, callable $callback): mixed
-    {
-        try {
-            return Cache::remember($key, self::SETTINGS_CACHE_TTL, $callback);
-        } catch (Throwable $e) {
-            if (config('app.debug')) {
-                Log::debug('NfoService cache bypassed: '.$e->getMessage());
-            }
-
-            return $callback();
-        }
     }
 
     /**

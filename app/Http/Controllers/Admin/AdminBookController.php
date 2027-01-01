@@ -10,7 +10,6 @@ use App\Services\BookService;
 use App\Services\ReleaseImageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class AdminBookController extends BasePageController
@@ -55,18 +54,8 @@ class AdminBookController extends BasePageController
                         'publishdate' => ['nullable', 'date'],
                     ]);
 
-                    $coverDirectory = storage_path('covers/book/');
-                    $imageService = app(ReleaseImageService::class);
-
-                    if ($request->hasFile('cover') && $request->file('cover')->isValid()) {
-                        $imageService->saveUploadedImage((string) $id, $request->file('cover'), $coverDirectory);
-                    }
-
-                    $hasCover = (int) $imageService->imageExists($coverDirectory, (string) $id);
-                    $publishdateInput = $this->scalarInput($request, 'publishdate');
-                    $publishdate = ($publishdateInput === '' || ! strtotime($publishdateInput))
-                        ? $this->storedAttribute($b, 'publishdate')
-                        : Carbon::parse($publishdateInput)->toDateTimeString();
+                    $hasCover = $this->savedCover($request, app(ReleaseImageService::class), storage_path('covers/book/'), $id);
+                    $publishdate = $this->submittedDate($request, $b, 'publishdate');
 
                     $bookService->update(
                         $id,

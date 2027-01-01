@@ -34,7 +34,6 @@ class ValidEmailDomain implements ValidationRule
         'getnada',
         'throwawaymail',
         'sharklasers',
-        'guerrillamail',
         'grr.la',
     ];
 
@@ -58,7 +57,6 @@ class ValidEmailDomain implements ValidationRule
         'grr.la',
         'guerrillamail.net',
         'guerrillamail.org',
-        'guerrillamail.com',
         'spam4.me',
         'trashmail.com',
         'dispostable.com',

@@ -41,7 +41,7 @@ class SearchController extends BasePageController
         if ($addingFilter) {
             return redirect()->to($search->url());
         }
-        $sort = GenericReleaseFilters::listSort($user->releaseViewPreferences(GenericListContext::ALL)['sort'] ?? null);
+        $sort = GenericReleaseFilters::sort($user->releaseViewPreferences(GenericListContext::ALL)['sort'] ?? null);
         $results = $this->releases->paginate($search, $user, $sort);
         if ($results->available && $search->page > $results->lastPage) {
             return redirect()->to($search->url(['page' => (string) $results->lastPage]));
@@ -54,7 +54,7 @@ class SearchController extends BasePageController
             $spellSuggestion = ($suggestions[0]['suggest'] ?? $words) !== $words ? $suggestions[0]['suggest'] : null;
         }
 
-        $roots = self::viewableRoots(array_values(array_map('intval', (array) $user->categoryexclusions)));
+        $roots = self::viewableRoots($this->exclusions($user));
         $menu = array_map(static fn (array $root): string => $root['label'], $roots);
         $filters = GenericReleaseFilters::forSearch($search, array_keys($menu), $sort)->withPage($results->page);
         $context = $filters->context;

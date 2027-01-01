@@ -64,7 +64,7 @@ class PasswordResetSecurityTest extends TestCase
         ]);
         $this->assertNull($user->fresh()->resetguid);
 
-        Mail::assertSent(ForgottenPassword::class, function (ForgottenPassword $mail) use ($user): bool {
+        Mail::assertQueued(ForgottenPassword::class, function (ForgottenPassword $mail) use ($user): bool {
             $query = parse_url($mail->resetLink, PHP_URL_QUERY);
             parse_str((string) $query, $params);
 

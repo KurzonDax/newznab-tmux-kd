@@ -240,10 +240,7 @@ class Invitation extends Model // @phpstan-ignore missingType.iterableValue
      */
     public static function cleanupExpired(): int
     {
-        $expiredCount = self::expired()->active()->count();
-        self::expired()->active()->update(['is_active' => false]);
-
-        return $expiredCount;
+        return self::expired()->active()->update(['is_active' => false]);
     }
 
     /**

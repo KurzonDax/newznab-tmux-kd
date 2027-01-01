@@ -26,7 +26,7 @@ class ReleaseStat extends Model
                 'categories.title',
             ])
             ->join('releases as r', 'r.categories_id', '=', 'categories.id')
-            ->whereNotIn('categories.id', [10, 20]) // Exclude OTHER_MISC and OTHER_HASHED
+            ->whereNotIn('categories.id', [Category::OTHER_MISC, Category::OTHER_HASHED])
             ->groupBy('categories.id', 'root_categories_id', 'categories.title')
             ->orderByDesc('count')
             ->get();
@@ -37,13 +37,7 @@ class ReleaseStat extends Model
                 ? $category->parent->title.' > '.$category->title
                 : $category->title;
 
-            // Check if we already have the information and if we do just update the count
-            if (self::query()->where('category', $categoryDisplay)->exists()) {
-                self::query()->where('category', $categoryDisplay)->update(['count' => $category->count]);
-
-                continue;
-            }
-            self::query()->create(['category' => $categoryDisplay, 'count' => $category->count]);
+            self::query()->updateOrCreate(['category' => $categoryDisplay], ['count' => $category->count]);
         }
     }
 

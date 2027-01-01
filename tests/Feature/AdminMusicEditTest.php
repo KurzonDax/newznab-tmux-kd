@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Services\ReleaseImageService;
+use App\Support\Data\ImageProcessingResult;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Mockery;
 use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\TestCase;
@@ -158,6 +162,30 @@ class AdminMusicEditTest extends TestCase
 
         $this->assertNotNull($stored, 'A typed 0 must be stored, not discarded as null.');
         $this->assertSame(0, (int) $stored);
+    }
+
+    public function test_music_edit_saves_a_valid_cover_upload_and_stores_the_cover_flag(): void
+    {
+        $id = $this->createMusicEntry('2001-01-01 13:45:00');
+        $images = Mockery::mock(ReleaseImageService::class);
+        $images->shouldReceive('saveUploadedImage')->once()
+            ->with((string) $id, Mockery::type(UploadedFile::class), storage_path('covers/music/'))
+            ->andReturn(ImageProcessingResult::failure('not decoded in this test'));
+        $images->shouldReceive('imageExists')->once()->with(storage_path('covers/music/'), (string) $id)->andReturnTrue();
+        $this->app->instance(ReleaseImageService::class, $images);
+
+        $this->actingAs($this->admin())->post(route('admin.music-edit'), [
+            'id' => (string) $id,
+            'action' => 'submit',
+            'title' => 'Album Under Edit',
+            'year' => '1999',
+            'salesrank' => '',
+            'genre' => '',
+            'releasedate' => '',
+            'cover' => UploadedFile::fake()->create('cover.jpg', 10, 'image/jpeg'),
+        ])->assertRedirect(route('admin.music-list'));
+
+        $this->assertSame(1, (int) DB::table('musicinfo')->where('id', $id)->value('cover'));
     }
 
     private function createMusicEntry(?string $releasedate): int

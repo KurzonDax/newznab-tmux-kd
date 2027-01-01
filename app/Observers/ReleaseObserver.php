@@ -69,15 +69,7 @@ class ReleaseObserver
             'adddate',
         ];
 
-        $changed = false;
-        foreach ($indexedFields as $field) {
-            if ($release->isDirty($field)) {
-                $changed = true;
-                break;
-            }
-        }
-
-        if ($changed) {
+        if ($release->isDirty($indexedFields)) {
             $this->syncAfterCommit($release);
         }
     }

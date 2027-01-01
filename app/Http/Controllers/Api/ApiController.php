@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Api\ApiCapabilitiesService;
 use App\Services\Api\ApiQueryParameters;
 use App\Services\Api\ApiReleaseRowCache;
+use App\Services\Api\ApiSortAndMaxAge;
 use App\Services\Api\ApiUsageService;
 use App\Services\Api\ApiUserResolver;
 use App\Services\Api\V1\ApiV1Presenter;
@@ -290,26 +291,7 @@ class ApiController extends BasePageController
                         $categoryID = Category::TV_GROUP;
                     }
 
-                    $relData = $this->releaseRowCache->remember('v1', 'tv', [
-                        'has_search' => false,
-                        'offset' => $offset,
-                        'limit' => $limit,
-                        'sort' => $sort,
-                        'category' => $categoryID,
-                        'max_age' => $maxAge,
-                        'min_size' => $minSize,
-                        'excluded' => $catExclusions,
-                    ], fn () => $this->releaseBrowseService->getBrowseRangeForApi(
-                        1,
-                        $categoryID,
-                        $offset,
-                        $limit,
-                        $sort,
-                        $maxAge,
-                        $catExclusions,
-                        -1,
-                        $minSize
-                    ));
+                    $relData = $this->browseWithoutSearch('tv', $offset, $limit, $sort, $categoryID, $maxAge, $minSize, $catExclusions);
 
                     return $this->output($relData, $params, $outputXML, $offset, 'api');
                 }
@@ -392,26 +374,7 @@ class ApiController extends BasePageController
                         $categoryID = Category::MOVIES_GROUP;
                     }
 
-                    $relData = $this->releaseRowCache->remember('v1', 'movie', [
-                        'has_search' => false,
-                        'offset' => $offset,
-                        'limit' => $limit,
-                        'sort' => $sort,
-                        'category' => $categoryID,
-                        'max_age' => $maxAge,
-                        'min_size' => $minSize,
-                        'excluded' => $catExclusions,
-                    ], fn () => $this->releaseBrowseService->getBrowseRangeForApi(
-                        1,
-                        $categoryID,
-                        $offset,
-                        $limit,
-                        $sort,
-                        $maxAge,
-                        $catExclusions,
-                        -1,
-                        $minSize
-                    ));
+                    $relData = $this->browseWithoutSearch('movie', $offset, $limit, $sort, $categoryID, $maxAge, $minSize, $catExclusions);
 
                     return $this->output($relData, $params, $outputXML, $offset, 'api');
                 }
@@ -460,69 +423,6 @@ class ApiController extends BasePageController
                 return $this->output($relData, $params, $outputXML, $offset, 'api');
 
             case 'music':
-                if ($request->has('q') && ! $request->filled('q')) {
-                    return showApiError(201, 'Incorrect parameter (q must not be empty)');
-                }
-                $maxAge = $this->maxAge($request);
-                if (! is_int($maxAge)) {
-                    return $maxAge;
-                }
-                $sort = $this->sort($request);
-                if (! is_string($sort)) {
-                    return $sort;
-                }
-                $groupName = $this->group($request);
-                $this->usageService->record($res, $request);
-                $categoryID = $this->categoryID($request);
-                $limit = $this->limit($request);
-
-                $searchName = (string) $request->input('q', '');
-                if ($searchName === '') {
-                    if ($categoryID === [-1]) {
-                        $categoryID = [Category::MUSIC_ROOT];
-                    }
-                }
-
-                $relData = $this->releaseRowCache->remember('v1', 'music', [
-                    'q' => $searchName,
-                    'group' => $groupName,
-                    'offset' => $offset,
-                    'limit' => $limit,
-                    'sort' => $sort,
-                    'category' => $categoryID,
-                    'max_age' => $maxAge,
-                    'min_size' => $minSize,
-                    'excluded' => $catExclusions,
-                ], function () use ($searchName, $groupName, $offset, $limit, $sort, $maxAge, $catExclusions, $categoryID, $minSize) {
-                    if ($searchName === '') {
-                        return $this->releaseBrowseService->getBrowseRangeForApi(
-                            1,
-                            $categoryID,
-                            $offset,
-                            $limit,
-                            $sort,
-                            $maxAge,
-                            $catExclusions,
-                            $groupName,
-                            $minSize
-                        );
-                    }
-
-                    return $this->releaseSearchService->apiMusicSearch(
-                        $searchName,
-                        $groupName,
-                        $offset,
-                        $limit,
-                        $maxAge,
-                        $catExclusions,
-                        $categoryID,
-                        $minSize,
-                        $sort
-                    );
-                });
-
-                return $this->output($relData, $params, $outputXML, $offset, 'api');
-
             case 'book':
                 if ($request->has('q') && ! $request->filled('q')) {
                     return showApiError(201, 'Incorrect parameter (q must not be empty)');
@@ -543,11 +443,11 @@ class ApiController extends BasePageController
                 $searchName = (string) $request->input('q', '');
                 if ($searchName === '') {
                     if ($categoryID === [-1]) {
-                        $categoryID = [Category::BOOKS_ROOT];
+                        $categoryID = [$function === 'music' ? Category::MUSIC_ROOT : Category::BOOKS_ROOT];
                     }
                 }
 
-                $relData = $this->releaseRowCache->remember('v1', 'book', [
+                $relData = $this->releaseRowCache->remember('v1', $function, [
                     'q' => $searchName,
                     'group' => $groupName,
                     'offset' => $offset,
@@ -557,7 +457,7 @@ class ApiController extends BasePageController
                     'max_age' => $maxAge,
                     'min_size' => $minSize,
                     'excluded' => $catExclusions,
-                ], function () use ($searchName, $groupName, $offset, $limit, $sort, $maxAge, $catExclusions, $categoryID, $minSize) {
+                ], function () use ($function, $searchName, $groupName, $offset, $limit, $sort, $maxAge, $catExclusions, $categoryID, $minSize) {
                     if ($searchName === '') {
                         return $this->releaseBrowseService->getBrowseRangeForApi(
                             1,
@@ -572,7 +472,9 @@ class ApiController extends BasePageController
                         );
                     }
 
-                    return $this->releaseSearchService->apiBookSearch(
+                    $search = $function === 'music' ? $this->releaseSearchService->apiMusicSearch(...) : $this->releaseSearchService->apiBookSearch(...);
+
+                    return $search(
                         $searchName,
                         $groupName,
                         $offset,
@@ -795,18 +697,9 @@ class ApiController extends BasePageController
      */
     public function maxAge(Request $request)
     {
-        $maxAge = -1;
-        if ($request->has('maxage')) {
-            if (! $request->filled('maxage')) {
-                return showApiError(201, 'Incorrect parameter (maxage must not be empty)');
-            } elseif (! is_numeric($request->input('maxage'))) {
-                return showApiError(201, 'Incorrect parameter (maxage must be numeric)');
-            } else {
-                $maxAge = (int) $request->input('maxage');
-            }
-        }
+        [$maxAge, $error] = ApiSortAndMaxAge::maxAge($request);
 
-        return $maxAge;
+        return $error === null ? $maxAge : showApiError(201, $error);
     }
 
     /**
@@ -852,21 +745,9 @@ class ApiController extends BasePageController
      */
     public function sort(Request $request)
     {
-        $defaultSort = 'posted_desc';
-        if (! $request->has('sort')) {
-            return $defaultSort;
-        }
+        [$sort, $error] = ApiSortAndMaxAge::sort($request);
 
-        $sort = strtolower(trim((string) $request->input('sort')));
-        if ($sort === '') {
-            return showApiError(201, 'Incorrect parameter (sort must not be empty)');
-        }
-
-        if (! preg_match('/^(cat|name|size|files|stats|posted)_(asc|desc)$/', $sort)) {
-            return showApiError(201, 'Incorrect parameter (sort must be one of: cat_asc/desc, name_asc/desc, size_asc/desc, files_asc/desc, stats_asc/desc, posted_asc/desc)');
-        }
-
-        return $sort;
+        return $error === null ? $sort : showApiError(201, $error);
     }
 
     /**
@@ -879,6 +760,37 @@ class ApiController extends BasePageController
         if ($request->has($parameter) && $request->isNotFilled($parameter)) {
             return showApiError(201, 'Incorrect parameter ('.$parameter.' must not be empty)');
         }
+    }
+
+    /**
+     * The tv and movie searches without search parameters: the category's newest releases, cached
+     * under the search's scope.
+     *
+     * @param  array<int, int|string>  $categoryID
+     * @param  array<int, int>  $catExclusions
+     */
+    private function browseWithoutSearch(string $scope, int $offset, int $limit, string $sort, array $categoryID, int $maxAge, int $minSize, array $catExclusions): mixed
+    {
+        return $this->releaseRowCache->remember('v1', $scope, [
+            'has_search' => false,
+            'offset' => $offset,
+            'limit' => $limit,
+            'sort' => $sort,
+            'category' => $categoryID,
+            'max_age' => $maxAge,
+            'min_size' => $minSize,
+            'excluded' => $catExclusions,
+        ], fn () => $this->releaseBrowseService->getBrowseRangeForApi(
+            1,
+            $categoryID,
+            $offset,
+            $limit,
+            $sort,
+            $maxAge,
+            $catExclusions,
+            -1,
+            $minSize
+        ));
     }
 
     private function hasMovieSearchParameters(Request $request): bool

@@ -24,6 +24,11 @@ class ContentSecurityPolicy
 
         $response = $next($request);
 
+        // X-Frame-Options (for older browsers), X-Content-Type-Options and Referrer-Policy, with or without the policy
+        $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
         // Check if Turnstile is enabled
         $turnstileEnabled = config('captcha.provider') === 'turnstile'
             && config('captcha.turnstile.enabled') === true;
@@ -31,11 +36,7 @@ class ContentSecurityPolicy
         // If Turnstile is enabled, skip CSP to avoid sandbox iframe issues
         // Turnstile creates sandboxed iframes that conflict with strict CSP
         if ($turnstileEnabled) {
-            // Set minimal security headers only
-            $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
-            $response->headers->set('X-Content-Type-Options', 'nosniff');
-            $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-
+            // Minimal security headers only (set above)
             return $response;
         }
 
@@ -71,15 +72,6 @@ class ContentSecurityPolicy
         $csp = implode('; ', $directives);
 
         $response->headers->set('Content-Security-Policy', $csp);
-
-        // Also set X-Frame-Options for older browsers
-        $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
-
-        // Set X-Content-Type-Options
-        $response->headers->set('X-Content-Type-Options', 'nosniff');
-
-        // Set Referrer-Policy
-        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
         return $response;
     }

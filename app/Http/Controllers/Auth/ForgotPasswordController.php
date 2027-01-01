@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\SendPasswordForgottenEmail;
+use App\Mail\ForgottenPassword;
 use App\Models\User;
 use App\Support\CaptchaHelper;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 
@@ -88,12 +89,11 @@ class ForgotPasswordController extends Controller
     {
         $token = Password::broker()->createToken($user);
 
-        SendPasswordForgottenEmail::dispatch(
-            $user,
+        Mail::to($user->email)->queue(new ForgottenPassword(
             route('password.reset', [
                 'token' => $token,
                 'email' => $user->email,
             ]),
-        );
+        ));
     }
 }

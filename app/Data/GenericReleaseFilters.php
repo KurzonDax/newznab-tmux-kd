@@ -68,7 +68,7 @@ final readonly class GenericReleaseFilters extends ShelfReleaseFilters
         return new self(
             context: $context,
             categories: $excludeOther ? $allButOther : $ticked,
-            sort: self::listSort($savedSort),
+            sort: self::sort($savedSort),
             page: $arguments['page'],
             completion: $explicitCompletion ? $arguments['completion'] : null,
             excludeOther: $excludeOther,
@@ -84,7 +84,7 @@ final readonly class GenericReleaseFilters extends ShelfReleaseFilters
      * search's whole address.
      *
      * @param  list<int>  $menuValues  the roots the Category cell lists, in menu order
-     * @param  ReleaseSort  $sort  one of the five sorts (listSort()): the All releases list's remembered sort
+     * @param  ReleaseSort  $sort  one of the five sorts (sort()): the All releases list's remembered sort
      */
     public static function forSearch(WebSearchState $search, array $menuValues, ReleaseSort $sort): self
     {
@@ -107,12 +107,6 @@ final readonly class GenericReleaseFilters extends ShelfReleaseFilters
         $page = $request->query('page');
 
         return new self(context: GenericListContext::basket(), page: is_string($page) && ctype_digit($page) ? max(1, (int) $page) : 1);
-    }
-
-    /** One of the five sorts; anything else is Posted: newest first. */
-    public static function listSort(mixed $value): ReleaseSort
-    {
-        return is_string($value) && array_key_exists($value, self::SORTS) ? ReleaseSort::from($value) : ReleaseSort::PostedNewest;
     }
 
     /**

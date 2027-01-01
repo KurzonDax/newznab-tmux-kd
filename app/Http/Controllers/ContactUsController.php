@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ContactContactURequest;
-use App\Jobs\SendContactUsEmail;
+use App\Mail\ContactUs;
 use App\Support\CaptchaHelper;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -33,7 +34,7 @@ class ContactUsController extends BasePageController
             }
 
             if (! preg_match("/\n/i", $request->input('useremail'))) {
-                SendContactUsEmail::dispatch($email, $mailTo, $mailBody)->onQueue('contactemail');
+                Mail::to($mailTo)->queue((new ContactUs($mailTo, $email, $mailBody))->onQueue('contactemail'));
             }
             $msg = "<h2 style='text-align:center;'>Thank you for getting in touch with ".config('app.name').'.</h2>';
         }

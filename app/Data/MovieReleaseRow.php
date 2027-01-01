@@ -61,7 +61,7 @@ final readonly class MovieReleaseRow
     /** The film page (`/movies/film/{movieinfo.id}`). */
     public function filmUrl(): string
     {
-        return url('/movies/film/'.$this->filmId);
+        return route('movies.film', ['movieinfoId' => $this->filmId]);
     }
 
     /** The grey film line under the name: `Title · Year`, or the title alone without a year. */

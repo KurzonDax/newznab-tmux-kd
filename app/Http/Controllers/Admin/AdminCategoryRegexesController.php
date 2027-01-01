@@ -4,50 +4,28 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\BasePageController;
 use App\Models\Category;
-use App\Services\RegexService;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\View\View;
 
-class AdminCategoryRegexesController extends BasePageController
+class AdminCategoryRegexesController extends AdminRegexesController
 {
-    /**
-     * @throws \Exception
-     */
-    public function index(Request $request): mixed
+    protected function table(): string
     {
-        $regexes = new RegexService('category_regexes');
-
-        $meta_title = $title = 'Category Regex List';
-
-        $group = $this->scalarInput($request, 'group');
-        $regex = $regexes->getRegex($group);
-
-        $this->viewData = array_merge($this->viewData, [
-            'group' => $group,
-            'regex' => $regex,
-            'title' => $title,
-            'meta_title' => $meta_title,
-        ]);
-
-        return view('admin.regexes.category-list', $this->viewData);
+        return 'category_regexes';
     }
 
-    /**
-     * @return RedirectResponse|View
-     *
-     * @throws \Exception
-     */
-    public function edit(Request $request)
+    protected function titleStem(): string
     {
-        $regexes = new RegexService('category_regexes');
+        return 'Category Regex';
+    }
 
-        // Set the current action.
-        $action = $request->input('action') ?? 'view';
+    protected function viewStem(): string
+    {
+        return 'category';
+    }
 
-        $regex = [
+    protected function defaultRegex(): array
+    {
+        return [
             'id' => '',
             'group_regex' => '',
             'regex' => '',
@@ -56,51 +34,15 @@ class AdminCategoryRegexesController extends BasePageController
             'categories_id' => '',
             'status' => 1,
         ];
+    }
 
-        $error = '';
-        $meta_title = $title = 'Category Regex';
+    protected function storesEmptyDescription(): bool
+    {
+        return false;
+    }
 
-        switch ($action) {
-            case 'submit':
-                if (empty($request->input('group_regex'))) {
-                    $error = 'Group regex must not be empty!';
-                    break;
-                }
-
-                if (empty($request->input('regex'))) {
-                    $error = 'Regex cannot be empty';
-                    break;
-                }
-
-                if (! is_numeric($request->input('ordinal')) || $request->input('ordinal') < 0) {
-                    $error = 'Ordinal must be a number, 0 or higher.';
-                    break;
-                }
-
-                if (empty($request->input('id'))) {
-                    $regexes->addRegex($request->all());
-                } else {
-                    $regexes->updateRegex($request->all());
-                }
-
-                return redirect()->to('admin/category_regexes-list');
-
-            case 'view':
-            default:
-                if ($request->has('id')) {
-                    $meta_title = $title = 'Category Regex Edit';
-                    $id = filter_var($request->input('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-                    if ($id === false) {
-                        abort(404);
-                    }
-
-                    $regex = $regexes->getRegexByID($id);
-                } else {
-                    $meta_title = $title = 'Category Regex Add';
-                }
-                break;
-        }
-
+    protected function editViewData(): array
+    {
         $categories_db = Category::query()
             ->select(['c.id', 'c.title', 'cp.title as parent_title'])
             ->from('categories as c')
@@ -117,17 +59,9 @@ class AdminCategoryRegexesController extends BasePageController
             $category_names[] = $category_db->parent_title.' '.$category_db->title.': '.$category_db->id;
         }
 
-        $this->viewData = array_merge($this->viewData, [
-            'error' => $error,
-            'regex' => (object) $regex,
-            'status_ids' => [Category::STATUS_ACTIVE, Category::STATUS_INACTIVE],
-            'status_names' => ['Yes', 'No'],
+        return [
             'category_ids' => $category_ids,
             'category_names' => $category_names,
-            'title' => $title,
-            'meta_title' => $meta_title,
-        ]);
-
-        return view('admin.regexes.category-edit', $this->viewData);
+        ];
     }
 }

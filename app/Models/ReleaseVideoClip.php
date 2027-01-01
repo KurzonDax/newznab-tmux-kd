@@ -35,6 +35,8 @@ use Illuminate\Support\Carbon;
  */
 class ReleaseVideoClip extends Model
 {
+    use ServesMediaPreview;
+
     /**
      * @var string
      */
@@ -81,9 +83,7 @@ class ReleaseVideoClip extends Model
      */
     public function clipExtension(): ?string
     {
-        $extension = strtolower((string) $this->extension);
-
-        return array_key_exists($extension, self::VIDEO_MIME_TYPES) ? $extension : null;
+        return self::servedExtension($this->extension, self::VIDEO_MIME_TYPES);
     }
 
     /**
@@ -93,18 +93,7 @@ class ReleaseVideoClip extends Model
      */
     public function clipMimeType(): ?string
     {
-        $extension = $this->clipExtension();
-        if ($extension === null) {
-            return null;
-        }
-
-        $stored = (string) $this->mime;
-
-        if (preg_match('#\A[a-z0-9][a-z0-9!\#$&^_.+-]*/[a-z0-9][a-z0-9!\#$&^_.+-]*\z#iD', $stored) === 1) {
-            return $stored;
-        }
-
-        return self::VIDEO_MIME_TYPES[$extension];
+        return self::servedMimeType($this->clipExtension(), $this->mime, self::VIDEO_MIME_TYPES);
     }
 
     /**

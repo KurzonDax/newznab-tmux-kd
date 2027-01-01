@@ -5,48 +5,23 @@ declare(strict_types=1);
 namespace App\Observers;
 
 use App\Enums\SecondarySearchIndex;
-use App\Facades\Search;
 use App\Models\ConsoleInfo;
 use App\Support\SecondaryIndexDocuments;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Database\Eloquent\Model;
 
 class ConsoleInfoObserver
 {
-    public function created(ConsoleInfo $consoleInfo): void
+    /** @use SyncsSecondarySearchIndex<ConsoleInfo> */
+    use SyncsSecondarySearchIndex;
+
+    protected function searchIndex(): SecondarySearchIndex
     {
-        $this->sync($consoleInfo);
+        return SecondarySearchIndex::Console;
     }
 
-    public function updated(ConsoleInfo $consoleInfo): void
+    /** @param ConsoleInfo $model */
+    protected function searchDocument(Model $model): array
     {
-        $this->sync($consoleInfo);
-    }
-
-    public function deleted(ConsoleInfo $consoleInfo): void
-    {
-        try {
-            Search::deleteSecondary(SecondarySearchIndex::Console, $consoleInfo->id);
-        } catch (\Throwable $e) {
-            Log::error('ConsoleInfoObserver: delete from search index failed', [
-                'id' => $consoleInfo->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
-    }
-
-    private function sync(ConsoleInfo $consoleInfo): void
-    {
-        try {
-            Search::insertSecondary(
-                SecondarySearchIndex::Console,
-                $consoleInfo->id,
-                SecondaryIndexDocuments::console($consoleInfo)
-            );
-        } catch (\Throwable $e) {
-            Log::error('ConsoleInfoObserver: sync to search index failed', [
-                'id' => $consoleInfo->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        return SecondaryIndexDocuments::console($model);
     }
 }

@@ -79,17 +79,9 @@ class DetailsController extends BasePageController
         $this->releaseBrowseService->loadReleaseRows([$release]);
         /** @var ReleaseRowData $row */
         $row = $release->getAttribute('row_data');
-        $exclusions = array_values(array_map('intval', (array) $this->userdata->categoryexclusions));
+        $exclusions = $this->exclusions();
 
-        return view('details.tv.index', array_merge($this->viewData, app(TvReleaseDetails::class)->forRelease($release, $row->category, $exclusions), [
-            'release' => $release,
-            'comments' => $comments,
-            'nzbLinkBase' => url('/api/v1/api'),
-            'apiToken' => (string) $this->userdata->api_token,
-            'meta_title' => 'View NZB',
-            'meta_keywords' => 'view,nzb,description,details',
-            'meta_description' => 'View NZB for '.$release['searchname'],
-        ]));
+        return view('details.tv.index', array_merge($this->viewData, app(TvReleaseDetails::class)->forRelease($release, $row->category, $exclusions), $this->releaseLinks($release), $this->pageData($release, $comments)));
     }
 
     /**
@@ -102,12 +94,12 @@ class DetailsController extends BasePageController
         $this->releaseBrowseService->loadReleaseRows([$release]);
         /** @var ReleaseRowData $row */
         $row = $release->getAttribute('row_data');
-        $exclusions = array_values(array_map('intval', (array) $this->userdata->categoryexclusions));
+        $exclusions = $this->exclusions();
         $requested = MovieFilmPageFilters::fromRequest($request);
         $table = new MovieFilmPageFilters(sort: $requested->sort, ascending: $requested->ascending, page: $requested->page);
         $pageNamed = $request->query('page') !== null;
         $details = app(MovieReleaseDetails::class);
-        $shared = ['release' => $release, 'nzbLinkBase' => url('/api/v1/api'), 'apiToken' => (string) $this->userdata->api_token];
+        $shared = $this->releaseLinks($release);
         if ($request->query('_fragment') === 'releases') {
             $section = $details->releasesTable($release, $exclusions, $table, $pageNamed);
             abort_if($section['table'] === null, 404);
@@ -115,12 +107,7 @@ class DetailsController extends BasePageController
             return view('details.movies.releases', [...$shared, ...$section]);
         }
 
-        return view('details.movies.index', array_merge($this->viewData, $details->forRelease($release, $row->category, $exclusions, $table, $pageNamed), $shared, [
-            'comments' => $comments,
-            'meta_title' => 'View NZB',
-            'meta_keywords' => 'view,nzb,description,details',
-            'meta_description' => 'View NZB for '.$release['searchname'],
-        ]));
+        return view('details.movies.index', array_merge($this->viewData, $details->forRelease($release, $row->category, $exclusions, $table, $pageNamed), $shared, $this->pageData($release, $comments)));
     }
 
     /** Adult releases get their own page (docs/proposals/adult-redesign/SPEC.md 5A); comments post back here as before. */
@@ -129,17 +116,9 @@ class DetailsController extends BasePageController
         $this->releaseBrowseService->loadReleaseRows([$release]);
         /** @var ReleaseRowData $row */
         $row = $release->getAttribute('row_data');
-        $exclusions = array_values(array_map('intval', (array) $this->userdata->categoryexclusions));
+        $exclusions = $this->exclusions();
 
-        return view('details.adult.index', array_merge($this->viewData, app(AdultReleaseDetails::class)->forRelease($release, $row->category, $exclusions), [
-            'release' => $release,
-            'comments' => $comments,
-            'nzbLinkBase' => url('/api/v1/api'),
-            'apiToken' => (string) $this->userdata->api_token,
-            'meta_title' => 'View NZB',
-            'meta_keywords' => 'view,nzb,description,details',
-            'meta_description' => 'View NZB for '.$release['searchname'],
-        ]));
+        return view('details.adult.index', array_merge($this->viewData, app(AdultReleaseDetails::class)->forRelease($release, $row->category, $exclusions), $this->releaseLinks($release), $this->pageData($release, $comments)));
     }
 
     /**
@@ -154,17 +133,9 @@ class DetailsController extends BasePageController
         $this->releaseBrowseService->loadReleaseRows([$release]);
         /** @var ReleaseRowData $row */
         $row = $release->getAttribute('row_data');
-        $exclusions = array_values(array_map('intval', (array) $this->userdata->categoryexclusions));
+        $exclusions = $this->exclusions();
 
-        return view('details.shelf.index', array_merge($this->viewData, app(ShelfReleaseDetails::class)->forRelease($release, $row->category, $exclusions, $request->headers->get('referer')), [
-            'release' => $release,
-            'comments' => $comments,
-            'nzbLinkBase' => url('/api/v1/api'),
-            'apiToken' => (string) $this->userdata->api_token,
-            'meta_title' => 'View NZB',
-            'meta_keywords' => 'view,nzb,description,details',
-            'meta_description' => 'View NZB for '.$release['searchname'],
-        ]));
+        return view('details.shelf.index', array_merge($this->viewData, app(ShelfReleaseDetails::class)->forRelease($release, $row->category, $exclusions, $request->headers->get('referer')), $this->releaseLinks($release), $this->pageData($release, $comments)));
     }
 
     /**
@@ -177,11 +148,11 @@ class DetailsController extends BasePageController
         $this->releaseBrowseService->loadReleaseRows([$release]);
         /** @var ReleaseRowData $row */
         $row = $release->getAttribute('row_data');
-        $exclusions = array_values(array_map('intval', (array) $this->userdata->categoryexclusions));
+        $exclusions = $this->exclusions();
         $table = ConsoleGamePageFilters::fromRequest($request);
         $pageNamed = $request->query('page') !== null;
         $details = app(ConsoleGameReleaseDetails::class);
-        $shared = ['release' => $release, 'nzbLinkBase' => url('/api/v1/api'), 'apiToken' => (string) $this->userdata->api_token];
+        $shared = $this->releaseLinks($release);
         if ($request->query('_fragment') === 'releases') {
             $section = $details->releasesTable($release, $exclusions, $table, $pageNamed);
             abort_if($section['table'] === null, 404);
@@ -189,12 +160,7 @@ class DetailsController extends BasePageController
             return view('details.console.releases', [...$shared, ...$section]);
         }
 
-        return view('details.console.index', array_merge($this->viewData, $details->forRelease($release, $row->category, $exclusions, $table, $pageNamed), $shared, [
-            'comments' => $comments,
-            'meta_title' => 'View NZB',
-            'meta_keywords' => 'view,nzb,description,details',
-            'meta_description' => 'View NZB for '.$release['searchname'],
-        ]));
+        return view('details.console.index', array_merge($this->viewData, $details->forRelease($release, $row->category, $exclusions, $table, $pageNamed), $shared, $this->pageData($release, $comments)));
     }
 
     /**
@@ -208,11 +174,11 @@ class DetailsController extends BasePageController
         $this->releaseBrowseService->loadReleaseRows([$release]);
         /** @var ReleaseRowData $row */
         $row = $release->getAttribute('row_data');
-        $exclusions = array_values(array_map('intval', (array) $this->userdata->categoryexclusions));
+        $exclusions = $this->exclusions();
         $table = ConsoleGamePageFilters::fromRequest($request);
         $pageNamed = $request->query('page') !== null;
         $details = app(AudioReleaseDetails::class);
-        $shared = ['release' => $release, 'nzbLinkBase' => url('/api/v1/api'), 'apiToken' => (string) $this->userdata->api_token];
+        $shared = $this->releaseLinks($release);
         if ($request->query('_fragment') === 'releases') {
             $section = $details->releasesTable($release, $exclusions, $table, $pageNamed);
             abort_if($section['table'] === null, 404);
@@ -221,12 +187,32 @@ class DetailsController extends BasePageController
         }
         $page = $details->forRelease($release, $row->category, $exclusions, $table, $pageNamed);
 
-        return view($page['album'] ? 'details.audio.index' : 'details.shelf.index', array_merge($this->viewData, $page, $shared, [
+        return view($page['album'] ? 'details.audio.index' : 'details.shelf.index', array_merge($this->viewData, $page, $shared, $this->pageData($release, $comments)));
+    }
+
+    /**
+     * The release and its download links, which every details page and releases fragment carries.
+     *
+     * @return array{release: Release, nzbLinkBase: string, apiToken: string}
+     */
+    private function releaseLinks(Release $release): array
+    {
+        return ['release' => $release, 'nzbLinkBase' => url('/api/v1/api'), 'apiToken' => (string) $this->userdata->api_token];
+    }
+
+    /**
+     * The comments and the page meta every full details page carries.
+     *
+     * @return array{comments: mixed, meta_title: string, meta_keywords: string, meta_description: string}
+     */
+    private function pageData(Release $release, mixed $comments): array
+    {
+        return [
             'comments' => $comments,
             'meta_title' => 'View NZB',
             'meta_keywords' => 'view,nzb,description,details',
             'meta_description' => 'View NZB for '.$release['searchname'],
-        ]));
+        ];
     }
 
     /** Whether a Console release names a stored game: the lookup writes -2 when it finds none. */

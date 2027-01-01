@@ -100,9 +100,10 @@ abstract readonly class ReleaseListFilters
     /** A stable key of everything that changes which releases are counted. */
     abstract public function countKey(): string;
 
+    /** One of the class's SORTS (GenericReleaseFilters adds Name); anything else is Posted: newest first. */
     public static function sort(mixed $value): ReleaseSort
     {
-        return is_string($value) && array_key_exists($value, self::SORTS) ? ReleaseSort::from($value) : ReleaseSort::PostedNewest;
+        return is_string($value) && array_key_exists($value, static::SORTS) ? ReleaseSort::from($value) : ReleaseSort::PostedNewest;
     }
 
     /** @return array<string, string> Resolution menu: URL value => label */
@@ -233,14 +234,32 @@ abstract readonly class ReleaseListFilters
     /** @return list<int> */
     public function resolutionValues(): array
     {
-        return array_map(static fn (string $key): int => self::RESOLUTIONS[$key]->value, $this->resolutions);
+        return self::resolutionValuesOf($this->resolutions);
     }
 
     /** @return list<int> */
     public function sourceValues(): array
     {
+        return self::sourceValuesOf($this->sources);
+    }
+
+    /**
+     * @param  list<string>  $resolutions  ticked keys of RESOLUTIONS
+     * @return list<int> the stored `releases.resolution` values ticked
+     */
+    public static function resolutionValuesOf(array $resolutions): array
+    {
+        return array_map(static fn (string $key): int => self::RESOLUTIONS[$key]->value, $resolutions);
+    }
+
+    /**
+     * @param  list<string>  $sources  ticked keys of SOURCES
+     * @return list<int> the stored `releases.source` values ticked; Blu-ray also matches a remux
+     */
+    public static function sourceValuesOf(array $sources): array
+    {
         $values = [];
-        foreach ($this->sources as $key) {
+        foreach ($sources as $key) {
             foreach (self::SOURCES[$key] as $source) {
                 $values[] = $source->value;
             }

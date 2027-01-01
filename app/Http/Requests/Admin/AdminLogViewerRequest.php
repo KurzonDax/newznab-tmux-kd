@@ -13,17 +13,6 @@ class AdminLogViewerRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $file = $this->input('file');
-        $search = $this->input('search');
-
-        $this->merge([
-            'file' => is_string($file) ? trim($file) : $file,
-            'search' => is_string($search) ? trim($search) : $search,
-        ]);
-    }
-
     /**
      * @return array<string, mixed>
      */

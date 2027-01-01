@@ -21,7 +21,7 @@ final class TvShowController extends BasePageController
     public function show(Request $request, TvShowPage $page, TvReleaseRows $rows, TvSimilarShows $similar, string $videosId, ?string $season = null): View
     {
         $id = (int) $videosId;
-        $exclusions = array_values(array_map('intval', (array) $this->userdata->categoryexclusions));
+        $exclusions = $this->exclusions();
         $header = $page->header($id, $exclusions);
         abort_if($header === null, 404);
         $filters = TvReleaseFilters::fromRequest($request, [], null);

@@ -259,6 +259,37 @@ class AdminUserControllerTest extends TestCase
         $this->assertNull($user->fresh()->deleted_at);
     }
 
+    public function test_deleted_user_list_filters_on_the_created_and_deleted_date_ranges(): void
+    {
+        $admin = $this->createUserWithRole('Admin', false);
+        $users = [];
+        foreach (['early' => '2024-01-10', 'middle' => '2024-02-15', 'late' => '2024-03-20'] as $name => $date) {
+            $user = $this->createUserWithRole('User', true);
+            $user->delete();
+            DB::table('users')->where('id', $user->id)->update(['created_at' => $date.' 12:00:00', 'deleted_at' => $date.' 13:00:00']);
+            $users[$name] = $user->id;
+        }
+        $listed = function (array $query) use ($admin): array {
+            $response = $this->actingAs($admin)->get(route('admin.deleted.users.index', $query));
+            $response->assertOk();
+            $ids = collect($response->viewData('deletedusers')->items())->pluck('id')->map(static fn (mixed $id): int => (int) $id)->sort()->values()->all();
+
+            return $ids;
+        };
+        $all = array_values($users);
+        sort($all);
+
+        foreach (['created', 'deleted'] as $column) {
+            // Both bounds, From only and To only, each day taken whole.
+            $this->assertSame([$users['middle']], $listed([$column.'_from' => '2024-02-15', $column.'_to' => '2024-02-15']), $column);
+            $this->assertSame([$users['middle'], $users['late']], $listed([$column.'_from' => '2024-02-01']), $column);
+            $this->assertSame([$users['early'], $users['middle']], $listed([$column.'_to' => '2024-02-15']), $column);
+            // An invalid bound drops that whole filter, even beside a valid one.
+            $this->assertSame($all, $listed([$column.'_from' => '2024-02-01', $column.'_to' => 'not-a-date']), $column);
+            $this->assertSame($all, $listed([$column.'_from' => 'not-a-date']), $column);
+        }
+    }
+
     public function test_admin_restore_returns_error_for_missing_user(): void
     {
         $admin = $this->createUserWithRole('Admin', false);

@@ -5,48 +5,23 @@ declare(strict_types=1);
 namespace App\Observers;
 
 use App\Enums\SecondarySearchIndex;
-use App\Facades\Search;
 use App\Models\BookInfo;
 use App\Support\SecondaryIndexDocuments;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Database\Eloquent\Model;
 
 class BookInfoObserver
 {
-    public function created(BookInfo $bookInfo): void
+    /** @use SyncsSecondarySearchIndex<BookInfo> */
+    use SyncsSecondarySearchIndex;
+
+    protected function searchIndex(): SecondarySearchIndex
     {
-        $this->sync($bookInfo);
+        return SecondarySearchIndex::Books;
     }
 
-    public function updated(BookInfo $bookInfo): void
+    /** @param BookInfo $model */
+    protected function searchDocument(Model $model): array
     {
-        $this->sync($bookInfo);
-    }
-
-    public function deleted(BookInfo $bookInfo): void
-    {
-        try {
-            Search::deleteSecondary(SecondarySearchIndex::Books, $bookInfo->id);
-        } catch (\Throwable $e) {
-            Log::error('BookInfoObserver: delete from search index failed', [
-                'id' => $bookInfo->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
-    }
-
-    private function sync(BookInfo $bookInfo): void
-    {
-        try {
-            Search::insertSecondary(
-                SecondarySearchIndex::Books,
-                $bookInfo->id,
-                SecondaryIndexDocuments::book($bookInfo)
-            );
-        } catch (\Throwable $e) {
-            Log::error('BookInfoObserver: sync to search index failed', [
-                'id' => $bookInfo->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        return SecondaryIndexDocuments::book($model);
     }
 }

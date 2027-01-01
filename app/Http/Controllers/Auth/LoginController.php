@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Events\UserLoggedIn;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\LoginLoginRequest;
+use App\Http\Requests\Auth\CaptchaRequest;
 use App\Models\TrustedDevice;
 use App\Models\User;
 use App\Services\Auth\WebLoginSessionPolicy;
@@ -69,7 +69,7 @@ class LoginController extends Controller
     /**
      * @throws AuthenticationException
      */
-    public function login(LoginLoginRequest $request): \Illuminate\Foundation\Application|Redirector|Application|RedirectResponse
+    public function login(CaptchaRequest $request): \Illuminate\Foundation\Application|Redirector|Application|RedirectResponse
     {
         $validator = Validator::make($request->all(), [
             'username' => ['required'],
@@ -93,11 +93,7 @@ class LoginController extends Controller
             $rememberMe = $request->boolean('rememberme') || $request->boolean('remember');
 
             if (! Auth::attempt($request->only($login_type, 'password'), $rememberMe)) {
-                $this->incrementLoginAttempts($request);
-                Log::channel('failed_login')->error('Failed login attempt by user: '.$request->input('username').' from IP address: '.$request->ip());
-                $request->session()->flash('error', self::GENERIC_LOGIN_FAILURE);
-
-                return redirect()->to('login');
+                return $this->failedPasswordLogin($request);
             }
 
             /** @var User $user */
@@ -105,11 +101,8 @@ class LoginController extends Controller
 
             if ($user->is_disabled || ! $user->hasVerifiedEmail()) {
                 Auth::logout();
-                $this->incrementLoginAttempts($request);
-                Log::channel('failed_login')->error('Failed login attempt by user: '.$request->input('username').' from IP address: '.$request->ip());
-                $request->session()->flash('error', self::GENERIC_LOGIN_FAILURE);
 
-                return redirect()->to('login');
+                return $this->failedPasswordLogin($request);
             }
 
             $request->session()->regenerate();
@@ -120,27 +113,14 @@ class LoginController extends Controller
             $passwordBreached = $this->isPasswordBreached((string) $request->input('password'));
 
             if ($this->userRequiresTwoFactor($user)) {
-                if ($this->trustedDeviceCookieIsValid($request, $user)) {
-                    session([config('google2fa.session_var') => true]);
-                    session([config('google2fa.session_var').'.auth.passed_at' => time()]);
+                if (! $this->trustedDeviceCookieIsValid($request, $user)) {
+                    $this->prepareTwoFactorChallenge($request, $user, $rememberMe, $passwordBreached);
 
-                    $this->webLoginSessionPolicy->completePasswordLogin(
-                        $request,
-                        $user,
-                        $rememberMe,
-                        (string) $request->input('password'),
-                    );
-                    $this->clearLoginAttempts($request);
-
-                    return $this->appendPasswordBreachWarning(
-                        redirect()->intended($this->redirectPath())->with('info', 'You have been logged in'),
-                        $passwordBreached
-                    );
+                    return redirect()->route('2fa.verify');
                 }
 
-                $this->prepareTwoFactorChallenge($request, $user, $rememberMe, $passwordBreached);
-
-                return redirect()->route('2fa.verify');
+                session([config('google2fa.session_var') => true]);
+                session([config('google2fa.session_var').'.auth.passed_at' => time()]);
             }
 
             $this->webLoginSessionPolicy->completePasswordLogin(
@@ -281,21 +261,20 @@ class LoginController extends Controller
         $request->session()->put('2fa:user:id', $user->id);
     }
 
+    /** A refused password login: counts the attempt, logs it and returns to the login page with the generic failure. */
+    private function failedPasswordLogin(Request $request): RedirectResponse
+    {
+        $this->incrementLoginAttempts($request);
+        Log::channel('failed_login')->error('Failed login attempt by user: '.$request->input('username').' from IP address: '.$request->ip());
+        $request->session()->flash('error', self::GENERIC_LOGIN_FAILURE);
+
+        return redirect()->to('login');
+    }
+
     private function trustedDeviceCookieIsValid(Request $request, User $user): bool
     {
-        $trustedCookie = $request->cookie('2fa_trusted_device');
-        if (! is_string($trustedCookie) || $trustedCookie === '') {
-            return false;
-        }
-
         try {
-            $cookieData = json_decode($trustedCookie, true);
-
-            return json_last_error() === JSON_ERROR_NONE
-                && isset($cookieData['user_id'], $cookieData['token'], $cookieData['expires_at'])
-                && (int) $cookieData['user_id'] === (int) $user->id
-                && time() <= (int) $cookieData['expires_at']
-                && TrustedDevice::findValidForUser((int) $user->id, (string) $cookieData['token']) !== null;
+            return TrustedDevice::cookieIsValidFor($request->cookie('2fa_trusted_device'), (int) $user->id);
         } catch (\Exception $e) {
             Log::error('Login - Error processing trusted device cookie', [
                 'error' => $e->getMessage(),

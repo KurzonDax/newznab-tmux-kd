@@ -52,29 +52,7 @@ class RSS extends ApiController
         }
         $sql =
             sprintf(
-                "SELECT r.searchname, r.guid, r.postdate, r.categories_id, r.size, r.totalpart, r.fromname, r.passwordstatus, r.grabs, r.comments, r.adddate, r.videos_id, r.tv_episodes_id,
-					m.cover, m.imdbid, m.rating, m.plot, m.year, m.genre, m.director, m.actors,
-					g.name AS group_name,
-					CONCAT(cp.title, ' > ', c.title) AS category_name,
-					COALESCE(cp.id,0) AS parentid,
-					mu.title AS mu_title, mu.url AS mu_url, mu.artist AS mu_artist,
-					mu.publisher AS mu_publisher, mu.releasedate AS mu_releasedate,
-					mu.review AS mu_review, mu.tracks AS mu_tracks, mu.cover AS mu_cover,
-					mug.title AS mu_genre, co.title AS co_title, co.url AS co_url,
-					co.publisher AS co_publisher, co.releasedate AS co_releasedate,
-					co.review AS co_review, co.cover AS co_cover, ".ConsoleGenres::titlesSql('co.id').' AS co_genre,
-					bo.cover AS bo_cover
-				FROM releases r
-				LEFT JOIN categories c ON c.id = r.categories_id
-				INNER JOIN root_categories cp ON cp.id = c.root_categories_id
-				LEFT JOIN usenet_groups g ON g.id = r.groups_id
-				LEFT OUTER JOIN musicinfo mu ON mu.id = r.musicinfo_id
-				LEFT OUTER JOIN genres mug ON mug.id = mu.genres_id
-				LEFT OUTER JOIN consoleinfo co ON co.id = r.consoleinfo_id
-				LEFT JOIN movieinfo m ON m.id = r.movieinfo_id %s
-				LEFT OUTER JOIN tv_episodes tve ON tve.id = r.tv_episodes_id
-				LEFT OUTER JOIN bookinfo bo ON bo.id = r.bookinfo_id
-				WHERE r.passwordstatus %s
+                $this->rssSelectSql(' %s').'				WHERE r.passwordstatus %s
 				%s %s %s %s
 				ORDER BY postdate DESC %s',
                 $cartSearch,
@@ -112,16 +90,38 @@ class RSS extends ApiController
             }
         }
 
-        $cacheKey = $this->buildVersionedCacheKey($sql);
-        $result = Cache::get($cacheKey);
-        if ($result !== null) {
-            return $result;
-        }
+        return Cache::remember($this->buildVersionedCacheKey($sql), $expiresAt, static fn () => Release::fromQuery($sql));
+    }
 
-        $result = Release::fromQuery($sql);
-        Cache::put($cacheKey, $result, $expiresAt);
-
-        return $result;
+    /**
+     * The SELECT and joins both full RSS queries share, up to their WHERE clause; $afterMovieJoin
+     * follows the movieinfo join (the cart feed's join slot).
+     */
+    private function rssSelectSql(string $afterMovieJoin): string
+    {
+        return "SELECT r.searchname, r.guid, r.postdate, r.categories_id, r.size, r.totalpart, r.fromname, r.passwordstatus, r.grabs, r.comments, r.adddate, r.videos_id, r.tv_episodes_id,
+					m.cover, m.imdbid, m.rating, m.plot, m.year, m.genre, m.director, m.actors,
+					g.name AS group_name,
+					CONCAT(cp.title, ' > ', c.title) AS category_name,
+					COALESCE(cp.id,0) AS parentid,
+					mu.title AS mu_title, mu.url AS mu_url, mu.artist AS mu_artist,
+					mu.publisher AS mu_publisher, mu.releasedate AS mu_releasedate,
+					mu.review AS mu_review, mu.tracks AS mu_tracks, mu.cover AS mu_cover,
+					mug.title AS mu_genre, co.title AS co_title, co.url AS co_url,
+					co.publisher AS co_publisher, co.releasedate AS co_releasedate,
+					co.review AS co_review, co.cover AS co_cover, ".ConsoleGenres::titlesSql('co.id').' AS co_genre,
+					bo.cover AS bo_cover
+				FROM releases r
+				LEFT JOIN categories c ON c.id = r.categories_id
+				INNER JOIN root_categories cp ON cp.id = c.root_categories_id
+				LEFT JOIN usenet_groups g ON g.id = r.groups_id
+				LEFT OUTER JOIN musicinfo mu ON mu.id = r.musicinfo_id
+				LEFT OUTER JOIN genres mug ON mug.id = mu.genres_id
+				LEFT OUTER JOIN consoleinfo co ON co.id = r.consoleinfo_id
+				LEFT JOIN movieinfo m ON m.id = r.movieinfo_id'.$afterMovieJoin.'
+				LEFT OUTER JOIN tv_episodes tve ON tve.id = r.tv_episodes_id
+				LEFT OUTER JOIN bookinfo bo ON bo.id = r.bookinfo_id
+';
     }
 
     /**
@@ -167,29 +167,7 @@ class RSS extends ApiController
         $fieldOrder = implode(',', $ids);
 
         $sql = sprintf(
-            "SELECT r.searchname, r.guid, r.postdate, r.categories_id, r.size, r.totalpart, r.fromname, r.passwordstatus, r.grabs, r.comments, r.adddate, r.videos_id, r.tv_episodes_id,
-					m.cover, m.imdbid, m.rating, m.plot, m.year, m.genre, m.director, m.actors,
-					g.name AS group_name,
-					CONCAT(cp.title, ' > ', c.title) AS category_name,
-					COALESCE(cp.id,0) AS parentid,
-					mu.title AS mu_title, mu.url AS mu_url, mu.artist AS mu_artist,
-					mu.publisher AS mu_publisher, mu.releasedate AS mu_releasedate,
-					mu.review AS mu_review, mu.tracks AS mu_tracks, mu.cover AS mu_cover,
-					mug.title AS mu_genre, co.title AS co_title, co.url AS co_url,
-					co.publisher AS co_publisher, co.releasedate AS co_releasedate,
-					co.review AS co_review, co.cover AS co_cover, ".ConsoleGenres::titlesSql('co.id').' AS co_genre,
-					bo.cover AS bo_cover
-				FROM releases r
-				LEFT JOIN categories c ON c.id = r.categories_id
-				INNER JOIN root_categories cp ON cp.id = c.root_categories_id
-				LEFT JOIN usenet_groups g ON g.id = r.groups_id
-				LEFT OUTER JOIN musicinfo mu ON mu.id = r.musicinfo_id
-				LEFT OUTER JOIN genres mug ON mug.id = mu.genres_id
-				LEFT OUTER JOIN consoleinfo co ON co.id = r.consoleinfo_id
-				LEFT JOIN movieinfo m ON m.id = r.movieinfo_id
-				LEFT OUTER JOIN tv_episodes tve ON tve.id = r.tv_episodes_id
-				LEFT OUTER JOIN bookinfo bo ON bo.id = r.bookinfo_id
-				WHERE r.id IN (%s)
+            $this->rssSelectSql('').'				WHERE r.id IN (%s)
 				ORDER BY FIELD(r.id, %s)',
             $idList,
             $fieldOrder
@@ -216,16 +194,8 @@ class RSS extends ApiController
         );
 
         $expiresAt = now()->addMinutes(config('nntmux.cache_expiry_medium'));
-        $cacheKey = $this->buildVersionedCacheKey($sql);
-        $result = Cache::get($cacheKey);
-        if ($result !== null) {
-            return $result;
-        }
 
-        $result = Release::fromQuery($sql);
-        Cache::put($cacheKey, $result, $expiresAt);
-
-        return $result;
+        return Cache::remember($this->buildVersionedCacheKey($sql), $expiresAt, static fn () => Release::fromQuery($sql));
     }
 
     /**
@@ -246,16 +216,8 @@ class RSS extends ApiController
         );
 
         $expiresAt = now()->addMinutes(config('nntmux.cache_expiry_medium'));
-        $cacheKey = $this->buildVersionedCacheKey($sql);
-        $result = Cache::get($cacheKey);
-        if ($result !== null) {
-            return $result;
-        }
-        $result = Release::fromQuery($sql);
 
-        Cache::put($cacheKey, $result, $expiresAt);
-
-        return $result;
+        return Cache::remember($this->buildVersionedCacheKey($sql), $expiresAt, static fn () => Release::fromQuery($sql));
     }
 
     /**

@@ -9,7 +9,6 @@ use App\Services\GamesService;
 use App\Services\GenreService;
 use App\Services\ReleaseImageService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 
 class AdminGameController extends BasePageController
 {
@@ -62,19 +61,9 @@ class AdminGameController extends BasePageController
                         'title' => ['required', 'string', 'max:255'],
                     ]);
 
-                    $coverDirectory = storage_path('covers/games/');
-                    $imageService = app(ReleaseImageService::class);
-
-                    if ($request->hasFile('cover') && $request->file('cover')->isValid()) {
-                        $imageService->saveUploadedImage((string) $id, $request->file('cover'), $coverDirectory);
-                    }
-
-                    $cover = (int) $imageService->imageExists($coverDirectory, (string) $id);
+                    $cover = $this->savedCover($request, app(ReleaseImageService::class), storage_path('covers/games/'), $id);
                     $genreId = $this->nullableIntegerInput($request, 'genre');
-                    $releasedateInput = $this->scalarInput($request, 'releasedate');
-                    $releasedate = ($releasedateInput === '' || ! strtotime($releasedateInput))
-                        ? $this->storedAttribute($game, 'releasedate')
-                        : Carbon::parse($releasedateInput)->toDateTimeString();
+                    $releasedate = $this->submittedDate($request, $game, 'releasedate');
 
                     $games->update(
                         $id,

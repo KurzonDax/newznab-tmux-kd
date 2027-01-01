@@ -15,17 +15,6 @@ class AdminContentRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'action' => is_string($this->input('action')) ? trim($this->input('action')) : $this->input('action'),
-            'title' => is_string($this->input('title')) ? trim($this->input('title')) : $this->input('title'),
-            'url' => is_string($this->input('url')) ? trim($this->input('url')) : $this->input('url'),
-            'metadescription' => is_string($this->input('metadescription')) ? trim($this->input('metadescription')) : $this->input('metadescription'),
-            'metakeywords' => is_string($this->input('metakeywords')) ? trim($this->input('metakeywords')) : $this->input('metakeywords'),
-        ]);
-    }
-
     /**
      * @return array<string, mixed>
      */

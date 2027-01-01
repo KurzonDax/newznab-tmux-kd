@@ -7,7 +7,10 @@ namespace App\Http\Requests\Auth;
 use App\Support\CaptchaHelper;
 use Illuminate\Foundation\Http\FormRequest;
 
-class RegisterRegisterRequest extends FormRequest
+/**
+ * The login and registration forms' request: both validate only the captcha answer.
+ */
+class CaptchaRequest extends FormRequest
 {
     /**
      * Get the validation rules that apply to the request.

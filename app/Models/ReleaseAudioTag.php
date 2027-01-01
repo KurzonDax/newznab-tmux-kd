@@ -51,6 +51,8 @@ use Illuminate\Support\Carbon;
  */
 class ReleaseAudioTag extends Model
 {
+    use ServesMediaPreview;
+
     /**
      * @var string
      */
@@ -128,9 +130,7 @@ class ReleaseAudioTag extends Model
      */
     public function previewExtension(): ?string
     {
-        $extension = strtolower((string) $this->preview_extension);
-
-        return array_key_exists($extension, self::PREVIEW_MIME_TYPES) ? $extension : null;
+        return self::servedExtension($this->preview_extension, self::PREVIEW_MIME_TYPES);
     }
 
     /**
@@ -140,18 +140,7 @@ class ReleaseAudioTag extends Model
      */
     public function previewMimeType(): ?string
     {
-        $extension = $this->previewExtension();
-        if ($extension === null) {
-            return null;
-        }
-
-        $stored = (string) $this->preview_mime;
-
-        if (preg_match('#\A[a-z0-9][a-z0-9!\#$&^_.+-]*/[a-z0-9][a-z0-9!\#$&^_.+-]*\z#iD', $stored) === 1) {
-            return $stored;
-        }
-
-        return self::PREVIEW_MIME_TYPES[$extension];
+        return self::servedMimeType($this->previewExtension(), $this->preview_mime, self::PREVIEW_MIME_TYPES);
     }
 
     /**

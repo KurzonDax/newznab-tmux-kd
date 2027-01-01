@@ -13,15 +13,6 @@ class AdminGroupListRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $groupname = $this->input('groupname');
-
-        $this->merge([
-            'groupname' => is_string($groupname) ? trim($groupname) : $groupname,
-        ]);
-    }
-
     /**
      * @return array<string, list<string>>
      */

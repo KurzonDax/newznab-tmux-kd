@@ -14,13 +14,12 @@ use Illuminate\Http\Request;
  */
 final readonly class MovieFilmPageFilters
 {
+    use TableSortQuery;
+
     public const PER_PAGE = ReleaseListFilters::PER_PAGE;
 
     /** The sortable headings, in table order; a first click sorts descending. */
     public const SORTS = ['resolution', 'size', 'posted'];
-
-    /** The URL suffix of an ascending sort (`?sort=size_asc`). */
-    private const ASCENDING = '_asc';
 
     /**
      * @param  list<string>  $resolutions  ticked keys of ReleaseListFilters::RESOLUTIONS, in menu order
@@ -39,18 +38,14 @@ final readonly class MovieFilmPageFilters
     public static function fromRequest(Request $request): self
     {
         $ticked = static fn (string $key): array => array_map('strval', array_filter((array) $request->query($key, []), 'is_scalar'));
-        $sort = $request->query('sort');
-        $sort = is_string($sort) ? $sort : '';
-        $ascending = str_ends_with($sort, self::ASCENDING);
-        $column = $ascending ? substr($sort, 0, -strlen(self::ASCENDING)) : $sort;
+        [$column, $ascending] = self::tableSort($request, self::SORTS);
         $page = $request->query('page');
-        $known = in_array($column, self::SORTS, true);
 
         return new self(
             resolutions: array_values(array_intersect(array_keys(ReleaseListFilters::RESOLUTIONS), $ticked('resolution'))),
             sources: array_values(array_intersect(array_keys(ReleaseListFilters::SOURCES), $ticked('source'))),
-            sort: $known ? $column : 'posted',
-            ascending: $known && $ascending,
+            sort: $column,
+            ascending: $ascending,
             page: is_string($page) && ctype_digit($page) ? max(1, (int) $page) : 1,
         );
     }
@@ -100,19 +95,12 @@ final readonly class MovieFilmPageFilters
     /** @return list<int> the stored `releases.resolution` values ticked */
     public function resolutionValues(): array
     {
-        return array_map(static fn (string $key): int => ReleaseListFilters::RESOLUTIONS[$key]->value, $this->resolutions);
+        return ReleaseListFilters::resolutionValuesOf($this->resolutions);
     }
 
     /** @return list<int> the stored `releases.source` values ticked; Blu-ray also matches a remux */
     public function sourceValues(): array
     {
-        $values = [];
-        foreach ($this->sources as $key) {
-            foreach (ReleaseListFilters::SOURCES[$key] as $source) {
-                $values[] = $source->value;
-            }
-        }
-
-        return $values;
+        return ReleaseListFilters::sourceValuesOf($this->sources);
     }
 }

@@ -30,7 +30,7 @@ final class AdminRecoveredReleasesController extends BasePageController
                 'groups.name as group_name', 'category.title as category_name', 'root.title as root_name'])
             ->when($group !== null, fn ($query) => $query->where('releases.groups_id', (int) $group))
             ->orderBy('releases.'.$column, $direction)->orderBy('releases.id', $direction)
-            ->paginate(max(1, (int) config('nntmux.items_per_page', 25)))
+            ->paginate(max(1, (int) config('nntmux.items_per_page')))
             ->appends($request->safe()->only(['group', 'sort']));
         $recovery->addDetails($releases->getCollection());
 

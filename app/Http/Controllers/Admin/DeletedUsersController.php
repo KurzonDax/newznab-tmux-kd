@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AdminDashboardSnapshotService;
 use App\Services\Gdpr\GdprErasureService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -51,42 +52,9 @@ class DeletedUsersController extends BasePageController
             ->when($username !== '', fn ($q) => $q->where('users.username', 'like', "%$username%"))
             ->when($email !== '', fn ($q) => $q->where('users.email', 'like', "%$email%"))
             ->when($host !== '', fn ($q) => $q->where('users.host', 'like', "%$host%"))
-            // Created date filters
-            ->when($createdFrom !== '' || $createdTo !== '', function ($q) use ($createdFrom, $createdTo) {
-                try {
-                    if ($createdFrom !== '' && $createdTo !== '') {
-                        $from = Carbon::createFromFormat('Y-m-d', $createdFrom)->startOfDay();
-                        $to = Carbon::createFromFormat('Y-m-d', $createdTo)->endOfDay();
-                        $q->whereBetween('users.created_at', [$from, $to]);
-                    } elseif ($createdFrom !== '') {
-                        $from = Carbon::createFromFormat('Y-m-d', $createdFrom)->startOfDay();
-                        $q->where('users.created_at', '>=', $from);
-                    } elseif ($createdTo !== '') {
-                        $to = Carbon::createFromFormat('Y-m-d', $createdTo)->endOfDay();
-                        $q->where('users.created_at', '<=', $to);
-                    }
-                } catch (\Exception $e) {
-                    // ignore invalid dates
-                }
-            })
-            // Deleted date filters
-            ->when($deletedFrom !== '' || $deletedTo !== '', function ($q) use ($deletedFrom, $deletedTo) {
-                try {
-                    if ($deletedFrom !== '' && $deletedTo !== '') {
-                        $from = Carbon::createFromFormat('Y-m-d', $deletedFrom)->startOfDay();
-                        $to = Carbon::createFromFormat('Y-m-d', $deletedTo)->endOfDay();
-                        $q->whereBetween('users.deleted_at', [$from, $to]);
-                    } elseif ($deletedFrom !== '') {
-                        $from = Carbon::createFromFormat('Y-m-d', $deletedFrom)->startOfDay();
-                        $q->where('users.deleted_at', '>=', $from);
-                    } elseif ($deletedTo !== '') {
-                        $to = Carbon::createFromFormat('Y-m-d', $deletedTo)->endOfDay();
-                        $q->where('users.deleted_at', '<=', $to);
-                    }
-                } catch (\Exception $e) {
-                    // ignore invalid dates
-                }
-            });
+            // Created and deleted date filters
+            ->when($createdFrom !== '' || $createdTo !== '', fn ($q) => $this->whereDateRange($q, 'users.created_at', $createdFrom, $createdTo))
+            ->when($deletedFrom !== '' || $deletedTo !== '', fn ($q) => $this->whereDateRange($q, 'users.deleted_at', $deletedFrom, $deletedTo));
 
         // Sorting
         [$orderField, $orderSort] = $this->getSortOrder($orderBy); // @phpstan-ignore offsetAccess.notFound
@@ -229,5 +197,30 @@ class DeletedUsersController extends BasePageController
         }
 
         return [$orderField, $orderSort]; // @phpstan-ignore return.type
+    }
+
+    /**
+     * Filters the column on a From/To day range (Y-m-d), each day taken whole; either bound may be
+     * '' for an open end. An invalid bound skips the whole filter.
+     *
+     * @param  Builder<User>  $query
+     */
+    private function whereDateRange(Builder $query, string $column, string $from, string $to): void
+    {
+        try {
+            if ($from !== '' && $to !== '') {
+                $start = Carbon::createFromFormat('Y-m-d', $from)->startOfDay();
+                $end = Carbon::createFromFormat('Y-m-d', $to)->endOfDay();
+                $query->whereBetween($column, [$start, $end]);
+            } elseif ($from !== '') {
+                $start = Carbon::createFromFormat('Y-m-d', $from)->startOfDay();
+                $query->where($column, '>=', $start);
+            } elseif ($to !== '') {
+                $end = Carbon::createFromFormat('Y-m-d', $to)->endOfDay();
+                $query->where($column, '<=', $end);
+            }
+        } catch (\Exception $e) {
+            // ignore invalid dates
+        }
     }
 }
