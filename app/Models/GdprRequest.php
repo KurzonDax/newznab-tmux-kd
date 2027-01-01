@@ -75,14 +75,6 @@ class GdprRequest extends Model
     /**
      * @return BelongsTo<User, $this>
      */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class)->withTrashed();
-    }
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
     public function processor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'processed_by')->withTrashed();

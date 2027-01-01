@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -23,7 +22,6 @@ use Illuminate\Support\Carbon;
  * @property bool $applied
  * @property string|null $failure_reason
  * @property Carbon|null $created_at
- * @property-read DecisionModelCriteria|null $criteria
  *
  * @mixin \Eloquent
  */
@@ -49,11 +47,5 @@ class DecisionModelDecision extends Model
             'applied' => 'boolean',
             'created_at' => 'datetime',
         ];
-    }
-
-    /** @return BelongsTo<DecisionModelCriteria, $this> */
-    public function criteria(): BelongsTo
-    {
-        return $this->belongsTo(DecisionModelCriteria::class, 'decision_model_criteria_id', 'id');
     }
 }

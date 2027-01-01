@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
@@ -21,7 +20,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property list<string> $contradictions
  * @property list<string> $provenance
  * @property list<string> $response_cache_keys
- * @property-read ReleaseMusicIdentification|null $identification
  *
  * @mixin \Eloquent
  */
@@ -44,11 +42,5 @@ class ReleaseMusicCandidateAttempt extends Model
             'provenance' => 'array',
             'response_cache_keys' => 'array',
         ];
-    }
-
-    /** @return BelongsTo<ReleaseMusicIdentification, $this> */
-    public function identification(): BelongsTo
-    {
-        return $this->belongsTo(ReleaseMusicIdentification::class, 'release_music_identification_id');
     }
 }

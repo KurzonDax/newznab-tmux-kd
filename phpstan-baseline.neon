@@ -331,12 +331,6 @@ parameters:
 			path: app/Models/User.php
 
 		-
-			message: '#^Method App\\Models\\UserActivityStat\:\:getDownloadsPerDay\(\) should return array\<string, mixed\> but returns list\<array\<string, int\|string\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Models/UserActivityStat.php
-
-		-
 			message: '#^Access to an undefined property TeamTeaTime\\Forum\\Models\\Post\:\:\$author_id\.$#'
 			identifier: property.notFound
 			count: 1

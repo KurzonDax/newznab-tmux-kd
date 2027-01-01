@@ -25,8 +25,6 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ReleaseRegex extends Model
 {
-    protected $dateFormat = false;
-
     /**
      * @var bool
      */

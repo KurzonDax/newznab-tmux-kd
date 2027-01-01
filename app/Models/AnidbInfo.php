@@ -5,13 +5,9 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * App\Models\AnidbInfo.
- *
- * @property-read AnidbTitle $title
  *
  * @mixin \Eloquent
  *
@@ -83,74 +79,4 @@ class AnidbInfo extends Model
      * @var string
      */
     protected $table = 'anidb_info';
-
-    /**
-     * Get the title associated with this info.
-     *
-     * @return BelongsTo<AnidbTitle, $this>
-     */
-    public function title(): BelongsTo
-    {
-        return $this->belongsTo(AnidbTitle::class, 'anidbid');
-    }
-
-    /**
-     * Get the releases associated with this anime.
-     *
-     * @return HasMany<Release, $this>
-     */
-    public function releases(): HasMany
-    {
-        return $this->hasMany(Release::class, 'anidbid', 'anidbid');
-    }
-
-    /**
-     * Get the picture path.
-     */
-    public function getPicturePath(): string
-    {
-        return storage_path('covers/anime/'.$this->anidbid.'-cover.webp');
-    }
-
-    /**
-     * Check if picture image exists locally.
-     */
-    public function hasPictureImage(): bool
-    {
-        $path = $this->getPicturePath();
-
-        $legacyPath = preg_replace('/\.webp$/', '.jpg', $path);
-        $oldLegacyPath = storage_path('covers/anime/'.$this->anidbid.'.jpg');
-
-        return file_exists($path)
-            || (is_string($legacyPath) && file_exists($legacyPath))
-            || file_exists($oldLegacyPath);
-    }
-
-    /**
-     * Get the picture URL.
-     */
-    public function getPictureUrl(): ?string
-    {
-        if (empty($this->picture)) {
-            return null;
-        }
-
-        // If picture is already a URL, return it
-        if (filter_var($this->picture, FILTER_VALIDATE_URL)) {
-            return $this->picture;
-        }
-
-        // Otherwise construct the local path
-        if ($this->hasPictureImage()) {
-            return getImageAssetUrl(
-                'anime',
-                $this->anidbid.'-cover',
-                null,
-                [(string) $this->anidbid]
-            );
-        }
-
-        return null;
-    }
 }

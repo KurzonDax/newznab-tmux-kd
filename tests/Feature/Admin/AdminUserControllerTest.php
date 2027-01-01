@@ -171,7 +171,6 @@ class AdminUserControllerTest extends TestCase
         $unverifiedUser->forceFill([
             'verified' => false,
             'email_verified_at' => null,
-            'verification_token' => 'pending-token',
         ])->save();
 
         $response = $this->actingAs($admin)->post(route('admin.user-list.bulk'), [
@@ -185,7 +184,6 @@ class AdminUserControllerTest extends TestCase
         $unverifiedUser->refresh();
         $this->assertTrue($unverifiedUser->verified);
         $this->assertNotNull($unverifiedUser->email_verified_at);
-        $this->assertNull($unverifiedUser->verification_token);
     }
 
     public function test_admin_can_bulk_resend_verification_email_to_not_verified_users(): void

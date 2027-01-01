@@ -31,7 +31,6 @@ class NameWriteOwnershipGuardTest extends TestCase
         'app/Console/Commands/RefreshAnimeData.php' => [3, 'report rows'],
         'app/Services/AudioProcessing/AudioEvidenceRecorder.php' => [1, 'evidence rows'],
         'app/Services/AudioProcessing/AudioTagRenamer.php' => [1, 'a read for the tag rename'],
-        'app/Models/DownloadStat.php' => [1, 'download statistics rows'],
         'app/Services/ObfuscationRecovery/RecoveryFilePlan.php' => [1, 'recovery file rows'],
         'app/Services/ObfuscationRecovery/RecoveryInventoryPolicy.php' => [2, 'recovery file rows'],
         'app/Services/Par2Processor.php' => [1, 'a query condition'],

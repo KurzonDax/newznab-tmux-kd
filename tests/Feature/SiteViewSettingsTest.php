@@ -100,7 +100,7 @@ class SiteViewSettingsTest extends TestCase
         $this->prepareNestedViews();
         Settings::settingsUpsert(['title' => 'Before']);
         $this->assertSame('Before|Before|Before', view('admin.snapshot')->render());
-        $keys = ['site_settings', 'site_settings_array', 'site_settings_converted', ApiCapabilitiesService::V1_CACHE_KEY, ApiCapabilitiesService::V2_CACHE_KEY];
+        $keys = [ApiCapabilitiesService::V1_CACHE_KEY, ApiCapabilitiesService::V2_CACHE_KEY];
         foreach ($keys as $key) {
             Cache::put($key, 'stale', 300);
         }

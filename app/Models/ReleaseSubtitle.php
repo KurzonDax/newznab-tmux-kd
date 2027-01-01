@@ -32,8 +32,6 @@ class ReleaseSubtitle extends Model
      */
     public $timestamps = false;
 
-    protected $dateFormat = false;
-
     /**
      * @var list<string>
      */

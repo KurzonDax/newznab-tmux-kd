@@ -90,14 +90,6 @@ class RolePromotionStat extends Model
     }
 
     /**
-     * Scope to get stats for a specific role
-     */
-    public function scopeForRole(mixed $query, int $roleId): mixed
-    {
-        return $query->where('role_id', $roleId);
-    }
-
-    /**
      * Scope to get stats within a date range
      */
     public function scopeAppliedBetween(mixed $query, mixed $startDate, mixed $endDate): mixed

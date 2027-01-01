@@ -51,8 +51,6 @@ class VideoData extends Model
      */
     public $timestamps = false;
 
-    protected $dateFormat = false;
-
     /**
      * @var bool
      */

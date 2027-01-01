@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 class ReleaseStat extends Model
 {
-    use HasFactory; // @phpstan-ignore missingType.generics
-
     protected $guarded = [];
 
     public static function insertRecentlyAdded(): void

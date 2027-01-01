@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * App\Models\TvEpisode.
@@ -20,8 +17,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $title Title of the episode.
  * @property string $firstaired Date of original airing/release.
  * @property string $summary Description/summary of the episode.
- * @property-read Collection|Release[] $release
- * @property-read Video $video
  *
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\TvEpisode whereEpisode($value)
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\TvEpisode whereFirstaired($value)
@@ -51,20 +46,4 @@ class TvEpisode extends Model
      * @var bool
      */
     public $timestamps = false;
-
-    /**
-     * @return BelongsTo<Video, $this>
-     */
-    public function video(): BelongsTo
-    {
-        return $this->belongsTo(Video::class, 'videos_id');
-    }
-
-    /**
-     * @return HasMany<Release, $this>
-     */
-    public function release(): HasMany
-    {
-        return $this->hasMany(Release::class, 'tv_episodes_id');
-    }
 }

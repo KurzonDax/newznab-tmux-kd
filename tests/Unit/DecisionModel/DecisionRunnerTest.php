@@ -146,7 +146,6 @@ final class DecisionRunnerTest extends TestCase
         $this->assertSame(['legible' => 0.9, 'quality' => 2], $decided->interpretation);
         $this->assertNull($decided->failure_reason);
         $this->assertNotNull($decided->created_at);
-        $this->assertTrue($decided->criteria?->is($criteria));
 
         $this->assertSame(['release', null, 'shadow', false], [$failed->subject_type, $failed->subject_id, $failed->mode, $failed->applied]);
         $this->assertSame('http_500', $failed->failure_reason);
@@ -170,7 +169,7 @@ final class DecisionRunnerTest extends TestCase
         $row = $log->record($runner->run('name_quality', $this->subject('Invented Name 2026')), 'release', 1, null, DecisionMode::Shadow, false);
 
         $this->assertSame(1, DecisionModelDecision::query()->count());
-        $this->assertSame('quality v1', $row->criteria?->version);
+        $this->assertSame('quality v1', DecisionModelCriteria::query()->find($row->decision_model_criteria_id)?->version);
     }
 
     private function runner(): DecisionRunner

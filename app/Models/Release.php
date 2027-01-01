@@ -41,14 +41,11 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $summary From join
  * @property string|null $sub_category From join
  * @property float|null $size_diff Computed column
- * @property string|null $showtitle From join
  * @property string|null $se_complete From join
  * @property int|null $files_total_size Computed column
  * @property string|null $group_name From join (group relationship)
  * @property string|null $image From join (video.tvInfo relationship)
  * @property string|null $parent_category From join (category.parent relationship)
- * @property string|null $category_ids Computed from category relationship
- * @property string|null $group_names Computed from releaseGroup relationship
  * @property float|null $release_size Computed column (size in GiB)
  * @property float|null $diff_percent Computed column (difference percentage)
  * @property int|null $releases_id From raw query alias
@@ -121,14 +118,6 @@ class Release extends Model
     }
 
     /**
-     * @return HasMany<UserDownload, $this>
-     */
-    public function download(): HasMany
-    {
-        return $this->hasMany(UserDownload::class, 'releases_id');
-    }
-
-    /**
      * @return HasMany<ReleaseFile, $this>
      */
     public function file(): HasMany
@@ -144,64 +133,10 @@ class Release extends Model
         return $this->belongsTo(Category::class, 'categories_id');
     }
 
-    /**
-     * @return BelongsTo<Predb, $this>
-     */
-    public function predb(): BelongsTo
-    {
-        return $this->belongsTo(Predb::class, 'predb_id');
-    }
-
-    /**
-     * @return HasMany<DnzbFailure, $this>
-     */
-    public function failed(): HasMany
-    {
-        return $this->hasMany(DnzbFailure::class, 'release_id');
-    }
-
-    /**
-     * @return HasOne<ReleaseNfo, $this>
-     */
-    public function nfo(): HasOne
-    {
-        return $this->hasOne(ReleaseNfo::class, 'releases_id');
-    }
-
-    /** @return HasOne<ReleaseNzbPassword, $this> */
-    public function nzbPassword(): HasOne
-    {
-        return $this->hasOne(ReleaseNzbPassword::class, 'releases_id');
-    }
-
     /** @return HasOne<ReleaseNzbCreationFailure, $this> */
     public function nzbCreationFailure(): HasOne
     {
         return $this->hasOne(ReleaseNzbCreationFailure::class, 'releases_id');
-    }
-
-    /**
-     * @return HasMany<ReleaseComment, $this>
-     */
-    public function comment(): HasMany
-    {
-        return $this->hasMany(ReleaseComment::class, 'releases_id');
-    }
-
-    /**
-     * @return HasMany<ReleaseReport, $this>
-     */
-    public function reports(): HasMany
-    {
-        return $this->hasMany(ReleaseReport::class, 'releases_id');
-    }
-
-    /**
-     * @return HasMany<ReleasesGroups, $this>
-     */
-    public function releaseGroup(): HasMany
-    {
-        return $this->hasMany(ReleasesGroups::class, 'releases_id');
     }
 
     /**
@@ -244,14 +179,6 @@ class Release extends Model
             'searchname_normalized' => ReleaseNameNormalizer::normalize($searchName),
             'display_name' => ReleaseDisplayNameFormatter::format($searchName),
         ];
-    }
-
-    /**
-     * @return HasOne<VideoData, $this>
-     */
-    public function videoData(): HasOne
-    {
-        return $this->hasOne(VideoData::class, 'releases_id');
     }
 
     /**
@@ -502,13 +429,9 @@ class Release extends Model
     /**
      * Clear cached admin release-list pages after bulk updates.
      */
-    public static function clearAdminReleasesRangeCache(int $maxPages = 25): void
+    public static function clearAdminReleasesRangeCache(): void
     {
         Cache::forever('adminReleasesRangeVersion', ((int) Cache::get('adminReleasesRangeVersion', 1)) + 1);
-
-        for ($page = 1; $page <= $maxPages; $page++) {
-            Cache::forget(md5('releasesRange_'.$page));
-        }
     }
 
     /**
@@ -547,8 +470,6 @@ class Release extends Model
             'video:id,title,tvdb,trakt,tvrage,tvmaze,source',
             'video.tvInfo:videos_id,summary,image',
             'episode:id,title,firstaired,se_complete',
-            'releaseGroup:releases_id,groups_id',
-            'releaseGroup.group:id,name',
         ]);
 
         if (is_array($guid)) {
@@ -561,7 +482,6 @@ class Release extends Model
 
         $releases->each(function ($release) {
             $release->group_name = $release->group->name ?? null;
-            $release->showtitle = $release->video->title ?? null;
             $release->tvdb = $release->video->tvdb ?? null;
             $release->trakt = $release->video->trakt ?? null;
             $release->tvrage = $release->video->tvrage ?? null;
@@ -575,11 +495,6 @@ class Release extends Model
             $release->parent_category = $release->category->parent->title ?? null;
             $release->sub_category = $release->category->title ?? null;
             $release->category_name = $release->parent_category.' > '.$release->sub_category;
-            $release->category_ids = $release->category ? ($release->category->parentid.','.$release->category->id) : '';
-
-            $release->group_names = $release->releaseGroup->map(function ($relGroup) {
-                return $relGroup->group ? $relGroup->group->name : null;
-            })->implode(',');
         });
 
         return is_array($guid) ? $releases : $releases->first();
@@ -587,7 +502,7 @@ class Release extends Model
 
     /**
      * Lighter version of getByGuid() optimized for API details responses.
-     * Skips video.tvInfo, releaseGroup, and fields not used by DetailsTransformer/XML_Response.
+     * Skips video.tvInfo and fields not used by DetailsTransformer/XML_Response.
      */
     public static function getByGuidForApi(mixed $guid, bool $includeV1CompatibilityFields = true): mixed
     {
