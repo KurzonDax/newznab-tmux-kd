@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\DownloadStat;
 use App\Models\GrabStat;
 use App\Models\ReleaseStat;
 use App\Models\RoleStat;
@@ -36,8 +35,6 @@ class CollectStats extends Command
         $this->info('Collecting site stats...');
         GrabStat::insertTopGrabbers();
         $this->info('Top grabbers collected.');
-        DownloadStat::insertTopDownloads();
-        $this->info('Top downloads collected.');
         ReleaseStat::insertRecentlyAdded();
         $this->info('Recently added releases collected.');
         SignupStat::insertUsersByMonth();

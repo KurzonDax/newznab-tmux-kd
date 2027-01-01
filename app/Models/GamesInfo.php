@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * App\Models\GamesInfo.
@@ -28,8 +25,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $classused
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * @property-read Genre|null $genre
- * @property-read Collection|Release[] $releases
  *
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\GamesInfo whereAsin($value)
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\GamesInfo whereBackdrop($value)
@@ -76,44 +71,4 @@ class GamesInfo extends Model
         'genres_id' => 'integer',
         'releasedate' => 'date',
     ];
-
-    /**
-     * Get the genre for this game.
-     *
-     * @return BelongsTo<Genre, $this>
-     */
-    public function genre(): BelongsTo
-    {
-        return $this->belongsTo(Genre::class, 'genres_id');
-    }
-
-    /**
-     * Get the releases for this game.
-     *
-     * @return HasMany<Release, $this>
-     */
-    public function releases(): HasMany
-    {
-        return $this->hasMany(Release::class, 'gamesinfo_id');
-    }
-
-    /**
-     * Get the cover image path.
-     */
-    public function getCoverPath(): ?string
-    {
-        if (! $this->cover) {
-            return null;
-        }
-
-        $path = config('nntmux_settings.covers_path').'/games/'.$this->id.'.webp';
-
-        if (file_exists($path)) {
-            return $path;
-        }
-
-        $legacyPath = preg_replace('/\.webp$/', '.jpg', $path);
-
-        return is_string($legacyPath) && file_exists($legacyPath) ? $legacyPath : null;
-    }
 }

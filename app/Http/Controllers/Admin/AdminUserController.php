@@ -123,11 +123,6 @@ class AdminUserController extends BasePageController
                     'role' => $defaultRole,
                     'notes' => '',
                     'invites' => $defaultInvites,
-                    'movieview' => 0,
-                    'musicview' => 0,
-                    'consoleview' => 0,
-                    'gameview' => 0,
-                    'bookview' => 0,
                 ];
                 break;
             case 'submit':
@@ -224,12 +219,6 @@ class AdminUserController extends BasePageController
                         $editedUser->roles_id, // Use current role, not the request role
                         $request->input('notes'),
                         (int) $request->input('invites', 0),
-                        ($request->has('movieview') ? 1 : 0),
-                        ($request->has('musicview') ? 1 : 0),
-                        ($request->has('gameview') ? 1 : 0),
-                        ($editedUser->xxxview ? 1 : 0),
-                        ($request->has('consoleview') ? 1 : 0),
-                        ($request->has('bookview') ? 1 : 0)
                     );
 
                     if ($request->input('password') !== null) {

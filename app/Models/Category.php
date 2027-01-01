@@ -7,7 +7,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -24,7 +23,6 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $count Computed count from aggregate queries
  * @property-read Collection|Category[] $children
  * @property-read Category|null $parent
- * @property-read Collection|Release[] $releases
  *
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Category whereDescription($value)
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Category whereId($value)
@@ -303,41 +301,11 @@ class Category extends Model
     protected $guarded = [];
 
     /**
-     * @return HasMany<Release, $this>
-     */
-    public function releases(): HasMany
-    {
-        return $this->hasMany(Release::class, 'categories_id');
-    }
-
-    /**
      * @return BelongsTo<RootCategory, $this>
      */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(RootCategory::class, 'root_categories_id');
-    }
-
-    public static function getRecentlyAdded(): mixed
-    {
-        $expiresAt = now()->addMinutes(config('nntmux.cache_expiry_long'));
-        $result = Cache::get(md5('RecentlyAdded'));
-        if ($result !== null) {
-            return $result;
-        }
-
-        $result = self::query()
-            ->with('parent')
-            ->where('r.adddate', '>', now()->subWeek())
-            ->select(['root_categories_id', DB::raw('COUNT(r.id) as count'), 'title'])
-            ->join('releases as r', 'r.categories_id', '=', 'categories.id')
-            ->groupBy('title')
-            ->orderByDesc('count')
-            ->get();
-
-        Cache::put(md5('RecentlyAdded'), $result, $expiresAt);
-
-        return $result;
     }
 
     /**

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -19,7 +18,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $releases_id FK to releases.id
  * @property int|null $count Computed count from aggregate queries
  * @property-read Release $release
- * @property-read User $user
  *
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\UserDownload whereHosthash($value)
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\UserDownload whereId($value)
@@ -35,8 +33,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class UserDownload extends Model
 {
-    protected $dateFormat = false;
-
     /**
      * @var bool
      */
@@ -46,14 +42,6 @@ class UserDownload extends Model
      * @var array<string>
      */
     protected $guarded = [];
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'users_id');
-    }
 
     /**
      * @return BelongsTo<Release, $this>
@@ -75,14 +63,6 @@ class UserDownload extends Model
         $value = self::whereUsersId($userID)->where('timestamp', '>', now()->subDay())->count('id');
 
         return $value ?: 0;
-    }
-
-    /**
-     * @return Collection<int, self>
-     */
-    public static function getDownloadRequestsForUser(mixed $userID)
-    {
-        return self::whereUsersId($userID)->with('release')->orderByDesc('timestamp')->get();
     }
 
     /**

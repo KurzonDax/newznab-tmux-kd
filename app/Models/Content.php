@@ -163,14 +163,6 @@ class Content extends Model
     }
 
     /**
-     * Check if content is active.
-     */
-    public function isActive(): bool
-    {
-        return $this->status === self::STATUS_ENABLED;
-    }
-
-    /**
      * Resolve the content URL: external URLs are used as-is (domains without
      * protocol get https://), internal paths are prefixed with the site URL.
      *

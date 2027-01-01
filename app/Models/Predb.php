@@ -7,15 +7,12 @@ namespace App\Models;
 use App\Facades\Search;
 use App\Services\NameFixing\ReleaseUpdateService;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
 
 /**
  * App\Models\Predb.
  *
- * @property mixed $release
- * @property mixed $hash
  * @property int $id Primary key
  * @property string $title
  * @property string|null $nfo
@@ -84,22 +81,6 @@ class Predb extends Model
      * @var array<string>
      */
     protected $guarded = [];
-
-    /**
-     * @return HasMany<PredbHash, $this>
-     */
-    public function hash(): HasMany
-    {
-        return $this->hasMany(PredbHash::class, 'predb_id');
-    }
-
-    /**
-     * @return HasMany<Release, $this>
-     */
-    public function release(): HasMany
-    {
-        return $this->hasMany(Release::class, 'predb_id');
-    }
 
     /**
      * Attempts to match PreDB titles to releases.

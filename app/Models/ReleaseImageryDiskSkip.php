@@ -6,7 +6,6 @@ namespace App\Models;
 
 use App\Enums\ImagerySkipArtifact;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -24,7 +23,6 @@ use Illuminate\Support\Carbon;
  * @property string $suppressed
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * @property-read Release|null $release
  *
  * @mixin \Eloquent
  *
@@ -63,13 +61,5 @@ class ReleaseImageryDiskSkip extends Model
     public function artifacts(): array
     {
         return ImagerySkipArtifact::fromList((string) $this->suppressed);
-    }
-
-    /**
-     * @return BelongsTo<Release, $this>
-     */
-    public function release(): BelongsTo
-    {
-        return $this->belongsTo(Release::class, 'releases_id');
     }
 }

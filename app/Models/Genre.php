@@ -7,7 +7,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,7 +16,6 @@ use Illuminate\Support\Facades\DB;
  * @property string $title
  * @property int|null $type
  * @property bool $disabled
- * @property-read Collection|MusicInfo[] $music
  *
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Genre whereDisabled($value)
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Genre whereId($value)
@@ -46,30 +44,6 @@ class Genre extends Model
      * @var array<string>
      */
     protected $guarded = [];
-
-    /**
-     * @return HasMany<MusicInfo, $this>
-     */
-    public function music(): HasMany
-    {
-        return $this->hasMany(MusicInfo::class, 'genres_id');
-    }
-
-    /**
-     * @return HasMany<ConsoleInfo, $this>
-     */
-    public function consoleInfo(): HasMany
-    {
-        return $this->hasMany(ConsoleInfo::class, 'genres_id');
-    }
-
-    /**
-     * @return HasMany<GamesInfo, $this>
-     */
-    public function gamesInfo(): HasMany
-    {
-        return $this->hasMany(GamesInfo::class, 'genres_id');
-    }
 
     /**
      * Scope to filter disabled genres.

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
@@ -26,9 +24,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $tvmaze ID number for TVMaze site.
  * @property int $tvrage ID number for TVRage site.
  * @property bool $source Which site did we use for info?
- * @property-read Collection|VideoAlias[] $alias
- * @property-read Collection|TvEpisode[] $episode
- * @property-read Collection|Release[] $release
  *
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Video whereAnidb($value)
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Video whereCountriesId($value)
@@ -52,8 +47,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class Video extends Model
 {
-    protected $dateFormat = false;
-
     /**
      * @var array<string>
      */
@@ -63,30 +56,6 @@ class Video extends Model
      * @var bool
      */
     public $timestamps = false;
-
-    /**
-     * @return HasMany<VideoAlias, $this>
-     */
-    public function alias(): HasMany
-    {
-        return $this->hasMany(VideoAlias::class, 'videos_id');
-    }
-
-    /**
-     * @return HasMany<Release, $this>
-     */
-    public function release(): HasMany
-    {
-        return $this->hasMany(Release::class, 'videos_id');
-    }
-
-    /**
-     * @return HasMany<TvEpisode, $this>
-     */
-    public function episode(): HasMany
-    {
-        return $this->hasMany(TvEpisode::class, 'videos_id');
-    }
 
     /**
      * @return HasOne<TvInfo, $this>
@@ -125,19 +94,5 @@ class Video extends Model
         }
 
         return $sql->paginate(config('nntmux.items_per_page'));
-    }
-
-    /**
-     * Returns a count of all shows -- usually used by pager.
-     */
-    public static function getCount(string $showname = ''): int
-    {
-        $res = self::query()->join('tv_info', 'videos.id', '=', 'tv_info.videos_id');
-
-        if ($showname !== '') {
-            $res->where('videos.title', 'like', '%'.$showname.'%');
-        }
-
-        return $res->count('videos.id');
     }
 }

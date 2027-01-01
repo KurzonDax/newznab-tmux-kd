@@ -7,7 +7,6 @@ namespace App\Models;
 use App\Services\MusicIdentity\Enums\MusicRenameDeclineReason;
 use App\Services\MusicIdentity\Enums\MusicRenameOutcome;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -23,7 +22,6 @@ use Illuminate\Support\Carbon;
  * @property list<string>|null $restored the fields a reversal restored
  * @property Carbon|null $applied_at
  * @property Carbon|null $reverted_at
- * @property-read ReleaseMusicIdentification|null $identification
  *
  * @mixin \Eloquent
  */
@@ -46,11 +44,5 @@ class ReleaseMusicRename extends Model
             'applied_at' => 'datetime',
             'reverted_at' => 'datetime',
         ];
-    }
-
-    /** @return BelongsTo<ReleaseMusicIdentification, $this> */
-    public function identification(): BelongsTo
-    {
-        return $this->belongsTo(ReleaseMusicIdentification::class, 'release_music_identification_id');
     }
 }
