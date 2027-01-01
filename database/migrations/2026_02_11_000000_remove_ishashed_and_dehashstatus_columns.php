@@ -14,7 +14,7 @@ return new class extends Migration
     {
         // Drop index and column from release_files table
         Schema::table('release_files', function (Blueprint $table) {
-            if ($this->hasIndex('release_files', 'ix_releasefiles_ishashed')) {
+            if (Schema::hasIndex('release_files', 'ix_releasefiles_ishashed')) {
                 $table->dropIndex('ix_releasefiles_ishashed');
             }
 
@@ -25,7 +25,7 @@ return new class extends Migration
 
         // Drop index and columns from releases table
         Schema::table('releases', function (Blueprint $table) {
-            if ($this->hasIndex('releases', 'ix_releases_dehashstatus')) {
+            if (Schema::hasIndex('releases', 'ix_releases_dehashstatus')) {
                 $table->dropIndex('ix_releases_dehashstatus');
             }
 
@@ -53,7 +53,7 @@ return new class extends Migration
                 $table->boolean('ishashed')->default(false)->after('size');
             }
 
-            if (! $this->hasIndex('release_files', 'ix_releasefiles_ishashed')) {
+            if (! Schema::hasIndex('release_files', 'ix_releasefiles_ishashed')) {
                 $table->index('ishashed', 'ix_releasefiles_ishashed');
             }
         });
@@ -68,7 +68,7 @@ return new class extends Migration
                 $table->boolean('ishashed')->default(false)->after('isrenamed');
             }
 
-            if (! $this->hasIndex('releases', 'ix_releases_dehashstatus')) {
+            if (! Schema::hasIndex('releases', 'ix_releases_dehashstatus')) {
                 $table->index(['dehashstatus', 'ishashed'], 'ix_releases_dehashstatus');
             }
         });
@@ -78,21 +78,5 @@ return new class extends Migration
             ['name' => 'dehash', 'value' => '0', 'section' => 'site', 'subsection' => '', 'hint' => 'dehash'],
             ['name' => 'dehash_timer', 'value' => '30', 'section' => 'site', 'subsection' => '', 'hint' => 'dehash_timer'],
         ]);
-    }
-
-    /**
-     * Check if an index exists on a table.
-     */
-    private function hasIndex(string $table, string $indexName): bool
-    {
-        $indexes = Schema::getIndexes($table);
-
-        foreach ($indexes as $index) {
-            if ($index['name'] === $indexName) {
-                return true;
-            }
-        }
-
-        return false;
     }
 };

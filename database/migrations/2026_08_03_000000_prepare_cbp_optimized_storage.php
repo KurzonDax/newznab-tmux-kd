@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -26,7 +25,7 @@ return new class extends Migration
             });
         }
 
-        if (Schema::hasTable('collections') && ! $this->indexExists('collections', 'ix_collections_group_filecheck_seen_id')) {
+        if (Schema::hasTable('collections') && ! Schema::hasIndex('collections', 'ix_collections_group_filecheck_seen_id')) {
             Schema::table('collections', function (Blueprint $table): void {
                 $table->index(
                     ['groups_id', 'filecheck', 'last_seen_at', 'id'],
@@ -42,7 +41,7 @@ return new class extends Migration
             Schema::drop('collection_groups');
         }
 
-        if (Schema::hasTable('collections') && $this->indexExists('collections', 'ix_collections_group_filecheck_seen_id')) {
+        if (Schema::hasTable('collections') && Schema::hasIndex('collections', 'ix_collections_group_filecheck_seen_id')) {
             Schema::table('collections', function (Blueprint $table): void {
                 $table->dropIndex('ix_collections_group_filecheck_seen_id');
             });
@@ -53,17 +52,5 @@ return new class extends Migration
                 $table->dropColumn('last_seen_at');
             });
         }
-    }
-
-    private function indexExists(string $table, string $index): bool
-    {
-        if (DB::getDriverName() === 'sqlite') {
-            return DB::select(
-                "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND name = ?",
-                [$table, $index]
-            ) !== [];
-        }
-
-        return DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$index]) !== [];
     }
 };

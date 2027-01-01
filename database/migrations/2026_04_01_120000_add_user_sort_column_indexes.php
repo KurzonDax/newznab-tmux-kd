@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -30,7 +29,7 @@ return new class extends Migration
         ];
 
         foreach ($indexes as $indexName => $column) {
-            if (! $this->indexExists('users', $indexName)) {
+            if (! Schema::hasIndex('users', $indexName)) {
                 Schema::table('users', function (Blueprint $table) use ($indexName, $column) {
                     $table->index($column, $indexName);
                 });
@@ -55,18 +54,11 @@ return new class extends Migration
         ];
 
         foreach ($indexes as $indexName) {
-            if ($this->indexExists('users', $indexName)) {
+            if (Schema::hasIndex('users', $indexName)) {
                 Schema::table('users', function (Blueprint $table) use ($indexName) {
                     $table->dropIndex($indexName);
                 });
             }
         }
-    }
-
-    private function indexExists(string $table, string $indexName): bool
-    {
-        $indexes = DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$indexName]);
-
-        return count($indexes) > 0;
     }
 };

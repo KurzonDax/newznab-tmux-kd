@@ -33,7 +33,7 @@ return new class extends Migration
             }
         });
 
-        if (! $this->indexExists('releases', self::RELEASES_NZB_CLAIM_INDEX)) {
+        if (! Schema::hasIndex('releases', self::RELEASES_NZB_CLAIM_INDEX)) {
             $this->createNzbCreationClaimIndex();
         }
     }
@@ -44,7 +44,7 @@ return new class extends Migration
             return;
         }
 
-        if ($this->indexExists('releases', self::RELEASES_NZB_CLAIM_INDEX)) {
+        if (Schema::hasIndex('releases', self::RELEASES_NZB_CLAIM_INDEX)) {
             Schema::table('releases', function (Blueprint $table): void {
                 $table->dropIndex(self::RELEASES_NZB_CLAIM_INDEX);
             });
@@ -89,22 +89,5 @@ return new class extends Migration
             'CREATE INDEX `'.self::RELEASES_NZB_CLAIM_INDEX.'` ON `releases` '.
             '(`nzbstatus`, `groups_id`, `leftguid`, `nzb_creation_claimed_at`, `postdate` DESC)'
         );
-    }
-
-    private function indexExists(string $table, string $indexName): bool
-    {
-        if (DB::getDriverName() === 'sqlite') {
-            $indexes = DB::select("PRAGMA index_list('{$table}')");
-
-            foreach ($indexes as $index) {
-                if (($index->name ?? null) === $indexName) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        return DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$indexName]) !== [];
     }
 };

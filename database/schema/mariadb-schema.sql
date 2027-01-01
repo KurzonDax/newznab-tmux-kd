@@ -3056,7 +3056,6 @@ CREATE TABLE `release_reports` (
   KEY `release_reports_status_created_at_index` (`status`,`created_at`),
   KEY `release_reports_responded_by_foreign` (`responded_by`),
   KEY `release_reports_response_lookup_idx` (`releases_id`,`response_is_public`,`responded_at`),
-  KEY `ix_release_reports_status_created_admin` (`status`,`created_at`),
   CONSTRAINT `release_reports_releases_id_foreign` FOREIGN KEY (`releases_id`) REFERENCES `releases` (`id`) ON DELETE CASCADE,
   CONSTRAINT `release_reports_responded_by_foreign` FOREIGN KEY (`responded_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `release_reports_reviewed_by_foreign` FOREIGN KEY (`reviewed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
@@ -4398,3 +4397,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (340,'2026_11_16_13
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (341,'2026_11_16_130100_drop_kind_from_database_backups',46);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (342,'2026_11_21_120000_group_media_named_par2_in_multimedia_collection_regex',47);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (343,'2026_12_23_120000_add_last_moved_at_to_usenet_group_provider_cursors',48);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (344,'2027_01_01_000000_drop_duplicate_release_reports_admin_index',49);

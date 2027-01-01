@@ -39,7 +39,7 @@ return new class extends Migration
     public function up(): void
     {
         $table = 'releases';
-        $existingIndexes = $this->getExistingIndexes($table);
+        $existingIndexes = array_column(Schema::getIndexes($table), 'columns', 'name');
 
         foreach ($this->indexes as $indexName => $indexDef) {
             $columns = $indexDef['columns'];
@@ -50,7 +50,7 @@ return new class extends Migration
             }
 
             // Check if an index with the same columns already exists (under different name)
-            if ($this->indexWithColumnsExists($existingIndexes, $columns)) {
+            if (in_array($columns, $existingIndexes, true)) {
                 continue;
             }
 
@@ -63,7 +63,7 @@ return new class extends Migration
     public function down(): void
     {
         $table = 'releases';
-        $existingIndexes = $this->getExistingIndexes($table);
+        $existingIndexes = array_column(Schema::getIndexes($table), 'columns', 'name');
 
         foreach ($this->indexes as $indexName => $indexDef) {
             if (isset($existingIndexes[$indexName])) {
@@ -72,54 +72,5 @@ return new class extends Migration
                 });
             }
         }
-    }
-
-    /**
-     * Get all existing indexes for a table with their columns.
-     *
-     * @return array<string, array<string>> Index name => array of column names
-     */
-    private function getExistingIndexes(string $table): array
-    {
-        $indexes = [];
-        $results = DB::select("SHOW INDEX FROM `{$table}`");
-
-        foreach ($results as $row) {
-            $indexName = $row->Key_name;
-            $columnName = $row->Column_name;
-            $seqInIndex = $row->Seq_in_index;
-
-            if (! isset($indexes[$indexName])) {
-                $indexes[$indexName] = [];
-            }
-
-            // Store columns in order by sequence
-            $indexes[$indexName][$seqInIndex] = $columnName;
-        }
-
-        // Sort columns by sequence and convert to simple array
-        foreach ($indexes as $name => $columns) {
-            ksort($columns);
-            $indexes[$name] = array_values($columns);
-        }
-
-        return $indexes;
-    }
-
-    /**
-     * Check if an index with the exact same columns exists.
-     *
-     * @param  array<string, array<string>>  $existingIndexes
-     * @param  array<string>  $columns
-     */
-    private function indexWithColumnsExists(array $existingIndexes, array $columns): bool
-    {
-        foreach ($existingIndexes as $indexColumns) {
-            if ($indexColumns === $columns) {
-                return true;
-            }
-        }
-
-        return false;
     }
 };

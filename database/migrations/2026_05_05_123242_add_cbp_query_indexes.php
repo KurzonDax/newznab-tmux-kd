@@ -27,7 +27,7 @@ return new class extends Migration
 
         // parts.number — single-column index so postdate() can do an index
         // lookup on parts.number rather than scanning the full table.
-        if (Schema::hasTable('parts') && ! $this->indexExists('parts', 'ix_parts_number')) {
+        if (Schema::hasTable('parts') && ! Schema::hasIndex('parts', 'ix_parts_number')) {
             Schema::table('parts', function (Blueprint $table) {
                 $table->index('number', 'ix_parts_number');
             });
@@ -38,7 +38,7 @@ return new class extends Migration
         // a (16) prefix indexes the full payload. SQLite has no prefix indexes
         // and stores the column as a regular BLOB, so we add the composite
         // without a prefix there.
-        if (Schema::hasTable('binaries') && ! $this->indexExists('binaries', 'ix_binaries_collection_hash')) {
+        if (Schema::hasTable('binaries') && ! Schema::hasIndex('binaries', 'ix_binaries_collection_hash')) {
             if ($driver === 'sqlite') {
                 Schema::table('binaries', function (Blueprint $table) {
                     $table->index(['collections_id', 'binaryhash'], 'ix_binaries_collection_hash');
@@ -53,7 +53,7 @@ return new class extends Migration
         // The legacy ix_binaries_binaryhash(3072) prefix index is now redundant —
         // every consumer pairs binaryhash with collections_id, which the new
         // composite index serves directly with a much smaller key.
-        if (Schema::hasTable('binaries') && $this->indexExists('binaries', 'ix_binaries_binaryhash')) {
+        if (Schema::hasTable('binaries') && Schema::hasIndex('binaries', 'ix_binaries_binaryhash')) {
             Schema::table('binaries', function (Blueprint $table) {
                 $table->dropIndex('ix_binaries_binaryhash');
             });
@@ -62,7 +62,7 @@ return new class extends Migration
         // collections(filecheck, filesize, groups_id) — covering index for the
         // hot ReleaseCreationService::createReleases() filter and the
         // ReleaseProcessingService stage queries that filter on filecheck.
-        if (Schema::hasTable('collections') && ! $this->indexExists('collections', 'ix_collections_filecheck_filesize_groups')) {
+        if (Schema::hasTable('collections') && ! Schema::hasIndex('collections', 'ix_collections_filecheck_filesize_groups')) {
             Schema::table('collections', function (Blueprint $table) {
                 $table->index(['filecheck', 'filesize', 'groups_id'], 'ix_collections_filecheck_filesize_groups');
             });
@@ -73,7 +73,7 @@ return new class extends Migration
     {
         $driver = DB::getDriverName();
 
-        if (Schema::hasTable('collections') && $this->indexExists('collections', 'ix_collections_filecheck_filesize_groups')) {
+        if (Schema::hasTable('collections') && Schema::hasIndex('collections', 'ix_collections_filecheck_filesize_groups')) {
             Schema::table('collections', function (Blueprint $table) {
                 $table->dropIndex('ix_collections_filecheck_filesize_groups');
             });
@@ -81,7 +81,7 @@ return new class extends Migration
 
         // Recreate the original ix_binaries_binaryhash if we dropped it. On
         // MySQL it has to be a prefix index because binaryhash is a BLOB.
-        if (Schema::hasTable('binaries') && ! $this->indexExists('binaries', 'ix_binaries_binaryhash')) {
+        if (Schema::hasTable('binaries') && ! Schema::hasIndex('binaries', 'ix_binaries_binaryhash')) {
             if ($driver === 'sqlite') {
                 Schema::table('binaries', function (Blueprint $table) {
                     $table->index('binaryhash', 'ix_binaries_binaryhash');
@@ -91,32 +91,16 @@ return new class extends Migration
             }
         }
 
-        if (Schema::hasTable('binaries') && $this->indexExists('binaries', 'ix_binaries_collection_hash')) {
+        if (Schema::hasTable('binaries') && Schema::hasIndex('binaries', 'ix_binaries_collection_hash')) {
             Schema::table('binaries', function (Blueprint $table) {
                 $table->dropIndex('ix_binaries_collection_hash');
             });
         }
 
-        if (Schema::hasTable('parts') && $this->indexExists('parts', 'ix_parts_number')) {
+        if (Schema::hasTable('parts') && Schema::hasIndex('parts', 'ix_parts_number')) {
             Schema::table('parts', function (Blueprint $table) {
                 $table->dropIndex('ix_parts_number');
             });
         }
-    }
-
-    private function indexExists(string $table, string $indexName): bool
-    {
-        if (DB::getDriverName() === 'sqlite') {
-            $rows = DB::select(
-                "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND name = ?",
-                [$table, $indexName]
-            );
-
-            return $rows !== [];
-        }
-
-        $rows = DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$indexName]);
-
-        return $rows !== [];
     }
 };

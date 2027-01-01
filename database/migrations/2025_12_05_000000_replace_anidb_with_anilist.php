@@ -47,13 +47,13 @@ return new class extends Migration
 
         // Add indexes for faster lookups
         Schema::table('anidb_info', function (Blueprint $table) {
-            if (! $this->indexExists('anidb_info', 'ix_anidb_info_anilist_id')) {
+            if (! Schema::hasIndex('anidb_info', 'ix_anidb_info_anilist_id')) {
                 $table->index('anilist_id', 'ix_anidb_info_anilist_id');
             }
-            if (! $this->indexExists('anidb_info', 'ix_anidb_info_mal_id')) {
+            if (! Schema::hasIndex('anidb_info', 'ix_anidb_info_mal_id')) {
                 $table->index('mal_id', 'ix_anidb_info_mal_id');
             }
-            if (! $this->indexExists('anidb_info', 'ix_anidb_info_country')) {
+            if (! Schema::hasIndex('anidb_info', 'ix_anidb_info_country')) {
                 $table->index('country', 'ix_anidb_info_country');
             }
         });
@@ -66,13 +66,13 @@ return new class extends Migration
     {
         // Remove indexes
         Schema::table('anidb_info', function (Blueprint $table) {
-            if ($this->indexExists('anidb_info', 'ix_anidb_info_anilist_id')) {
+            if (Schema::hasIndex('anidb_info', 'ix_anidb_info_anilist_id')) {
                 $table->dropIndex('ix_anidb_info_anilist_id');
             }
-            if ($this->indexExists('anidb_info', 'ix_anidb_info_mal_id')) {
+            if (Schema::hasIndex('anidb_info', 'ix_anidb_info_mal_id')) {
                 $table->dropIndex('ix_anidb_info_mal_id');
             }
-            if ($this->indexExists('anidb_info', 'ix_anidb_info_country')) {
+            if (Schema::hasIndex('anidb_info', 'ix_anidb_info_country')) {
                 $table->dropIndex('ix_anidb_info_country');
             }
         });
@@ -119,21 +119,5 @@ return new class extends Migration
                 $table->primary(['anidbid', 'episodeid']);
             });
         }
-    }
-
-    /**
-     * Check if an index exists on a table.
-     */
-    private function indexExists(string $table, string $index): bool
-    {
-        $connection = Schema::getConnection();
-        $database = $connection->getDatabaseName();
-        $result = $connection->select(
-            'SELECT COUNT(*) as count FROM information_schema.statistics 
-             WHERE table_schema = ? AND table_name = ? AND index_name = ?',
-            [$database, $table, $index]
-        );
-
-        return $result[0]->count > 0;
     }
 };

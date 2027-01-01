@@ -18,9 +18,6 @@ return new class extends Migration
         'usenet_groups' => [
             'ix_usenet_groups_active_name_admin',
         ],
-        'release_reports' => [
-            'ix_release_reports_status_created_admin',
-        ],
     ];
 
     public function up(): void
@@ -40,12 +37,6 @@ return new class extends Migration
         if (Schema::hasTable('usenet_groups') && ! $this->indexExists('usenet_groups', 'ix_usenet_groups_active_name_admin')) {
             Schema::table('usenet_groups', function (Blueprint $table): void {
                 $table->index(['active', 'name'], 'ix_usenet_groups_active_name_admin');
-            });
-        }
-
-        if (Schema::hasTable('release_reports') && ! $this->indexExists('release_reports', 'ix_release_reports_status_created_admin')) {
-            Schema::table('release_reports', function (Blueprint $table): void {
-                $table->index(['status', 'created_at'], 'ix_release_reports_status_created_admin');
             });
         }
     }
