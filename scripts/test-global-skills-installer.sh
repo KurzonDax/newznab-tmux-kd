@@ -39,12 +39,18 @@ assert_equals() {
 }
 
 expected_skill_count="$(awk '
+    /^    "[^"]+": \{$/ { count++ }
+    END { print count + 0 }
+' "${LOCK_FILE}")"
+(( expected_skill_count > 0 )) || fail "No skills found in ${LOCK_FILE}"
+installer_skill_count="$(awk '
     /^SKILLS=\(/ { inside = 1; next }
     inside && /^\)/ { inside = 0 }
     inside && /^    / { count++ }
     END { print count + 0 }
 ' "${INSTALLER}")"
-assert_equals 119 "${expected_skill_count}" "generated skill count"
+assert_equals "${expected_skill_count}" "${installer_skill_count}" "installer SKILLS count"
+assert_equals "SKILL_COUNT=${expected_skill_count}" "$(awk '/^SKILL_COUNT=/ { print; exit }' "${INSTALLER}")" "installer SKILL_COUNT"
 
 generated_installer="${TEMP_ROOT}/generated-installer.sh"
 "${GENERATOR}" "${LOCK_FILE}" "${generated_installer}" >/dev/null
@@ -56,7 +62,7 @@ generated_count="$(awk '
     END { print count + 0 }
 ' "${generated_installer}")"
 assert_equals "${expected_skill_count}" "${generated_count}" "regenerated skill count"
-assert_equals 5 "$(rg -c '^run_command npx --yes skills add' "${generated_installer}")" "source command count"
+assert_equals 5 "$(grep -c '^run_command npx --yes skills add' "${generated_installer}")" "source command count"
 if ! diff -u \
     <(awk '/^    "[^"]+": \{$/ { skill = $1; gsub(/[":]/, "", skill); print skill }' "${LOCK_FILE}" | LC_ALL=C sort) \
     <(awk '
@@ -136,7 +142,7 @@ assert_contains '--global' "${npx_log_contents}"
 
 run_installer "${home_dir}" "${shared_dir}" "${codex_home}" >"${TEMP_ROOT}/rerun.log" 2>&1 \
     || { cat "${TEMP_ROOT}/rerun.log" >&2; fail 'idempotent symlink rerun failed'; }
-assert_equals "${expected_skill_count}" "$(rg -c '^Already linked:' "${TEMP_ROOT}/rerun.log")" "idempotent link count"
+assert_equals "${expected_skill_count}" "$(grep -c '^Already linked:' "${TEMP_ROOT}/rerun.log")" "idempotent link count"
 
 dry_home="${TEMP_ROOT}/dry-home"
 dry_shared="${TEMP_ROOT}/dry-shared"
@@ -155,7 +161,7 @@ run_installer "${copy_home}" "${copy_shared}" "${copy_codex}" --copy >"${TEMP_RO
 assert_equals "${expected_skill_count}" "$(find "${copy_codex}/skills" -mindepth 1 -maxdepth 1 -type d ! -name .system | wc -l | tr -d ' ')" "copy count"
 run_installer "${copy_home}" "${copy_shared}" "${copy_codex}" --copy >"${TEMP_ROOT}/copy-rerun.log" 2>&1 \
     || { cat "${TEMP_ROOT}/copy-rerun.log" >&2; fail 'idempotent copy rerun failed'; }
-assert_equals "${expected_skill_count}" "$(rg -c '^Already copied:' "${TEMP_ROOT}/copy-rerun.log")" "idempotent copy count"
+assert_equals "${expected_skill_count}" "$(grep -c '^Already copied:' "${TEMP_ROOT}/copy-rerun.log")" "idempotent copy count"
 
 conflict_home="${TEMP_ROOT}/conflict-home"
 conflict_shared="${TEMP_ROOT}/conflict-shared"
