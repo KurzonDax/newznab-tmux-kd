@@ -120,7 +120,7 @@ class BackupService
                 'tiers_included' => $selection['tiers'],
                 'bytes' => filesize($dumpPath),
                 'sha256' => $this->catalog->checksum($dumpPath, $deadline),
-                'app_version' => config('app.version') ?: (InstalledVersions::getRootPackage()['pretty_version'] ?? 'unknown'),
+                'app_version' => InstalledVersions::getRootPackage()['pretty_version'] ?? 'unknown',
                 'db_server_version' => (string) DB::connection()->getPdo()->getAttribute(\PDO::ATTR_SERVER_VERSION),
                 'set_id' => $setId,
             ];

@@ -166,7 +166,6 @@ class MailRenderingTest extends TestCase
         $mailable->assertSeeInHtml('Accept invitation');
         $mailable->assertDontSeeInHtml('#667eea');
         $mailable->assertDontSeeInHtml('#764ba2');
-        $this->assertSame('incidents', 'incidents');
     }
 
     public function test_incident_detected_uses_alert_and_status_table(): void

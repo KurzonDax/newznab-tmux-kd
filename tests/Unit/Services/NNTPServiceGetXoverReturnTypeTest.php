@@ -42,11 +42,11 @@ final class NNTPServiceGetXoverReturnTypeTest extends TestCase
             ? [$returnType->getName()]
             : array_map(
                 fn ($type) => $type->getName(),
-                method_exists($returnType, 'getTypes') ? $returnType->getTypes() : []
+                $returnType->getTypes()
             );
 
         $isUnrestricted = in_array('mixed', $typeNames, true);
-        $permitsNntpError = in_array(NntpError::class, $typeNames, true) || in_array(\Error::class, $typeNames, true);
+        $permitsNntpError = in_array(NntpError::class, $typeNames, true);
 
         $this->assertTrue(
             $isUnrestricted || $permitsNntpError,

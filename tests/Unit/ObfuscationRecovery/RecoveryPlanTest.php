@@ -60,12 +60,25 @@ final class RecoveryPlanTest extends TestCase
 
     public function test_malformed_serialization_is_rejected_without_coercing_overflowed_integers(): void
     {
-        foreach ([[], ['files' => null], ['files' => [['identity' => 'x']]]] as $data) {
+        $media = new RecoveryFilePlan(str_repeat('a', 32), RecoveryFileRole::Media, 2250400, 4, 'feature.mkv', 'mkv');
+        $index = new RecoveryFilePlan('Index@example.invalid', RecoveryFileRole::Index, 300, 1, 'recovery.par2', 'par2');
+        $valid = (new RecoveryPlan(RecoveryAlgorithm::Media, 1, 1, 'group.fixture', 'epoch', str_repeat('b', 32), [$media, $index], str_repeat('c', 64)))->toArray();
+        // Each case below breaks one part of an otherwise accepted serialization.
+        $this->assertSame($valid, RecoveryPlan::fromArray($valid)->toArray());
+        $withoutDigest = $valid;
+        unset($withoutDigest['manifest_digest']);
+
+        foreach ([
+            'a missing plan key' => $withoutDigest,
+            'files that are not a list' => ['files' => ['first' => $valid['files'][0], 'second' => $valid['files'][1]]] + $valid,
+            'a file missing a key' => ['files' => [array_diff_key($valid['files'][0], ['format' => true]), $valid['files'][1]]] + $valid,
+            'an overflowed file size' => ['files' => [['decoded_bytes' => (float) PHP_INT_MAX * 2] + $valid['files'][0], $valid['files'][1]]] + $valid,
+        ] as $case => $data) {
             try {
                 RecoveryPlan::fromArray($data);
-                $this->fail('Incomplete plans must fail closed.');
-            } catch (InvalidArgumentException) {
-                $this->addToAssertionCount(1);
+                $this->fail('Accepted '.$case.'; incomplete plans must fail closed.');
+            } catch (InvalidArgumentException $exception) {
+                $this->assertSame('invalid_plan_serialization', $exception->getMessage(), $case);
             }
         }
     }

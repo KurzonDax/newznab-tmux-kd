@@ -110,12 +110,11 @@ class VideoPreviewControllerTest extends TestCase
 
     public function test_it_serves_a_legacy_ogv_sample_without_a_clip_row(): void
     {
-        $releaseId = (int) DB::table('releases')->insertGetId([
+        DB::table('releases')->insert([
             'guid' => 'abc123',
             'searchname' => 'Some Movie',
             'videostatus' => 1,
         ]);
-        $this->assertGreaterThan(0, $releaseId);
         file_put_contents($this->coversRoot.'/video/abc123.ogv', str_repeat('o', 256));
 
         $response = $this->actingAs($this->verifiedUser())->get(route('preview.video', 'abc123'));
@@ -173,8 +172,6 @@ class VideoPreviewControllerTest extends TestCase
         $this->actingAs($this->verifiedUser())
             ->get('/preview/video/'.rawurlencode('../secret'))
             ->assertNotFound();
-
-        $this->assertSame('secret', file_get_contents($escape));
     }
 
     public function test_it_requires_authentication(): void

@@ -92,7 +92,16 @@ class BackfillReleaseCompletionTest extends TestCase
         $this->releaseWithNzb(3, present: 99, declared: 100);  // 99%   -> 99-100 band
 
         $this->artisan('releases:backfill-completion', ['--dry-run' => true])
-            ->expectsOutputToContain('Completion band')
+            ->expectsTable(['Completion band', 'Releases', 'Share'], [
+                ['0% - <10%', 1, '33.3%'],
+                ['10% - <25%', 0, '0.0%'],
+                ['25% - <50%', 0, '0.0%'],
+                ['50% - <75%', 1, '33.3%'],
+                ['75% - <90%', 0, '0.0%'],
+                ['90% - <95%', 0, '0.0%'],
+                ['95% - <99%', 0, '0.0%'],
+                ['99% - 100%', 1, '33.3%'],
+            ])
             ->expectsOutputToContain('Examined 3 release(s): 3 measured')
             ->assertSuccessful();
     }

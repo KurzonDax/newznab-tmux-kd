@@ -124,7 +124,7 @@ const want = await js(`REL.filter(r=>r.name.toLowerCase().includes(${JSON.string
 ok('name search narrows to names containing the words', await count() === want && want > 0 && await every(`r.name.toLowerCase().includes(${JSON.stringify(FX.search.toLowerCase())})`), `${want}`);
 ok('typing keeps focus and the caret in the field', await js(`document.activeElement.id==='q'&&document.activeElement.selectionStart===${FX.search.length}`));
 await pick('cat', 'x264'); await close();
-ok('name search combines with the filters', await every(`catOf(r)==='x264'&&r.name.toLowerCase().includes(${JSON.stringify(FX.search.toLowerCase())})`) || await count() === 0);
+ok('name search combines with the filters', await every(`catOf(r)==='x264'&&r.name.toLowerCase().includes(${JSON.stringify(FX.search.toLowerCase())})`));
 await js(`document.querySelector('[data-clearq]').click()`); await sleep(200);
 ok('the clear button empties only the name search', await js(`state.q===''&&document.querySelector('#q').value===''&&state.cat.has('x264')`));
 await js(`(()=>{const q=document.querySelector('#q');q.value='zzqqxxnothing';q.dispatchEvent(new Event('input',{bubbles:true}));})()`); await sleep(500);

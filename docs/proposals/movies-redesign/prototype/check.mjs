@@ -79,7 +79,7 @@ ok('clicking a group chip names the page it opens and stays in the prototype', /
 // ---- all filters combine ----
 await pick('cat', 'HD'); await pick('cat', 'UHD'); await pick('res', '1080p'); await pick('res', '4K'); await pick('src', 'WEB'); await pick('genre', 'Action'); await pick('genre', 'Drama');
 await open('year'); await js(`document.querySelector('[data-ypick="decade:2020"]').click()`); await pick('score', '7'); await pick('score', '6'); await pick('cert', 'R'); await pick('aud', 'English'); await pick('lang', 'English'); await close();
-ok(`all filters combine (AND between menus, OR within)`, await every(`['HD','UHD'].includes(catOf(r))&&['1080p','4K'].includes(r.res)&&r.src==='WEB'&&f&&f.g.some(g=>g==='Action'||g==='Drama')&&+f.y>=2020&&+f.y<2030&&['7','6'].includes(scoreBand(f))&&f.cert==='R'&&audOf(r).includes('English')&&FLANG[r.f]==='English'`) || await js(`document.querySelector('.empty')!==null`));
+ok(`all filters combine (AND between menus, OR within)`, await every(`['HD','UHD'].includes(catOf(r))&&['1080p','4K'].includes(r.res)&&r.src==='WEB'&&f&&f.g.some(g=>g==='Action'||g==='Drama')&&+f.y>=2020&&+f.y<2030&&['7','6'].includes(scoreBand(f))&&f.cert==='R'&&audOf(r).includes('English')&&FLANG[r.f]==='English'`));
 await js(`document.querySelector('[data-clearall]').click()`); await sleep(100);
 ok('"Clear all" clears every filter and hides itself', !(await js(`anySet()`)) && await js(`getComputedStyle(document.querySelector('[data-clearall]')).visibility`) === 'hidden');
 
@@ -94,7 +94,7 @@ await pick('res', 'Unknown'); await close(); ok('Resolution Unknown: every row s
 await pick('src', 'Blu-ray'); await close(); ok('Source Blu-ray: every row is Blu-ray (remux reads "Remux")', await every(`r.src==='Blu-ray'`) && await js(`${ROWS}.every(r=>/^(Blu-ray|Remux)$/.test(r.children[4].textContent))`)); await pick('src', 'Any'); await close();
 await pick('genre', 'Horror'); await close(); ok('Genre Horror: every row\'s film is Horror', await every(`f&&f.g.includes('Horror')`)); await pick('genre', 'Any'); await close();
 await pick('cert', 'PG-13'); await close(); ok('Certificate PG-13: every row\'s film is PG-13', await every(`f&&f.cert==='PG-13'`)); await pick('cert', 'Any'); await close();
-await pick('aud', 'Hindi'); await close(); ok('Audio Hindi: every row carries a Hindi audio track (a multi-dub counts)', await every(`audOf(r).includes('Hindi')`) || await js(`!!document.querySelector('.empty')`)); await pick('aud', 'Any'); await close();
+await pick('aud', 'Hindi'); await close(); ok('Audio Hindi: every row carries a Hindi audio track (a multi-dub counts)', await every(`audOf(r).includes('Hindi')`)); await pick('aud', 'Any'); await close();
 await pick('aud', 'Unknown'); await close(); ok('Audio Unknown: every row has no known audio language (film-less releases included)', await every(`!ALANG[r.id]`) && await js(`!!document.querySelector('.feed tr[data-nofilm]')`)); await pick('aud', 'Any'); await close();
 await pick('lang', 'French'); await close(); ok('Language French: every row\'s film is originally French; releases with no film are left out', await every(`f&&FLANG[r.f]==='French'`) && await js(`!document.querySelector('.feed tr[data-nofilm]')`)); await pick('lang', 'Any'); await close();
 ok('Audio lists the languages present, English first, then A to Z, then Unknown; Language lists film languages, most first', await js(`(()=>{const c={};REL.forEach(r=>(ALANG[r.id]||[]).forEach(a=>c[a]=(c[a]||0)+1));const n=AUDS.slice(0,-1),e=n.filter(a=>a!=='English');return AUDS.at(-1)==='Unknown'&&n.every(a=>c[a])&&(!c.English||n[0]==='English')&&e.every((x,i)=>!i||e[i-1].localeCompare(x)<0)&&!AUDS.some(a=>/^(zxx|mul|und|q[a-t][a-z])$|-|\\(/i.test(a))&&LANGS_ON.length>1;})()`));
@@ -102,7 +102,7 @@ ok('Certificate lists only US certificates present, in order (NR included when s
 // score
 ok('Score options: 9+, 8–8.9, 7–7.9, 6–6.9, 5–5.9, Under 5, Too few votes', await js(`(()=>{document.querySelector('[data-ddtoggle=score]').click();const v=[...document.querySelectorAll('[data-ddpick=score]')].map(b=>b.textContent.trim()).join('|');document.querySelector('.pager .sum').click();return v;})()`) === '9+|8–8.9|7–7.9|6–6.9|5–5.9|Under 5|Too few votes');
 await pick('score', 'few'); await close(); ok('Too few votes: every film has no score or under 10 votes', await every(`f&&(f.sc==null||(f.vc!=null&&f.vc<10))`));
-await pick('score', 'few'); await pick('score', '9'); await close(); ok('Score 9+: every film scores 9+ with 10+ votes or an unknown count', await every(`f&&f.sc>=9&&(f.vc==null||f.vc>=10)`) || await js(`!!document.querySelector('.empty')`)); await pick('score', 'Any'); await close();
+await pick('score', 'few'); await pick('score', '9'); await close(); ok('Score 9+: every film scores 9+ with 10+ votes or an unknown count', await every(`f&&f.sc>=9&&(f.vc==null||f.vc>=10)`)); await pick('score', 'Any'); await close();
 // year
 await open('year');
 ok('Year menu: Any, decades 2020s…1900s, a from–to range; no list of single years (his ruling 2026-09-26)', await js(`(()=>{const d=[...document.querySelectorAll('[data-ypick^=decade]')].map(b=>b.textContent.trim());return !!document.querySelector('[data-ypick="any:0"]')&&d[0]==='2020s'&&d[d.length-1]==='1900s'&&!!document.querySelector('[data-yform] #yfrom')&&!document.querySelector('[data-ypick^=year],.ymenu .years');})()`));
@@ -164,10 +164,9 @@ await js(`document.querySelector('[data-bulk=clear]').click()`); await sleep(80)
 const hasBatch = await js(`(()=>{const [sk]=state.rsort.split('_');const rs=REL.filter(matchRel).sort((a,b)=>b.t-a.t||a.id-b.id);for(let p=0;p*50<rs.length;p++){const pg=rs.slice(p*50,p*50+50);for(let i=0;i+4<pg.length;i++){if(pg[i].f&&[1,2,3,4].every(k=>pg[i+k].f===pg[i].f&&dayKey(pg[i+k].t)===dayKey(pg[i].t)))return p+1;}}return 0;})()`);
 if (hasBatch) { await go(hasBatch === 1 ? '#/' : '#/p/' + hasBatch); const n0 = await js(`${ROWS}.length`); await js(`document.querySelector('[data-expand]').click()`); await sleep(80);
   ok('same-film batch collapses to three plus "Show N more", and expands', !!n0 && await js(`${ROWS}.length`) > n0 && /^Show fewer from/.test(await js(`document.querySelector('[data-expand]').textContent.trim()`)), 'page ' + hasBatch); await go('#/'); }
-else ok('same-film batch expander (no batch of 5 in this data)', true, 'not exercised');
 
 // ---- actions and dialogs ----
-await js(`document.querySelector('.feed [data-cart]').click()`); await sleep(80); ok('cart button toggles to a pressed coral state', await js(`document.querySelector('.feed [data-cart]').getAttribute('aria-pressed')==='true'`)); await js(`document.querySelector('.feed [data-cart]').click()`);
+await js(`document.querySelector('.feed [data-cart]').click()`); await sleep(80); ok('cart button toggles to a pressed state that is not coral', await js(`(()=>{const b=document.querySelector('.feed [data-cart]');return b.getAttribute('aria-pressed')==='true'&&getComputedStyle(b).backgroundColor!==getComputedStyle(document.querySelector('.feed .ia.dl')).backgroundColor;})()`)); await js(`document.querySelector('.feed [data-cart]').click()`);
 await js(`document.querySelector('.feed [data-watch]').click()`); await sleep(80); ok('follow button follows the film (pressed state)', await js(`document.querySelector('.feed [data-watch]').getAttribute('aria-pressed')==='true'`)); await js(`document.querySelector('.feed [data-watch]').click()`);
 { const bx = JSON.parse(await js(`(()=>{const e=document.querySelector('.feed [data-copynzb]');e.scrollIntoView({block:'center'});return JSON.stringify(e.getBoundingClientRect());})()`)); for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', {type, x: bx.x + bx.width / 2, y: bx.y + bx.height / 2, button: 'left', clickCount: 1}); } await sleep(400);
 ok('Copy NZB link copies the v1 t=get URL with the API key and says so', /\/api\/v1\/api\?t=get&id=[0-9a-f-]+&apikey=/.test(await js(`window.__copied||''`)) && /API key/.test(await js(`document.querySelector('#toast').textContent`)));
@@ -548,7 +547,7 @@ for (const h of ['#/','#/films','#/film/'+FX.film]) { await js(`location.hash=${
   const release = pick => js(`(()=>{const r=Object.values(BYID).find(r=>r.f&&FILM(r.f)&&BYFILM[r.f]&&(${pick})((DET.sim[r.id]||[]).map(i=>BYID[i]).filter(Boolean).length,BYFILM[r.f].length));return r?r.id:null;})()`);
   for (const [label, pick, similar, pager] of [['one page, no Similar releases', '(s,n)=>!s&&n>=2&&n<=50', false, false], ['one page, Similar releases', '(s,n)=>s&&n>=2&&n<=50', true, false], ['more than one page, Similar releases', '(s,n)=>s&&n>50', true, true], ['more than one page, no Similar releases', '(s,n)=>!s&&n>50', false, true]]) {
     const id = await release(pick);
-    if (id === null) { ok(`#870 details page, ${label}: no such release in this dataset`, true); continue; }
+    if (id === null) continue;
     await view('#/release/' + id);
     const drawn = await pagerDrawn(), space = similar ? await between('.sibs', '.simrel') : await endGap('.sibs');
     const want = similar && !pager ? 44 : 70;

@@ -16,7 +16,6 @@ use App\Services\MetadataProcessing\ConsoleGameDetails;
 use App\Services\MetadataProcessing\ConsoleGenres;
 use App\Services\ReleaseImageService;
 use App\Support\Data\ImageProcessingResult;
-use App\Support\SecondaryIndexDocuments;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -356,8 +355,13 @@ final class ConsoleGameDetailsTest extends TestCase
 
         $id = $this->lookUp($this->game());
 
-        $row = (array) DB::table('consoleinfo')->where('id', $id)->first();
-        $this->assertSame([[SecondarySearchIndex::Console, $id, SecondaryIndexDocuments::consoleFromArray($row)]], $documents);
+        $this->assertSame([[SecondarySearchIndex::Console, $id, [
+            'title' => 'Halo 3',
+            'platform' => 'Xbox 360',
+            'genres_id' => (int) DB::table('genres')->where('title', 'Shooter')->value('id'),
+            'releasedate_ts' => 1190678400,
+            'cover' => 0,
+        ]]], $documents);
     }
 
     public function test_a_failing_search_index_still_saves_the_game_and_links_the_release(): void

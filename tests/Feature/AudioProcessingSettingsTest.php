@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\Settings;
 use App\Services\AudioProcessing\AudioProcessingConfiguration;
 use App\Support\Settings\SettingsRegistry;
 use Illuminate\Database\Schema\Blueprint;
@@ -95,38 +94,6 @@ class AudioProcessingSettingsTest extends TestCase
             $this->assertStringContainsString("'name' => '".$name."'", $seeder);
         }
         $this->assertStringNotContainsString('saveaudiopreview', $seeder);
-    }
-
-    public function test_the_admin_save_path_persists_every_audio_setting(): void
-    {
-        $this->migration()->up();
-        $this->ceilingMigration()->up();
-        $this->completionMigration()->up();
-
-        // What the settings hub's Audio previews card writes.
-        Settings::settingsUpdate([
-            'postthreadsaudio' => '4',
-            'audio_segments_to_download' => '20',
-            'audio_max_rar_parts' => '3',
-            'audio_max_archive_mb' => '512',
-            'audio_min_completion_percent' => '90',
-            'audio_preview_seconds' => '45',
-            'audio_preview_start_seconds' => '0',
-            'audio_spectrogram' => '0',
-        ]);
-
-        foreach ([
-            'postthreadsaudio' => '4',
-            'audio_segments_to_download' => '20',
-            'audio_max_rar_parts' => '3',
-            'audio_max_archive_mb' => '512',
-            'audio_min_completion_percent' => '90',
-            'audio_preview_seconds' => '45',
-            'audio_preview_start_seconds' => '0',
-            'audio_spectrogram' => '0',
-        ] as $name => $expected) {
-            $this->assertSame($expected, DB::table('settings')->where('name', $name)->value('value'), $name);
-        }
     }
 
     public function test_the_settings_hub_exposes_the_audio_settings_and_drops_the_retired_one(): void

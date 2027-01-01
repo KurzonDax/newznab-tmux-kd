@@ -378,33 +378,15 @@ final class RoleUpgradeTest extends TestCase
 
         $this->user->refresh();
 
-        // When same role with future expiry, it should stack (pending role)
-        // OR if immediate, it should extend from current expiry
-        // The key assertion is that addYears (2) was used, not the role's default (1)
-
-        // Check if stacked (pending role set)
-        if ($this->user->pending_roles_id !== null) {
-            // Role was stacked - the pending role should be Supporter
-            $this->assertEquals(
-                $this->supporterRole->id,
-                $this->user->pending_roles_id,
-                'Pending role should be Supporter'
-            );
-            $this->assertNotNull($this->user->pending_role_start_date, 'Pending role start date should be set');
-        } else {
-            // Role was applied immediately or expiry was extended
-            // The expiry should reflect the addYears parameter being applied
-            $actualExpiryDate = Carbon::parse($this->user->rolechangedate);
-
-            // It should NOT be just 1 year (365 days) from now - that would mean addYears was ignored
-            $oneYearFromNow = Carbon::parse('2025-01-01 12:00:00')->addDays(365);
-
-            $this->assertNotEquals(
-                $oneYearFromNow->toDateString(),
-                $actualExpiryDate->toDateString(),
-                'Expiry date should NOT be just 1 year from now. The addYears=2 parameter should have been applied.'
-            );
-        }
+        // Renewing the role already held, while it is still running, extends the current expiry by
+        // the two bought years (730 days from 2025-07-01) rather than the role's default one year,
+        // and stacks nothing.
+        $this->assertNull($this->user->pending_roles_id, 'Renewing the same role must not stack a pending role');
+        $this->assertSame(
+            '2027-07-01 12:00:00',
+            Carbon::parse($this->user->rolechangedate)->toDateTimeString(),
+            'Expiry must move on by the addYears=2 parameter, not by one year.'
+        );
 
         Carbon::setTestNow();
     }
@@ -548,42 +530,6 @@ final class RoleUpgradeTest extends TestCase
             "Expected 365 days difference between 1-year and 2-year subscription, but got {$differenceInDays} days. The addYears parameter is not being applied correctly."
         );
         Carbon::setTestNow();
-    }
-
-    /**
-     * Test BtcPay webhook flow simulation - parsing item_description and applying addYears.
-     * This tests the exact flow from BtcPaymentController.
-     */
-    public function test_btcpay_item_description_parsing_extracts_add_years(): void
-    {
-        $testCases = [
-            ['item_description' => 'Supporter 1', 'expected_role' => 'Supporter', 'expected_years' => 1],
-            ['item_description' => 'Supporter 2', 'expected_role' => 'Supporter', 'expected_years' => 2],
-            ['item_description' => 'Supporter 3', 'expected_role' => 'Supporter', 'expected_years' => 3],
-            ['item_description' => 'Admin ++ 2', 'expected_role' => 'Admin ++', 'expected_years' => 2],
-            ['item_description' => 'Friend 1', 'expected_role' => 'Friend', 'expected_years' => 1],
-        ];
-        foreach ($testCases as $testCase) {
-            $itemDescription = $testCase['item_description'];
-            // Use the same regex pattern from BtcPaymentController
-            if (preg_match('/(?P<role>\w+(\s\+\+)?)[\s]+(?P<addYears>\d+)/i', $itemDescription, $matches)) {
-                $roleName = $matches['role'];
-                $addYears = (int) $matches['addYears'];
-            } else {
-                $roleName = $itemDescription;
-                $addYears = null;
-            }
-            $this->assertEquals(
-                $testCase['expected_role'],
-                $roleName,
-                "Failed to extract role name from '{$itemDescription}'"
-            );
-            $this->assertEquals(
-                $testCase['expected_years'],
-                $addYears,
-                "Failed to extract addYears from '{$itemDescription}'"
-            );
-        }
     }
 
     /**

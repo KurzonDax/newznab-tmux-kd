@@ -124,17 +124,16 @@ class TempWorkspaceServiceTest extends TestCase
         File::makeDirectory($release.'deep', 0777, true, true);
         File::put($release.'deep'.DIRECTORY_SEPARATOR.'c.txt', 'z');
 
-        $all = $this->svc->listFiles($release);
-        $this->assertNotEmpty($all);
-        $this->assertTrue(collect($all)->every(fn ($f) => method_exists($f, 'getPathname')));
+        $all = collect($this->svc->listFiles($release))
+            ->map(fn ($f) => str_replace(DIRECTORY_SEPARATOR, '/', $f->getRelativePathname()))
+            ->sort()->values()->all();
+        $this->assertSame(['a.txt', 'b.jpg', 'deep/c.txt'], $all);
 
-        $matches = $this->svc->listFiles($release, '/.*\.txt$/i');
-        $this->assertNotEmpty($matches);
-        foreach ($matches as $m) {
-            $this->assertIsArray($m);
-            $this->assertArrayHasKey(0, $m);
-            $this->assertTrue(File::isFile($m[0]));
-            $this->assertStringEndsWith('.txt', strtolower($m[0]));
+        $matches = collect($this->svc->listFiles($release, '/.*\.txt$/i'))
+            ->map(fn (array $m) => $m[0])->sort()->values()->all();
+        $this->assertSame([rtrim($release, '/\\').'/a.txt', rtrim($release, '/\\').'/deep/c.txt'], $matches);
+        foreach ($matches as $path) {
+            $this->assertTrue(File::isFile($path));
         }
     }
 

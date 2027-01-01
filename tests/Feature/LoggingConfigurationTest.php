@@ -67,8 +67,6 @@ class LoggingConfigurationTest extends TestCase
         } finally {
             @unlink($logPath);
         }
-
-        $this->assertNotContains('flare', config('logging.channels.stack.channels'));
     }
 
     public function test_stack_parses_comma_separated_channels(): void

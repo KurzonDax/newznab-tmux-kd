@@ -154,7 +154,7 @@ class BinariesStorageInternalsTest extends TestCase
         $this->assertSame(150, (int) $binary->partsize);
     }
 
-    public function test_sqlite_rollback_cleanup_keeps_unrelated_parts_with_same_article_number(): void
+    public function test_failed_transaction_rolls_back_its_rows_and_keeps_unrelated_parts(): void
     {
         DB::statement('CREATE TABLE collections (id INTEGER PRIMARY KEY, collectionhash VARCHAR(40) UNIQUE, noise VARCHAR(64))');
         DB::statement('CREATE TABLE binaries (id INTEGER PRIMARY KEY, collections_id INT)');
@@ -164,17 +164,12 @@ class BinariesStorageInternalsTest extends TestCase
         DB::table('binaries')->insert(['id' => 1, 'collections_id' => 1]);
         DB::table('parts')->insert(['binaries_id' => 1, 'number' => 777, 'messageid' => '<keep@example>', 'partnumber' => 1]);
 
-        $collectionHandler = new CollectionHandler;
-        $binaryHandler = new BinaryHandler;
-        $partHandler = new PartHandler;
-        $transaction = new HeaderStorageTransaction($collectionHandler, $binaryHandler, $partHandler);
+        $transaction = new HeaderStorageTransaction;
 
         $transaction->begin();
         DB::table('collections')->insert(['id' => 2, 'collectionhash' => 'rollback', 'noise' => $transaction->getBatchNoise()]);
         DB::table('binaries')->insert(['id' => 2, 'collections_id' => 2]);
         DB::table('parts')->insert(['binaries_id' => 2, 'number' => 777, 'messageid' => '<rollback@example>', 'partnumber' => 1]);
-        $this->setPrivateProperty($collectionHandler, 'insertedCollectionIds', [2 => true]);
-        $this->setPrivateProperty($binaryHandler, 'insertedBinaryIds', [2 => true]);
         $transaction->markError();
         $this->assertFalse($transaction->finish());
 

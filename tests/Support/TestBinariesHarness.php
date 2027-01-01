@@ -10,10 +10,6 @@ use App\Services\Binaries\MissedPartHandler;
 
 class TestBinariesHarness extends BinariesService
 {
-    public bool $failPartsInsert = false;
-
-    public ?int $failAfterFlushCount = null; // fail after N successful flushes
-
     private int $flushCount = 0;
 
     private array $testGroupMySQL = [];
@@ -97,15 +93,6 @@ class TestBinariesHarness extends BinariesService
                 $header['matches'] = $matches;
                 $parsedHeaders[] = $header;
             }
-        }
-
-        // If we are simulating a failure, do not perform any inserts; just mark all as missed.
-        if ($this->failPartsInsert) {
-            if ($enablePartRepair) {
-                $this->testMissedPartHandler->addMissingParts(array_unique($headersReceived), $group['id']);
-            }
-
-            return;
         }
 
         // Normal path: process and insert.

@@ -244,11 +244,7 @@ class HashedReleaseCategorizationTest extends TestCase
 
         $this->assertTrue($result->isSuccessful(), "Expected successful match for: $name");
         $this->assertSame($expectedMatchedBy, $result->matchedBy, "Wrong matchedBy tag for: $name");
-        $this->assertContains(
-            $result->categoryId,
-            [Category::OTHER_HASHED, Category::OTHER_MISC],
-            "Expected misc category for: $name"
-        );
+        $this->assertSame(Category::OTHER_HASHED, $result->categoryId, "Expected the hashed category for: $name");
     }
 
     #[DataProvider('gibberishNamesProvider')]
@@ -285,11 +281,7 @@ class HashedReleaseCategorizationTest extends TestCase
         $passable = $this->runPipeline($name);
 
         $this->assertTrue($passable->lockedToMisc, "Expected lockedToMisc for: $name");
-        $this->assertContains(
-            $passable->bestResult->categoryId,
-            [Category::OTHER_HASHED, Category::OTHER_MISC],
-            "Expected misc category for locked release: $name"
-        );
+        $this->assertSame(Category::OTHER_HASHED, $passable->bestResult->categoryId, "Expected the hashed category for locked release: $name");
     }
 
     #[DataProvider('gibberishNamesProvider')]
@@ -398,10 +390,10 @@ class HashedReleaseCategorizationTest extends TestCase
         $passable = $this->runPipeline($name, $groupName);
 
         $this->assertTrue($passable->lockedToMisc, "Expected lockedToMisc for: $name (group: $groupName)");
-        $this->assertContains(
+        $this->assertSame(
+            Category::OTHER_HASHED,
             $passable->bestResult->categoryId,
-            [Category::OTHER_HASHED, Category::OTHER_MISC],
-            "Hashed release '$name' in group '$groupName' should stay in misc, got category: {$passable->bestResult->categoryId}"
+            "Hashed release '$name' in group '$groupName' should stay hashed, got category: {$passable->bestResult->categoryId}"
         );
 
         // Verify it was NOT assigned a content category

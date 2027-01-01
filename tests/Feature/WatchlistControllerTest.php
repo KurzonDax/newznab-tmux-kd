@@ -242,7 +242,10 @@ final class WatchlistControllerTest extends TestCase
         $page = $this->actingAs($user)->get('/watchlist?tab=tv')->assertOk();
         $dom = new \DOMDocument;
         @$dom->loadHTML($page->getContent());
-        foreach ((new \DOMXPath($dom))->query('//*[@data-watchlist-count]') as $count) {
+        $counts = (new \DOMXPath($dom))->query('//*[@data-watchlist-count]');
+        $this->assertNotFalse($counts);
+        $this->assertGreaterThan(0, $counts->length, 'The header renders a watchlist count.');
+        foreach ($counts as $count) {
             $this->assertSame('1', trim($count->textContent));
         }
         $this->postJson('/watchlist/tv/12', ['categories' => [5030]])->assertOk()->assertJsonPath('counts', ['movies' => 0, 'tv' => 1]);

@@ -19,8 +19,6 @@ final class NzbServiceTest extends TestCase
         $subject = $method->invoke($service, '"Example.Release.part01.rar" yEnc', 12);
 
         $this->assertSame('"Example.Release.part01.rar" yEnc (1/12)', $subject);
-        $this->assertStringNotContainsString('" yEnc(1/12)', $subject);
-        $this->assertStringNotContainsString('"(1/12)', $subject);
     }
 
     public function test_build_binary_subject_trims_trailing_whitespace_before_part_suffix(): void

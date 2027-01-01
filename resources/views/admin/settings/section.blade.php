@@ -10,8 +10,7 @@
         </x-page-header>
     </x-panel>
 
-    {{-- isset(): this view is also rendered directly in tests, outside the session-error middleware. --}}
-    @php($validationErrors = isset($errors) ? $errors->all() : [])
+    @php($validationErrors = $errors->all())
     @if($validationErrors !== [])
         <div class="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
             <p class="font-medium text-red-800 dark:text-red-200">

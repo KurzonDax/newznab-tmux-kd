@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Services\NNTP\NntpProviderPool;
 use App\Support\ReleaseCompletion;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\ReleaseRepairingContextTest;
+use Tests\Support\InteractsWithSecondaryProviders;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 /**
@@ -17,6 +21,8 @@ use Tests\TestCase;
  */
 class ReleaseCompletionTest extends TestCase
 {
+    use InteractsWithSecondaryProviders;
+
     /**
      * @return array<string, array{0: mixed, 1: int}>
      */
@@ -71,8 +77,27 @@ class ReleaseCompletionTest extends TestCase
 
     public function test_the_rule_reads_an_array_row_as_it_reads_an_object(): void
     {
-        $this->assertFalse(ReleaseCompletion::stillRepairing((array) $this->row()));
-        $this->assertFalse(ReleaseCompletion::stillRepairing((array) $this->row(['completion' => 99])));
+        config(['app.timezone' => 'UTC']);
+        $tables = ProductionTables::fromAuthority();
+        $tables->create('settings', ['name', 'value']);
+        $tables->create('usenet_groups', ['id', 'name', 'active']);
+        $tables->create('usenet_group_provider_cursors');
+        DB::table('usenet_groups')->insert([['id' => 1, 'name' => 'alt.binaries.reading', 'active' => 1], ['id' => 2, 'name' => 'alt.binaries.passed', 'active' => 1]]);
+        $this->configureSecondaryProvider();
+        // The secondary is an hour past the post in group 1 (inside the window) and a day past it in group 2.
+        $this->secondaryPosition(1, '2026-10-01 11:00:00');
+        $this->secondaryPosition(2, '2026-10-02 10:00:00');
+
+        try {
+            foreach (['object' => $this->row(), 'array' => (array) $this->row()] as $shape => $row) {
+                $this->assertTrue(ReleaseCompletion::stillRepairing($row), 'A '.$shape.' row in a group still being read is pending.');
+            }
+            foreach (['object' => $this->row(['groups_id' => 2]), 'array' => (array) $this->row(['groups_id' => 2])] as $shape => $row) {
+                $this->assertFalse(ReleaseCompletion::stillRepairing($row), 'A '.$shape.' row the secondary has passed is not pending.');
+            }
+        } finally {
+            NntpProviderPool::forgetConfiguredProviders();
+        }
     }
 
     public function test_thresholds_outside_the_menu_fall_back_to_all_releases(): void

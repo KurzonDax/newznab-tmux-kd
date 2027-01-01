@@ -141,11 +141,21 @@ class TmdbClientTest extends TestCase
 
     public function test_search_movies_returns_null_when_not_configured(): void
     {
+        // A reachable API with results: only the missing key can make the
+        // client answer null, and it must not send the request at all.
+        Http::fake([
+            'api.themoviedb.org/3/search/movie*' => Http::response([
+                'page' => 1,
+                'results' => [['id' => 603, 'title' => 'The Matrix']],
+                'total_results' => 1,
+            ]),
+        ]);
         config(['tmdb.api_key' => '']);
         $client = new TmdbClient;
 
         $result = $client->searchMovies('Test');
         $this->assertNull($result);
+        Http::assertNothingSent();
     }
 
     // =========================================================================

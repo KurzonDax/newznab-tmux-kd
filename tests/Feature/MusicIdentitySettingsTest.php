@@ -89,22 +89,19 @@ final class MusicIdentitySettingsTest extends TestCase
 
     public function test_fresh_install_and_admin_surfaces_include_every_runtime_control(): void
     {
-        $seeder = file_get_contents(database_path('seeders/SettingsTableSeeder.php'));
         $registry = app(SettingsRegistry::class);
 
-        $this->assertIsString($seeder);
         foreach (array_keys(self::SETTINGS) as $name) {
-            $this->assertStringContainsString("'name' => '".$name."'", $seeder);
             $this->assertSame('music', $registry->locate($name)?->card->id, $name.' must stay editable from the hub.');
         }
 
-        $this->assertStringNotContainsString("'name' => 'music_identity_shadow'", $seeder);
         $this->assertFalse($registry->has('music_identity_shadow'), 'The retired shadow switch must not come back.');
 
         (new SettingsTableSeeder)->run();
         foreach (self::SETTINGS as $name => $default) {
             $this->assertSame($default, $this->settingValue($name));
         }
+        $this->assertNull($this->settingValue('music_identity_shadow'), 'A fresh install must not seed the retired shadow switch.');
     }
 
     public function test_runtime_configuration_clamps_workers_and_stays_dormant_without_an_endpoint(): void

@@ -466,15 +466,6 @@ class ManticoreSearchQueryTest extends TestCase
     }
 
     #[Test]
-    public function search_releases_filtered_uses_stable_id_tiebreak_sort_for_manticore(): void
-    {
-        $driverSource = file_get_contents(__DIR__.'/../../app/Services/Search/Drivers/ManticoreSearchDriver.php');
-
-        $this->assertIsString($driverSource);
-        $this->assertStringContainsString("\$query->sort('id', (\$criteria['web_search'] ?? false) ? 'desc' : \$order);", $driverSource);
-    }
-
-    #[Test]
     public function release_search_query_normalizes_media_info_filters(): void
     {
         $criteria = ReleaseSearchQuery::fromCriteria([
@@ -512,21 +503,5 @@ class ManticoreSearchQueryTest extends TestCase
 
         $reflection = new ReflectionClass(ManticoreSearchDriver::class);
         $this->assertNotContains('media_unique_id', $reflection->getConstant('RELEASE_FIELD_SEARCH_FIELDS'));
-    }
-
-    #[Test]
-    public function search_releases_filtered_scopes_field_queries_with_grouping_parentheses(): void
-    {
-        $driverSource = file_get_contents(__DIR__.'/../../app/Services/Search/Drivers/ManticoreSearchDriver.php');
-
-        $this->assertIsString($driverSource);
-        $this->assertStringContainsString(
-            '$terms[] = self::scopeReleaseSearchQuery((string) $value, $prepared, $selector);',
-            $driverSource
-        );
-        $this->assertStringNotContainsString(
-            "\$terms[] = '@@relaxed @'.\$key.' '.\$prepared;",
-            $driverSource
-        );
     }
 }

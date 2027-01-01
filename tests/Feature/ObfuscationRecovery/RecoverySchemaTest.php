@@ -99,7 +99,6 @@ final class RecoverySchemaTest extends TestCase
         $this->assertSame(1700000000000, $header->embedded_timestamp_ms);
         $this->assertNull($header->original_part);
         $this->assertNull($header->advertised_total);
-        $this->assertSame('Case@example.invalid', $header->message_id);
         $this->assertFalse(Schema::hasColumn('obfuscation_recovery_headers', 'collections_id'));
     }
 }

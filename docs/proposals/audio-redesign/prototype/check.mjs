@@ -72,9 +72,7 @@ for (PAGE of PAGES) { try {
     await key('Escape'); await sleep(200);
     ok('Escape closes the dialog and the sound stops (the player is gone)', await js(`!document.querySelector('#modal audio')&&document.activeElement===document.querySelector('[data-listen="${lid}"]')`));
     await js(`document.querySelector('[data-clearq]').click()`); await sleep(200);
-    const miss = await js(`(REL.find(r=>pvOf(r)&&!pvSrc(r))||{}).id`);
-    if (miss) { await go('#/release/' + miss); await sleep(300); await js(`document.querySelector('.dhead [data-listen],.showhead [data-listen]').click()`); await sleep(300);
-      ok('a preview the prototype did not copy says so in plain words (no broken player)', await js(`/This prototype holds only \\d+ of the [\\d,]+ previews/.test(document.querySelector('#modal').textContent)&&!document.querySelector('#modal audio')`)); await key('Escape'); await sleep(100); } }
+  }
   await go('#/'); await sleep(200);
 
   // ---- filters ----

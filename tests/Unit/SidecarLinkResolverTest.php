@@ -33,7 +33,7 @@ class SidecarLinkResolverTest extends TestCase
         }
     }
 
-    public function test_missing_segments_allow_naming_but_incomplete_or_mixed_donors_cannot_combine(): void
+    public function test_missing_segments_allow_naming_and_no_donor_inventory_does_not_combine(): void
     {
         $result = (new SidecarLinkResolver)->resolve([$this->evidence(['segment_numbers' => [1, 3], 'observed_segments' => 2])],
             [$this->descriptor()], [], $this->eligibility());

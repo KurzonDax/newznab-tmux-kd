@@ -533,9 +533,6 @@ final class AudioReleasesPageTest extends TestCase
         foreach (['preview-badge', 'sample-badge', 'clip-badge', '>Preview<', '>Sample<', '>Clip<'] as $chip) {
             $this->assertStringNotContainsString($chip, $table, 'no row shows '.$chip);
         }
-        $shared = (string) file_get_contents(resource_path('views/tv/partials/release-chip-list.blade.php'));
-        $this->assertStringNotContainsString('Listen', $shared, 'the release page\'s own chip line never shows Listen');
-        $this->assertStringNotContainsString('listen-badge', $shared);
 
         // the Listen dialog's markup: titled Listen, the release name under it, 560 px by class, no footer
         $html = (string) $response->getContent();

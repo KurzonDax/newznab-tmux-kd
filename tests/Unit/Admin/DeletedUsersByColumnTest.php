@@ -2,59 +2,102 @@
 
 namespace Tests\Unit\Admin;
 
-use PHPUnit\Framework\TestCase;
+use App\Http\Middleware\TrustedDevice2FAMiddleware;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\Support\Admin\InteractsWithAdminDashboard;
+use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ProductionTables;
+use Tests\TestCase;
 
 class DeletedUsersByColumnTest extends TestCase
 {
-    /**
-     * Test that the deleted users view displays the Deleted By column.
-     */
-    public function test_deleted_users_view_contains_deleted_by_column(): void
+    use InteractsWithAdminDashboard;
+    use IsolatedSqliteDatabase;
+
+    protected function setUp(): void
     {
-        $bladePath = __DIR__.'/../../../resources/views/admin/users/deleted.blade.php';
+        parent::setUp();
+        $this->bootIsolatedDatabase();
+        $this->bootAdminDashboard();
+        $this->withoutMiddleware(TrustedDevice2FAMiddleware::class);
+    }
 
-        $this->assertFileExists($bladePath);
-
-        $content = file_get_contents($bladePath);
-
-        // Check that the blade file contains the Deleted By column header
-        $this->assertStringContainsString('Deleted By', $content);
-        $this->assertStringContainsString('deleted_by', $content);
-        $this->assertStringContainsString('Self', $content);
-        $this->assertStringContainsString('System', $content);
+    protected function tearDown(): void
+    {
+        $this->resetGlobalComposerState();
+        $this->tearDownAdminListPage();
+        $this->tearDownIsolatedDatabase();
+        parent::tearDown();
     }
 
     /**
-     * Test that the UserActivityObserver handles deleting event.
+     * The deleted users list names who deleted each account.
      */
-    public function test_user_activity_observer_has_deleting_method(): void
+    public function test_deleted_users_page_names_who_deleted_each_account(): void
     {
-        $observerPath = __DIR__.'/../../../app/Observers/UserActivityObserver.php';
+        foreach (['Self' => 'invented_self', 'System' => 'invented_system', 'invented_admin' => 'invented_by_admin'] as $deletedBy => $username) {
+            $this->deletedUser($username, $deletedBy);
+        }
+        $this->deletedUser('invented_unknown', null);
 
-        $this->assertFileExists($observerPath);
+        $response = $this->actingAs($this->admin())->get(route('admin.deleted.users.index'));
 
-        $content = file_get_contents($observerPath);
-
-        // Check that the observer has the deleting method
-        $this->assertStringContainsString('public function deleting(User $user)', $content);
-        $this->assertStringContainsString("'Self'", $content);
-        $this->assertStringContainsString("'System'", $content);
-        $this->assertStringContainsString('deleted_by', $content);
+        $response->assertOk();
+        $html = (string) $response->getContent();
+        $this->assertMatchesRegularExpression('/<th[^>]*>\s*Deleted By\s*<\/th>/', $html);
+        $this->assertSame('Self', $this->cellFor($html, 'invented_self', 8));
+        $this->assertSame('System', $this->cellFor($html, 'invented_system', 8));
+        $this->assertSame('invented_admin', $this->cellFor($html, 'invented_by_admin', 8));
+        $this->assertSame('N/A', $this->cellFor($html, 'invented_unknown', 8));
     }
 
     /**
-     * Test that migration file exists for deleted_by column.
+     * Deleting an account records who did it: an administrator by name, the account itself as
+     * Self, and no signed-in user as System.
      */
-    public function test_migration_for_deleted_by_exists(): void
+    public function test_deleting_an_account_records_who_deleted_it(): void
     {
-        $migrationFiles = glob(__DIR__.'/../../../database/migrations/*add_deleted_by_to_users_table*');
+        $admin = $this->admin();
+        $byAdmin = $this->createUserWithRole('User');
+        $bySelf = $this->createUserWithRole('User');
+        $bySystem = $this->createUserWithRole('User');
 
-        $this->assertNotEmpty($migrationFiles, 'Migration file for deleted_by column should exist');
+        $this->actingAs($admin);
+        $byAdmin->delete();
+        $this->actingAs($bySelf);
+        $bySelf->delete();
+        Auth::logout();
+        $bySystem->delete();
 
-        $content = file_get_contents($migrationFiles[0]);
+        foreach ([[$byAdmin, $admin->username], [$bySelf, 'Self'], [$bySystem, 'System']] as [$user, $expected]) {
+            $this->assertSame($expected, User::withTrashed()->findOrFail($user->id)->deleted_by);
+            $activity = DB::table('user_activities')->where('user_id', $user->id)->where('activity_type', 'deleted')->first();
+            $this->assertNotNull($activity);
+            $this->assertSame($expected, json_decode((string) $activity->metadata, true)['deleted_by']);
+        }
+    }
 
-        $this->assertStringContainsString('deleted_by', $content);
-        $this->assertStringContainsString('->nullable()', $content);
+    /**
+     * The migration adds deleted_by as a nullable column and takes it away again.
+     */
+    public function test_the_deleted_by_migration_adds_a_nullable_column(): void
+    {
+        Schema::drop('users');
+        ProductionTables::fromAuthority()->create('users', ['id', 'username', 'email', 'deleted_at']);
+        $migration = require database_path('migrations/2026_02_09_114731_add_deleted_by_to_users_table.php');
+
+        $migration->up();
+
+        $this->assertTrue(Schema::hasColumn('users', 'deleted_by'));
+        DB::table('users')->insert(['id' => 1, 'username' => 'invented', 'email' => 'invented@example.test']);
+        $this->assertNull(DB::table('users')->where('id', 1)->value('deleted_by'));
+
+        $migration->down();
+
+        $this->assertFalse(Schema::hasColumn('users', 'deleted_by'));
     }
 
     /**
@@ -75,17 +118,37 @@ class DeletedUsersByColumnTest extends TestCase
     }
 
     /**
-     * Test that the AdminPageController includes metadata in activity data.
+     * The dashboard's activity payload carries each activity's metadata, which is where the
+     * dashboard reads who deleted an account.
      */
-    public function test_admin_controller_includes_metadata_in_activity(): void
+    public function test_dashboard_activity_payload_carries_the_deleted_by_metadata(): void
     {
-        $controllerPath = __DIR__.'/../../../app/Http/Controllers/Admin/AdminPageController.php';
+        DB::table('user_activities')->insert([
+            'username' => 'invented_gone',
+            'activity_type' => 'deleted',
+            'description' => 'User deleted: invented_gone',
+            'metadata' => json_encode(['email' => 'gone@example.test', 'deleted_by' => 'Self']),
+            'created_at' => now(),
+        ]);
 
-        $this->assertFileExists($controllerPath);
+        $this->actingAs($this->admin())
+            ->getJson(route('admin.api.dashboard-data'))
+            ->assertOk()
+            ->assertJsonPath('recent_activity.0.type', 'deleted')
+            ->assertJsonPath('recent_activity.0.metadata.deleted_by', 'Self');
+    }
 
-        $content = file_get_contents($controllerPath);
-
-        // Check that the controller includes metadata in activity data
-        $this->assertStringContainsString("'metadata' => \$activity->metadata", $content);
+    private function deletedUser(string $username, ?string $deletedBy): void
+    {
+        DB::table('users')->insert([
+            'username' => $username,
+            'email' => $username.'@example.test',
+            'password' => 'invented',
+            'roles_id' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => now(),
+            'deleted_by' => $deletedBy,
+        ]);
     }
 }

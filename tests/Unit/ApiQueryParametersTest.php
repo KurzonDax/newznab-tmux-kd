@@ -54,4 +54,25 @@ final class ApiQueryParametersTest extends TestCase
 
         self::assertFalse($this->parameters->hasValidSort($request));
     }
+
+    public function test_categories_default_for_a_null_cat(): void
+    {
+        $request = Request::create('/', 'GET', ['cat' => null]);
+
+        self::assertSame([-1], $this->parameters->categories($request));
+    }
+
+    public function test_categories_decode_a_url_encoded_cat_string(): void
+    {
+        $request = Request::create('/', 'GET', ['cat' => '2030%2C2040']);
+
+        self::assertSame(['2030', '2040'], $this->parameters->categories($request));
+    }
+
+    public function test_categories_normalize_array_input(): void
+    {
+        $request = Request::create('/', 'GET', ['cat' => ['2030', '', null, '2040']]);
+
+        self::assertSame(['2030', '2040'], $this->parameters->categories($request));
+    }
 }

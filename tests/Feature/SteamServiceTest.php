@@ -132,7 +132,6 @@ class SteamServiceTest extends TestCase
         $results = $this->service->searchMultiple('Witcher', 10);
 
         $this->assertNotEmpty($results);
-        $this->assertGreaterThanOrEqual(1, $results->count());
     }
 
     // ==========================================

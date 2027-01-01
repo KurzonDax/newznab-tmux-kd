@@ -123,10 +123,26 @@ class StreamingDirectoryCleanerTest extends TestCase
 
     public function test_failed_deletions_resets_between_runs(): void
     {
-        $this->makeFile('x.txt');
-        $cleaner = new StreamingDirectoryCleaner;
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('Read-only directory permissions do not block root.');
+        }
 
+        $this->makeFile('locked/keepme.txt');
+        chmod($this->base.'/locked', 0555);
+
+        $cleaner = new StreamingDirectoryCleaner;
+        set_error_handler(fn (): bool => true, E_WARNING);
+        try {
+            $cleaner->deleteFiles($this->base);
+        } finally {
+            restore_error_handler();
+            chmod($this->base.'/locked', 0777);
+        }
+        $this->assertSame(1, $cleaner->failedDeletions());
+
+        // The directory is writable again, so this run fails nothing.
         $cleaner->deleteFiles($this->base);
+
         $this->assertSame(0, $cleaner->failedDeletions());
     }
 

@@ -172,16 +172,4 @@ class SteamDTOsTest extends TestCase
         $this->assertNull($game->price);
         $this->assertNull($game->metacriticScore);
     }
-
-    public function test_game_data_immutability(): void
-    {
-        $game = new SteamGameData(1, 'Test');
-
-        // This should be a compile error in strict mode, or readonly
-        // We just verify the properties are accessible but not writable
-        $this->assertSame(1, $game->steamId);
-        $this->assertSame('Test', $game->title);
-
-        // The readonly keyword ensures immutability at compile time
-    }
 }

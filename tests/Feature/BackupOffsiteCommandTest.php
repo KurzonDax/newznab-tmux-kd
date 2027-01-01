@@ -42,11 +42,11 @@ class BackupOffsiteCommandTest extends TestCase
                 return Process::result('/usr/bin/rsync'.PHP_EOL);
             }
 
-            if (isset($process->environment['OFFSITE_SOURCE'], $process->environment['OFFSITE_TEMP'])) {
+            if (($copy = $this->rsyncCopy($process)) !== null) {
                 $copies++;
                 $this->assertLessThanOrEqual(config('nntmux-backup.offsite_process_timeout_seconds'), $process->timeout);
                 $this->assertGreaterThan($process->timeout, config('nntmux-backup.offsite_lock_seconds'));
-                copy($process->environment['OFFSITE_SOURCE'], $process->environment['OFFSITE_TEMP']);
+                copy($copy[0], $copy[1]);
             }
 
             return Process::result();
@@ -219,9 +219,9 @@ class BackupOffsiteCommandTest extends TestCase
                 return Process::result('/usr/bin/rsync'.PHP_EOL);
             }
 
-            if (isset($process->environment['OFFSITE_SOURCE'], $process->environment['OFFSITE_TEMP'])) {
-                $bytes = (string) file_get_contents($process->environment['OFFSITE_SOURCE']);
-                file_put_contents($process->environment['OFFSITE_TEMP'], strrev($bytes));
+            if (($copy = $this->rsyncCopy($process)) !== null) {
+                $bytes = (string) file_get_contents($copy[0]);
+                file_put_contents($copy[1], strrev($bytes));
             }
 
             return Process::result();
@@ -263,8 +263,8 @@ class BackupOffsiteCommandTest extends TestCase
             }
 
             $copyAttempt++;
-            if ($copyAttempt === 1) {
-                copy($process->environment['OFFSITE_SOURCE'], $process->environment['OFFSITE_TEMP']);
+            if ($copyAttempt === 1 && ($copy = $this->rsyncCopy($process)) !== null) {
+                copy($copy[0], $copy[1]);
 
                 return Process::result();
             }
@@ -308,8 +308,8 @@ class BackupOffsiteCommandTest extends TestCase
                 return Process::result('/usr/bin/rsync'.PHP_EOL);
             }
 
-            if (isset($process->environment['OFFSITE_SOURCE'], $process->environment['OFFSITE_TEMP'])) {
-                copy($process->environment['OFFSITE_SOURCE'], $process->environment['OFFSITE_TEMP']);
+            if (($copy = $this->rsyncCopy($process)) !== null) {
+                copy($copy[0], $copy[1]);
             }
 
             return Process::result();
@@ -671,11 +671,26 @@ class BackupOffsiteCommandTest extends TestCase
                 return Process::result('/usr/bin/rsync'.PHP_EOL);
             }
 
-            if (isset($process->environment['OFFSITE_SOURCE'], $process->environment['OFFSITE_TEMP'])) {
-                copy($process->environment['OFFSITE_SOURCE'], $process->environment['OFFSITE_TEMP']);
+            if (($copy = $this->rsyncCopy($process)) !== null) {
+                copy($copy[0], $copy[1]);
             }
 
             return Process::result();
         });
+    }
+
+    /**
+     * The source and temporary destination of a faked rsync copy, or null for any other command.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    private function rsyncCopy(PendingProcess $process): ?array
+    {
+        $command = $process->command;
+        if (! is_array($command) || count($command) !== 5 || array_slice($command, 1, 2) !== ['--partial', '--inplace']) {
+            return null;
+        }
+
+        return [(string) $command[3], (string) $command[4]];
     }
 }

@@ -83,7 +83,6 @@ class NfoProcessingReliabilityTest extends TestCase
         $service->processNfoFiles(Mockery::mock(NNTPService::class));
 
         $this->assertSame([1], $releaseIds);
-        $this->assertStringContainsString('AND r.nzbstatus = 1', NfoService::NfoQueryString());
     }
 
     #[Test]

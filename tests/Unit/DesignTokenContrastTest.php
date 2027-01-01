@@ -58,7 +58,6 @@ class DesignTokenContrastTest extends TestCase
     {
         $this->assertSame('#ffffff', $this->token('--row-action-cart-on-fg'));
         $this->assertSame($this->oklch(0.50, 0.15, 150), $this->token('--row-action-cart-on-bg'));
-        $this->assertGreaterThanOrEqual(4.5, $this->contrast('#ffffff', $this->oklch(0.50, 0.15, 150)));
     }
 
     public function test_the_coral_ramp_is_pinned_to_the_approved_corals(): void

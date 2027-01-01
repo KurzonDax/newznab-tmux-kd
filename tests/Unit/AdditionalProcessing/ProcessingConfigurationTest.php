@@ -7,8 +7,7 @@ namespace Tests\Unit\AdditionalProcessing;
 use App\Services\AdditionalProcessing\Config\ProcessingConfiguration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\TestCase;
-use ReflectionClass;
+use Tests\TestCase;
 use Tests\Unit\AudioProcessing\AudioProcessingConfigurationTest;
 
 /**
@@ -70,30 +69,9 @@ class ProcessingConfigurationTest extends TestCase
         $this->assertSame(0, preg_match($this->pattern('supportFileRegex'), 'show.mkv'));
     }
 
-    #[Test]
-    public function the_audio_file_list_no_longer_lives_here(): void
-    {
-        $this->assertFalse(
-            (new ReflectionClass(ProcessingConfiguration::class))->hasConstant('AUDIO_FILE_REGEX'),
-            'Audio selection belongs to AudioProcessingConfiguration.'
-        );
-    }
-
     private function pattern(string $property): string
     {
-        $reflection = new ReflectionClass(ProcessingConfiguration::class);
-        /** @var ProcessingConfiguration $config */
-        $config = $reflection->newInstanceWithoutConstructor();
-
-        $value = match ($property) {
-            'videoFileRegex' => '\.(AVI|F4V|IFO|M1V|M2V|M4V|MKV|MOV|MP4|MPEG|MPG|MPGV|MPV|OGV|QT|RM|RMVB|TS|VOB|WMV)',
-            'supportFileRegex' => '\.(?:vol\d{1,3}\+\d{1,3}|par2|srs|sfv|nzb)',
-            default => throw new \InvalidArgumentException($property),
-        };
-
-        $reflectionProperty = new \ReflectionProperty(ProcessingConfiguration::class, $property);
-        $reflectionProperty->setValue($config, $value);
-
-        return '/(.*)'.$config->{$property}.'$/i';
+        // The configuration as the application builds it, not a value typed into the test.
+        return '/(.*)'.(new ProcessingConfiguration)->{$property}.'$/i';
     }
 }

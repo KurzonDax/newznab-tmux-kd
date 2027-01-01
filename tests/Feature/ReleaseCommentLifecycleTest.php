@@ -62,15 +62,6 @@ final class ReleaseCommentLifecycleTest extends TestCase
         $this->assertDatabaseMissing('release_comments', ['id' => $commentId]);
     }
 
-    public function test_details_controller_submission_no_longer_reads_or_passes_gid(): void
-    {
-        $controller = file_get_contents(app_path('Http/Controllers/DetailsController.php'));
-
-        $this->assertIsString($controller);
-        $this->assertStringContainsString('ReleaseComment::addComment((int) $data[\'id\']', $controller);
-        $this->assertStringNotContainsString("\$data['gid']", $controller);
-    }
-
     public function test_details_paginate_only_visible_comments_and_keep_the_total_on_every_page(): void
     {
         for ($number = 1; $number <= 26; $number++) {

@@ -159,10 +159,7 @@ class BackupOffsiteService
                 (int) config('nntmux-backup.offsite_process_timeout_seconds'),
                 $remainingOperationSeconds,
             );
-            $result = Process::env([
-                'OFFSITE_SOURCE' => $file['dump_path'],
-                'OFFSITE_TEMP' => $temporaryDump,
-            ])->timeout($timeout)
+            $result = Process::timeout($timeout)
                 ->run([$rsync, '--partial', '--inplace', $file['dump_path'], $temporaryDump]);
 
             if (! $result->successful()) {

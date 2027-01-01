@@ -44,14 +44,6 @@ final class UpdateUserAccessedApiTest extends TestCase
         $this->assertNull($event->ip);
     }
 
-    public function test_listener_is_properly_structured(): void
-    {
-        // Test that the listener class exists and is properly structured
-        $listener = new UpdateUserAccessedApi;
-        $this->assertInstanceOf(UpdateUserAccessedApi::class, $listener);
-        $this->assertTrue(method_exists($listener, 'handle'));
-    }
-
     public function test_event_stores_user_and_ip_correctly(): void
     {
         $user = new stdClass;

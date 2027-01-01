@@ -143,9 +143,6 @@ class NntmuxSearchReconcileFetchIndexedIdsTest extends TestCase
         $this->assertNotNull($client->capturedSql);
         $this->assertStringContainsString('LIMIT 500', $client->capturedSql);
         $this->assertStringContainsString('OPTION max_matches=500', $client->capturedSql);
-        $driverSource = file_get_contents(__DIR__.'/../../app/Services/Search/Drivers/ManticoreSearchDriver.php');
-        self::assertIsString($driverSource);
-        self::assertStringContainsString('ORDER BY id ASC', $driverSource);
     }
 
     #[Test]

@@ -47,7 +47,7 @@ class ApiController extends BasePageController
 
     protected ApiReleaseRowCache $releaseRowCache;
 
-    private ?ApiQueryParameters $queryParameters = null;
+    private ApiQueryParameters $queryParameters;
 
     private ApiUsageService $usageService;
 
@@ -709,7 +709,7 @@ class ApiController extends BasePageController
      */
     public function categoryID(Request $request): array
     {
-        return $this->parameters()->categories($request);
+        return $this->queryParameters->categories($request);
     }
 
     /**
@@ -719,7 +719,7 @@ class ApiController extends BasePageController
      */
     public function group(Request $request): string|int|bool
     {
-        return $this->parameters()->group($request);
+        return $this->queryParameters->group($request);
     }
 
     /**
@@ -727,7 +727,7 @@ class ApiController extends BasePageController
      */
     public function limit(Request $request): int
     {
-        return $this->parameters()->limit($request);
+        return $this->queryParameters->limit($request);
     }
 
     /**
@@ -735,7 +735,7 @@ class ApiController extends BasePageController
      */
     public function offset(Request $request): int
     {
-        return $this->parameters()->offset($request);
+        return $this->queryParameters->offset($request);
     }
 
     /**
@@ -820,11 +820,6 @@ class ApiController extends BasePageController
     public function getCachedUserStats(int $userId): object
     {
         return $this->usage()->statistics($userId);
-    }
-
-    private function parameters(): ApiQueryParameters
-    {
-        return $this->queryParameters ?? new ApiQueryParameters;
     }
 
     private function usage(): ApiUsageService

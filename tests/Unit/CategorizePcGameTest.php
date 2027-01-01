@@ -158,10 +158,8 @@ class CategorizePcGameTest extends TestCase
                 poster: ''
             );
             $result = $this->categorizer->categorize($context);
-            // Either not matched, or matched to a non-PC_GAMES category (like PC_MAC)
-            if ($result->isSuccessful()) {
-                $this->assertNotSame(Category::PC_GAMES, $result->categoryId, "Did not expect PC_GAMES for console/Mac: $name");
-            }
+            // Either not matched (Other Misc), or matched to a non-PC_GAMES category (like PC_MAC)
+            $this->assertNotSame(Category::PC_GAMES, $result->categoryId, "Did not expect PC_GAMES for console/Mac: $name");
         }
     }
 

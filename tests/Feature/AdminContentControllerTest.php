@@ -184,7 +184,7 @@ class AdminContentControllerTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Leave blank to save content without a page title.');
-        $response->assertDontSee('name="title" required', false);
+        $this->assertTitleInputIsOptional($response->getContent());
     }
 
     public function test_content_form_mounts_the_rich_text_editor(): void
@@ -226,7 +226,7 @@ class AdminContentControllerTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Leave blank to save content without a page title.');
-        $response->assertDontSee('name="title" required', false);
+        $this->assertTitleInputIsOptional($response->getContent());
     }
 
     public function test_admin_can_update_existing_content_without_a_title(): void
@@ -579,6 +579,16 @@ class AdminContentControllerTest extends TestCase
         $this->assertStringContainsString('A reply is required.', $alerts);
         $this->assertStringNotContainsString('Reply added.', $alerts);
         $this->assertStringNotContainsString('Thread created.', $alerts);
+    }
+
+    private function assertTitleInputIsOptional(string|false $html): void
+    {
+        $document = new DOMDocument;
+        $document->loadHTML((string) $html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $title = $document->getElementById('title');
+
+        $this->assertInstanceOf(DOMElement::class, $title);
+        $this->assertFalse($title->hasAttribute('required'), 'The content title input must not be required.');
     }
 
     private function createContent(array $overrides = []): Content

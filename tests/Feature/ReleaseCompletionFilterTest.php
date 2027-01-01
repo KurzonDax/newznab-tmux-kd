@@ -46,18 +46,4 @@ final class ReleaseCompletionFilterTest extends TestCase
         $this->assertStringContainsString("'r.completion'", (string) $projection);
         $this->assertStringContainsString("'completion',", (string) $observer);
     }
-
-    public function test_both_query_paths_apply_the_same_threshold(): void
-    {
-        $browse = file_get_contents(app_path('Services/Releases/ReleaseBrowseService.php'));
-        $search = file_get_contents(app_path('Services/Releases/ReleaseSearchService.php'));
-
-        // Plain category browse resolves it in SQL...
-        $this->assertStringContainsString('AND r.completion >= %d', (string) $browse);
-        $this->assertStringContainsString("'min_completion' => \$minCompletion", (string) $browse);
-
-        // ...and keyword search hands it to the index, with the MySQL fallback matching.
-        $this->assertStringContainsString("'min_completion' => \$minCompletion", (string) $search);
-        $this->assertStringContainsString("sprintf('r.completion >= %d', \$minCompletion)", (string) $search);
-    }
 }

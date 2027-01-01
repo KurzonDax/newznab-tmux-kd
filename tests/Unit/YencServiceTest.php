@@ -271,13 +271,6 @@ class YencServiceTest extends TestCase
         $this->assertEquals($data, $decoded);
     }
 
-    public function test_service_can_be_resolved_from_container(): void
-    {
-        $service = app(YencService::class);
-
-        $this->assertInstanceOf(YencService::class, $service);
-    }
-
     public function test_facade_works(): void
     {
         $this->assertTrue(Yenc::enabled());

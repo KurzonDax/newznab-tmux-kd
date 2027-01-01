@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Services\ReleaseImageService;
-use App\Services\TvBannerService;
 use App\Services\TvProcessing\Pipes\TvdbPipe;
 use App\Services\TvProcessing\Providers\TvdbProvider;
 use App\Services\TvProcessing\TvProcessingPassable;
@@ -120,9 +119,8 @@ final class FetchTvBannersCommandTest extends TestCase
         ]);
         $provider->shouldReceive('add')->once()->andReturn($videoId);
         $provider->shouldReceive('getPoster')->once()->with($videoId)->andReturn(1);
-        $provider->shouldReceive('getBanner')->once()->with($videoId, 4001)->andReturnUsing(
-            fn (): bool => $this->app->make(TvBannerService::class)->fetch($videoId, 4001),
-        );
+        // The real TvdbProvider::getBanner() runs, so the banner comes from its own TvBannerService call.
+        $provider->shouldReceive('getBanner')->once()->with($videoId, 4001)->passthru();
         $provider->shouldReceive('setVideoIdFound')->once()->with($videoId, 99, 0);
 
         $pipe = (new TvdbPipe)->setEchoOutput(false);
