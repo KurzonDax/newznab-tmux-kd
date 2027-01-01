@@ -52,35 +52,4 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
         ];
     }
-
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
-    public function unverified(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
-            'verified' => false,
-        ]);
-    }
-
-    /**
-     * Set a specific role for the user.
-     */
-    public function withRole(int $roleId): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'roles_id' => $roleId,
-        ]);
-    }
-
-    /**
-     * Set a role expiration date.
-     */
-    public function withRoleExpiration(\DateTimeInterface|string|null $date): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'rolechangedate' => $date,
-        ]);
-    }
 }

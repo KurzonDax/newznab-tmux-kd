@@ -19,7 +19,6 @@ return [
     ],
     'throwaway_patterns' => [
         '/^pulse_/',
-        '/^telescope_/',
         '/(?:^|_)stats(?:_|$)/',
         '/(?:^|_)logs?(?:_|$)/',
     ],

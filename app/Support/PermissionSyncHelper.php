@@ -23,8 +23,6 @@ class PermissionSyncHelper
     ];
 
     private const ROLE_EXTRA_PERMISSIONS = [
-        'canpreview' => 'preview',
-        'hideads' => 'hideads',
         'editrelease' => 'edit release',
     ];
 

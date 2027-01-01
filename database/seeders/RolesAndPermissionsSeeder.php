@@ -17,8 +17,6 @@ class RolesAndPermissionsSeeder extends Seeder
         app('cache')->forget('spatie.permission.cache');
 
         // create permissions
-        Permission::create(['name' => 'preview', 'guard_name' => 'web']);
-        Permission::create(['name' => 'hideads', 'guard_name' => 'web']);
         Permission::create(['name' => 'edit release', 'guard_name' => 'web']);
         Permission::create(['name' => 'view console', 'guard_name' => 'web']);
         Permission::create(['name' => 'view movies', 'guard_name' => 'web']);
@@ -28,17 +26,6 @@ class RolesAndPermissionsSeeder extends Seeder
         Permission::create(['name' => 'view adult', 'guard_name' => 'web']);
         Permission::create(['name' => 'view books', 'guard_name' => 'web']);
         Permission::create(['name' => 'view other', 'guard_name' => 'web']);
-        Permission::create(['name' => 'preview', 'guard_name' => 'api']);
-        Permission::create(['name' => 'hideads', 'guard_name' => 'api']);
-        Permission::create(['name' => 'edit release', 'guard_name' => 'api']);
-        Permission::create(['name' => 'view console', 'guard_name' => 'api']);
-        Permission::create(['name' => 'view movies', 'guard_name' => 'api']);
-        Permission::create(['name' => 'view audio', 'guard_name' => 'api']);
-        Permission::create(['name' => 'view pc', 'guard_name' => 'api']);
-        Permission::create(['name' => 'view tv', 'guard_name' => 'api']);
-        Permission::create(['name' => 'view adult', 'guard_name' => 'api']);
-        Permission::create(['name' => 'view books', 'guard_name' => 'api']);
-        Permission::create(['name' => 'view other', 'guard_name' => 'api']);
 
         // create roles and assign created permissions
 
@@ -56,7 +43,7 @@ class RolesAndPermissionsSeeder extends Seeder
         );
 
         $roleUser->save();
-        $roleUser->givePermissionTo(['preview', 'view console', 'view movies', 'view audio', 'view pc', 'view tv', 'view adult', 'view books']);
+        $roleUser->givePermissionTo(['view console', 'view movies', 'view audio', 'view pc', 'view tv', 'view adult', 'view books']);
 
         $roleAdmin = Role::create(
             [
@@ -72,7 +59,7 @@ class RolesAndPermissionsSeeder extends Seeder
         );
 
         $roleAdmin->save();
-        $roleAdmin->givePermissionTo(['preview', 'hideads', 'edit release', 'view console', 'view movies', 'view audio', 'view pc', 'view tv', 'view adult', 'view books', 'view other']);
+        $roleAdmin->givePermissionTo(['edit release', 'view console', 'view movies', 'view audio', 'view pc', 'view tv', 'view adult', 'view books', 'view other']);
 
         $roleDisabled = Role::create(
             [
@@ -102,7 +89,7 @@ class RolesAndPermissionsSeeder extends Seeder
             ]
         );
         $roleMod->save();
-        $roleMod->givePermissionTo(['preview', 'hideads', 'edit release', 'view console', 'view movies', 'view audio', 'view pc', 'view tv', 'view adult', 'view books', 'view other']);
+        $roleMod->givePermissionTo(['edit release', 'view console', 'view movies', 'view audio', 'view pc', 'view tv', 'view adult', 'view books', 'view other']);
 
         $roleFriend = Role::create(
             [
@@ -117,6 +104,6 @@ class RolesAndPermissionsSeeder extends Seeder
             ]
         );
         $roleFriend->save();
-        $roleFriend->givePermissionTo(['preview', 'hideads', 'view console', 'view movies', 'view audio', 'view pc', 'view tv', 'view adult', 'view books', 'view other']);
+        $roleFriend->givePermissionTo(['view console', 'view movies', 'view audio', 'view pc', 'view tv', 'view adult', 'view books', 'view other']);
     }
 }

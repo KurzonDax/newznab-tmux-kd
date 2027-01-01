@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Binaries;
 
 use App\Enums\HeaderScanDirection;
-use App\Models\Settings;
 use App\Models\UsenetGroup;
 use App\Services\BlacklistService;
 use App\Services\NNTP\NNTPService;
@@ -202,14 +201,6 @@ class BinariesService
     }
 
     /**
-     * Log the indexer start time.
-     */
-    public function logIndexerStart(): void
-    {
-        Settings::query()->where('name', '=', 'last_run_time')->update(['value' => now()]);
-    }
-
-    /**
      * Download new headers for a single group.
      *
      * @param  array<string, mixed>  $groupMySQL  Array of MySQL results for a single group.
@@ -221,7 +212,6 @@ class BinariesService
     public function updateGroup(array $groupMySQL, int $maxHeaders = 0): void
     {
         $startGroup = now();
-        $this->logIndexerStart();
 
         $nntp = $this->getNntp();
 
