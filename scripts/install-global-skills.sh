@@ -6,7 +6,7 @@
 
 set -Eeuo pipefail
 
-SKILL_COUNT=119
+SKILL_COUNT=124
 DRY_RUN=0
 COPY_MODE=0
 SHARED_SKILLS_DIR="${SKILLS_GLOBAL_DIR:-${HOME:?HOME must be set}/.agents/skills}"
@@ -92,7 +92,7 @@ run_command npx --yes skills add jeffallan/claude-skills --global --yes --skill 
 
 run_command npx --yes skills add leeovery/claude-laravel --global --yes --skill laravel-quality
 
-run_command npx --yes skills add thienanblog/awesome-ai-agent-skills --global --yes --skill agents-md-generator --skill ask-questions-if-underspecified --skill design-system-generator --skill docker-local-dev --skill documentation-guidelines --skill find-scene --skill laravel-11-12-app-guidelines --skill noizai-voice-workflow --skill office-web-ui-system --skill project-development-mindset --skill symcli-skill --skill ui-mockup-visualizer --skill vps-docker-traefik-deploy
+run_command npx --yes skills add thienanblog/awesome-ai-agent-skills --global --yes --skill agents-md-generator --skill ask-questions-if-underspecified --skill debugging-workflow --skill design-system-generator --skill docker-local-dev --skill documentation-guidelines --skill find-scene --skill laravel-11-12-app-guidelines --skill noizai-voice-workflow --skill office-web-ui-system --skill performance-optimization --skill project-development-mindset --skill run-reviewable-subtask-loop --skill symcli-skill --skill testing-verification --skill ui-mockup-visualizer --skill ui-ux-concept-implementation --skill vps-docker-traefik-deploy
 
 SKILLS=(
     api-design-patterns
@@ -203,6 +203,7 @@ SKILLS=(
     laravel-quality
     agents-md-generator
     ask-questions-if-underspecified
+    debugging-workflow
     design-system-generator
     docker-local-dev
     documentation-guidelines
@@ -210,9 +211,13 @@ SKILLS=(
     laravel-11-12-app-guidelines
     noizai-voice-workflow
     office-web-ui-system
+    performance-optimization
     project-development-mindset
+    run-reviewable-subtask-loop
     symcli-skill
+    testing-verification
     ui-mockup-visualizer
+    ui-ux-concept-implementation
     vps-docker-traefik-deploy
 )
 
