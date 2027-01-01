@@ -27,6 +27,11 @@ def matches(path, patterns):
     return any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns)
 
 
+def suite_paths(policy, suite):
+    """A suite's own path patterns plus the shared list it names, if any."""
+    return suite['paths'] + (policy['path_lists'][suite['path_list']] if 'path_list' in suite else [])
+
+
 def plan(policy, paths):
     selected = set()
     php = False
@@ -36,7 +41,7 @@ def plan(policy, paths):
         if path.startswith(('docs/', '.ai/')) or path.endswith('.md') or path == 'LICENSE':
             continue
         php |= path.endswith('.php') or path.startswith(('app/', 'routes/', 'database/'))
-        found = {key for key in bounded if matches(path, policy['suites'][key]['paths'])
+        found = {key for key in bounded if matches(path, suite_paths(policy, policy['suites'][key]))
                  or path in policy['suites'][key].get('files', [])}
         shared = matches(path, ['bootstrap/**', 'config/**', 'database/**', 'app/Providers/**', 'app/Models/**',
                                 'composer.*', 'phpunit.xml', 'tests/Support/**', 'tests/Fixtures/**',
@@ -80,8 +85,8 @@ def selected_methods(suite):
 
 
 def validate(policy):
-    if policy['version'] != 1 or policy['php_shards'] != 4 or policy['specialist_workers'] != 2:
-        raise ValueError('expected four PHP shards and two specialist workers')
+    if policy['version'] != 1:
+        raise ValueError('expected policy version 1')
     seen = {}
     acceptance = set()
     for name, suite in policy['suites'].items():
@@ -89,6 +94,8 @@ def validate(policy):
             raise ValueError(f'unknown category: {name}')
         if suite['seconds'] <= 0 or not re.fullmatch(r'[a-z][a-z0-9-]*', name):
             raise ValueError(f'invalid suite: {name}')
+        if 'path_list' in suite and suite['path_list'] not in policy.get('path_lists', {}):
+            raise ValueError(f"unknown path list {suite['path_list']!r}: {name}")
         methods = selected_methods(suite)
         if suite.get('files') and not methods:
             raise ValueError(f'empty selection: {name}')
@@ -160,7 +167,6 @@ def validate_workflow():
         raise ValueError('required aggregate must await every selected job')
     allowed = {
         'python3 scripts/ci-preflight --base "$BASE_SHA" --github',
-        './sail exec -T -u sail laravel.test timeout --kill-after=5 480 scripts/run-tests-isolated.sh scripts/ci-phpunit-shard --index "$SHARD_INDEX" --count 4',
         './sail exec -T -u sail laravel.test scripts/run-tests-isolated.sh scripts/ci-phpunit-shard --index "$SHARD_INDEX" --count 4',
         'python3 scripts/ci-run --plan "$CI_PLAN" --lane "$LANE"',
         'python3 scripts/ci-policy result "$NEEDS_JSON"', './sail down'}

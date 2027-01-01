@@ -87,7 +87,6 @@ upgrade: update composer-install npm-build ## Full app upgrade: update + compose
 	@if [ "$(MAINTENANCE)" = "1" ]; then $(SAIL) artisan down; fi
 	@$(SAIL) artisan migrate --force
 	@if [ "$(MAINTENANCE)" = "1" ]; then $(SAIL) artisan up; fi
-	@$(MAKE) data-cache
 	@$(MAKE) optimize
 	@$(MAKE) fix-permissions
 	@$(MAKE) check-permissions
@@ -212,14 +211,6 @@ npm-build-ci: ## CI lockfile install, build, and normalize build permissions
 .PHONY: npm-dev
 npm-dev: ## Start Vite dev server inside the container
 	@$(SAIL) npm run dev
-.PHONY: ts-types
-ts-types: ## Regenerate TypeScript types from PHP DTOs/Enums
-	@$(SAIL) artisan typescript:transform
-.PHONY: ts-types-check
-ts-types-check: ## CI: regenerate TS types and fail if working tree drifts
-	@$(SAIL) artisan typescript:transform --quiet
-	@git diff --exit-code resources/js/types/generated.d.ts \
-		|| (echo "❌ resources/js/types/generated.d.ts is out of date — run 'make ts-types' and commit." && exit 1)
 .PHONY: data-cache
 data-cache: ## Cache spatie/laravel-data structures (run on deploy)
 	@$(SAIL) artisan data:cache-structures
@@ -275,10 +266,6 @@ fix-perms: fix-permissions ## Alias for 'fix-permissions'
 check-permissions: ## Read-only verification of runtime permissions and isolated test caches
 	@$(DOCKER_COMPOSE) exec -u root $(APP_SERVICE) scripts/runtime-permissions.sh check /var/www/html
 
-.PHONY: git-safe-directory
-git-safe-directory: ## Register /var/www/html as a git safe.directory inside the container
-	@$(DOCKER_COMPOSE) exec -u root laravel.test git config --system --add safe.directory /var/www/html >/dev/null 2>&1 || true
-	@$(DOCKER_COMPOSE) exec laravel.test git config --global --add safe.directory /var/www/html >/dev/null 2>&1 || true
 # ── Logs & Status ────────────────────────────────────────────
 .PHONY: logs
 logs: ## Tail logs (usage: make logs [SERVICE=mariadb])

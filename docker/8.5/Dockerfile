@@ -1,16 +1,11 @@
 ARG NODE_VERSION=24
-ARG BUN_VERSION=1
 
 FROM node:${NODE_VERSION} AS node
-FROM oven/bun:${BUN_VERSION} AS bun
 FROM ubuntu:24.04
 
 LABEL maintainer="Fossil01"
 
 ARG WWWGROUP
-ARG NODE_VERSION
-ARG BUN_VERSION
-ARG POSTGRES_VERSION=17
 ARG MYSQL_CLIENT="mariadb-client"
 
 WORKDIR /var/www/html
@@ -24,8 +19,6 @@ RUN apt-get update \
     && echo "deb [signed-by=/etc/apt/keyrings/ppa_ondrej_php.gpg] https://ppa.launchpadcontent.net/ondrej/php/ubuntu noble main" > /etc/apt/sources.list.d/ppa_ondrej_php.list \
     && curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | gpg --dearmor | tee /etc/apt/keyrings/yarn.gpg >/dev/null \
     && echo "deb [signed-by=/etc/apt/keyrings/yarn.gpg] https://dl.yarnpkg.com/debian/ stable main" > /etc/apt/sources.list.d/yarn.list \
-    && curl -sS https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor | tee /etc/apt/keyrings/pgdg.gpg >/dev/null \
-    && echo "deb [signed-by=/etc/apt/keyrings/pgdg.gpg] http://apt.postgresql.org/pub/repos/apt noble-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
     && apt-get update
 
 # Install core PHP packages
@@ -67,16 +60,10 @@ RUN curl -sLS https://getcomposer.org/installer | php -- --install-dir=/usr/bin/
 
 # Install Node.js tooling from official images
 COPY --from=node /usr/local/ /usr/local/
-COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
-RUN corepack enable pnpm \
-    && corepack prepare pnpm@latest --activate \
-    && node --version \
-    && npm --version \
-    && bun --version \
-    && pnpm --version
+RUN node --version && npm --version
 
 # Install remaining packages and cleanup
-RUN apt-get install -y yarn $MYSQL_CLIENT postgresql-client-$POSTGRES_VERSION \
+RUN apt-get install -y yarn $MYSQL_CLIENT \
     && apt-get -y autoremove \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
@@ -102,5 +89,4 @@ RUN chmod +x /usr/local/bin/start-container \
 
 EXPOSE 80
 
-#ENTRYPOINT ["tail", "-f", "/dev/null"] # Use only for debugging
 ENTRYPOINT ["start-container"]

@@ -54,12 +54,25 @@ class PolicyTest(unittest.TestCase):
             self.assertNotIn('reasons', lane_plan)
             self.assertIn('reasons', json.loads(result.stdout))
 
-    def test_duplicate_and_scale_selection_are_rejected(self):
+    def test_pipeline_paths_select_every_suite_that_names_them(self):
+        pipeline = ['admission', 'downloaders', 'ingestion', 'naming', 'reconciliation',
+                    'recovery-frontier', 'recovery-publication', 'transport']
+        recovery = ['downloaders', 'recovery-frontier', 'recovery-publication', 'transport']
+        for path, expected in [('app/Services/Binaries/Example.php', pipeline),
+                               ('app/Services/ObfuscationRecovery/Example.php', recovery),
+                               ('app/Services/ReleaseRepair/Example.txt', recovery),
+                               ('app/Services/NameFixing/Example.php', ['naming'])]:
+            with self.subTest(path=path):
+                self.assertEqual(expected, self.plan(path)['suites'])
+
+    def test_duplicate_scale_and_unknown_path_list_policies_are_rejected(self):
         original = json.loads((ROOT / '.github/ci-policy.json').read_text())
-        for mutation in ['duplicate', 'scale']:
+        for mutation in ['duplicate', 'scale', 'missing-path-list']:
             policy = json.loads(json.dumps(original))
             if mutation == 'duplicate':
                 policy['suites']['duplicate'] = policy['suites']['ingestion']
+            elif mutation == 'missing-path-list':
+                policy['suites']['naming']['path_list'] = 'missing'
             else:
                 policy['suites']['recovery-publication']['exclude_groups'] = []
             with tempfile.TemporaryDirectory() as directory:
@@ -195,10 +208,10 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual('PHP 8.5 via Sail', workflow['jobs']['required']['name'])
         self.assertNotIn('php_seconds', json.loads((ROOT / '.github/ci-policy.json').read_text()))
 
-    def test_shard_command_is_accepted_with_or_without_the_inner_cutoff(self):
+    def test_only_the_bare_shard_command_is_accepted(self):
         import runpy
         shard = 'scripts/run-tests-isolated.sh scripts/ci-phpunit-shard --index "$SHARD_INDEX" --count 4'
-        cases = [('timeout --kill-after=5 480 ' + shard, None), (shard, None),
+        cases = [('timeout --kill-after=5 480 ' + shard, 'unregistered PR command'), (shard, None),
                  ('timeout --kill-after=5 1200 ' + shard, 'unregistered PR command'),
                  (shard + ' --count 5', 'unregistered PR command')]
         for command, error in cases:

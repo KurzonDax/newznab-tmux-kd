@@ -221,8 +221,6 @@ Run `make` or `make help` to see all targets, grouped by section.
 |-----------------------|--------------------------------------|
 | `make npm-build`      | Safe production build plus exact asset-mode normalization |
 | `make npm-dev`        | Start Vite dev server                |
-| `make ts-types`       | Regenerate TypeScript types          |
-| `make ts-types-check` | CI: fail if generated types drift    |
 | `make data-cache`     | Cache spatie/laravel-data structures |
 
 ### Logs & Status
