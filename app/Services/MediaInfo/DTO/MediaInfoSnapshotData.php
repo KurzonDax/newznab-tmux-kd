@@ -9,11 +9,9 @@ final readonly class MediaInfoSnapshotData
     /**
      * @param  array<string, mixed>  $container
      * @param  list<array<string, mixed>>  $streams
-     * @param  array<string, mixed>  $provenance
      */
     public function __construct(
         public array $container,
         public array $streams,
-        public array $provenance,
     ) {}
 }

@@ -36,9 +36,4 @@ final class RecoveryReleaseGate
             .' WHERE recovery_initialization.releases_id = '.$grammar->wrap($column)
             ." AND recovery_initialization.state IN ('created', 'published') AND (recovery_initialization.initialization_state = 'pending' OR (recovery_initialization.enrichment_outcome = 'enrichment_pending' AND recovery_initialization.enrichment_next_attempt_at > '".now()->format('Y-m-d H:i:s')."')))";
     }
-
-    public static function pending(int $releaseId): bool
-    {
-        return ! DB::table('releases')->where('id', $releaseId)->whereRaw(self::availableSql('releases.id'))->exists();
-    }
 }

@@ -50,7 +50,7 @@ class AdditionalProcessingNzbSplitRenameTest extends TestCase
                 true,
                 true
             )
-            ->willReturn(NameUpdateResult::renamed($expected));
+            ->willReturn(NameUpdateResult::renamed());
 
         $manager = $this->makeReleaseFileManager($updateService);
 

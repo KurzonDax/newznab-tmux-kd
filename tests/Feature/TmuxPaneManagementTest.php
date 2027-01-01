@@ -425,7 +425,7 @@ SH;
 
         $runner = new TmuxTaskRunner('test-session');
 
-        $this->assertTrue($runner->runPaneTask('main', [], [
+        $this->assertTrue($runner->runPaneTask('main', [
             'constants' => ['sequential' => $sequential],
             'settings' => ['binaries_run' => 1, 'backfill' => 1, 'releases_run' => 1, 'progressive' => 0],
             'killswitch' => ['coll' => false, 'pp' => false],
@@ -834,34 +834,6 @@ SH;
         );
     }
 
-    public function test_task_runner_resolves_a_role_before_respawning(): void
-    {
-        Process::fake(function (PendingProcess $process) {
-            if (is_array($process->command) && in_array('list-panes', $process->command, true)) {
-                return Process::result("%9\tpost_movies\n");
-            }
-
-            return Process::result();
-        });
-
-        $runner = new TmuxTaskRunner('test-session');
-
-        $this->assertTrue($runner->runTask('Movies', [
-            'role' => TmuxPaneRole::PostMovies,
-            'command' => 'php artisan example',
-        ]));
-
-        Process::assertRan(function (PendingProcess $process): bool {
-            return $process->command === [
-                'tmux',
-                'respawn-pane',
-                '-t',
-                '%9',
-                'php artisan example',
-            ];
-        });
-    }
-
     public function test_backfill_mode_one_runs_the_single_multiprocessing_command(): void
     {
         Process::fake(function (PendingProcess $process) {
@@ -1056,7 +1028,7 @@ SH;
 
         $runner = new TmuxTaskRunner('test-session');
 
-        $this->assertTrue($runner->runPaneTask($taskName, [], [
+        $this->assertTrue($runner->runPaneTask($taskName, [
             'settings' => $settings,
             'constants' => ['sequential' => 0],
             'counts' => ['now' => $counts],
@@ -1169,7 +1141,7 @@ SH;
         });
 
         $runner = new TmuxTaskRunner('test-session');
-        $this->assertTrue($runner->runPaneTask('fixnames', [], [
+        $this->assertTrue($runner->runPaneTask('fixnames', [
             'settings' => ['fix_names' => 1, 'fix_timer' => 300],
             'counts' => ['now' => ['processrenames' => 1]],
         ]));
@@ -1202,7 +1174,7 @@ SH;
         $this->fakeFixNamesPane();
 
         $runner = $this->runnerWithTimeoutBinary('/usr/bin/timeout');
-        $this->assertTrue($runner->runPaneTask('fixnames', [], [
+        $this->assertTrue($runner->runPaneTask('fixnames', [
             'settings' => ['fix_names' => 1, 'fix_timer' => 300, 'fix_names_timeout' => 900],
             'counts' => ['now' => ['processrenames' => 1]],
         ]));
@@ -1232,7 +1204,7 @@ SH;
     {
         $this->fakeFixNamesPane();
 
-        $this->assertTrue($this->runnerWithTimeoutBinary('timeout')->runPaneTask('fixnames', [], [
+        $this->assertTrue($this->runnerWithTimeoutBinary('timeout')->runPaneTask('fixnames', [
             'settings' => ['fix_names' => 1, 'fix_timer' => 300],
             'counts' => ['now' => ['processrenames' => 0, 'processpredbft' => 1]],
         ]));
@@ -1244,7 +1216,7 @@ SH;
     public function test_fix_names_uses_fresh_availability_instead_of_cached_display_count(int $available, int $cachedCount): void
     {
         $this->fakeFixNamesPane();
-        $this->runnerWithTimeoutBinary('timeout')->runPaneTask('fixnames', [], [
+        $this->runnerWithTimeoutBinary('timeout')->runPaneTask('fixnames', [
             'settings' => ['fix_names' => 1, 'fix_timer' => 300],
             'counts' => ['now' => ['name_work_available' => $available, 'processrenames' => $cachedCount]],
         ]);
@@ -1273,7 +1245,7 @@ SH;
             $settings['fix_names_timeout'] = $configured;
         }
 
-        $this->runnerWithTimeoutBinary('timeout')->runPaneTask('fixnames', [], [
+        $this->runnerWithTimeoutBinary('timeout')->runPaneTask('fixnames', [
             'settings' => $settings,
             'counts' => ['now' => ['processrenames' => 1]],
         ]);
@@ -1297,7 +1269,7 @@ SH;
     {
         $this->fakeFixNamesPane();
 
-        $this->runnerWithTimeoutBinary(null)->runPaneTask('fixnames', [], [
+        $this->runnerWithTimeoutBinary(null)->runPaneTask('fixnames', [
             'settings' => ['fix_names' => 1, 'fix_timer' => 300],
             'counts' => ['now' => ['processrenames' => 1]],
         ]);
@@ -1319,7 +1291,7 @@ SH;
         config(['tmux.paths.logs' => $logs, 'tmux.write_logs' => $enabled]);
         $this->fakeFixNamesPane();
 
-        $this->runnerWithTimeoutBinary(null)->runPaneTask('fixnames', [], [
+        $this->runnerWithTimeoutBinary(null)->runPaneTask('fixnames', [
             'settings' => ['fix_names' => 1, 'fix_timer' => 300],
             'counts' => ['now' => ['processrenames' => 1]],
         ]);
@@ -1353,7 +1325,7 @@ SH;
 
         if ($pane === 'fixnames') {
             $this->fakeFixNamesPane();
-            $this->runnerWithTimeoutBinary(null)->runPaneTask('fixnames', [], [
+            $this->runnerWithTimeoutBinary(null)->runPaneTask('fixnames', [
                 'settings' => ['fix_names' => 1, 'fix_timer' => 1],
                 'counts' => ['now' => ['processrenames' => 1]],
             ]);
@@ -1401,7 +1373,7 @@ SH;
             'binaries' => $runner->runBinariesUpdate($runVar),
             'backfill' => $runner->runBackfill($runVar),
             'releases' => $runner->runReleasesUpdate($runVar),
-            default => $runner->runPaneTask($task, [], $runVar),
+            default => $runner->runPaneTask($task, $runVar),
         });
 
         $command = $this->respawnedCommand();
@@ -1438,7 +1410,7 @@ SH;
     {
         $this->fakeFixNamesPane();
 
-        $this->runnerWithTimeoutBinary('/opt/core utils/timeout')->runPaneTask('fixnames', [], [
+        $this->runnerWithTimeoutBinary('/opt/core utils/timeout')->runPaneTask('fixnames', [
             'settings' => ['fix_names' => 1, 'fix_timer' => 300, 'fix_names_timeout' => 900],
             'counts' => ['now' => ['processrenames' => 1]],
         ]);
@@ -1626,7 +1598,7 @@ SH;
 
         // The first two panes are the ones that used to read the setting directly.
         foreach (['ppadditional', 'amazon', 'tv'] as $task) {
-            $this->assertTrue($runner->runPaneTask($task, [], $runVar), "{$task} pane ran");
+            $this->assertTrue($runner->runPaneTask($task, $runVar), "{$task} pane ran");
         }
 
         $this->assertCount(3, $respawned);
@@ -1690,7 +1662,7 @@ SH;
             'binaries' => $runner->runBinariesUpdate($runVar),
             'backfill' => $runner->runBackfill($runVar),
             'releases' => $runner->runReleasesUpdate($runVar),
-            default => $runner->runPaneTask($task, [], $runVar),
+            default => $runner->runPaneTask($task, $runVar),
         });
 
         $process = new SymfonyProcess(['/bin/sh', '-c', $this->withFakeWorkers($this->respawnedCommand())]);
@@ -1831,7 +1803,7 @@ SH;
         $runVar = ['settings' => ['fix_names' => 1, 'fix_timer' => 10], 'counts' => ['now' => ['processrenames' => 1]]];
         $runner = $this->runnerWithTimeoutBinary('timeout');
 
-        $runner->runPaneTask('fixnames', [], $runVar);
+        $runner->runPaneTask('fixnames', $runVar);
         $summary = (new TmuxPaneSupervisor)->summaries()['fix_names'];
         $this->assertSame(0, $summary['failures']);
         $this->assertSame(['step' => 'fix-names standard sweep', 'exit' => 0, 'duration' => 30, 'children_failed' => '3/9'], $summary['last']);
@@ -1840,7 +1812,7 @@ SH;
             'cycle=1100 step=fix-names 3 exit=137 start=1100 end=1110',
             'cycle=1100 cycle_end=1 sleep=10 end=1110',
         ]);
-        $runner->runPaneTask('fixnames', [], $runVar);
+        $runner->runPaneTask('fixnames', $runVar);
         $summary = (new TmuxPaneSupervisor)->summaries()['fix_names'];
         $this->assertSame(1, $summary['failures']);
         $this->assertSame('fix-names 3', $summary['last']['step']);
@@ -1948,17 +1920,17 @@ SH;
         foreach ([1000, 1100, 1200] as $cycle) {
             $this->writeStatus('post_movies', ["cycle={$cycle} step=mov exit=1 start={$cycle} end={$cycle}", "cycle={$cycle} cycle_end=1 sleep=0 end={$cycle}"]);
             $this->travelTo(Carbon::createFromTimestamp($cycle + 1));
-            (new TmuxTaskRunner('test-session'))->runPaneTask('movies', [], $runVar);
+            (new TmuxTaskRunner('test-session'))->runPaneTask('movies', $runVar);
         }
         $this->assertStringContainsString('Post-process Movies is backing off after 3 failed runs', $this->respawnedCommands()[2]);
 
         $runVar['settings']['post_non'] = 0;
-        (new TmuxTaskRunner('test-session'))->runPaneTask('movies', [], $runVar);
+        (new TmuxTaskRunner('test-session'))->runPaneTask('movies', $runVar);
         $this->assertStringContainsString('Post-process Movies has been disabled: disabled in settings', $this->respawnedCommands()[3]);
         $this->assertNull((new TmuxPaneSupervisor)->summaries()['post_movies']['last'], 'the role\'s entry is cleared');
 
         $runVar['settings']['post_non'] = 1;
-        (new TmuxTaskRunner('test-session'))->runPaneTask('movies', [], $runVar);
+        (new TmuxTaskRunner('test-session'))->runPaneTask('movies', $runVar);
         $this->assertStringContainsString('Post-process Movies has been disabled: no work available', $this->respawnedCommands()[4]);
     }
 
@@ -2009,8 +1981,8 @@ SH;
         (new TmuxTaskRunner('test-session'))->runBinariesUpdate(['settings' => ['binaries_run' => 1], 'killswitch' => ['pp' => true]]);
         $this->fakePaneRole('post_tv');
         $runner = new TmuxTaskRunner('test-session');
-        $runner->runPaneTask('tv', [], ['settings' => ['post_non' => 1, 'processtvrage' => 0, 'processanime' => 0], 'counts' => ['now' => []]]);
-        $runner->runPaneTask('tv', [], ['settings' => ['post_non' => 0], 'counts' => ['now' => []]]);
+        $runner->runPaneTask('tv', ['settings' => ['post_non' => 1, 'processtvrage' => 0, 'processanime' => 0], 'counts' => ['now' => []]]);
+        $runner->runPaneTask('tv', ['settings' => ['post_non' => 0], 'counts' => ['now' => []]]);
 
         foreach (['postprocess kill limit exceeded', 'no types enabled (TV/Anime)', 'disabled in settings'] as $reason) {
             Process::assertRan(fn (PendingProcess $process): bool => is_array($process->command)

@@ -37,15 +37,6 @@ class AnimeProcessor
     private array $titleCache = [];
 
     /**
-     * Simple cache of looked up titles -> anilist_id to reduce repeat queries within one run.
-     *
-     * @var array<string,int>
-     *
-     * @phpstan-ignore property.onlyWritten
-     */
-    private array $anilistIdCache = [];
-
-    /**
      * @throws \Exception
      */
     public function __construct(bool $echooutput = true)

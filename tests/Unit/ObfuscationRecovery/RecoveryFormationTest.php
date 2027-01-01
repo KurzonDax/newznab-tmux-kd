@@ -19,19 +19,6 @@ final class RecoveryFormationTest extends TestCase
         $this->assertSame([0, 6001, 100], array_column($runs, 'start_ms'));
     }
 
-    public function test_temporal_bundles_use_running_maximum_and_include_inexact_runs(): void
-    {
-        $formation = new RecoveryFormation;
-        $runs = [
-            ['start_ms' => 0, 'end_ms' => 100000, 'state' => 'overfull'],
-            ['start_ms' => 100, 'end_ms' => 1000, 'state' => 'short'],
-            ['start_ms' => 129999, 'end_ms' => 130000, 'state' => 'count_exact'],
-            ['start_ms' => 160001, 'end_ms' => 160001, 'state' => 'count_exact'],
-        ];
-        $bundles = iterator_to_array($formation->mediaBundles($runs));
-        $this->assertSame([3, 1], array_map(count(...), $bundles));
-    }
-
     public function test_unsorted_source_rows_are_rejected_instead_of_silently_reordered(): void
     {
         $this->expectExceptionMessage('unsorted_recovery_headers');

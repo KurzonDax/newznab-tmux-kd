@@ -5,25 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Categorization\Categorizers;
 
 use App\Services\Categorization\CategorizationResult;
-use App\Services\Categorization\Contracts\CategorizerInterface;
-use App\Services\Categorization\ReleaseContext;
 
-abstract class AbstractCategorizer implements CategorizerInterface
+abstract class AbstractCategorizer
 {
     /** A WEB-DL or WEBRip source tag. */
     protected const string WEB_DL_REGEX = '/web[._ -]dl|web-?rip/i';
-
-    protected int $priority = 50;
-
-    public function getPriority(): int
-    {
-        return $this->priority;
-    }
-
-    public function shouldSkip(ReleaseContext $context): bool
-    {
-        return false;
-    }
 
     /**
      * @param  array<string, mixed>  $debug

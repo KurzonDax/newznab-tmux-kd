@@ -6,6 +6,5 @@ namespace App\Services\ObfuscationRecovery;
 
 final readonly class RecoveryCachedPrefix
 {
-    /** @param list<string> $messageIds */
-    public function __construct(public string $data, public bool $complete, public array $messageIds) {}
+    public function __construct(public string $data, public bool $complete) {}
 }

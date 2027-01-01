@@ -214,7 +214,6 @@ final class ImportNzbsCommandTest extends TestCase
         $this->assertTrue($call['skipBlacklist']);
         $this->assertTrue($call['keepRelease']);
         $this->assertTrue($call['delete']);
-        $this->assertSame(2, $call['source']);
     }
 
     public function test_folder_mode_passes_keep_release_false(): void
@@ -366,7 +365,6 @@ final class FakeNzbImportService extends NzbImportService
         bool $useNzbName = false,
         bool $delete = false,
         bool $deleteFailed = false,
-        int $source = 1,
         ?callable $resultCallback = null,
         ?string $releaseName = null,
         bool $skipBlacklist = false,
@@ -380,7 +378,6 @@ final class FakeNzbImportService extends NzbImportService
             'useNzbName' => $useNzbName,
             'delete' => $delete,
             'deleteFailed' => $deleteFailed,
-            'source' => $source,
             'releaseName' => $releaseName,
             'skipBlacklist' => $skipBlacklist,
             'keepRelease' => $keepRelease,

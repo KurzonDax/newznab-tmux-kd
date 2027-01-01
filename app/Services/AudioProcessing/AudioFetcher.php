@@ -827,9 +827,6 @@ final class AudioFetcher
                     if ($carveAttemptedVolumeIndex === $volumeIndex) {
                         if ($shortAudioCandidates !== []) {
                             $carvedPath = null;
-                            $carvedName = null;
-                            $carvedVolumeIndex = null;
-                            $carvedVolumeStartBytes = 0;
 
                             return $this->takeLongestShortAudioCandidate($shortAudioCandidates);
                         }
@@ -855,11 +852,6 @@ final class AudioFetcher
                         }
 
                         if ($shortAudioCandidates !== []) {
-                            $carvedPath = null;
-                            $carvedName = null;
-                            $carvedVolumeIndex = null;
-                            $carvedVolumeStartBytes = 0;
-
                             return $this->takeLongestShortAudioCandidate($shortAudioCandidates);
                         }
 

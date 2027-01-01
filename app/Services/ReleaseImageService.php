@@ -36,9 +36,6 @@ class ReleaseImageService
     /** Path to save downloaded sample pictures. */
     public string $jpgSavePath;
 
-    /** Path to save movie covers. */
-    public string $movieImgSavePath;
-
     /** Path to save video samples. */
     public string $vidSavePath;
 
@@ -54,7 +51,6 @@ class ReleaseImageService
         $this->audSavePath = $coversRoot.'/audiosample/';
         $this->imgSavePath = $coversRoot.'/preview/';
         $this->jpgSavePath = $coversRoot.'/sample/';
-        $this->movieImgSavePath = $coversRoot.'/movies/';
         $this->vidSavePath = $coversRoot.'/video/';
         $this->hostResolver = $hostResolver ?? $this->defaultHostResolver(...);
     }

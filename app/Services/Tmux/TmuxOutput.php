@@ -426,31 +426,19 @@ class TmuxOutput extends Tmux
     protected function _getQueries(): string
     {
         $buffer = PHP_EOL;
-        $buffer .= sprintf($this->tmpMasks[3], 'Query Block', 'Time', 'Cumulative');
+        $buffer .= sprintf($this->tmpMasks[3], 'Query Block', 'Time', '');
         $buffer .= $this->_getSeparator();
         $buffer .= sprintf(
             $this->tmpMasks[4],
             'Combined',
             sprintf(
-                '%.3f %.3f %.3f %.3f %.3f %.3f %.3f',
+                '%.3f %.3f %.3f %.3f',
                 $this->runVar['timers']['query']['tmux_time'],
-                $this->runVar['timers']['query']['split_time'],
                 $this->runVar['timers']['query']['init_time'],
-                $this->runVar['timers']['query']['proc1_time'],
                 $this->runVar['timers']['query']['proc2_time'],
-                $this->runVar['timers']['query']['proc3_time'],
                 $this->runVar['timers']['query']['tpg_time']
             ),
-            sprintf(
-                '%.3f %.3f %.3f %.3f %.3f %.3f %.3f',
-                $this->runVar['timers']['query']['tmux_time'],
-                $this->runVar['timers']['query']['split1_time'],
-                $this->runVar['timers']['query']['init1_time'],
-                $this->runVar['timers']['query']['proc11_time'],
-                $this->runVar['timers']['query']['proc21_time'],
-                $this->runVar['timers']['query']['proc31_time'],
-                $this->runVar['timers']['query']['tpg1_time']
-            )
+            ''
         );
 
         $info = $this->pdo->getAttribute(\PDO::ATTR_SERVER_INFO);

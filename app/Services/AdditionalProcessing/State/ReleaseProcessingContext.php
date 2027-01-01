@@ -128,11 +128,6 @@ class ReleaseProcessingContext
      */
     public array $mediaInfoMessageIDs = [];
 
-    /**
-     * @var list<string>
-     */
-    public array $rarFileMessageIDs = [];
-
     // File info counters
     public int $addedFileInfo = 0;
 
@@ -218,7 +213,6 @@ class ReleaseProcessingContext
         $this->sampleMessageIDs = [];
         $this->jpgMessageIDs = [];
         $this->mediaInfoMessageIDs = [];
-        $this->rarFileMessageIDs = [];
     }
 
     /**
@@ -244,35 +238,11 @@ class ReleaseProcessingContext
     }
 
     /**
-     * Full reset for processing a new release.
-     */
-    public function reset(): void
-    {
-        $this->passwordVerdict = null;
-        $this->passwordInspectionAttempts = 0;
-        $this->passwordInspectionBudget = null;
-        $this->inspectedSevenZipTitles = [];
-        $this->passwordStatus = 0;
-        $this->releaseHasPassword = false;
-        $this->nzbPassword = null;
-        $this->nzbPasswordRejected = false;
-        $this->releaseDiscarded = false;
-        $this->previewGenerationSkippedByPolicy = false;
-        $this->imagerySkippedByDiskGuard = [];
-        $this->nzbHasCompressedFile = false;
-        $this->groupUnavailable = false;
-        $this->workPlan = null;
-        $this->releaseDownloadedArchives();
-        $this->resetMessageIDs();
-        $this->resetCounters();
-    }
-
-    /**
      * Retain only small, immediately reusable archive payloads for this release.
      *
      * @param  array<int, array<string, mixed>>  $files
      */
-    public function rememberDownloadedArchive(string $title, string $data, array $files): bool
+    public function rememberDownloadedArchive(string $data, array $files): bool
     {
         $byteSize = strlen($data);
         if ($byteSize === 0
@@ -282,7 +252,7 @@ class ReleaseProcessingContext
             return false;
         }
 
-        $archive = new DownloadedArchive($title, $data, $files);
+        $archive = new DownloadedArchive($data, $files);
         $this->downloadedArchives[] = $archive;
         $this->retainedArchiveBytes += $archive->byteSize();
 
@@ -384,26 +354,8 @@ class ReleaseProcessingContext
             'mediaInfo' => $this->foundMediaInfo = true,
             'jpgSample' => $this->foundJPGSample = true,
             'sample' => $this->foundSample = true,
-            'par2Info' => $this->foundPAR2Info = true,
             default => null,
         };
-    }
-
-    /**
-     * Check if more media processing is needed.
-     */
-    public function needsMediaProcessing(): bool
-    {
-        return ! $this->foundVideo
-            || ! $this->foundMediaInfo;
-    }
-
-    /**
-     * Check if any sample is still needed.
-     */
-    public function needsSample(): bool
-    {
-        return ! $this->foundSample || ! $this->foundJPGSample;
     }
 
     /**

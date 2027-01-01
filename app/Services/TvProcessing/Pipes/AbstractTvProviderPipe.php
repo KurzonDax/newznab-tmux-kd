@@ -26,8 +26,6 @@ abstract class AbstractTvProviderPipe
      */
     protected array $titleCache = [];
 
-    public function __construct() {}
-
     /**
      * Handle the TV processing request.
      */
@@ -74,11 +72,6 @@ abstract class AbstractTvProviderPipe
      * Get the name of this provider for debugging/logging.
      */
     abstract public function getName(): string;
-
-    /**
-     * Get the status code for releases awaiting this provider.
-     */
-    abstract public function getStatusCode(): int;
 
     /**
      * Attempt to process the release through this provider.
@@ -264,14 +257,6 @@ abstract class AbstractTvProviderPipe
     protected function addToTitleCache(string $title): void
     {
         $this->titleCache[] = $title;
-    }
-
-    /**
-     * Clear the title cache.
-     */
-    public function clearTitleCache(): void
-    {
-        $this->titleCache = [];
     }
 
     /**

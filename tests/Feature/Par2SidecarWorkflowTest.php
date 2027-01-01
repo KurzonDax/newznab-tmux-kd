@@ -216,7 +216,7 @@ class Par2SidecarWorkflowTest extends TestCase
         $archive = \Mockery::mock(ArchiveExtractionService::class);
         $archive->shouldReceive('getPar2Info')->andReturn(new Par2Info);
         $media = \Mockery::mock(MediaExtractionService::class);
-        $media->shouldReceive('processVideoFile')->andReturn([]);
+        $media->shouldReceive('processVideoFile');
         $output = \Mockery::mock(ConsoleOutputService::class)->shouldIgnoreMissing();
         $processor = new ReleaseProcessor($config,
             new NzbContentParser($nzb, new NzbParserService),

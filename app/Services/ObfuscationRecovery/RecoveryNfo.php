@@ -32,7 +32,7 @@ final class RecoveryNfo
         }
         $inspection = RecoveryInspection::acquire($publication);
         if ($inspection === null) {
-            return new RecoveryEvidencePending(now()->addMinute()->toIso8601String());
+            return new RecoveryEvidencePending;
         }
         try {
             $content = $this->readOwned($publication, $nfo, $inspection);
@@ -81,7 +81,7 @@ final class RecoveryNfo
         }
         $inspection->mutate(fn () => $this->settle($publication, $outcome, $outcome !== 'recovery_evidence_pending'));
 
-        return $outcome === 'recovery_evidence_pending' ? new RecoveryEvidencePending(now()->addMinute()->toIso8601String()) : false;
+        return $outcome === 'recovery_evidence_pending' ? new RecoveryEvidencePending : false;
     }
 
     private function settle(object $publication, string $outcome, bool $terminal): void

@@ -17,10 +17,6 @@ class GenreService
 
     public const int GAME_TYPE = Category::PC_ROOT;
 
-    public const int STATUS_ENABLED = 0;
-
-    public const int STATUS_DISABLED = 1;
-
     /**
      * Get genres with optional filtering and caching.
      */
@@ -51,44 +47,6 @@ class GenreService
     }
 
     /**
-     * Get a range of genres with pagination.
-     *
-     * @return array<int, string>
-     */
-    public function getRange(int $start, int $num, string $type = '', bool $activeOnly = false): Collection // @phpstan-ignore missingType.generics
-    {
-        return Genre::getFiltered($type, $activeOnly)
-            ->skip($start)
-            ->take($num);
-    }
-
-    /**
-     * Get count of genres.
-     */
-    public function getCount(string $type = '', bool $activeOnly = false): int
-    {
-        return Genre::getFilteredCount($type, $activeOnly);
-    }
-
-    /**
-     * Get genre by ID.
-     */
-    public function getById(int $id): ?Genre
-    {
-        return Genre::find($id);
-    }
-
-    /**
-     * Update genre disabled status.
-     */
-    public function update(int $id, int $disabled): int
-    {
-        $this->clearCache();
-
-        return Genre::where('id', $id)->update(['disabled' => $disabled]);
-    }
-
-    /**
      * Get all disabled genre IDs.
      */
     public function getDisabledIDs(): Collection // @phpstan-ignore missingType.generics
@@ -96,14 +54,5 @@ class GenreService
         return Cache::remember('disabled_genres', now()->addMinutes(config('nntmux.cache_expiry_long')), function () {
             return Genre::disabled()->get(['id']);
         });
-    }
-
-    /**
-     * Clear genre-related cache.
-     */
-    public function clearCache(): void
-    {
-        Cache::forget('disabled_genres');
-        // Clear other genre caches by pattern if needed
     }
 }

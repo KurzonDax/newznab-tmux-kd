@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\TvProcessing\Providers;
 
 use App\Enums\ImageAssetProfile;
-use App\Models\Category;
 use App\Models\Release;
 use App\Models\Settings;
 use App\Models\TvEpisode;
@@ -53,8 +52,6 @@ abstract class AbstractTvProvider extends BaseVideoProvider
     private const EPISODE_TOKEN = '/^(?:S\d+(?:E\d+)*|EP?\d+|\d+x\d+)$/i';
 
     // Television Sources
-    protected const SOURCE_NONE = 0;   // No Scrape source
-
     public const SOURCE_TVDB = 1;   // Scrape source was TVDB
 
     public const SOURCE_TVMAZE = 2;   // Scrape source was TVMAZE
@@ -62,11 +59,6 @@ abstract class AbstractTvProvider extends BaseVideoProvider
     public const SOURCE_TMDB = 3;   // Scrape source was TMDB
 
     public const SOURCE_TRAKT = 4;   // Scrape source was Trakt
-
-    protected const SOURCE_IMDB = 5;   // Scrape source was IMDB
-
-    // Anime Sources
-    protected const SOURCE_ANIDB = 10;   // Scrape source was AniDB
 
     // Processing signifiers
     protected const PROCESS_TVDB = 0;   // Process TVDB First
@@ -99,11 +91,6 @@ abstract class AbstractTvProvider extends BaseVideoProvider
     public array $siteColumns;
 
     /**
-     * @var string The TV categories_id lookup SQL language
-     */
-    public string $catWhere;
-
-    /**
      * AbstractTvProvider constructor.
      *
      * @throws \Exception
@@ -111,7 +98,6 @@ abstract class AbstractTvProvider extends BaseVideoProvider
     public function __construct()
     {
         parent::__construct();
-        $this->catWhere = 'categories_id BETWEEN '.Category::TV_ROOT.' AND '.Category::TV_OTHER.' AND categories_id != '.Category::TV_ANIME;
         try {
             $this->tvqty = (int) Settings::settingValueOr('maxrageprocessed', 75);
         } catch (QueryException $e) {
@@ -507,27 +493,6 @@ abstract class AbstractTvProvider extends BaseVideoProvider
         return '';
     }
 
-    /**
-     * @throws \Throwable
-     */
-    public function delete(int $id): void
-    {
-        DB::transaction(function () use ($id) {
-            DB::delete(
-                sprintf(
-                    '
-				DELETE v, tvi, tve, va
-				FROM videos v
-				LEFT JOIN tv_info tvi ON v.id = tvi.videos_id
-				LEFT JOIN tv_episodes tve ON v.id = tve.videos_id
-				LEFT JOIN videos_aliases va ON v.id = va.videos_id
-				WHERE v.id = %d',
-                    $id
-                )
-            );
-        }, 3);
-    }
-
     public function setCoverFound(int $videoId): void
     {
         TvInfo::markImageAvailable($videoId);
@@ -540,9 +505,7 @@ abstract class AbstractTvProvider extends BaseVideoProvider
     {
         $return = false;
         $video = Video::query()->where('id', $id)->first([$column]);
-        if ($column === '*') {
-            $return = $video;
-        } elseif ($column !== '*' && $video !== null) {
+        if ($video !== null) {
             $value = $video[$column];
             $return = ($value !== null && $value !== '') ? $value : false;
         }
@@ -1028,12 +991,6 @@ abstract class AbstractTvProvider extends BaseVideoProvider
             $episodeArr['season'] = (int) $hits[2];
             $episodeArr['episode'] = 'all';
         }
-        // S01D1 and S1D1
-        elseif (preg_match('/^(.*?)[^a-z0-9]s(\d{1,2})[^a-z0-9]?d\d{1}[^a-z0-9]?/i', $relname, $hits)) {
-            $markerCanFollowTitleNumber = true;
-            $episodeArr['season'] = (int) $hits[2];
-            $episodeArr['episode'] = 'all';
-        }
         // 1x01 and 101
         elseif (preg_match('/^(.*?)[^a-z0-9](\d{1,2})x(\d{1,3})[^a-z0-9]?/i', $relname, $hits)) {
             $markerCanFollowTitleNumber = true;
@@ -1193,25 +1150,6 @@ abstract class AbstractTvProvider extends BaseVideoProvider
         }
 
         return $sibling;
-    }
-
-    /**
-     * Convert 2012-24-07 to 2012-07-24
-     */
-    public function checkDate(bool|string|null $date): string
-    {
-        if (! empty($date)) {
-            $chk = explode(' ', $date);
-            $chkd = explode('-', $chk[0]);
-            if ($chkd[1] > 12) {
-                $ts = strtotime($chkd[1].' '.$chkd[2].' '.$chkd[0]);
-                $date = ($ts !== false) ? date('Y-m-d H:i:s', $ts) : $date;
-            }
-        } else {
-            $date = null;
-        }
-
-        return $date;
     }
 
     /**

@@ -12,10 +12,10 @@ use DOMDocument;
 use DOMElement;
 
 /**
- * An NZB held open for repair: plan what is missing, then write the derived segments back in.
+ * An NZB held open while a late collection's segments and files are merged into it.
  *
- * The document is kept as a DOM rather than re-parsed between the two steps, so the segments
- * that verification accepted land in exactly the file they were derived from.
+ * The document is kept as a DOM rather than re-parsed between reading and writing, so each
+ * added segment lands in exactly the file it was matched to.
  */
 final class NzbRepairDocument
 {
@@ -104,7 +104,7 @@ final class NzbRepairDocument
     }
 
     /**
-     * What a file added by the header re-scan has to look like to belong to this release.
+     * What a file added from a late collection has to look like to belong to this release.
      *
      * Poster, date and groups are collection-wide in a stored NZB -- the writer stamps every
      * `<file>` from the same collection row -- so the first file speaks for all of them.
@@ -201,7 +201,7 @@ final class NzbRepairDocument
     }
 
     /**
-     * Append whole files the header re-scan found, in file-index order.
+     * Append whole files a late collection supplies, in file-index order.
      *
      * These are files with no seen segment at all, so there was no `<file>` element to repair --
      * they are built from the overview lines themselves and from the collection-wide envelope the
@@ -260,7 +260,7 @@ final class NzbRepairDocument
             $root->appendChild($file);
         }
 
-        // Re-read the document: plan() and measure() must see what was just appended.
+        // Re-read the document: measure() must see what was just appended.
         $this->files = self::fileElementsOf($this->document);
 
         return $added;
@@ -320,10 +320,10 @@ final class NzbRepairDocument
     }
 
     /**
-     * Advisory `bytes` for a synthesized segment: what its siblings average.
+     * Advisory `bytes` for a segment added by addSegments(): what its siblings average.
      *
      * NZB readers use `bytes` for progress display and size estimates, not for correctness,
-     * and the true size is unknowable without fetching the article.
+     * and addSegments() receives message-IDs only.
      */
     private function averageSegmentBytes(DOMElement $file): int
     {

@@ -19,8 +19,6 @@ class TmdbClient
 {
     protected const BASE_URL = 'https://api.themoviedb.org/3';
 
-    protected const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p';
-
     protected string $apiKey;
 
     protected int $timeout;
@@ -110,21 +108,6 @@ class TmdbClient
         return ProviderResult::found($data);
     }
 
-    /**
-     * Get the full image URL
-     *
-     * @param  string|null  $path  The image path from TMDB
-     * @param  string  $size  The image size (w92, w154, w185, w342, w500, w780, original)
-     */
-    public function getImageUrl(?string $path, string $size = 'w500'): string
-    {
-        if (empty($path)) {
-            return '';
-        }
-
-        return self::IMAGE_BASE_URL.'/'.$size.$path;
-    }
-
     // =========================================================================
     // MOVIE METHODS
     // =========================================================================
@@ -150,20 +133,6 @@ class TmdbClient
         }
 
         return $this->get('/search/movie', $params);
-    }
-
-    /**
-     * Get movie details by TMDB ID or IMDB ID
-     *
-     * @param  int|string  $id  The TMDB ID or IMDB ID (with 'tt' prefix)
-     * @param  array<string, mixed>  $appendToResponse  Additional data to append (e.g., ['credits', 'external_ids'])
-     * @return array<string, mixed>|null Movie data or null on failure
-     */
-    public function getMovie(int|string $id, array $appendToResponse = []): ?array
-    {
-        $result = $this->movie($id, $appendToResponse);
-
-        return is_array($result->value) ? $result->value : null;
     }
 
     /**
@@ -199,20 +168,6 @@ class TmdbClient
     }
 
     /**
-     * Find a movie by external ID (IMDb, etc.)
-     *
-     * @param  string  $externalId  The external ID value
-     * @param  string  $source  The source: 'imdb_id'
-     * @return array<string, mixed>|null The TMDB movie data or null if not found
-     */
-    public function findMovieByExternalId(string $externalId, string $source = 'imdb_id'): ?array
-    {
-        $result = $this->findMovie($externalId, $source);
-
-        return $result->isFound() ? $result->value : null;
-    }
-
-    /**
      * The first TMDB movie with this external ID, NotFound when TMDB knows none.
      *
      * @return ProviderResult<array<string, mixed>|null>
@@ -233,28 +188,6 @@ class TmdbClient
         $movie = $result->value['movie_results'][0] ?? null;
 
         return is_array($movie) && $movie !== [] ? ProviderResult::found($movie) : ProviderResult::notFound();
-    }
-
-    /**
-     * Get movie credits (cast and crew)
-     *
-     * @param  int  $movieId  The TMDB movie ID
-     * @return array<string, mixed>|null Credits data or null on failure
-     */
-    public function getMovieCredits(int $movieId): ?array
-    {
-        return $this->get('/movie/'.$movieId.'/credits');
-    }
-
-    /**
-     * Get movie external IDs (IMDB, etc.)
-     *
-     * @param  int  $movieId  The TMDB movie ID
-     * @return array<string, mixed>|null External IDs or null on failure
-     */
-    public function getMovieExternalIds(int $movieId): ?array
-    {
-        return $this->get('/movie/'.$movieId.'/external_ids');
     }
 
     /**
@@ -558,25 +491,5 @@ class TmdbClient
     public static function getArray(array $data, string $key, array $default = []): array
     {
         return isset($data[$key]) && is_array($data[$key]) ? $data[$key] : $default;
-    }
-
-    /**
-     * Safely get a nested value from an array using dot notation
-     *
-     * @param  array<string, mixed>  $data
-     */
-    public static function getNested(array $data, string $path, mixed $default = null): mixed
-    {
-        $keys = explode('.', $path);
-        $value = $data;
-
-        foreach ($keys as $key) {
-            if (! is_array($value) || ! array_key_exists($key, $value)) {
-                return $default;
-            }
-            $value = $value[$key];
-        }
-
-        return $value ?? $default;
     }
 }

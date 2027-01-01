@@ -147,7 +147,6 @@ final readonly class AdditionalWorkPlanner
             jpgMessageIds: $jpgMessageIds,
             archiveCandidates: $archiveCandidates,
             unknownPayloadCandidates: $unknownPayloadCandidates,
-            bookFileCount: $bookFileCount,
             bookFlood: $bookFlood,
             duplicateMessageIdCount: $duplicateMessageIdCount,
             unsupportedReasons: $unsupportedReasons,

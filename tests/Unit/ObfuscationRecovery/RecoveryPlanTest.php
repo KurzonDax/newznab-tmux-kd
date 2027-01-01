@@ -21,7 +21,6 @@ final class RecoveryPlanTest extends TestCase
         $this->assertSame(2, $plan->plannedFiles());
         $this->assertSame(1, $plan->protectedFiles());
         $this->assertSame(5, $plan->plannedParts());
-        $this->assertSame(0, $plan->declaredFiles());
         $this->assertSame('header_ordinal_yenc_offsets', $plan->orderingMode());
         $this->assertSame('protected_media_plus_index', $plan->inventoryScope());
         $this->assertSame($plan->toArray(), RecoveryPlan::fromArray($plan->toArray())->toArray());

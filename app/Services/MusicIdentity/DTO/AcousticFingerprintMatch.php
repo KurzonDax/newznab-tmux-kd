@@ -13,7 +13,6 @@ final readonly class AcousticFingerprintMatch
 {
     /** @param list<AcousticRecording> $recordings */
     public function __construct(
-        public string $trackId,
         public float $score,
         public array $recordings,
     ) {}

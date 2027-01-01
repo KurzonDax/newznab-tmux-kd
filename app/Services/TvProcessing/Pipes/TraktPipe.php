@@ -21,11 +21,6 @@ class TraktPipe extends AbstractExternalTvProviderPipe
         return 'Trakt';
     }
 
-    public function getStatusCode(): int
-    {
-        return -3; // PROCESS_TRAKT
-    }
-
     /**
      * Get or create the Trakt instance.
      */

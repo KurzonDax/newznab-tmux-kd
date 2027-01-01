@@ -137,7 +137,6 @@ final class RecoveryCapture
                     throw new InvalidArgumentException('conflicting_scan_context');
                 }
                 (new RecoveryFrontierMembers)->invalidateRaw($connection, $context, $coverage);
-                $captured = $duplicates = 0;
                 $dirty = $membershipChanges = [];
                 ksort($rows, SORT_STRING);
                 foreach (array_chunk($rows, 250, true) as $chunk) {
@@ -174,11 +173,9 @@ final class RecoveryCapture
                             $connection->table('obfuscation_recovery_headers')->where('id', $record->id)->update(['metadata_conflict' => true]);
                         }
                         if ($record->capture_token === $operation) {
-                            $captured++;
                             $dirty[] = $incoming;
                             $membershipChanges[] = $incoming;
                         } else {
-                            $duplicates++;
                             if (($conflict && ! $record->metadata_conflict) || (! $frontier && (int) ($previousGenerations[$record->message_id_digest] ?? 0) !== $context->generation)) {
                                 $dirty[] = $incoming;
                             }
@@ -227,11 +224,11 @@ final class RecoveryCapture
                     if ($frontier) {
                         $frontierTargets = (new RecoveryFrontierTargets)->authorized($connection, $owner, $claim->payload, true);
                         if ($frontierTargets === null) {
-                            return new RecoveryCaptureReport('frontier_membership_changed', $captured, $duplicates, false, $exclusions);
+                            return new RecoveryCaptureReport('frontier_membership_changed');
                         }
                     }
                     if ($frontierTargets !== null && ! (new RecoveryFrontierMembers)->validate($connection, (new RecoveryFrontiers)->combine($chunks), $frontierTargets)) {
-                        return new RecoveryCaptureReport('frontier_membership_changed', $captured, $duplicates, false, $exclusions);
+                        return new RecoveryCaptureReport('frontier_membership_changed');
                     }
                     if (! isset($exclusions['retention_expired'])) {
                         (new RecoveryPositiveCoverage)->record($connection, $context);
@@ -255,7 +252,7 @@ final class RecoveryCapture
                         ->update(['complete' => true, 'date_points' => null, 'date_conflicts' => null, 'invalid_date_articles' => null, 'coverage_verified_at' => now(), 'missing_ranges' => json_encode($missing, JSON_THROW_ON_ERROR)]);
                 }
 
-                return new RecoveryCaptureReport('captured', $captured, $duplicates, $complete, $exclusions);
+                return new RecoveryCaptureReport('captured', $complete);
             }, 1);
         } catch (\Throwable $exception) {
             $warning = ['group_id' => $context->groupId, 'exception' => $exception::class, 'reason' => substr($exception->getMessage(), 0, 200)];

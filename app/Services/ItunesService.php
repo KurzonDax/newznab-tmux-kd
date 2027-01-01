@@ -91,16 +91,6 @@ class ItunesService
     }
 
     /**
-     * Search for artists.
-     *
-     * @return array<string, mixed>
-     */
-    public function searchArtists(string $term): ?array
-    {
-        return $this->search($term, 'musicArtist', 'music');
-    }
-
-    /**
      * Search for ebooks.
      *
      * @return array<string, mixed>
@@ -318,11 +308,7 @@ class ItunesService
             'track_count' => $result['trackCount'] ?? 0,
             'cover' => $this->getHighResCover($result['artworkUrl100'] ?? ''),
             'store_url' => $result['collectionViewUrl'] ?? '',
-            'price' => $result['collectionPrice'] ?? null,
-            'currency' => $result['currency'] ?? 'USD',
             'copyright' => $result['copyright'] ?? '',
-            'explicit' => ($result['collectionExplicitness'] ?? '') === 'explicit',
-            'raw' => $result,
         ];
     }
 
@@ -345,12 +331,7 @@ class ItunesService
             'release_date' => isset($result['releaseDate']) ? $this->parseDate($result['releaseDate']) : null,
             'duration_ms' => $result['trackTimeMillis'] ?? 0,
             'cover' => $this->getHighResCover($result['artworkUrl100'] ?? ''),
-            'preview_url' => $result['previewUrl'] ?? '',
             'store_url' => $result['trackViewUrl'] ?? '',
-            'price' => $result['trackPrice'] ?? null,
-            'currency' => $result['currency'] ?? 'USD',
-            'explicit' => ($result['trackExplicitness'] ?? '') === 'explicit',
-            'raw' => $result,
         ];
     }
 
@@ -366,18 +347,12 @@ class ItunesService
             'id' => $result['trackId'] ?? null,
             'name' => $result['trackName'] ?? '',
             'author' => $result['artistName'] ?? '',
-            'author_id' => $result['artistId'] ?? null,
             'genres' => $result['genres'] ?? [],
             'genre' => $result['primaryGenreName'] ?? ($result['genres'][0] ?? ''),
             'release_date' => isset($result['releaseDate']) ? $this->parseDate($result['releaseDate']) : null,
             'description' => $result['description'] ?? '',
             'cover' => $this->getHighResCover($result['artworkUrl100'] ?? ''),
             'store_url' => $result['trackViewUrl'] ?? '',
-            'price' => $result['price'] ?? null,
-            'currency' => $result['currency'] ?? 'USD',
-            'average_rating' => $result['averageUserRating'] ?? null,
-            'rating_count' => $result['userRatingCount'] ?? 0,
-            'raw' => $result,
         ];
     }
 

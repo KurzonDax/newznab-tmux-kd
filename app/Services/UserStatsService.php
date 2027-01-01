@@ -37,25 +37,6 @@ class UserStatsService
     }
 
     /**
-     * Get downloads per day for the last N days (inclusive of today).
-     *
-     * Closed hours come from `user_activity_stats_hourly`; the current hour
-     * comes from the live `user_downloads` table.
-     *
-     * @return list<array<string, int|string>>
-     */
-    public function getDownloadsPerDay(int $days = 7): array
-    {
-        return $this->buildPerDaySeries(
-            $days,
-            'downloads_count',
-            static fn (Carbon $from): int => UserDownload::query()
-                ->where('timestamp', '>=', $from)
-                ->count()
-        );
-    }
-
-    /**
      * Get downloads per hour for the last N hours
      * Uses aggregated hourly stats from user_activity_stats_hourly table
      *
@@ -82,25 +63,6 @@ class UserStatsService
     public function getDownloadsPerMinute(int $minutes = 60): array
     {
         return $this->countsPerMinute(UserDownload::query(), $minutes);
-    }
-
-    /**
-     * Get API hits per day for the last N days (inclusive of today).
-     *
-     * Mirrors {@see self::getDownloadsPerDay()} using combined authenticated
-     * API v1/v2 and RSS requests from `user_requests`.
-     *
-     * @return list<array<string, int|string>>
-     */
-    public function getApiHitsPerDay(int $days = 7): array
-    {
-        return $this->buildPerDaySeries(
-            $days,
-            'api_hits_count',
-            static fn (Carbon $from): int => UserRequest::query()
-                ->where('timestamp', '>=', $from)
-                ->count()
-        );
     }
 
     /**
@@ -235,50 +197,6 @@ class UserStatsService
             ->limit($limit)
             ->get()
             ->toArray();
-    }
-
-    /**
-     * Build a "last N days inclusive of today" series from hourly aggregates
-     * plus the current in-progress hour from a caller-supplied live counter.
-     *
-     * @param  callable(Carbon): int  $liveCurrentHourCounter
-     * @return list<array{date: string, count: int}>
-     */
-    private function buildPerDaySeries(int $days, string $statColumn, callable $liveCurrentHourCounter): array
-    {
-        $today = Carbon::now()->startOfDay();
-        $startDate = $today->copy()->subDays($days - 1);
-
-        $currentHourStart = Carbon::now()->startOfHour();
-        $hourly = DB::table('user_activity_stats_hourly')
-            ->select('stat_hour', $statColumn)
-            ->where('stat_hour', '>=', $startDate->format('Y-m-d H:00:00'))
-            ->where('stat_hour', '<', $currentHourStart->format('Y-m-d H:00:00'))
-            ->orderBy('stat_hour')
-            ->get();
-
-        $dailyCounts = [];
-        foreach ($hourly as $stat) {
-            $date = Carbon::parse((string) $stat->stat_hour)->format('Y-m-d');
-            $dailyCounts[$date] = ($dailyCounts[$date] ?? 0) + (int) $stat->{$statColumn};
-        }
-
-        $result = [];
-        $cursor = $startDate->copy();
-        while ($cursor->lte($today)) {
-            $date = $cursor->format('Y-m-d');
-            $result[] = [
-                'date' => $cursor->format('M d'),
-                'count' => $dailyCounts[$date] ?? 0,
-            ];
-            $cursor->addDay();
-        }
-
-        if ($result !== []) {
-            $result[count($result) - 1]['count'] += (int) $liveCurrentHourCounter($currentHourStart);
-        }
-
-        return $result;
     }
 
     private function minuteBucketExpression(): string

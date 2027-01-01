@@ -25,6 +25,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\NeverBlacklistedService;
 use Tests\Support\ObfuscationRecovery\ChecksFrontierMigration;
+use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
 use Tests\TestCase;
 
 final class RecoveryBudgetMariaDbTest extends TestCase
@@ -187,7 +188,7 @@ final class RecoveryBudgetMariaDbTest extends TestCase
         $work = app(RecoveryWork::class);
         $claims = [];
         foreach (range(1, 6) as $i) {
-            $work->enqueue(RecoveryStage::Discover, 'scope-'.$i, 1, 'discover', []);
+            RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'scope-'.$i, 1, 'discover', []);
             $claim = $work->claim(RecoveryStage::Discover);
             DB::table('obfuscation_recovery_bundles')->where('id', $claim->bundleId)->update([
                 'groups_id' => $i, 'profile' => RecoveryAlgorithm::Media->value,

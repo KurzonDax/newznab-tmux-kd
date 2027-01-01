@@ -360,23 +360,6 @@ class ArtifactPublication
         return $result->success && $path !== false ? NzbCreationResult::success($path, $ids) : NzbCreationResult::deferred($result->reason);
     }
 
-    public function resumeForRelease(int $releaseId, string $kind): ?NzbReplaceResult
-    {
-        if (! Schema::hasTable('reconciled_artifact_operations')) {
-            return null;
-        }
-        $operation = DB::table('reconciled_artifact_operations')->where('release_id', $releaseId)
-            ->where('state', 'prepared')->first();
-        if ($operation === null) {
-            return null;
-        }
-        if ($operation->kind !== $kind) {
-            return NzbReplaceResult::deferred($operation->id, 'another_artifact_writer_pending');
-        }
-
-        return $this->execute($operation->id);
-    }
-
     public function execute(string $id): NzbReplaceResult
     {
         if (DB::transactionLevel() !== 0) {

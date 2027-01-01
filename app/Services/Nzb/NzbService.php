@@ -123,16 +123,6 @@ class NzbService
 
     private readonly BinariesConfig $binariesConfig;
 
-    /**
-     * Write an NZB file for a release.
-     *
-     * @throws Throwable
-     */
-    public function writeNzbForReleaseId(Release $release): bool
-    {
-        return $this->createNzbForRelease($release)->success;
-    }
-
     public function createNzbForRelease(Release $release): NzbCreationResult
     {
         if (PostingPublication::has((int) $release->id)) {
@@ -1121,14 +1111,6 @@ class NzbService
     public function getNzbSplitLevel(): int
     {
         return $this->nzbSplitLevel;
-    }
-
-    /**
-     * Get the base NZB storage path.
-     */
-    public function getSiteNzbPath(): string
-    {
-        return $this->siteNzbPath;
     }
 
     /**

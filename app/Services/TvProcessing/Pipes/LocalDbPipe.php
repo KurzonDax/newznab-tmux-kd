@@ -28,11 +28,6 @@ class LocalDbPipe extends AbstractTvProviderPipe
         return 'Local DB';
     }
 
-    public function getStatusCode(): int
-    {
-        return 0; // PROCESS_TVDB - Local DB processes unmatched releases first
-    }
-
     /**
      * Get or create the LocalDB instance.
      */

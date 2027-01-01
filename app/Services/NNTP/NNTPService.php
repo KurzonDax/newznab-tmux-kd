@@ -36,8 +36,6 @@ class NNTPService extends NntpClient implements BoundedProviderClient
      */
     private const int MAX_CONCATENATED_BYTES = 1_700_000_000;
 
-    protected bool $_debugBool;
-
     protected bool $_echo;
 
     /**
@@ -61,11 +59,6 @@ class NNTPService extends NntpClient implements BoundedProviderClient
      * Address of the current NNTP server.
      */
     protected string $_currentServer = '';
-
-    /**
-     * Are we allowed to post to usenet?
-     */
-    protected bool $_postingAllowed = false;
 
     /**
      * Maximum number of connection attempts doConnect() may make. Never below 1.
@@ -97,21 +90,6 @@ class NNTPService extends NntpClient implements BoundedProviderClient
     protected bool $_poolFailoverEnabled = true;
 
     protected bool $_configCompressedHeaders;
-
-    /**
-     * If on unix, hide yydecode CLI output.
-     */
-    protected string $_yEncSilence;
-
-    /**
-     * Path to temp yEnc input storage file.
-     */
-    protected string $_yEncTempInput;
-
-    /**
-     * Path to temp yEnc output storage file.
-     */
-    protected string $_yEncTempOutput;
 
     /**
      * YEnc encoding/decoding service.
@@ -268,8 +246,6 @@ class NNTPService extends NntpClient implements BoundedProviderClient
             if (! $cErr) {
                 // Say that we are connected so we don't retry.
                 $connected = true;
-                // When there is no error it returns bool if we are allowed to post or not.
-                $this->_postingAllowed = $ret;
             } elseif (! $cError) {
                 $cError = $ret->getMessage();
             }
@@ -373,7 +349,6 @@ class NNTPService extends NntpClient implements BoundedProviderClient
         $this->_compressionEnabled = false;
         $this->_compressionSupported = true;
         $this->_currentGroup = '';
-        $this->_postingAllowed = false;
         $this->_selectedGroupSummary = null;
         $this->_overviewFormatCache = null;
         $this->_socket = null;
@@ -681,43 +656,6 @@ class NNTPService extends NntpClient implements BoundedProviderClient
     }
 
     /**
-     * Ask this client's provider whether it holds the article (STAT, no body transfer).
-     *
-     * Three-valued on purpose: `true` = exists, `false` = the provider answered and does not
-     * have it, Error = we could not ask (connect/protocol failure). Callers that need to tell
-     * "absent" from "unreachable" -- the pool's breaker, for one -- depend on the difference.
-     *
-     * @return mixed true|false|Error
-     *
-     * @throws \Exception
-     */
-    public function statArticle(string $messageId): mixed
-    {
-        if (trim($messageId) === '') {
-            return false;
-        }
-
-        $connected = $this->_checkConnection(false);
-        if ($connected !== true) {
-            return $connected;
-        }
-
-        $formatted = $this->_formatMessageID($messageId);
-        if ($formatted === false) {
-            return false;
-        }
-
-        $result = $this->selectArticle($formatted, -1);
-
-        if (! self::isError($result)) {
-            return true;
-        }
-
-        // 430 is the server telling us it does not carry the article -- an answer, not a fault.
-        return (int) $result->getCode() === ResponseCode::NoSuchArticleId->value ? false : $result;
-    }
-
-    /**
      * Fetch one article body by Message-ID through the provider pool.
      *
      * @throws \Exception
@@ -823,22 +761,6 @@ class NNTPService extends NntpClient implements BoundedProviderClient
     }
 
     /**
-     * Internal: fetch single article body by Message-ID (yEnc decoded) without selecting a group.
-     * Accepts article numbers but these require a group; will return error if numeric passed.
-     *
-     * @param  mixed  $identifier  Message-ID or article number.
-     * @return mixed string body on success, Error on failure.
-     *
-     * @throws \Exception
-     */
-    protected function _getMessageByMessageID(mixed $identifier): mixed
-    {
-        $result = $this->_getMessageByMessageIDWithCrcStatus($identifier);
-
-        return $result instanceof ArticleDownloadResult ? $result->data : $result;
-    }
-
-    /**
      * @throws \Exception
      */
     protected function _getMessageByMessageIDWithCrcStatus(mixed $identifier): mixed
@@ -937,26 +859,6 @@ class NNTPService extends NntpClient implements BoundedProviderClient
     }
 
     /**
-     * Split a string into lines of 510 chars ending with \r\n.
-     * Usenet limits lines to 512 chars, with \r\n that leaves us 510.
-     *
-     * @param  string  $string  The string to split.
-     * @param  bool  $compress  Compress the string with gzip?
-     * @return string The split string.
-     */
-    protected function _splitLines(string $string, bool $compress = false): string
-    {
-        // Check if the length is longer than 510 chars.
-        if (\strlen($string) > 510) {
-            // If it is, split it @ 510 and terminate with \r\n.
-            $string = chunk_split($string, 510, "\r\n");
-        }
-
-        // Compress the string if requested.
-        return $compress ? gzdeflate($string, 4) : $string;
-    }
-
-    /**
      * Try to see if the NNTP server implements XFeature GZip Compression,
      * change the compression bool object if so.
      *
@@ -993,8 +895,6 @@ class NNTPService extends NntpClient implements BoundedProviderClient
                     return $this->_enableCompression(true);
                 }
             }
-            $msg = "Sent 'XFEATURE COMPRESS GZIP' to server, got '$response: ".$this->_currentStatusResponse()."'";
-
             $this->_compressionSupported = false;
 
             return false;
@@ -1488,61 +1388,5 @@ class NNTPService extends NntpClient implements BoundedProviderClient
             default:
                 return $this->_handleErrorResponse($response);
         }
-    }
-
-    /**
-     * Check if we are connected to the usenet server.
-     */
-    public function isConnected(): bool
-    {
-        return $this->_isConnected();
-    }
-
-    /**
-     * Get the current server address.
-     */
-    public function getCurrentServer(): string
-    {
-        return $this->_currentServer;
-    }
-
-    /**
-     * Get the current port.
-     */
-    public function getCurrentPort(): int|string
-    {
-        return $this->_currentPort;
-    }
-
-    /**
-     * Check if posting is allowed on the current connection.
-     */
-    public function isPostingAllowed(): bool
-    {
-        return $this->_postingAllowed;
-    }
-
-    /**
-     * Get the currently selected group.
-     */
-    public function getCurrentGroup(): string
-    {
-        return $this->_currentGroup;
-    }
-
-    /**
-     * Check if compression is enabled.
-     */
-    public function isCompressionEnabled(): bool
-    {
-        return $this->_compressionEnabled;
-    }
-
-    /**
-     * Check if compression is supported.
-     */
-    public function isCompressionSupported(): bool
-    {
-        return $this->_compressionSupported;
     }
 }

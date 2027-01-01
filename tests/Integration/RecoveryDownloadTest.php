@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ObfuscationRecovery\InteractsWithRecoveryNntpServer;
+use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
 use Tests\TestCase;
 
 final class RecoveryDownloadTest extends TestCase
@@ -66,7 +67,7 @@ final class RecoveryDownloadTest extends TestCase
     public function test_successful_wire_handoffs_resume_after_storage_or_completion_interruption(string $boundary, int $attempts, bool $historical): void
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Download, 'handoff-owner', 1, 'index', ['message_id' => 'fixture@local']);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'handoff-owner', 1, 'index', ['message_id' => 'fixture@local']);
         DB::table('obfuscation_recovery_bundles')->update(['profile' => RecoveryAlgorithm::Media->value, 'groups_id' => 1]);
         $claim = $work->claim(RecoveryStage::Download);
         (new RecoveryConstructionTargets)->register($claim, [['kind' => 'index', 'file_id' => null, 'message_id' => 'fixture@local']]);
@@ -121,7 +122,7 @@ final class RecoveryDownloadTest extends TestCase
     public function test_scheduler_persists_the_failed_handoff_boundary(string $table, string $reason): void
     {
         $work = app(RecoveryWork::class);
-        $id = $work->enqueue(RecoveryStage::Download, 'diagnostic-owner', 1, 'index', ['message_id' => 'fixture@local']);
+        $id = RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'diagnostic-owner', 1, 'index', ['message_id' => 'fixture@local']);
         DB::table('obfuscation_recovery_bundles')->update(['profile' => RecoveryAlgorithm::Media->value, 'groups_id' => 1]);
         $claim = $work->claim(RecoveryStage::Download);
         (new RecoveryConstructionTargets)->register($claim, [['kind' => 'index', 'file_id' => null, 'message_id' => 'fixture@local']]);
@@ -142,7 +143,7 @@ final class RecoveryDownloadTest extends TestCase
             }
         });
         try {
-            $this->assertSame($reason, app(RecoveryScheduler::class)->download());
+            $this->assertSame($reason, app(RecoveryScheduler::class)->downloadDetailed()['outcome']);
             $this->assertFalse($armed);
             $row = DB::table('obfuscation_recovery_work')->where('id', $id)->first();
             $this->assertSame('pending', $row->status);
@@ -165,7 +166,7 @@ final class RecoveryDownloadTest extends TestCase
         $cache = new RecoveryEvidence(new RecoveryArtifacts($this->makeTempDirectory('backoff-cache')), new RecoveryIdentity);
         $download = new RecoveryDownload($cache, new RecoverySlots, app(RecoveryBudget::class), $work);
         foreach (['first', 'second'] as $i => $owner) {
-            $id = $work->enqueue(RecoveryStage::Download, $owner, 1, 'index', ['message_id' => 'fixture@local']);
+            $id = RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, $owner, 1, 'index', ['message_id' => 'fixture@local']);
             $bundle = DB::table('obfuscation_recovery_work')->where('id', $id)->value('bundle_id');
             DB::table('obfuscation_recovery_bundles')->where('id', $bundle)->update(['profile' => RecoveryAlgorithm::Media->value, 'groups_id' => 1]);
             $claim = $work->claim(RecoveryStage::Download);
@@ -183,7 +184,7 @@ final class RecoveryDownloadTest extends TestCase
     public function test_fallback_requires_a_new_dispatch_and_cached_revisions_open_no_socket(): void
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Download, 'download-owner', 1, 'index', ['message_id' => 'fixture@local']);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'download-owner', 1, 'index', ['message_id' => 'fixture@local']);
         DB::table('obfuscation_recovery_bundles')->update(['profile' => RecoveryAlgorithm::Media->value, 'groups_id' => 1]);
         $claim = $work->claim(RecoveryStage::Download);
         (new RecoveryConstructionTargets)->register($claim, [['kind' => 'index', 'file_id' => null, 'message_id' => 'fixture@local']]);
@@ -201,8 +202,8 @@ final class RecoveryDownloadTest extends TestCase
         $this->assertSame('7777', $cache->get('fixture@local')->data);
         $this->assertSame([1, 2], DB::table('obfuscation_recovery_attempts')->orderBy('id')->pluck('physical_attempt')->map(intval(...))->all());
         $this->assertSame(0, DB::table('obfuscation_recovery_slots')->whereNotNull('worker_token')->count());
-        $work->invalidate('download-owner', 2);
-        $work->enqueue(RecoveryStage::Download, 'download-owner', 2, 'index', ['message_id' => 'fixture@local']);
+        RecoveryWorkFixture::invalidate('download-owner', 2);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'download-owner', 2, 'index', ['message_id' => 'fixture@local']);
         $this->assertSame('cache_hit', $download->run($work->claim(RecoveryStage::Download), []));
         $this->assertSame(2, DB::table('obfuscation_recovery_attempts')->count());
     }

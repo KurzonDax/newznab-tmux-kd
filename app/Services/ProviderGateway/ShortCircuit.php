@@ -13,7 +13,5 @@ use Throwable;
  */
 interface ShortCircuit extends Throwable
 {
-    public function provider(): string;
-
     public function reason(): ShortCircuitReason;
 }

@@ -46,7 +46,6 @@ class TvProcessingPipeline
         'processed' => 0,
         'matched' => 0,
         'failed' => 0,
-        'skipped' => 0,
         'duration' => 0.0,
         'providers' => [],
     ];
@@ -67,18 +66,6 @@ class TvProcessingPipeline
         $this->tvqty = (int) Settings::settingValueOr('maxrageprocessed', 75);
 
         $this->echoOutput = $echoOutput;
-    }
-
-    /**
-     * Add a provider pipe to the pipeline.
-     */
-    public function addPipe(AbstractTvProviderPipe $pipe): self
-    {
-        $this->pipes->push($pipe);
-        $this->pipes = $this->pipes->sortBy(fn (AbstractTvProviderPipe $p) => $p->getPriority());
-        $this->tagFreeLookup = null;
-
-        return $this;
     }
 
     /**
@@ -213,26 +200,6 @@ class TvProcessingPipeline
     }
 
     /**
-     * Get all registered provider pipes.
-     *
-     * @return Collection<AbstractTvProviderPipe>
-     */
-    public function getPipes(): Collection // @phpstan-ignore missingType.generics
-    {
-        return $this->pipes;
-    }
-
-    /**
-     * Get processing statistics.
-     *
-     * @return array<string, mixed>
-     */
-    public function getStats(): array
-    {
-        return $this->stats;
-    }
-
-    /**
      * Reset statistics.
      */
     protected function resetStats(): void
@@ -255,24 +222,7 @@ class TvProcessingPipeline
                 $provider = $result['provider'] ?? 'unknown';
                 $this->stats['providers'][$provider] = ($this->stats['providers'][$provider] ?? 0) + 1;
                 break;
-
-            case TvProcessingResult::STATUS_PARSE_FAILED:
-            case TvProcessingResult::STATUS_NOT_FOUND:
-                $this->stats['failed']++;
-                break;
-
-            case TvProcessingResult::STATUS_SKIPPED:
-                $this->stats['skipped']++;
-                break;
         }
-    }
-
-    /**
-     * Display processing header.
-     */
-    protected function displayHeader(string $guidChar = ''): void
-    {
-        // Header is now shown in process() after we know the release count
     }
 
     /**

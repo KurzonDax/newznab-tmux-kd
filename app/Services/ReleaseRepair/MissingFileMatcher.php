@@ -9,8 +9,7 @@ use App\Support\Utf8;
 /**
  * Decides whether an overview line belongs to one particular release.
  *
- * The window a re-scan reads is a slice of a busy group, so most of what comes back is other
- * people's posts. Matching has to be strict in a way the indexer's own collection matching does
+ * Matching has to be strict in a way the indexer's own collection matching does
  * not: the indexer groups articles that arrived together, while this is trying to attach an
  * article to a release formed hours or years ago, and a wrong attachment writes a message-ID into
  * an NZB that fails at download time.

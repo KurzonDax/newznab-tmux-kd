@@ -262,7 +262,7 @@ class RecordingDescriptiveTitleUpdater extends ReleaseUpdateService
         $this->descriptiveName = $name;
         $this->descriptiveMethod = $method;
 
-        return NameUpdateResult::renamed($name);
+        return NameUpdateResult::renamed();
     }
 
     public function updateSingleColumn(string $column, int $status, int $id): void

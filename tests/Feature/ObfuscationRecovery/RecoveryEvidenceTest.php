@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
 use Tests\TestCase;
 
 final class RecoveryEvidenceTest extends TestCase
@@ -122,7 +123,7 @@ final class RecoveryEvidenceTest extends TestCase
         DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
         DB::table('usenet_groups')->insert(['id' => 1, 'obfuscation_recovery_profile' => 'media']);
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Download, 'receipt-conflict', 1, 'index', ['message_id' => 'conflict@local']);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'receipt-conflict', 1, 'index', ['message_id' => 'conflict@local']);
         DB::table('obfuscation_recovery_bundles')->update(['groups_id' => 1, 'profile' => 'nyuu-media-v1']);
         $claim = $work->claim(RecoveryStage::Download);
         $old = new RecoveryArticle('opaque', 4, 1, 1, 1, 4, 'abcd', true, false, false, null);

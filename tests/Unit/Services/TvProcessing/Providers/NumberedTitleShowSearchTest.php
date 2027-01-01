@@ -216,7 +216,7 @@ final class NumberedTitleShowSearchTest extends TestCase
         $pipe = (new $pipeClass)->setEchoOutput(false);
         (new \ReflectionProperty($pipeClass, $source))->setValue($pipe, $provider);
 
-        $passable = new TvProcessingPassable(new TvReleaseContext(self::RELEASE_ID, $searchname, 1, 5000, $knownVideoId));
+        $passable = new TvProcessingPassable(new TvReleaseContext(self::RELEASE_ID, $searchname, $knownVideoId));
         $passable->setParsedInfo((new LocalDbProvider)->parseInfo($searchname));
 
         return $pipe->handle($passable, static fn (TvProcessingPassable $handled): TvProcessingPassable => $handled)->result;

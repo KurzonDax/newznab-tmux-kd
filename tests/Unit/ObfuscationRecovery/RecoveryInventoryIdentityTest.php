@@ -16,10 +16,8 @@ final class RecoveryInventoryIdentityTest extends TestCase
             $names[sprintf('%032x', $episode)] = sprintf('Synthetic.Show.S01E%02d.1080p.mkv', $episode);
         }
         $decision = (new RecoveryInventoryIdentity)->media($names);
-        $this->assertSame('descriptive_bundle', $decision['outcome']);
         $this->assertSame('Synthetic Show S01 Episodes 01-04,06-08 - 7 files - 1080p', $decision['candidate']);
         $this->assertSame([1, 2, 3, 4, 6, 7, 8], array_column($decision['files'], 'episode'));
-        $this->assertFalse($decision['trusted']);
     }
 
     public function test_inconsistent_identity_stays_unresolved_and_quality_is_never_borrowed_from_one_file(): void

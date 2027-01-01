@@ -227,7 +227,7 @@ final class EpisodeTitleFallbackWithinBoundShowTest extends TestCase
         (new \ReflectionProperty(LocalDbPipe::class, 'localDb'))->setValue($pipe, $provider);
 
         $passable = new TvProcessingPassable(
-            new TvReleaseContext(99, $searchName, 1, 5000, videosId: $this->videoId),
+            new TvReleaseContext(99, $searchName, videosId: $this->videoId),
         );
         $passable->setParsedInfo($showInfo);
 

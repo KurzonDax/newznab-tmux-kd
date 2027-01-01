@@ -64,38 +64,6 @@ class TmuxTaskRunner
     }
 
     /**
-     * Run a task in a specific pane
-     *
-     * @param  array<string, mixed>  $config
-     */
-    public function runTask(string $taskName, array $config): bool
-    {
-        $role = $config['role'] ?? null;
-        $command = $config['command'] ?? null;
-        $enabled = $config['enabled'] ?? true;
-        $workAvailable = $config['work_available'] ?? true;
-
-        if (! $role instanceof TmuxPaneRole || ! $command) {
-            return false;
-        }
-
-        $legacyPane = $config['legacy_pane'] ?? null;
-        $pane = $this->paneManager->paneForRole($role, is_string($legacyPane) ? $legacyPane : null);
-
-        // Check if task is enabled and has work
-        if (! $enabled) {
-            return $this->disablePane($pane, $taskName, 'disabled in settings');
-        }
-
-        if (! $workAvailable) {
-            return $this->disablePane($pane, $taskName, 'no work available', kill: false);
-        }
-
-        // Respawn the pane with the command
-        return $this->paneManager->respawnPane($pane, $command);
-    }
-
-    /**
      * Disable a pane with a message.
      *
      * `kill` stops whatever the pane is running. Without it tmux refuses while
@@ -429,11 +397,10 @@ class TmuxTaskRunner
      * Run a specific pane task based on task name
      *
      * @param  string  $taskName  The name of the task to run
-     * @param  array<string, mixed>  $config  Configuration for the task (target pane, etc.)
      * @param  array<string, mixed>  $runVar  Runtime variables and settings
      * @return bool Success status
      */
-    public function runPaneTask(string $taskName, array $config, array $runVar): bool
+    public function runPaneTask(string $taskName, array $runVar): bool
     {
         $sequential = (int) ($runVar['constants']['sequential'] ?? 0);
 
@@ -725,7 +692,6 @@ class TmuxTaskRunner
         // Mark that we're not on the first run anymore for next cycle
         $this->saveCrapState($stateFile, [
             'first_run' => false,
-            'types' => $types,
         ]);
 
         return $this->paneManager->respawnPane($pane, $fullCommand);

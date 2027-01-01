@@ -24,11 +24,6 @@ class TvdbPipe extends AbstractExternalTvProviderPipe
         return 'TVDB';
     }
 
-    public function getStatusCode(): int
-    {
-        return 0; // PROCESS_TVDB
-    }
-
     /**
      * Get or create the TVDB instance.
      */

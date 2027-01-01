@@ -173,7 +173,7 @@ trait BuildsPortablePublication
         $policy = new NeverBlacklistedService;
         $this->app->instance(BlacklistService::class, $policy);
         $chunks = $frontier === 'cross_chunk' ? array_chunk($headers, 2) : [$headers];
-        $captured = 0;
+        $headersBefore = DB::table('obfuscation_recovery_headers')->count();
         $ranges = str_starts_with($frontier, 'retained_right') || str_starts_with($frontier, 'inherited_') || str_starts_with($frontier, 'irrelevant_')
             ? [[3999940001, 3999960000], [3999960001, 3999980000], [3999980001, 4000000000], [4000000001, 4000020000], [4000020001, 4000040000]]
             : [[4000000000, (int) max(array_column($headers, 'Number'))]];
@@ -184,12 +184,11 @@ trait BuildsPortablePublication
             foreach ($chunks as $ordinal => $chunk) {
                 $parsed = (new HeaderParser($policy))->parse($chunk, 'alt.binaries.fixture');
                 $capture = (new RecoveryCapture(RecoveryConfig::fromSettings(), $policy))->capture(new RecoveryCaptureBatch($chunk, $parsed['headers']), $context->chunk($ordinal));
-                $captured += $capture->captured;
                 $this->assertSame($ordinal === count($chunks) - 1, $capture->coverageComplete);
             }
         }
         $this->assertTrue($capture->coverageComplete);
-        $this->assertSame($parts, $captured);
+        $this->assertSame($parts, DB::table('obfuscation_recovery_headers')->count() - $headersBefore);
         $this->travel(121)->minutes();
         $artifacts = new RecoveryArtifacts($this->makeTempDirectory('portable-artifacts'));
         $this->app->instance(RecoveryArtifacts::class, $artifacts);

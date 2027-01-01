@@ -226,7 +226,7 @@ class MovieServiceTest extends ImdbScraperTestCase
     public function backfill_command_links_existing_records_without_fetching_and_is_idempotent(): void
     {
         Search::spy();
-        $this->mock(TmdbClient::class)->shouldNotReceive('getMovie');
+        $this->mock(TmdbClient::class)->shouldNotReceive('movie');
         DB::table('movieinfo')->insert(['id' => 10, 'imdbid' => '0137523']);
         Release::query()->insert([
             ['id' => 1, 'imdbid' => '0137523'],

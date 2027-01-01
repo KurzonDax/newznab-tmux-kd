@@ -152,21 +152,6 @@ class FanartTvService
     }
 
     /**
-     * Get fan art for music by MusicBrainz ID.
-     *
-     * @param  string  $mbId  MusicBrainz ID
-     * @return array<string, mixed>|null Music art data or null on failure
-     */
-    public function getMusicFanArt(string $mbId): ?array
-    {
-        $cacheKey = 'fanarttv_music_'.$mbId;
-
-        return Cache::remember($cacheKey, now()->addHours(self::CACHE_TTL_HOURS), function () use ($mbId) {
-            return $this->get('music/'.$mbId);
-        });
-    }
-
-    /**
      * Extract movie properties from Fanart.TV response.
      *
      * @param  string  $imdbId  IMDB ID (with or without 'tt' prefix)
@@ -274,26 +259,6 @@ class FanartTvService
     }
 
     /**
-     * Get the best poster URL for a movie.
-     *
-     * @param  string  $imdbId  IMDB ID (with or without 'tt' prefix)
-     * @return string|null Poster URL or null if not found
-     */
-    public function getBestMoviePoster(string $imdbId): ?string
-    {
-        $art = $this->getMovieFanArt($imdbId);
-
-        if (empty($art['movieposter'])) {
-            return null;
-        }
-
-        /** @phpstan-ignore argument.templateType */
-        $best = collect($art['movieposter'])->sortByDesc('likes')->first();
-
-        return $best['url'] ?? null;
-    }
-
-    /**
      * Normalize IMDB ID to include 'tt' prefix.
      */
     protected function normalizeImdbId(string $imdbId): string
@@ -303,23 +268,5 @@ class FanartTvService
         }
 
         return 'tt'.$imdbId;
-    }
-
-    /**
-     * Clear cached data for a specific movie.
-     */
-    public function clearMovieCache(string $imdbId): bool
-    {
-        $id = $this->normalizeImdbId($imdbId);
-
-        return Cache::forget('fanarttv_movie_'.$id);
-    }
-
-    /**
-     * Clear cached data for a specific TV show.
-     */
-    public function clearTvCache(int|string $tvdbId): bool
-    {
-        return Cache::forget('fanarttv_tv_'.$tvdbId);
     }
 }

@@ -283,11 +283,6 @@ final class MusicCandidateGenerator implements CandidateGenerator
                     MusicIdentityValueNormalizer::discId($trackEvidence->discId),
                     static fn (string $value): RecordingQuery => new RecordingQuery(discId: $value),
                 ),
-                $this->exactQuery(
-                    CandidateSignalKind::DiscToc,
-                    MusicIdentityValueNormalizer::text($trackEvidence->discToc),
-                    static fn (string $value): RecordingQuery => new RecordingQuery(discToc: $value),
-                ),
             ]));
             foreach ($exactQueries as $exactQuery) {
                 $this->runExactRecordingQuery($exactQuery, $evidence->provenanceFamilyFor($trackEvidence), $accumulators, $queried, $remaining);
@@ -302,10 +297,7 @@ final class MusicCandidateGenerator implements CandidateGenerator
                 $this->exactReleaseQuery(
                     CandidateSignalKind::CatalogNumber,
                     MusicIdentityValueNormalizer::text($trackEvidence->catalogNumber),
-                    static fn (string $value): ReleaseQuery => new ReleaseQuery(
-                        catalogNumber: $value,
-                        label: $trackEvidence->label,
-                    ),
+                    static fn (string $value): ReleaseQuery => new ReleaseQuery(catalogNumber: $value),
                 ),
             ]));
             foreach ($releaseQueries as $releaseQuery) {

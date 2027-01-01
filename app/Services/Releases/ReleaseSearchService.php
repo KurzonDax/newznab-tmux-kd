@@ -725,10 +725,8 @@ class ReleaseSearchService
                 // Build search name with season/episode for the full-text search
                 if (! empty($series) && (int) $series < 1900) {
                     $searchName .= sprintf(' S%s', str_pad($series, 2, '0', STR_PAD_LEFT));
-                    $seriesNum = (int) preg_replace('/^s0*/i', '', $series);
                     if (! empty($episode) && ! str_contains($episode, '/')) {
                         $searchName .= sprintf('E%s', str_pad($episode, 2, '0', STR_PAD_LEFT));
-                        $episodeNum = (int) preg_replace('/^e0*/i', '', $episode);
                     }
                 } elseif (! empty($airDate)) {
                     $searchName .= ' '.str_replace(['/', '-', '.', '_'], ' ', $airDate);

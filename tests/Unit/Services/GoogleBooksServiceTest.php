@@ -65,12 +65,18 @@ class GoogleBooksServiceTest extends TestCase
         $this->assertSame('2015-06-09', $this->publishDateFor('2015-06-09'));
     }
 
-    public function test_has_api_key_is_false_when_missing(): void
+    public function test_a_blank_api_key_sends_no_key_parameter(): void
     {
-        $service = new GoogleBooksService(null, '');
+        $mock = new MockHandler([new Response(200, [], json_encode(['items' => []]))]);
+        $service = new GoogleBooksService(new Client(['handler' => HandlerStack::create($mock)]), '');
 
         $this->assertTrue($service->isConfigured());
-        $this->assertFalse($service->hasApiKey());
+
+        $service->searchBooks('blank key probe');
+
+        parse_str((string) $mock->getLastRequest()?->getUri()->getQuery(), $query);
+        $this->assertSame('blank key probe', $query['q'] ?? null);
+        $this->assertArrayNotHasKey('key', $query);
     }
 
     public function test_server_error_is_reported_as_provider_unavailability(): void

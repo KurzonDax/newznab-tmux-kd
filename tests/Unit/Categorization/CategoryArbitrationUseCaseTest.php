@@ -39,7 +39,6 @@ final class CategoryArbitrationUseCaseTest extends TestCase
     {
         $subject = $this->subject(new ReleaseContext(
             releaseName: 'Invented Show 03 1080p',
-            groupId: 7,
             groupName: 'alt.binaries.invented',
             poster: 'poster@example.test',
             preExtractionName: '[InventedSubs] Invented.Show.-.03.(1080p)',
@@ -56,8 +55,8 @@ final class CategoryArbitrationUseCaseTest extends TestCase
         $useCase = new CategoryArbitrationUseCase;
 
         foreach ([
-            new ReleaseContext(releaseName: 'Invented Film 2019', groupId: 7, groupName: 'alt.binaries.invented'),
-            new ReleaseContext(releaseName: 'Invented Film 2019', groupId: 0, poster: 'poster@example.test'),
+            new ReleaseContext(releaseName: 'Invented Film 2019', groupName: 'alt.binaries.invented'),
+            new ReleaseContext(releaseName: 'Invented Film 2019', poster: 'poster@example.test'),
         ] as $context) {
             $this->assertSame(['release_name' => 'Invented Film 2019'], $useCase->state($this->subject($context)));
         }
@@ -267,7 +266,7 @@ final class CategoryArbitrationUseCaseTest extends TestCase
         $media = ['videowidth' => 1920, 'videoheight' => 1080, 'videoduration' => '1h:30m:00s'];
 
         $verdict = (new CategoryArbitrationUseCase)->interpret(
-            $this->subject(new ReleaseContext(releaseName: 'Invented Band Live At Invented Arena 2019 1080p BluRay x264', groupId: 0)),
+            $this->subject(new ReleaseContext(releaseName: 'Invented Band Live At Invented Arena 2019 1080p BluRay x264')),
             [$this->rootResponse('audio', 0.93)],
         );
 
@@ -314,7 +313,6 @@ final class CategoryArbitrationUseCaseTest extends TestCase
     {
         $subject = $this->subject(new ReleaseContext(
             releaseName: 'Invented Show 2019',
-            groupId: 7,
             forcedRootCategoryId: Category::TV_ROOT,
         ));
         $useCase = new CategoryArbitrationUseCase;
@@ -423,7 +421,7 @@ final class CategoryArbitrationUseCaseTest extends TestCase
     private function subject(?ReleaseContext $context = null): CategoryArbitrationSubject
     {
         return new CategoryArbitrationSubject(
-            $context ?? new ReleaseContext(releaseName: 'Invented Name 2019', groupId: 0),
+            $context ?? new ReleaseContext(releaseName: 'Invented Name 2019'),
             self::THRESHOLD,
         );
     }

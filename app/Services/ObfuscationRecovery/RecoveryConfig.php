@@ -21,7 +21,6 @@ final readonly class RecoveryConfig
     ];
 
     /**
-     * @param  array<string, int>  $configuredValues
      * @param  list<string>  $diagnostics
      */
     private function __construct(
@@ -32,7 +31,6 @@ final readonly class RecoveryConfig
         public int $retentionHours,
         public bool $enrichmentEnabled,
         public int $enrichmentReleaseBytes,
-        public array $configuredValues,
         public array $diagnostics,
     ) {}
 
@@ -79,7 +77,6 @@ final readonly class RecoveryConfig
             retentionHours: $resolved['obfuscation_recovery_retention_hours'] > 0 ? $resolved['obfuscation_recovery_retention_hours'] : self::DEFAULTS['obfuscation_recovery_retention_hours'],
             enrichmentEnabled: in_array($values['obfuscation_recovery_enrichment_enabled'] ?? 1, [1, '1', true], true),
             enrichmentReleaseBytes: max(0, min(4, $resolved['obfuscation_recovery_enrichment_release_mib'])) * 1048576,
-            configuredValues: $resolved,
             diagnostics: $diagnostics,
         );
     }

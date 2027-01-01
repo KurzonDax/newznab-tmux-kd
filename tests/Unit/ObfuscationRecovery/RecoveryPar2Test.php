@@ -28,7 +28,6 @@ final class RecoveryPar2Test extends TestCase
             $this->assertSame(strlen($files[$file->filename]), $file->size);
             $this->assertSame(md5($files[$file->filename], true), $file->md5);
             $this->assertSame(md5(substr($files[$file->filename], 0, 16384), true), $file->prefixMd5);
-            $this->assertCount((int) ceil($file->size / 1048576), $file->sliceChecks);
         }
     }
 

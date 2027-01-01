@@ -10,16 +10,15 @@ final readonly class NameUpdateResult
     private function __construct(
         public bool $renamed,
         public ?NameRejection $rejection,
-        public string $title,
     ) {}
 
-    public static function renamed(string $title): self
+    public static function renamed(): self
     {
-        return new self(true, null, $title);
+        return new self(true, null);
     }
 
     public static function declined(?NameRejection $rejection = null): self
     {
-        return new self(false, $rejection, '');
+        return new self(false, $rejection);
     }
 }

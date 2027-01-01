@@ -11,7 +11,6 @@ use App\Services\NameFixing\Extractors\FileNameExtractor;
 use App\Services\NameFixing\Extractors\NfoNameExtractor;
 use App\Services\NameFixing\Srrdb\SrrdbLookupResult;
 use App\Services\NameFixing\Srrdb\SrrdbLookupService;
-use App\Services\NNTP\NNTPService;
 use App\Services\Nzb\NzbContentsService;
 use App\Services\ObfuscationRecovery\RecoveryIdentityPolicy;
 use App\Services\ObfuscationRecovery\RecoveryNameEvidence;
@@ -38,8 +37,6 @@ class NameFixingService
 
     public const PROC_FILES_NONE = 0;
 
-    public const PROC_FILES_DONE = 1;
-
     public const PROC_XXX_NONE = 0;
 
     public const PROC_XXX_DONE = 1;
@@ -50,11 +47,7 @@ class NameFixingService
 
     public const PROC_PAR2_NONE = 0;
 
-    public const PROC_PAR2_DONE = 1;
-
     public const PROC_UID_NONE = 0;
-
-    public const PROC_UID_DONE = 1;
 
     public const PROC_HASH16K_NONE = 0;
 
@@ -75,8 +68,6 @@ class NameFixingService
     public const PROC_SRRDB_AMBIGUOUS = 2;
 
     // Constants for overall rename status
-    public const IS_RENAMED_NONE = 0;
-
     public const IS_RENAMED_DONE = 1;
 
     protected ReleaseUpdateService $updateService;
@@ -103,8 +94,6 @@ class NameFixingService
      * @var array<string, array<string, mixed>|null>
      */
     protected array $predbMatchCache = [];
-
-    protected bool $echoOutput;
 
     protected bool $descriptiveTitleRenameEnabled;
 
@@ -133,7 +122,6 @@ class NameFixingService
         $this->queries = $queries ?? new NameFixingQueryService;
         $this->donorMatchSelector = $donorMatchSelector ?? new DonorMatchSelector;
         $this->srrdbLookupService = $srrdbLookupService ?? new SrrdbLookupService;
-        $this->echoOutput = config('nntmux.echocli');
         $this->descriptiveTitleRenameEnabled = $descriptiveTitleRenameEnabled
             ?? (! app()->bound('config') || (int) (Settings::settingValue('descriptive_title_rename') ?? 1) === 1);
     }
@@ -186,7 +174,6 @@ class NameFixingService
     public function fixNamesWithFiles(int $time, bool $echo, int $cats, bool $nameStatus, bool $show): void
     {
         $this->echoStartMessage($time, 'file names');
-        $type = 'Filenames, ';
 
         if (! $this->startBatch(NameFixingQueryService::SOURCE_FILES, $time, $cats, ' file names to process.')) {
             return;
@@ -597,7 +584,7 @@ class NameFixingService
     protected function checkWithPatternMatchers(object $release, bool $echo, bool $nameStatus, bool $show, bool $preId): bool
     {
         // Check for PreDB match first
-        $preDbMatch = $this->updateService->checkPreDbMatch($release, $release->textstring);
+        $preDbMatch = $this->updateService->checkPreDbMatch($release->textstring);
         if ($preDbMatch !== null) {
             return $this->updateService->updateRelease(
                 $release,
@@ -1474,17 +1461,9 @@ class NameFixingService
     }
 
     /**
-     * Get the checker service.
-     */
-    public function getCheckerService(): NameCheckerService
-    {
-        return $this->checkerService;
-    }
-
-    /**
      * Fix names using PAR2 files (requires NNTP connection).
      */
-    public function fixNamesWithPar2(int $time, bool $echo, int $cats, bool $nameStatus, bool $show, NNTPService $nntp): void
+    public function fixNamesWithPar2(int $time, bool $echo, int $cats, bool $nameStatus, bool $show): void
     {
         $this->echoStartMessage($time, 'par2 files');
 
@@ -1678,7 +1657,7 @@ class NameFixingService
             return false;
         }
         // Check PreDB first
-        $preDbMatch = $this->updateService->checkPreDbMatch($release, $release->textstring);
+        $preDbMatch = $this->updateService->checkPreDbMatch($release->textstring);
         if ($preDbMatch !== null) {
             if (strcasecmp((string) $preDbMatch['title'], (string) $release->searchname) === 0) {
                 return $echo && $this->updateService->attachPredbId((int) $release->releases_id, (int) $preDbMatch['id'], $recoveryEvidence)->renamed;

@@ -515,7 +515,7 @@ final class EpisodeAwareVideoTitleLookupTest extends TestCase
         (new \ReflectionProperty(LocalDbPipe::class, 'localDb'))->setValue($pipe, $provider);
 
         $passable = new TvProcessingPassable(
-            new TvReleaseContext(99, $searchName, 1, 5000, videosId: $currentVideoId),
+            new TvReleaseContext(99, $searchName, videosId: $currentVideoId),
         );
         $passable->setParsedInfo($showInfo);
 

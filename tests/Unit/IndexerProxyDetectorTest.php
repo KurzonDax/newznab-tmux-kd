@@ -282,8 +282,6 @@ class IndexerProxyDetectorTest extends TestCase
             userAgent: $userAgent,
             apiToken: $apiToken,
             referer: $referer,
-            isDownload: false,
-            isSearch: true,
         );
     }
 
@@ -294,8 +292,6 @@ class IndexerProxyDetectorTest extends TestCase
             userAgent: $userAgent,
             apiToken: $apiToken,
             referer: $referer,
-            isDownload: true,
-            isSearch: false,
         );
     }
 }

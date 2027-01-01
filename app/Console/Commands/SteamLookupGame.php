@@ -67,7 +67,6 @@ class SteamLookupGame extends Command
 
             // Get additional data
             $reviews = $steamService->getReviewsSummary($appId);
-            $playerCount = $steamService->getPlayerCount($appId);
 
             if ($reviews !== null) {
                 $this->newLine();
@@ -81,10 +80,6 @@ class SteamLookupGame extends Command
                         ['Total', number_format($reviews['total_reviews'] ?? 0)],
                     ]
                 );
-            }
-
-            if ($playerCount !== null) {
-                $this->info('Current Players: '.number_format($playerCount));
             }
         }
 

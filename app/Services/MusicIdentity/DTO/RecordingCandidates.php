@@ -16,7 +16,6 @@ final readonly class RecordingCandidates
      */
     public function __construct(
         public array $recordings,
-        public int $providerTotal = 0,
         public array $responseCacheKeys = [],
     ) {}
 

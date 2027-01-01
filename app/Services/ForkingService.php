@@ -29,18 +29,11 @@ class ForkingService
 
     protected PostProcessRunner $postProcessRunner;
 
-    protected int $maxRetries;
-
     /** Exit code of the last {@see self::executeCommand()} run. */
     protected ?int $lastExitCode = null;
 
     public function __construct()
     {
-        $this->maxRetries = (int) Settings::settingValue('maxnforetries') >= 0
-            ? -((int) Settings::settingValue('maxnforetries') + 1)
-            : NfoService::NFO_UNPROC;
-        $this->maxRetries = max($this->maxRetries, -8);
-
         // Initialize runners
         $this->backfillRunner = new BackfillRunner;
         $this->binariesRunner = new BinariesRunner;

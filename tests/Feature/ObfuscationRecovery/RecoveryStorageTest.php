@@ -21,6 +21,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
 use Tests\TestCase;
 
 final class RecoveryStorageTest extends TestCase
@@ -111,7 +112,7 @@ final class RecoveryStorageTest extends TestCase
     private function publication(): array
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Publish, 'storage-fixture', 1, 'publish', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Publish, 'storage-fixture', 1, 'publish', []);
         $claim = $work->claim(RecoveryStage::Publish);
         $plan = new RecoveryPlan(RecoveryAlgorithm::Media, $claim->bundleId, 1, 'alt.fixture', 'epoch', str_repeat('b', 32), [
             new RecoveryFilePlan(str_repeat('a', 32), RecoveryFileRole::Media, 1500000, 3, 'feature.mkv', 'mkv'),

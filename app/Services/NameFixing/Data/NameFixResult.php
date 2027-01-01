@@ -23,7 +23,6 @@ final class NameFixResult extends Data
         public string $newName,
         public string $method,
         public string $checkerName,
-        public float $confidence = 1.0,
         public array $metadata = [],
     ) {}
 
@@ -34,13 +33,11 @@ final class NameFixResult extends Data
         string $newName,
         string $method,
         string $checkerName,
-        float $confidence = 1.0
     ): self {
         return new self(
             newName: $newName,
             method: $method,
             checkerName: $checkerName,
-            confidence: $confidence,
         );
     }
 

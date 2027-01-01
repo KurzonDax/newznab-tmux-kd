@@ -508,8 +508,10 @@ final class TvShowDetailsTest extends TestCase
         $this->assertSame(['HBO', 'Netflix'], DB::table('networks')->orderBy('id')->pluck('name')->all());
         $networks = DB::table('tv_info')->orderBy('videos_id')->pluck('networks_id', 'videos_id')->map(fn ($id) => $id === null ? null : (int) $id)->all();
         $this->assertSame([2 => 1, 3 => null, 4 => 1, 5 => 2], $networks);
-        $this->assertSame(TvShowDetails::tvGenreTitles(), DB::table('genres')->where('type', Category::TV_ROOT)->orderBy('id')->pluck('title')->all());
-        $this->assertCount(18, TvShowDetails::tvGenreTitles());
+        $this->assertSame([
+            'Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 'Documentary', 'Drama', 'Family',
+            'Children', 'Mystery', 'News', 'Reality', 'Sci-Fi', 'Fantasy', 'Soap', 'Talk', 'War', 'Western',
+        ], DB::table('genres')->where('type', Category::TV_ROOT)->orderBy('id')->pluck('title')->all());
 
         $migration->down();
 

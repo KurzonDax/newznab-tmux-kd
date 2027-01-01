@@ -23,8 +23,6 @@ use Throwable;
  */
 class ReleaseManagementService
 {
-    public function __construct() {}
-
     /**
      * @param  array<string, mixed>  $list
      *

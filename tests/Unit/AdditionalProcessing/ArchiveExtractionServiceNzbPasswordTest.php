@@ -252,17 +252,6 @@ class ArchiveExtractionServiceNzbPasswordTest extends TestCase
         $this->assertSame(ReleaseBrowseService::PASSWD_RAR, $withoutPassword->passwordStatus);
     }
 
-    public function test_reset_clears_the_nzb_password_state(): void
-    {
-        $context = $this->context(self::PASSWORD);
-        $context->nzbPasswordRejected = true;
-
-        $context->reset();
-
-        $this->assertNull($context->nzbPassword);
-        $this->assertFalse($context->nzbPasswordRejected);
-    }
-
     public function test_single_file_extraction_from_a_path_passes_the_password_and_never_reads_ciphertext(): void
     {
         $archiveInfo = $this->mockArchiveInfo();
@@ -307,7 +296,7 @@ class ArchiveExtractionServiceNzbPasswordTest extends TestCase
         $archiveInfo->shouldNotReceive('getArchiveFileList');
         $service = $this->singleFileTools($archiveInfo);
 
-        $service->extractSpecificFile('ARCHIVE', 'movie.mkv', $this->tmp());
+        $service->extractSpecificFiles('ARCHIVE', ['movie.mkv'], $this->tmp());
 
         $this->assertMatchesRegularExpression('#^"/usr/bin/unrar" e -y -c- -inul -p- "[^"]+\.rar" "movie\.mkv" "#', $this->plainCommands[0]);
         $this->assertMatchesRegularExpression('#^/usr/bin/unzip -j "[^"]+\.zip" "movie\.mkv" -d "#', $this->plainCommands[1]);

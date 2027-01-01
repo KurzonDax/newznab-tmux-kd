@@ -34,7 +34,6 @@ class ReleaseMediaInfoAvailabilityLoaderTest extends TestCase
             'video_data' => ['releases_id', 'containerformat', 'overallbitrate', 'videoduration', 'videoformat', 'videocodec', 'videoaspect', 'videolibrary', 'videowidth', 'videoheight', 'videoframerate'],
             'audio_data' => ['id', 'releases_id', 'audioformat', 'audiobitrate', 'audiochannels', 'audiosamplerate', 'audiolanguage', 'audiotitle', 'audioid'],
             'release_subtitles' => ['id', 'releases_id', 'subslanguage', 'subsid'],
-            'release_audio_tags' => ['id', 'releases_id', 'album', 'performer', 'album_performer', 'genre', 'recorded_date', 'track_name', 'musicbrainz_album_id', 'musicbrainz_track_id', 'audio_format', 'track_position', 'track_position_total'],
         ] as $tableName => $columns) {
             ProductionTables::fromAuthority()->create($tableName, $columns);
         }
@@ -55,14 +54,15 @@ class ReleaseMediaInfoAvailabilityLoaderTest extends TestCase
         DB::table('media_info_probes')->insert(['releases_id' => 1, 'embedded_title' => 'Embedded title']);
         DB::table('audio_data')->insert(['releases_id' => 2, 'audioformat' => 'FLAC']);
         DB::table('release_subtitles')->insert(['releases_id' => 3, 'subslanguage' => 'English']);
-        DB::table('release_audio_tags')->insert(['releases_id' => 4, 'album' => 'Tagged album']);
-        DB::table('release_audio_tags')->insert(['releases_id' => 5, 'genre' => 'Jazz']);
         $trackOnlyProbeId = DB::table('media_info_probes')->insertGetId(['releases_id' => 7]);
         DB::table('media_info_tracks')->insert(['media_info_probe_id' => $trackOnlyProbeId]);
-        DB::table('release_audio_tags')->insert(['releases_id' => 8]);
+        // Audio tags arrive as has_media_info from ReleasePreviewDataLoader, which runs first.
         $rows = array_map(static function (int $id): stdClass {
             $row = new stdClass;
             $row->id = $id;
+            if (in_array($id, [4, 5, 8], true)) {
+                $row->has_media_info = $id !== 8;
+            }
 
             return $row;
         }, range(1, 8));

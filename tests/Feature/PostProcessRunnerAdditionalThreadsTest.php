@@ -204,7 +204,12 @@ class PostProcessRunnerAdditionalThreadsTest extends TestCase
 
     public function test_worker_guid_command_emits_machine_readable_batch_profiles(): void
     {
-        $batchResult = $this->successfulBatch(1)->withPerformance(2.0, 1024);
+        $batchResult = new AdditionalBatchResult(
+            [1],
+            [new ReleaseProcessingResult(1, 'a-guid-1', ProcessingOutcome::Completed)],
+            elapsedSeconds: 2.0,
+            peakMemoryBytes: 1024,
+        );
         $this->mock(AdditionalProcessingOrchestrator::class, function (MockInterface $mock) use ($batchResult): void {
             $mock->shouldReceive('start')->once()->andReturn($batchResult);
             $mock->shouldReceive('finish')->once();

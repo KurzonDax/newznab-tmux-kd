@@ -67,13 +67,14 @@ final class RecoveryCaptureTest extends TestCase
         $context = new RecoveryScanContext(1, 'alt.binaries.fixture', 'epoch', 1, 4000000001, 4000000002, HeaderScanDirection::Head, 'scan-a');
         $report = $capture->capture($batch, $context);
         $this->assertSame('captured', $report->outcome);
-        $this->assertSame(2, $report->captured);
+        $this->assertSame(2, DB::table('obfuscation_recovery_headers')->count());
         $this->assertTrue($report->coverageComplete);
         $this->assertSame('[a] - '.str_repeat('a', 32).' yEnc', $parsed['headers'][0]['matches'][1]);
         $this->assertSame(1, DB::table('obfuscation_recovery_headers')->whereNull('original_part')->count());
-        $replay = $capture->capture($batch, $context);
-        $this->assertSame(0, $replay->captured);
-        $this->assertSame(2, $replay->duplicates);
+        $firstTokens = DB::table('obfuscation_recovery_headers')->pluck('capture_token')->all();
+        $capture->capture($batch, $context);
+        $this->assertSame(0, DB::table('obfuscation_recovery_headers')->whereNotIn('capture_token', $firstTokens)->count());
+        $this->assertSame(2, DB::table('obfuscation_recovery_headers')->whereIn('capture_token', $firstTokens)->count());
         $this->assertSame(2, DB::table('obfuscation_recovery_headers')->count());
     }
 
@@ -91,7 +92,7 @@ final class RecoveryCaptureTest extends TestCase
         $report = $capture->capture(new RecoveryCaptureBatch($raw, $parsed['headers']), $context);
 
         $this->assertSame('captured', $report->outcome);
-        $this->assertSame(1, $report->captured);
+        $this->assertSame(1, DB::table('obfuscation_recovery_headers')->count());
         $this->assertTrue($report->coverageComplete);
         $scan = DB::table('obfuscation_recovery_scans')->where('scan_id', 'scan-utf8')->first();
         $this->assertNotNull($scan);
@@ -183,7 +184,8 @@ final class RecoveryCaptureTest extends TestCase
         $capture = new RecoveryCapture(RecoveryConfig::fromValues(['obfuscation_recovery_enabled' => 1]), $policy);
         $result = $capture->capture(new RecoveryCaptureBatch($raw, $parsed['headers']),
             new RecoveryScanContext(1, 'alt.binaries.fixture', 'epoch', 1, 4000000001, 4000000008, HeaderScanDirection::Head, 'byte-controls'));
-        $this->assertSame(3, $result->captured);
+        $this->assertSame('captured', $result->outcome);
+        $this->assertSame(3, DB::table('obfuscation_recovery_headers')->count());
         $this->assertSame([0, 100, 100], DB::table('obfuscation_recovery_headers')->orderBy('article_number')->pluck('advertised_bytes')->map(intval(...))->all());
         $this->assertSame(1, DB::table('obfuscation_recovery_headers')->where('profile', 'nyuu-rar-sequential-v1')->count());
     }
@@ -195,12 +197,13 @@ final class RecoveryCaptureTest extends TestCase
         $raw = [$this->header(1, '0123456789abcdefghij')];
         $context = fn (string $scan): RecoveryScanContext => new RecoveryScanContext(1, 'alt.binaries.fixture', 'epoch', 1,
             4000000001, 4000000001, HeaderScanDirection::Head, $scan);
-        $this->assertSame(1, $capture->capture(new RecoveryCaptureBatch($raw, []), $context('original'))->captured);
+        $capture->capture(new RecoveryCaptureBatch($raw, []), $context('original'));
+        $this->assertSame(1, DB::table('obfuscation_recovery_headers')->count());
         $this->travel(145)->hours();
         $this->assertSame(1, app(RecoveryRetention::class)->purge($config)['headers']);
         $again = $capture->capture(new RecoveryCaptureBatch($raw, []), $context('replayed'));
-        $this->assertSame(0, $again->captured);
-        $this->assertSame(1, $again->exclusions['retention_expired']);
+        $this->assertSame(0, DB::table('obfuscation_recovery_headers')->count());
+        $this->assertSame('raw_expired', DB::table('obfuscation_recovery_scans')->where('scan_id', 'replayed')->value('capture_outcome'));
         $this->assertFalse($again->coverageComplete);
         $this->assertSame(0, DB::table('obfuscation_recovery_headers')->count());
     }
@@ -213,20 +216,21 @@ final class RecoveryCaptureTest extends TestCase
         $context = fn (string $scan): RecoveryScanContext => new RecoveryScanContext(1, 'alt.binaries.fixture', 'epoch', 1,
             4000000001, 4000000001, HeaderScanDirection::Head, $scan);
         $history = new RecoveryHistoryRetention;
-        $this->assertSame(1, $capture->capture(new RecoveryCaptureBatch($raw, []), $context('original'))->captured);
+        $capture->capture(new RecoveryCaptureBatch($raw, []), $context('original'));
+        $this->assertSame(1, DB::table('obfuscation_recovery_headers')->count());
         $this->travel(145)->hours();
         $this->assertSame(1, app(RecoveryRetention::class)->purge($config)['headers']);
 
         $this->travel(142)->hours();
         $this->assertSame(0, $history->step($config)['expired_markers']);
-        $blocked = $capture->capture(new RecoveryCaptureBatch($raw, []), $context('blocked'));
-        $this->assertSame(0, $blocked->captured);
-        $this->assertSame(1, $blocked->exclusions['retention_expired']);
+        $capture->capture(new RecoveryCaptureBatch($raw, []), $context('blocked'));
+        $this->assertSame(0, DB::table('obfuscation_recovery_headers')->count());
+        $this->assertSame('raw_expired', DB::table('obfuscation_recovery_scans')->where('scan_id', 'blocked')->value('capture_outcome'));
 
         $this->travel(2)->hours();
         $this->assertSame(1, $history->step($config)['expired_markers']);
-        $again = $capture->capture(new RecoveryCaptureBatch($raw, []), $context('allowed'));
-        $this->assertSame(1, $again->captured);
+        $capture->capture(new RecoveryCaptureBatch($raw, []), $context('allowed'));
+        $this->assertSame(1, DB::table('obfuscation_recovery_headers')->count());
         $this->assertSame(now()->format('Y-m-d H:i:s'), DB::table('obfuscation_recovery_headers')->value('first_observed_at'));
         $this->travelBack();
     }
@@ -357,13 +361,14 @@ final class RecoveryCaptureTest extends TestCase
         $capture = new RecoveryCapture(RecoveryConfig::fromValues(['obfuscation_recovery_enabled' => 1]), new NeverBlacklistedService);
         $header = $this->header(1, '0123456789abcdefghij');
         $this->assertSame('captured', $capture->capture(new RecoveryCaptureBatch([$header], []), $this->sizeContext('scan-size-1'))->outcome);
+        $firstToken = DB::table('obfuscation_recovery_headers')->sole()->capture_token;
         $dirty = DB::table('obfuscation_recovery_dirty')->orderBy('id')->get(['id', 'version'])->all();
         $this->assertNotSame([], $dirty);
 
         $report = $capture->capture(new RecoveryCaptureBatch([array_replace($header, ['Bytes' => 740075])], []), $this->sizeContext('scan-size-2'));
 
         $this->assertSame('captured', $report->outcome);
-        $this->assertSame(1, $report->duplicates);
+        $this->assertSame(1, DB::table('obfuscation_recovery_headers')->where('capture_token', $firstToken)->count());
         $stored = DB::table('obfuscation_recovery_headers')->sole();
         $this->assertFalse((bool) $stored->metadata_conflict);
         $this->assertSame(740000, (int) $stored->advertised_bytes);

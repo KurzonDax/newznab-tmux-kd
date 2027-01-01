@@ -9,7 +9,6 @@ use App\Enums\NzbImportStatus;
 use App\Models\Category;
 use App\Models\Predb;
 use App\Models\Release;
-use App\Models\Settings;
 use App\Models\UsenetGroup;
 use App\Services\BlacklistService;
 use App\Services\Categorization\CategorizationService;
@@ -36,10 +35,6 @@ class NzbImportService
     protected BlacklistService $blacklistService;
 
     protected ReleaseCleaningService $releaseCleaner;
-
-    protected \stdClass|bool $site;
-
-    protected mixed $crossPostt;
 
     protected CategorizationService $category;
 
@@ -123,7 +118,6 @@ class NzbImportService
         $this->releaseDuplicateFinder = app(ReleaseDuplicateFinder::class);
         $this->releaseDuplicateAbsorber = app(ReleaseDuplicateAbsorber::class);
         $this->parserService = app(NzbParserService::class);
-        $this->crossPostt = Settings::settingValueOr('crossposttime', 2);
 
         // Set properties from options
         $this->browser = isset($options['Browser']) ? (bool) $options['Browser'] : false;
@@ -145,7 +139,6 @@ class NzbImportService
         bool $useNzbName = false,
         bool $delete = false,
         bool $deleteFailed = false,
-        int $source = 1,
         ?callable $resultCallback = null,
         ?string $releaseName = null,
         bool $skipBlacklist = false,
@@ -283,7 +276,7 @@ class NzbImportService
                     ?? ($useNzbName === true ? $this->deriveReleaseNameFromNzbPath($nzbFilePath) : '');
                 $this->currentNzbString = $nzbString;
                 try {
-                    $importStatus = $this->scanNZBFile($nzbXML, $nzbFileName, $source);
+                    $importStatus = $this->scanNZBFile($nzbXML, $nzbFileName);
                 } catch (\Throwable $exception) {
                     Log::error('NZB import failed while scanning or inserting a release.', [
                         'path' => $nzbFilePath,

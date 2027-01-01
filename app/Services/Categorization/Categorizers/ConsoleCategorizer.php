@@ -10,13 +10,6 @@ use App\Services\Categorization\ReleaseContext;
 
 class ConsoleCategorizer extends AbstractCategorizer
 {
-    protected int $priority = 35;
-
-    public function getName(): string
-    {
-        return 'Console';
-    }
-
     public function shouldSkip(ReleaseContext $context): bool
     {
         if ($context->hasAdultMarkers()) {

@@ -111,7 +111,7 @@ class AdditionalCandidateQueryTest extends TestCase
             $this->releaseRow(6, 'b', categoriesId: 2),
         ]);
 
-        $chars = AdditionalCandidateQuery::bucketChars();
+        $chars = array_column(AdditionalCandidateQuery::availableBucketCounts(), 'bucket');
         sort($chars);
 
         $this->assertSame(['0', '9', 'a', 'b', 'f'], $chars);
@@ -129,7 +129,7 @@ class AdditionalCandidateQueryTest extends TestCase
             $this->releaseRow(3, 'c'),
         ]);
 
-        $chars = AdditionalCandidateQuery::bucketChars();
+        $chars = array_column(AdditionalCandidateQuery::availableBucketCounts(), 'bucket');
         sort($chars);
 
         $this->assertSame(['b', 'c'], $chars);

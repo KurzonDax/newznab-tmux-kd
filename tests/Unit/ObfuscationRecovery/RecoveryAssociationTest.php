@@ -48,7 +48,7 @@ final class RecoveryAssociationTest extends TestCase
     public function test_declared_media_format_does_not_require_conclusive_magic_but_incompatible_magic_blocks(): void
     {
         foreach ([str_repeat('x', 16384), 'MZ'.str_repeat('x', 16382)] as $prefix) {
-            $file = new RecoveryProtectedFile(str_repeat('f', 16), 'file.mp4', 1433700, str_repeat('m', 16), md5($prefix, true), []);
+            $file = new RecoveryProtectedFile(str_repeat('f', 16), 'file.mp4', 1433700, str_repeat('m', 16), md5($prefix, true));
             $article = new RecoveryArticle('opaque', $file->size, 1, 3, 1, 716800, $prefix, false, false, false, null);
             if (str_starts_with($prefix, 'MZ')) {
                 $this->expectExceptionMessage('unsupported_or_conflicting_format');
@@ -61,7 +61,7 @@ final class RecoveryAssociationTest extends TestCase
 
     private function file(): RecoveryProtectedFile
     {
-        return new RecoveryProtectedFile(str_repeat('f', 16), 'file.mkv', 1433700, str_repeat('m', 16), md5($this->prefix(), true), []);
+        return new RecoveryProtectedFile(str_repeat('f', 16), 'file.mkv', 1433700, str_repeat('m', 16), md5($this->prefix(), true));
     }
 
     private function prefix(): string

@@ -18,25 +18,14 @@ final class RecoveryArchiveInspection
 {
     public function __construct(private readonly ArchiveExtractionService $archives, private readonly ExecutableReleaseDiscardService $discard) {}
 
-    public function inspect(object $publication, RecoveryFilePlan $file, RecoveryCachedPrefix $prefix, ?RecoveryInspection $inspection = null): string
+    public function inspect(object $publication, RecoveryFilePlan $file, RecoveryCachedPrefix $prefix, RecoveryInspection $inspection): string
     {
         if ($publication->state !== 'published' || $file->role !== RecoveryFileRole::RarVolume || $prefix->data === '') {
             return 'archive_head_unavailable';
         }
-        $owned = $inspection === null;
-        $inspection ??= RecoveryInspection::acquire($publication);
-        if ($inspection === null) {
-            return 'inspection_busy';
-        }
-        try {
-            $inspection->assertPublication($publication);
+        $inspection->assertPublication($publication);
 
-            return $this->apply($publication, $file, $prefix, $inspection);
-        } finally {
-            if ($owned) {
-                $inspection->release();
-            }
-        }
+        return $this->apply($publication, $file, $prefix, $inspection);
     }
 
     private function apply(object $publication, RecoveryFilePlan $file, RecoveryCachedPrefix $prefix, RecoveryInspection $inspection): string

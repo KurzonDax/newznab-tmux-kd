@@ -10,7 +10,6 @@ final readonly class DownloadedArchive
      * @param  array<int, array<string, mixed>>  $files
      */
     public function __construct(
-        public string $title,
         public string $data,
         public array $files,
     ) {}

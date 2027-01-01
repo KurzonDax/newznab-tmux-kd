@@ -10,7 +10,6 @@ use App\Services\NNTP\Contracts\ProviderClient;
 use App\Services\NNTP\DTO\ArticleDownloadResult;
 use App\Services\NNTP\DTO\BoundedArticleResponse;
 use Closure;
-use DariusIII\NetNntp\Error;
 use DariusIII\NetNntp\Error as NntpError;
 use DariusIII\NetNntp\Protocol\ResponseCode;
 use Illuminate\Support\Facades\Log;
@@ -19,7 +18,7 @@ use RuntimeException;
 /**
  * The front door for article operations across every configured NNTP backbone.
  *
- * Article operations (BODY / STAT by message-ID) are served in strict configuration order:
+ * Article operations (BODY by message-ID) are served in strict configuration order:
  * provider 1 first, then each further enabled provider. Failover is per-article -- an article
  * fails only once every enabled provider has failed it.
  *
@@ -185,36 +184,8 @@ class NntpProviderPool
     }
 
     /**
-     * Is the article retrievable from any enabled provider?
-     *
-     * Stops at the first provider that says EXISTS: the caller only needs to know the article
-     * is reachable somewhere, and a subsequent fetch walks the same pool anyway.
-     *
-     * @throws \Exception
-     */
-    public function articleExists(string $messageId): bool
-    {
-        if (trim($messageId) === '') {
-            return false;
-        }
-
-        foreach ($this->availableProviders() as $provider) {
-            $result = $this->attempt($provider, 'STAT', $messageId,
-                static fn (ProviderClient $client): mixed => $client->statArticle($messageId));
-
-            if ($result === true) {
-                return true;
-            }
-
-            // `false` is the provider answering "I do not carry it" -- an answer, not a fault,
-            // so it neither trips the breaker nor stops the walk.
-        }
-
-        return false;
-    }
-
-    /**
-     * Concatenated bodies for a list of message-IDs, each article walking the pool on its own.
+     * Concatenate article bodies while carrying CRC failures across provider failover, each
+     * article walking the pool on its own.
      *
      * Partial success is preserved: once anything has been fetched, an article no provider can
      * serve ends the walk and returns what we have, rather than discarding it for an error.
@@ -223,19 +194,6 @@ class NntpProviderPool
      * @param  ProviderClient|null  $callerClient  A client the caller already has connected;
      *                                             reused for its own provider instead of opening
      *                                             a second connection to the same backbone.
-     * @return mixed string on success, Error when the first article fails everywhere.
-     *
-     * @throws \Exception
-     */
-    public function fetchArticleBodies(array $messageIds, ?ProviderClient $callerClient = null): mixed
-    {
-        return $this->fetchArticleBodiesWithCrcStatus($messageIds, $callerClient)->data;
-    }
-
-    /**
-     * Concatenate article bodies while carrying CRC failures across provider failover.
-     *
-     * @param  list<mixed>  $messageIds
      */
     public function fetchArticleBodiesWithCrcStatus(
         array $messageIds,
@@ -522,7 +480,7 @@ class NntpProviderPool
             $this->enabledProviders(),
         ));
 
-        return new Error(
+        return new NntpError(
             sprintf('No NNTP provider could serve article %s (tried: %s).', $messageId, $names === '' ? 'none' : $names)
         );
     }

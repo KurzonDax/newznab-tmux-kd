@@ -19,7 +19,6 @@ final readonly class CurrentMusicIdentity
 {
     public function __construct(
         public int $identificationId,
-        public int $releaseId,
         public IdentificationStatus $state,
         public ?string $musicBrainzReleaseId,
         public ?string $musicBrainzReleaseGroupId,
@@ -30,7 +29,6 @@ final readonly class CurrentMusicIdentity
     {
         return new self(
             identificationId: (int) $row->id,
-            releaseId: (int) $row->releases_id,
             state: $row->state instanceof IdentificationStatus ? $row->state : IdentificationStatus::from((string) $row->state),
             musicBrainzReleaseId: self::id($row->musicbrainz_release_id),
             musicBrainzReleaseGroupId: self::id($row->musicbrainz_release_group_id),

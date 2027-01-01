@@ -13,8 +13,6 @@ use App\Services\Categorization\ReleaseContext;
  */
 class XxxCategorizer extends AbstractCategorizer
 {
-    protected int $priority = 10; // High priority - should run early
-
     protected const KNOWN_STUDIOS = ReleaseContext::UNAMBIGUOUS_ADULT_STUDIOS.'|'.ReleaseContext::AMBIGUOUS_ADULT_TERMS;
 
     protected const ADULT_KEYWORDS = ReleaseContext::ADULT_KEYWORDS;
@@ -33,11 +31,6 @@ class XxxCategorizer extends AbstractCategorizer
 
     // HD and better resolutions
     protected const HD_RESOLUTION_REGEX = '/\b(720p|1080p|2160p|HD|4K)\b/i';
-
-    public function getName(): string
-    {
-        return 'XXX';
-    }
 
     public function categorize(ReleaseContext $context): CategorizationResult
     {
@@ -262,11 +255,6 @@ class XxxCategorizer extends AbstractCategorizer
             return null;
         }
 
-        // Studio + performer + HD resolution
-        if (preg_match('/^('.self::KNOWN_STUDIOS.')\.([A-Z][a-z]+).*?(720p|1080p|2160p|HD|4K)\b/i', $name)) {
-            return $this->matched(Category::XXX_CLIPHD, 0.9, 'clip_hd_studio');
-        }
-
         // Known studio with date pattern: site.YYYY.MM.DD or site.YY.MM.DD
         if (preg_match('/^('.self::KNOWN_STUDIOS.')[.\-_ ](19|20)?\d{2}[.\-_ ]\d{2}[.\-_ ]\d{2}/i', $name)) {
             if ($hasHD) {
@@ -284,12 +272,6 @@ class XxxCategorizer extends AbstractCategorizer
             if ($hasHD || preg_match('/\b('.self::ADULT_KEYWORDS.')\b/i', $name)) {
                 return $this->matched(Category::XXX_CLIPHD, 0.85, 'clip_hd_date_4digit');
             }
-        }
-
-        // Date pattern with 2-digit year: site.YY.MM.DD.performer.title.1080p
-        if (preg_match('/^([A-Z][a-zA-Z0-9]+)\.(\d{2})\.(\d{2})\.(\d{2})\..*?(720p|1080p|2160p|HD|4K)/i', $name) &&
-            ! preg_match('/\b(S\d{2}E\d{2}|Documentary|Series)\b/i', $name)) {
-            return $this->matched(Category::XXX_CLIPHD, 0.85, 'clip_hd_date');
         }
 
         // JAV compact date pattern: site.YYMMDD (e.g., 10musume.121025)

@@ -45,12 +45,6 @@ class GamesService
 
     public string $imgSavePath;
 
-    public int $matchPercentage;
-
-    public bool $maxHitRequest;
-
-    public string $catWhere;
-
     protected SteamService $steamService;
 
     protected IGDBService $igdbService;
@@ -87,9 +81,6 @@ class GamesService
 
         $this->gameQty = (int) Settings::settingValueOr('maxgamesprocessed', 150);
         $this->imgSavePath = config('nntmux_settings.covers_path').'/games/';
-        $this->matchPercentage = 60;
-        $this->maxHitRequest = false;
-        $this->catWhere = 'AND categories_id = '.Category::PC_GAMES.' ';
     }
 
     // ========================================
@@ -194,14 +185,6 @@ class GamesService
     }
 
     /**
-     * Get total count of games.
-     */
-    public function getCount(): int
-    {
-        return GamesInfo::query()->count('id') ?? 0;
-    }
-
-    /**
      * Update a game record.
      */
     public function update(
@@ -261,7 +244,7 @@ class GamesService
             Log::debug('GamesService: Using cached lookup result', ['title' => $gameInfo['title']]);
             $this->cachedCount++;
 
-            return $this->saveGameInfoFromCache($cachedResult, $gen, $gameInfo);
+            return $this->saveGameInfoFromCache($cachedResult);
         }
 
         // Try Steam first (has more details)
@@ -492,21 +475,9 @@ class GamesService
      * Save game info from cached data.
      *
      * @param  array<string, mixed>  $game
-     * @param  array<string, mixed>  $gameInfo
      */
-    protected function saveGameInfoFromCache(array $game, GenreService $gen, array $gameInfo): bool|int
+    protected function saveGameInfoFromCache(array $game): bool|int
     {
-        $defaultGenres = $gen->loadGenres((string) GenreService::GAME_TYPE);
-        $genreName = $game['gamesgenre'] ?? 'Unknown';
-
-        if (in_array(strtolower($genreName), $defaultGenres, true)) {
-            $genreKey = array_search(strtolower($genreName), $defaultGenres, true);
-        } else {
-            $genreKey = Genre::query()->insertGetId(['title' => $genreName, 'type' => GenreService::GAME_TYPE]);
-        }
-
-        $game['gamesgenreID'] = $genreKey;
-
         if (! empty($game['asin'])) {
             $check = GamesInfo::query()->where('asin', $game['asin'])->first();
             if ($check !== null) {
@@ -558,7 +529,6 @@ class GamesService
 
             foreach ($res as $arr) {
                 $this->processedCount++;
-                $this->maxHitRequest = false;
 
                 $gameInfo = $this->parseTitle($arr['searchname']);
 
@@ -688,33 +658,10 @@ class GamesService
     }
 
     /**
-     * Get processing statistics from the last run.
-     *
-     * @return array<string, mixed>
-     */
-    public function getProcessingStats(): array
-    {
-        return [
-            'processed' => $this->processedCount,
-            'matched' => $this->matchedCount,
-            'cached' => $this->cachedCount,
-            'failed' => $this->failedCount,
-        ];
-    }
-
-    /**
      * Clear game lookup caches.
      */
     public function clearLookupCaches(): void
     {
         Log::info('GamesService: Lookup caches cleared');
-    }
-
-    /**
-     * Match genre name to known genres.
-     */
-    public function matchGenreName(string $gameGenre): bool|string
-    {
-        return $this->igdbService->isKnownGenre($gameGenre) ? $gameGenre : false;
     }
 }

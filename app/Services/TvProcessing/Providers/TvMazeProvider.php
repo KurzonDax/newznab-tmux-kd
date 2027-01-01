@@ -82,12 +82,10 @@ class TvMazeProvider extends AbstractTvProvider
 
         if ($res instanceof \Traversable) {
             $this->titleCache = [];
-            $processed = 0;
             $matched = 0;
             $skipped = 0;
 
             foreach ($res as $row) {
-                $processed++;
                 $siteId = false;
                 $this->posterUrl = '';
 
@@ -246,26 +244,6 @@ class TvMazeProvider extends AbstractTvProvider
                 cli()->primary(sprintf('%d matched, %d skipped', $matched, $skipped));
             }
         }
-    }
-
-    /**
-     * Calls the API to lookup the TvMaze info for a given TVDB or TVRage ID
-     * Returns a formatted array of show data or false if no match.
-     *
-     * @return array<string, mixed>|false
-     */
-    protected function getShowInfoBySiteID(mixed $site, mixed $siteId)
-    {
-        $return = $response = false;
-
-        // Try for the best match with AKAs embedded
-        $response = $this->tvMaze(fn () => $this->client->getShowBySiteID($site, $siteId));
-
-        if (\is_array($response)) {
-            $return = $this->formatShowInfo($response);
-        }
-
-        return $return;
     }
 
     /**

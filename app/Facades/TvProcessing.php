@@ -10,13 +10,10 @@ use Illuminate\Support\Facades\Facade;
 /**
  * @method static array processRelease(array|object $release, bool $debug = false)
  * @method static void process(string $groupID = '', string $guidChar = '', int|string|null $processTV = '')
- * @method static TvProcessingPipeline addPipe(\App\Services\TvProcessing\Pipes\AbstractTvProviderPipe $pipe)
- * @method static \Illuminate\Support\Collection getPipes()
- * @method static array getStats()
  *
  * @see TvProcessingPipeline
  */
-class TvProcessing extends Facade // @phpstan-ignore missingType.iterableValue, missingType.generics
+class TvProcessing extends Facade // @phpstan-ignore missingType.iterableValue
 {
     /**
      * Get the registered name of the component.

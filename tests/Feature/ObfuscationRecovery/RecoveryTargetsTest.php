@@ -13,6 +13,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
 use Tests\TestCase;
 
 final class RecoveryTargetsTest extends TestCase
@@ -46,7 +47,7 @@ final class RecoveryTargetsTest extends TestCase
         $budget = app(RecoveryBudget::class);
         $targets = new RecoveryConstructionTargets;
         foreach (['group-one', 'group-two', 'new-epoch', 'new-classification'] as $scope => $owner) {
-            $id = $work->enqueue(RecoveryStage::Discover, $owner, 1, 'discover', []);
+            $id = RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, $owner, 1, 'discover', []);
             $bundleId = DB::table('obfuscation_recovery_work')->where('id', $id)->value('bundle_id');
             DB::table('obfuscation_recovery_bundles')->where('id', $bundleId)->update([
                 'groups_id' => $scope + 1, 'source_epoch' => 'epoch-'.$scope,
@@ -83,7 +84,7 @@ final class RecoveryTargetsTest extends TestCase
     public function test_a_revision_cannot_replace_the_single_index_or_reset_per_file_target_limits(): void
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Discover, 'candidate', 1, 'discover', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'candidate', 1, 'discover', []);
         DB::table('obfuscation_recovery_bundles')->update(['profile' => RecoveryAlgorithm::Media->value]);
         $claim = $work->claim(RecoveryStage::Discover);
         $targets = new RecoveryConstructionTargets;
@@ -94,8 +95,8 @@ final class RecoveryTargetsTest extends TestCase
         $targets->register($claim, $first);
         $targets->register($claim, $first);
         $this->assertCount(9, json_decode(DB::table('obfuscation_recovery_bundles')->value('construction_targets'), true));
-        $work->invalidate('candidate', 2);
-        $work->enqueue(RecoveryStage::Discover, 'candidate', 2, 'discover', []);
+        RecoveryWorkFixture::invalidate('candidate', 2);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'candidate', 2, 'discover', []);
         $next = $work->claim(RecoveryStage::Discover);
         foreach ([['kind' => 'index', 'file_id' => null, 'message_id' => 'other-index@local'],
             ['kind' => 'anchor', 'file_id' => str_repeat('a', 32), 'message_id' => 'a9@local']] as $extra) {

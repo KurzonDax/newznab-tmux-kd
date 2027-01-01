@@ -38,9 +38,10 @@ class YencServiceTest extends TestCase
         $this->assertStringContainsString('crc32=', $encoded);
 
         // Decode
-        $decoded = $this->yencService->decode($encoded);
+        $decoded = $this->yencService->decodeWithCrcStatus($encoded);
 
-        $this->assertEquals($originalData, $decoded);
+        $this->assertEquals($originalData, $decoded->data);
+        $this->assertFalse($decoded->crcFailed);
     }
 
     public function test_encode_respects_line_length(): void
@@ -77,15 +78,6 @@ class YencServiceTest extends TestCase
         $this->expectException(RuntimeException::class);
 
         $this->yencService->encode('data', 'test.txt', 0);
-    }
-
-    public function test_decode_returns_false_for_non_yenc_data(): void
-    {
-        $nonYencData = 'This is just plain text.';
-
-        $result = $this->yencService->decode($nonYencData);
-
-        $this->assertFalse($result);
     }
 
     public function test_decode_ignore_returns_original_for_non_yenc_data(): void
@@ -206,18 +198,6 @@ class YencServiceTest extends TestCase
         yield 'trailing vertical tab' => ["\x80\x0B", "V\xE1", '7a353ac3'];
     }
 
-    public function test_is_yenc_encoded_returns_true_for_yenc(): void
-    {
-        $encoded = $this->yencService->encode('test', 'test.txt');
-
-        $this->assertTrue($this->yencService->isYencEncoded($encoded));
-    }
-
-    public function test_is_yenc_encoded_returns_false_for_plain_text(): void
-    {
-        $this->assertFalse($this->yencService->isYencEncoded('plain text'));
-    }
-
     public function test_extract_metadata_returns_metadata(): void
     {
         $data = 'Test content';
@@ -228,8 +208,6 @@ class YencServiceTest extends TestCase
         $this->assertNotNull($metadata);
         $this->assertEquals('myfile.dat', $metadata['name']);
         $this->assertEquals(strlen($data), $metadata['size']);
-        $this->assertEquals(128, $metadata['line']);
-        $this->assertNotNull($metadata['crc32']);
     }
 
     public function test_extract_metadata_returns_null_for_non_yenc(): void
@@ -252,9 +230,10 @@ class YencServiceTest extends TestCase
         $data = "Hello\x00World\tTest\nNew\rLine . = End";
 
         $encoded = $this->yencService->encode($data, 'special.bin');
-        $decoded = $this->yencService->decode($encoded);
+        $decoded = $this->yencService->decodeWithCrcStatus($encoded);
 
-        $this->assertEquals($data, $decoded);
+        $this->assertEquals($data, $decoded->data);
+        $this->assertFalse($decoded->crcFailed);
     }
 
     public function test_encode_with_binary_data(): void
@@ -266,9 +245,10 @@ class YencServiceTest extends TestCase
         }
 
         $encoded = $this->yencService->encode($data, 'binary.bin');
-        $decoded = $this->yencService->decode($encoded);
+        $decoded = $this->yencService->decodeWithCrcStatus($encoded);
 
-        $this->assertEquals($data, $decoded);
+        $this->assertEquals($data, $decoded->data);
+        $this->assertFalse($decoded->crcFailed);
     }
 
     public function test_facade_works(): void

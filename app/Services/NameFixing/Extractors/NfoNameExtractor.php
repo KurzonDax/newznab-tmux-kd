@@ -18,8 +18,6 @@ class NfoNameExtractor
      */
     public function checkForTv(string $nfoContent): ?NameFixResult
     {
-        $result = [];
-
         // Generic TV pattern 1: path with SxxExx
         if (preg_match('/:\s*.*[\\\\\/]([A-Z0-9].+?S\d+[.-_ ]?[ED]\d+.+?)\.\w{2,}\s+/i', $nfoContent, $result)) {
             return NameFixResult::fromMatch($result[1], 'Generic TV 1', 'NFO');
@@ -38,8 +36,6 @@ class NfoNameExtractor
      */
     public function checkForMovie(string $nfoContent): ?NameFixResult
     {
-        $result = [];
-
         // Generic Movies 1
         if (preg_match('/(?:((?!Source\s)\:\s{1,}))(.+?(19|20)\d\d.+?(BDRip|bluray|DVD(R|Rip)?|XVID).+?)(\s{2,}|\r|\n)/i', $nfoContent, $result)) {
             return NameFixResult::fromMatch($result[2], 'Generic Movies 1', 'NFO');
@@ -63,8 +59,6 @@ class NfoNameExtractor
      */
     public function checkForMusic(string $nfoContent): ?NameFixResult
     {
-        $result = [];
-
         // FM Radio pattern
         if (preg_match('/(?:\s{2,})(.+?-FM-\d{2}-\d{2})/i', $nfoContent, $result)) {
             $newName = str_replace('-FM-', '-FM-Radio-MP3-', $result[1]);
@@ -82,8 +76,6 @@ class NfoNameExtractor
      */
     public function checkForTitleYear(string $nfoContent): ?NameFixResult
     {
-        $result = [];
-
         // Skip PDFs and audiobooks
         if (preg_match('/\.pdf|Audio ?Book/i', $nfoContent)) {
             return null;
@@ -121,8 +113,6 @@ class NfoNameExtractor
      */
     public function checkForGame(string $nfoContent): ?NameFixResult
     {
-        $result = [];
-
         // Check for known game groups
         if (! preg_match('/ALiAS|BAT-TEAM|FAiRLiGHT|Game Type|Glamoury|HI2U|iTWINS|JAGUAR|(LARGE|MEDIUM)ISO|MAZE|nERv|PROPHET|PROFiT|PROCYON|RELOADED|REVOLVER|ROGUE|ViTALiTY/i', $nfoContent)) {
             return null;
@@ -155,7 +145,6 @@ class NfoNameExtractor
         }
 
         $releaseName = '';
-        $result = [];
 
         if (preg_match('/\w[\-\w`~!@#$%^&*()+={}|:"<>?\[\]\\;\',.\/ ]+\s\((19|20)\d\d\)/i', $nfoContent, $result)) {
             $releaseName = $result[0];
@@ -195,7 +184,6 @@ class NfoNameExtractor
      */
     protected function appendLanguageFromNfo(string $releaseName, string $nfoContent): string
     {
-        $result = [];
         if (preg_match('/(idiomas|lang|language|langue|sprache).*?\b(?P<lang>Brazilian|Chinese|Croatian|Danish|DE|Deutsch|Dutch|Estonian|ES|English|Englisch|Finnish|Flemish|Francais|French|FR|German|Greek|Hebrew|Icelandic|Italian|Japenese|Japan|Japanese|Korean|Latin|Nordic|Norwegian|Polish|Portuguese|Russian|Serbian|Slovenian|Swedish|Spanisch|Spanish|Thai|Turkish)\b/i', $nfoContent, $result)) {
             $lang = match ($result['lang']) {
                 'DE' => 'GERMAN',
@@ -215,14 +203,11 @@ class NfoNameExtractor
      */
     protected function appendResolutionFromNfo(string $releaseName, string $nfoContent): string
     {
-        $result = [];
-
         if (preg_match('/(frame size|(video )?res(olution)?|video).*?(?P<res>(272|336|480|494|528|608|\(?640|688|704|720x480|810|816|820|1 ?080|1280( \@)?|1 ?920(x1080)?))/i', $nfoContent, $result)) {
             $res = match ($result['res']) {
                 '272', '336', '480', '494', '608', '640', '(640', '688', '704', '720x480' => '480p',
                 '1280x720', '1280', '1280 @' => '720p',
                 '810', '816', '820', '1920', '1 920', '1080', '1 080', '1920x1080' => '1080p',
-                '2160' => '2160p',
                 default => $result['res'],
             };
             $releaseName .= '.'.$res;
@@ -231,7 +216,6 @@ class NfoNameExtractor
                 '640', '(640', '688', '704', '720' => '480p',
                 '1280 @', '1280' => '720p',
                 '1920', '1 920' => '1080p',
-                '2160' => '2160p',
                 default => $result['res'],
             };
             $releaseName .= '.'.$res;
@@ -245,8 +229,6 @@ class NfoNameExtractor
      */
     protected function appendSourceFromNfo(string $releaseName, string $nfoContent): string
     {
-        $result = [];
-
         if (preg_match('/source.*?\b(?P<source>BD(-?(25|50|RIP))?|Blu-?Ray ?(3D)?|BRRIP|CAM(RIP)?|DBrip|DTV|DVD\-?(5|9|(R(IP)?|scr(eener)?))?|[HPS]D?(RIP|TV(RIP)?)?|NTSC|PAL|R5|Ripped |S?VCD|scr(eener)?|SAT(RIP)?|TS|VHS(RIP)?|VOD|WEB-DL)\b/i', $nfoContent, $result)) {
             $source = match ($result['source']) {
                 'BD' => 'Bluray.x264',
@@ -288,8 +270,6 @@ class NfoNameExtractor
      */
     protected function appendAudioCodecFromNfo(string $releaseName, string $nfoContent): string
     {
-        $result = [];
-
         if (preg_match('/(audio( format)?|codec( name)?|format).*?\b(?P<audio>0x0055 MPEG-1 Layer 3|AAC( LC)?|AC-?3|\(AC3|DD5(.1)?|(A_)?DTS-?(HD)?(-?MA)?|Dolby(\s?TrueHD)?|TrueHD|FLAC|MP3)\b/i', $nfoContent, $result)) {
             $audio = match ($result['audio']) {
                 '0x0055 MPEG-1 Layer 3' => 'MP3',

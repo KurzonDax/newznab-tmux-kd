@@ -18,15 +18,8 @@ class MusicCategorizer extends AbstractCategorizer
     // $context->preExtractionName. A ".flac" ending is recognised only in
     // its cleaned form (" flac"), so tests must build the context in
     // pipeline shape.
-    protected int $priority = 40;
-
     // Scene language tags for foreign music, matched uppercase between hyphens (-DE-)
     protected const LANGUAGE_CODES = 'ar|bg|bl|cs|cz|da|de|dk|el|es|et|fi|fr|ger|gr|heb|hr|hu|hun|is|it|ita|jp|jap|ko|kor|lt|lv|mk|nl|no|pl|pt|ro|rs|ru|se|sk|sl|sr|sv|th|tr|ua|vi|zh';
-
-    public function getName(): string
-    {
-        return 'Music';
-    }
 
     public function shouldSkip(ReleaseContext $context): bool
     {

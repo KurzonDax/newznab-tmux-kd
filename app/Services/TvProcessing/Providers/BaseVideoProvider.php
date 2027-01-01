@@ -67,10 +67,6 @@ abstract class BaseVideoProvider
     // Video Type Identifiers
     public const TYPE_TV = 0; // Type of video is a TV Programme/Show
 
-    protected const TYPE_FILM = 1; // Type of video is a Film/Movie
-
-    protected const TYPE_ANIME = 2; // Type of video is a Anime
-
     public bool $echooutput;
 
     /**

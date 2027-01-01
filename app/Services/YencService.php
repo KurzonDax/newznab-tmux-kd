@@ -53,66 +53,6 @@ class YencService
     }
 
     /**
-     * Decode a yEnc encoded string.
-     *
-     * @param  string  $text  The yEnc encoded text
-     * @param  bool  $ignore  Whether to ignore errors (unused, kept for compatibility)
-     * @return string|false The decoded string, or false if not valid yEnc
-     *
-     * @throws RuntimeException If the data is corrupt or invalid
-     */
-    public function decode(string &$text, bool $ignore = false): string|false
-    {
-        $crc = '';
-
-        // Extract the yEnc string itself.
-        // The pattern needs to handle binary content between =ybegin and =yend
-        if (preg_match(
-            '/=ybegin[^\r\n]*size=(\d+)[^\r\n]*\r\n([\s\S]*?)\r\n=yend[^\r\n]*size=(\d+)([^\r\n]*)/i',
-            $text,
-            $encoded
-        )) {
-            if (preg_match('/crc32=([0-9a-fA-F]+)/i', $encoded[4], $trailer)) {
-                $crc = trim($trailer[1]);
-            }
-
-            $headerSize = (int) $encoded[1];
-            $trailerSize = (int) $encoded[3];
-            $encoded = $encoded[2];
-        } else {
-            return false;
-        }
-
-        // Make sure the header and trailer file sizes match up.
-        if ($headerSize !== $trailerSize) {
-            throw new RuntimeException(
-                'Header and trailer file sizes do not match. This is a violation of the yEnc specification.'
-            );
-        }
-
-        // Remove line breaks from the string (use str_replace with array for speed).
-        $encoded = str_replace(["\r\n", "\r", "\n"], '', $encoded);
-
-        // Fast decode using optimized method
-        $decoded = $this->fastDecode($encoded);
-
-        // Make sure the decoded file size is the same as the size specified in the header.
-        $decodedLength = \strlen($decoded);
-        if ($decodedLength !== $headerSize) {
-            throw new RuntimeException(
-                "Header file size ({$headerSize}) and actual file size ({$decodedLength}) do not match. The file is probably corrupt."
-            );
-        }
-
-        // Check the CRC value
-        if ($crc !== '' && strcasecmp($crc, sprintf('%X', crc32($decoded))) !== 0) {
-            throw new RuntimeException('CRC32 checksums do not match. The file is probably corrupt.');
-        }
-
-        return $decoded;
-    }
-
-    /**
      * Fast yEnc decode using strtr and optimized escape handling.
      *
      * @param  string  $encoded  The encoded string (without headers/line breaks)
@@ -213,17 +153,6 @@ class YencService
     }
 
     /**
-     * Check if the given text appears to be yEnc encoded.
-     *
-     * @param  string  $text  The text to check
-     * @return bool True if the text appears to be yEnc encoded
-     */
-    public function isYencEncoded(string $text): bool
-    {
-        return (bool) preg_match('/^=yBegin.*=yEnd/ims', $text);
-    }
-
-    /**
      * Encode data using yEnc encoding.
      *
      * @param  string  $data  The data to encode
@@ -278,7 +207,7 @@ class YencService
      * Extract metadata from a yEnc encoded string without decoding.
      *
      * @param  string  $text  The yEnc encoded text
-     * @return array{name: string|null, size: int|null, line: int|null, crc32: string|null}|null
+     * @return array{name: string|null, size: int|null}|null
      */
     public function extractMetadata(string $text): ?array
     {
@@ -290,8 +219,6 @@ class YencService
         $metadata = [
             'name' => null,
             'size' => null,
-            'line' => null,
-            'crc32' => null,
         ];
 
         // Extract name
@@ -302,16 +229,6 @@ class YencService
         // Extract size
         if (preg_match('/size=(\d+)/i', $header, $match)) {
             $metadata['size'] = (int) $match[1];
-        }
-
-        // Extract line length
-        if (preg_match('/line=(\d+)/i', $header, $match)) {
-            $metadata['line'] = (int) $match[1];
-        }
-
-        // Extract CRC32 from trailer
-        if (preg_match('/=yend.*crc32=([0-9a-fA-F]+)/i', $text, $match)) {
-            $metadata['crc32'] = strtoupper($match[1]);
         }
 
         return $metadata;

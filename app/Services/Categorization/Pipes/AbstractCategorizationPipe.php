@@ -79,16 +79,6 @@ abstract class AbstractCategorizationPipe
     }
 
     /**
-     * Create a successful categorization result.
-     *
-     * @param  array<string, mixed>  $debug
-     */
-    protected function matched(int $categoryId, float $confidence, string $matchedBy, array $debug = []): CategorizationResult
-    {
-        return new CategorizationResult($categoryId, $confidence, $matchedBy, $debug);
-    }
-
-    /**
      * Create a no-match result.
      */
     protected function noMatch(): CategorizationResult

@@ -292,7 +292,7 @@ final class SidecarGatewayFake implements MusicBrainzGateway
             'recordingId' => '66666666-6666-4666-8666-666666666666', 'title' => 'First Song', 'artistCredit' => 'Example Artist', 'lengthMs' => 240_000,
             'video' => false, 'isrcs' => [], 'releaseIds' => ['77777777-7777-4777-8777-777777777777'], 'releaseGroupIds' => ['88888888-8888-4888-8888-888888888888'],
             'providerScore' => 100, 'sources' => ['disc_id_lookup'],
-        ]], 1);
+        ]]);
     }
 
     public function releaseGroupCandidatesFor(ReleaseGroupQuery $query): ReleaseGroupCandidates

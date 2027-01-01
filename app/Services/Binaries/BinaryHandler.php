@@ -45,61 +45,12 @@ final class BinaryHandler
     }
 
     /**
-     * Get or create a binary for the given header.
-     *
-     * @param  array<string, mixed>  $header
-     * @return int|null Binary ID or null on failure
-     */
-    public function getOrCreateBinary(
-        array $header,
-        int $collectionId,
-        int $groupId,
-        int $fileNumber
-    ): ?int {
-        $hash = $this->identityHash($header, $fileNumber);
-        $articleKey = $this->binaryLookupKey($hash, $collectionId);
-
-        // Return cached if already processed
-        if (isset($this->articles[$articleKey])) {
-            return $this->articles[$articleKey]['BinaryID'];
-        }
-
-        $driver = DB::getDriverName();
-
-        try {
-            $binaryId = $this->insertOrGetBinary(
-                $driver,
-                $hash,
-                $header,
-                $collectionId,
-                $fileNumber
-            );
-
-            if ($binaryId > 0) {
-                $this->articles[$articleKey] = [
-                    'CollectionID' => $collectionId,
-                    'BinaryID' => $binaryId,
-                ];
-
-                return $binaryId;
-            }
-        } catch (\Throwable $e) {
-            $this->lastException = $e;
-            if (config('app.debug') === true) {
-                SqlError::logFailure('Binary insert failed', $e);
-            }
-        }
-
-        return null;
-    }
-
-    /**
      * Resolve binaries for a chunk of headers with one bulk insert and one id lookup.
      *
      * @param  array<int, array{header: array<string, mixed>, collection_id: int, file_number: int}>  $records
      * @return array<int, int> Binary ids keyed by header index
      */
-    public function getOrCreateBinaries(array $records, int $groupId): array
+    public function getOrCreateBinaries(array $records): array
     {
         $resolved = [];
         $pending = [];
@@ -137,8 +88,7 @@ final class BinaryHandler
         }
 
         try {
-            $result = $this->bulkInsertAndResolve($pending);
-            $idsByKey = $result['ids'];
+            $idsByKey = $this->bulkInsertAndResolve($pending);
             foreach ($pending as $articleKey => $row) {
                 $lookupKey = $this->binaryLookupKey($row['hash'], (int) $row['collections_id']);
                 $binaryId = $idsByKey[$lookupKey] ?? 0;
@@ -167,7 +117,7 @@ final class BinaryHandler
 
     /**
      * @param  array<string, array<string, mixed>>  $rowsByArticleKey
-     * @return array{ids: array<string, int>, existing: array<string, true>}
+     * @return array<string, int> id keyed by binaryLookupKey(hash, collectionId)
      */
     private function bulkInsertAndResolve(array $rowsByArticleKey): array
     {
@@ -210,7 +160,7 @@ final class BinaryHandler
             }
         }
 
-        return ['ids' => $idsByKey, 'existing' => $existingKeys];
+        return $idsByKey;
     }
 
     /**
@@ -324,25 +274,6 @@ final class BinaryHandler
     private function binaryLookupKey(string $hash, int $collectionId): string
     {
         return strtolower($hash).':'.$collectionId;
-    }
-
-    /**
-     * @param  array<string, mixed>  $header
-     */
-    private function insertOrGetBinary(
-        string $driver,
-        string $hash,
-        array $header,
-        int $collectionId,
-        int $fileNumber
-    ): int {
-        $name = Utf8::clean($header['matches'][1]);
-        $totalParts = (int) $header['matches'][3];
-        if ($driver === 'sqlite') {
-            return $this->insertBinarySqlite($hash, $name, $collectionId, $totalParts, $fileNumber);
-        }
-
-        return $this->insertBinaryMysql($hash, $name, $collectionId, $totalParts, $fileNumber);
     }
 
     private function insertBinarySqlite(
@@ -543,14 +474,6 @@ final class BinaryHandler
 
             return false;
         }
-    }
-
-    /**
-     * Check if article is already processed.
-     */
-    public function hasArticle(string $articleKey): bool
-    {
-        return isset($this->articles[$articleKey]);
     }
 
     /**

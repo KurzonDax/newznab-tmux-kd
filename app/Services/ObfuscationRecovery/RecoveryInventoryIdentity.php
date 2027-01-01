@@ -7,7 +7,7 @@ namespace App\Services\ObfuscationRecovery;
 final class RecoveryInventoryIdentity
 {
     /** @param array<string,string> $names
-     * @return array{outcome:string,candidate:?string,trusted:bool,files:list<array{file_id:string,name:string,title:?string,season:?int,episode:?int}>}
+     * @return array{candidate:?string,files:list<array{file_id:string,name:string,title:?string,season:?int,episode:?int}>}
      */
     public function media(array $names): array
     {
@@ -48,8 +48,7 @@ final class RecoveryInventoryIdentity
             }
         }
 
-        return ['outcome' => $candidate === null ? 'bundle_identity_unresolved' : 'descriptive_bundle',
-            'candidate' => $candidate, 'trusted' => false, 'files' => $files];
+        return ['candidate' => $candidate, 'files' => $files];
     }
 
     /** @param list<string> $names */

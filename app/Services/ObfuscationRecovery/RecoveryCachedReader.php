@@ -8,33 +8,7 @@ use InvalidArgumentException;
 
 final class RecoveryCachedReader
 {
-    public function __construct(private readonly RecoveryManifest $manifest, private readonly RecoveryEvidence $evidence) {}
-
-    public function read(RecoveryArtifact $manifest, RecoveryFilePlan $file, int $maximumBytes = 2097152): RecoveryCachedPrefix
-    {
-        $records = [];
-        $count = 0;
-        foreach ($this->manifest->read($manifest) as $record) {
-            if (($record['file'] ?? null) !== $file->identity) {
-                continue;
-            }
-            $count++;
-            if (($record['role'] ?? null) !== $file->role->value || ($record['ordinal'] ?? null) !== $count) {
-                throw new InvalidArgumentException('cached_manifest_membership_conflict');
-            }
-            if ($count <= 16) {
-                $records[] = $record;
-            }
-        }
-        if ($count === 0) {
-            throw new InvalidArgumentException('unknown_manifest_file');
-        }
-        if ($count !== $file->totalParts) {
-            throw new InvalidArgumentException('incomplete_cached_manifest');
-        }
-
-        return $this->readRecords($records, $file, $maximumBytes);
-    }
+    public function __construct(private readonly RecoveryEvidence $evidence) {}
 
     /** @param list<array<string,mixed>> $records */
     public function readRecords(array $records, RecoveryFilePlan $file, int $maximumBytes = 2097152): RecoveryCachedPrefix
@@ -66,20 +40,17 @@ final class RecoveryCachedReader
             if ($article->data === '' || $article->begin > $maximumBytes) {
                 continue;
             }
-            $ranges[] = ['begin' => $article->begin, 'data' => substr($article->data, 0, $maximumBytes - $article->begin + 1),
-                'message_id' => $record['message_id']];
+            $ranges[] = ['begin' => $article->begin, 'data' => substr($article->data, 0, $maximumBytes - $article->begin + 1)];
         }
         usort($ranges, static fn (array $a, array $b): int => $a['begin'] <=> $b['begin']);
         $data = '';
-        $ids = [];
         foreach ($ranges as $range) {
             if ($range['begin'] !== strlen($data) + 1) {
                 break;
             }
             $data .= $range['data'];
-            $ids[] = $range['message_id'];
         }
 
-        return new RecoveryCachedPrefix($data, strlen($data) === $file->decodedBytes, $ids);
+        return new RecoveryCachedPrefix($data, strlen($data) === $file->decodedBytes);
     }
 }

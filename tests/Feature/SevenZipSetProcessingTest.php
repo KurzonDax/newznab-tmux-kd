@@ -294,11 +294,9 @@ class SevenZipSetProcessingTest extends TestCase
         $downloads = $this->sevenZipDownloader();
         $context = $this->currentContext = new ReleaseProcessingContext(Release::query()->findOrFail(1));
         $media = Mockery::mock(MediaExtractionService::class);
-        $media->shouldReceive('processVideoFile')->andReturnUsing(function (string $path, ReleaseProcessingContext $context): array {
+        $media->shouldReceive('processVideoFile')->andReturnUsing(function (string $path, ReleaseProcessingContext $context): void {
             $this->videos[] = ['path' => $path, 'bytes' => (string) file_get_contents($path), 'foundSample' => $context->foundSample, 'foundVideo' => $context->foundVideo];
             $context->foundMediaInfo = true;
-
-            return ['sample' => false, 'video' => false, 'mediaInfo' => true];
         });
         $output = Mockery::mock(ConsoleOutputService::class);
         $output->shouldIgnoreMissing();

@@ -115,46 +115,6 @@ final class NntpProviderPoolTest extends TestCase
     }
 
     #[Test]
-    public function stat_stops_at_the_first_provider_that_has_the_article(): void
-    {
-        $clients = [
-            'one' => $this->client(['<a>' => 'BODY']),
-            'two' => $this->client(['<a>' => 'BODY']),
-        ];
-
-        $pool = $this->pool([$this->provider(1, 'one'), $this->provider(2, 'two')], $clients);
-
-        $this->assertTrue($pool->articleExists('<a>'));
-        $this->assertSame(0, $clients['two']->calls, 'STAT must stop at the first EXISTS.');
-    }
-
-    #[Test]
-    public function stat_walks_on_when_a_provider_does_not_carry_the_article(): void
-    {
-        $pool = $this->pool(
-            [$this->provider(1, 'one'), $this->provider(2, 'two')],
-            ['one' => $this->client([]), 'two' => $this->client(['<a>' => 'BODY'])],
-        );
-
-        $this->assertTrue($pool->articleExists('<a>'));
-    }
-
-    #[Test]
-    public function a_clean_miss_does_not_trip_the_breaker(): void
-    {
-        $provider = $this->provider(1, 'one');
-        $breaker = new ProviderCircuitBreaker(5, 60, fn (): float => $this->now);
-        $pool = $this->pool([$provider], ['one' => $this->client([])], $breaker);
-
-        for ($i = 0; $i < 10; $i++) {
-            $pool->articleExists('<missing>');
-        }
-
-        $this->assertSame(0, $breaker->consecutiveFailures($provider));
-        $this->assertFalse($breaker->isOpen($provider));
-    }
-
-    #[Test]
     public function five_consecutive_failures_trip_the_breaker_and_it_reopens_after_the_cooldown(): void
     {
         $provider = $this->provider(1, 'one');
@@ -186,12 +146,17 @@ final class NntpProviderPoolTest extends TestCase
         $client = $this->client(['<good>' => 'DATA'], failWith: new NntpError('400 service unavailable', 400));
         $pool = $this->pool([$provider], ['one' => $client], $breaker);
 
-        $pool->fetchArticleBody('<bad>');
-        $pool->fetchArticleBody('<bad>');
-        $this->assertSame(2, $breaker->consecutiveFailures($provider));
-
+        // Four failures, a success, then four more: eight failures in all, but never five in a
+        // row, so the breaker stays closed only if the success reset the streak.
+        for ($i = 0; $i < 4; $i++) {
+            $pool->fetchArticleBody('<bad>');
+        }
         $pool->fetchArticleBody('<good>');
-        $this->assertSame(0, $breaker->consecutiveFailures($provider));
+        for ($i = 0; $i < 4; $i++) {
+            $pool->fetchArticleBody('<bad>');
+        }
+
+        $this->assertFalse($breaker->isOpen($provider));
     }
 
     #[Test]
@@ -224,7 +189,6 @@ final class NntpProviderPoolTest extends TestCase
             $pool->fetchArticleBody('<missing'.$i.'>');
         }
 
-        $this->assertSame(0, $breaker->consecutiveFailures($provider));
         $this->assertFalse($breaker->isOpen($provider));
     }
 
@@ -239,7 +203,7 @@ final class NntpProviderPoolTest extends TestCase
             ],
         );
 
-        $this->assertSame('AAABBBCCC', $pool->fetchArticleBodies(['<a>', '<b>', '<c>']));
+        $this->assertSame('AAABBBCCC', $pool->fetchArticleBodiesWithCrcStatus(['<a>', '<b>', '<c>'])->data);
     }
 
     #[Test]
@@ -250,7 +214,7 @@ final class NntpProviderPoolTest extends TestCase
             ['one' => $this->client(['<a>' => 'AAA'])],
         );
 
-        $this->assertSame('AAA', $pool->fetchArticleBodies(['<a>', '<gone>']));
+        $this->assertSame('AAA', $pool->fetchArticleBodiesWithCrcStatus(['<a>', '<gone>'])->data);
     }
 
     #[Test]
@@ -258,7 +222,7 @@ final class NntpProviderPoolTest extends TestCase
     {
         $pool = $this->pool([$this->provider(1, 'one')], ['one' => $this->client([])]);
 
-        $this->assertTrue(NNTPService::isError($pool->fetchArticleBodies(['<gone>', '<also-gone>'])));
+        $this->assertTrue(NNTPService::isError($pool->fetchArticleBodiesWithCrcStatus(['<gone>', '<also-gone>'])->data));
     }
 
     #[Test]
@@ -382,17 +346,6 @@ final class NntpProviderPoolTest extends TestCase
                 return $this->articles[$messageId]
                     ?? $this->failWith
                     ?? new NntpError('430 no such article', 430);
-            }
-
-            public function statArticle(string $messageId): mixed
-            {
-                $this->calls++;
-
-                if ($this->alwaysFail) {
-                    return new NntpError('400 service unavailable', 400);
-                }
-
-                return isset($this->articles[$messageId]);
             }
 
             public function doConnect(bool $compression = true): mixed

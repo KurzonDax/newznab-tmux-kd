@@ -98,7 +98,6 @@ class BinariesService
             $this->config->sqlChunkSize
         );
         $this->nntp = $nntp;
-        $this->startUpdate = Carbon::now();
     }
 
     /**
@@ -127,14 +126,6 @@ class BinariesService
     private function onSecondaryConnection(): bool
     {
         return ! $this->getNntp()->provider()->isPrimary();
-    }
-
-    /**
-     * Get the configuration object.
-     */
-    public function getConfig(): BinariesConfig
-    {
-        return $this->config;
     }
 
     /**
@@ -670,10 +661,6 @@ class BinariesService
 
     /**
      * Returns the article number closest to an absolute point in time.
-     *
-     * The same bisection {@see self::daytopost()} runs, but aimed at a timestamp rather than a
-     * number of days back -- what the header re-scan needs, since it is looking for the articles
-     * around one release's posting date rather than around "now minus N".
      *
      * @param  int  $goalTime  Unix timestamp to find the article number for.
      * @param  array<string, mixed>  $data  Group data from usenet.

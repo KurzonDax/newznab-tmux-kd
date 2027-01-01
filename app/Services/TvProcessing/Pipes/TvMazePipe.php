@@ -23,11 +23,6 @@ class TvMazePipe extends AbstractExternalTvProviderPipe
         return 'TVMaze';
     }
 
-    public function getStatusCode(): int
-    {
-        return -1; // PROCESS_TVMAZE
-    }
-
     /**
      * Get or create the TVMaze instance.
      */

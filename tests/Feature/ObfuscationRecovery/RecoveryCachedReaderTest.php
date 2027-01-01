@@ -54,20 +54,23 @@ final class RecoveryCachedReaderTest extends TestCase
         $cache->store('first@local', $this->article(1, str_repeat('a', 16384), false));
         $cache->store('third@local', $this->article(3, str_repeat('c', 100), true));
         $cache->store('second@local', $this->article(2, str_repeat('b', 716800), true));
-        $reader = new RecoveryCachedReader($manifest, $cache);
-        $prefix = $reader->read($artifact, $file);
+        $records = array_values(array_filter(
+            iterator_to_array($manifest->read($artifact), false),
+            static fn (array $record): bool => $record['file'] === $file->identity,
+        ));
+        $reader = new RecoveryCachedReader($cache);
+        $prefix = $reader->readRecords($records, $file);
         $this->assertSame(str_repeat('a', 16384), $prefix->data);
         $this->assertFalse($prefix->complete);
         $cache->store('first@local', $this->article(1, str_repeat('a', 716800), true));
-        $full = $reader->read($artifact, $file);
+        $full = $reader->readRecords($records, $file);
         $this->assertSame(str_repeat('a', 716800).str_repeat('b', 716800).str_repeat('c', 100), $full->data);
         $this->assertTrue($full->complete);
-        $this->assertSame(['first@local', 'second@local', 'third@local'], $full->messageIds);
-        $bounded = $reader->read($artifact, $file, 800000);
+        $bounded = $reader->readRecords($records, $file, 800000);
         $this->assertSame(800000, strlen($bounded->data));
         $this->assertFalse($bounded->complete);
-        $this->expectExceptionMessage('unknown_manifest_file');
-        $reader->read($artifact, new RecoveryFilePlan(str_repeat('b', 32), RecoveryFileRole::Media, 1433700, 3, 'other.mkv', 'mkv'));
+        $this->expectExceptionMessage('cached_manifest_membership_conflict');
+        $reader->readRecords($records, new RecoveryFilePlan(str_repeat('b', 32), RecoveryFileRole::Media, 1433700, 3, 'other.mkv', 'mkv'));
     }
 
     private function article(int $part, string $data, bool $complete): RecoveryArticle

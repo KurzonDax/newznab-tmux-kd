@@ -6,7 +6,6 @@ namespace Tests\Unit\MusicIdentity;
 
 use App\Services\MusicIdentity\DTO\AcousticFingerprintQuery;
 use App\Services\MusicIdentity\Exceptions\AcousticFingerprintLookupException;
-use App\Services\MusicIdentity\Gateways\AcoustIdRequestPacer;
 use App\Services\MusicIdentity\Gateways\HttpAcoustIdFingerprintMatcher;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -66,7 +65,6 @@ final class HttpAcoustIdFingerprintMatcherTest extends TestCase
                 && $request['format'] === 'json';
         });
         $this->assertCount(1, $matches);
-        $this->assertSame('0a1b2c3d-0000-4000-8000-000000000001', $matches[0]->trackId);
         $this->assertSame(0.962331, $matches[0]->score);
         $this->assertCount(1, $matches[0]->recordings);
         $recording = $matches[0]->recordings[0];
@@ -124,7 +122,7 @@ final class HttpAcoustIdFingerprintMatcherTest extends TestCase
         Http::fake([self::LOOKUP_URL => Http::response($this->fixture('lookup-one-recording.json'))]);
 
         $first = $this->matcher()->lookup($this->lookupQuery());
-        $second = (new HttpAcoustIdFingerprintMatcher(new AcoustIdRequestPacer))->lookup($this->lookupQuery());
+        $second = (new HttpAcoustIdFingerprintMatcher)->lookup($this->lookupQuery());
 
         Http::assertSentCount(1);
         $this->assertEquals($first, $second);
@@ -348,8 +346,8 @@ final class HttpAcoustIdFingerprintMatcherTest extends TestCase
             return Http::response($this->fixture('lookup-no-match.json'));
         });
         config(['music-identity.acoustid.retry.backoff_milliseconds' => 0]);
-        $firstWorker = new HttpAcoustIdFingerprintMatcher(new AcoustIdRequestPacer);
-        $secondWorker = new HttpAcoustIdFingerprintMatcher(new AcoustIdRequestPacer);
+        $firstWorker = new HttpAcoustIdFingerprintMatcher;
+        $secondWorker = new HttpAcoustIdFingerprintMatcher;
 
         foreach ([1, 2, 3] as $index) {
             $firstWorker->lookup($this->lookupQuery(fingerprint: 'worker-a-'.$index, hash: hash('sha256', 'worker-a-'.$index)));
@@ -372,7 +370,7 @@ final class HttpAcoustIdFingerprintMatcherTest extends TestCase
 
     private function matcher(): HttpAcoustIdFingerprintMatcher
     {
-        return new HttpAcoustIdFingerprintMatcher(new AcoustIdRequestPacer);
+        return new HttpAcoustIdFingerprintMatcher;
     }
 
     private function lookupQuery(

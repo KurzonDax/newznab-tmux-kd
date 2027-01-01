@@ -23,39 +23,6 @@ abstract class BaseRunner
         return (int) ($configured ?? config('nntmux.multiprocessing_max_child_time', 1800));
     }
 
-    protected function buildDnrCommand(string $args): string
-    {
-        // Convert legacy command arguments to new artisan commands
-        return $this->convertSwitchToArtisan($args);
-    }
-
-    /**
-     * Convert legacy command format to new artisan commands.
-     */
-    private function convertSwitchToArtisan(string $args): string
-    {
-        if (trim($args) === '') {
-            return '';
-        }
-        try {
-            return implode(' ', array_map('escapeshellarg', $this->buildDnrArguments($args)));
-        } catch (RuntimeException) {
-            if (config('app.debug')) {
-                Log::warning('Unrecognized multiprocessing command: '.$args);
-            }
-
-            return '';
-        }
-    }
-
-    /**
-     * Public wrapper for buildDnrCommand (used by ForkingService).
-     */
-    public function buildDnrCommandPublic(string $args): string
-    {
-        return $this->buildDnrCommand($args);
-    }
-
     /** @param list<string>|string $command */
     protected function executeCommand(array|string $command): string
     {
@@ -155,20 +122,11 @@ abstract class BaseRunner
         $first = $parts[0] ?? '';
         $rest = $parts[1] ?? '';
         $arguments = match ($command) {
-            'backfill' => ['backfill:group', $first, $parts[1] ?? '1'],
-            'backfill_all_quantity' => ['backfill:group', $first, '1', $rest],
-            'backfill_all_quick' => ['backfill:group', $first, '1', '10000'],
             // A seventh field names the secondary provider the range belongs to.
             'get_range' => ['articles:get-range', $first, $rest, $parts[2] ?? '0', $parts[3] ?? '0',
                 ...(($parts[5] ?? '') === '' ? [] : ['--provider='.$parts[5]])],
             'part_repair' => ['binaries:part-repair', $first],
-            'releases' => ['releases:process', $first],
             'update_group_headers' => ['group:update-headers', $first],
-            'update_per_group' => ['group:update-all', $first],
-            'pp_additional' => ['postprocess:guid', 'additional', $first],
-            'pp_nfo' => ['postprocess:guid', 'nfo', $first],
-            'pp_movie' => ['postprocess:guid', 'movie', $first, ...($rest === '' ? [] : [$rest])],
-            'pp_tv' => ['postprocess:guid', 'tv', $first, ...($rest === '' ? [] : [$rest])],
             default => throw new RuntimeException('Unrecognized multiprocessing command: '.$command),
         };
 
@@ -190,86 +148,6 @@ abstract class BaseRunner
         if (config('nntmux.echocli')) {
             cli()->header('No work to do!');
         }
-    }
-
-    /**
-     * Run multiple commands in parallel using Symfony Process with configurable timeout.
-     * This replaces Laravel Concurrency::run() which has a fixed 60-second timeout.
-     *
-     * @param  array<string|int, callable>  $tasks  Array of callables keyed by identifier
-     * @param  int  $maxProcesses  Maximum concurrent processes
-     * @param  int|null  $timeout  Timeout in seconds (null = use config default)
-     * @return array<string|int, mixed> Results keyed by the same identifiers as $tasks
-     */
-    protected function runParallelProcesses(array $tasks, int $maxProcesses, ?int $timeout = null): array
-    {
-        $maxProcesses = max(1, $maxProcesses);
-        $timeout = $timeout ?? (int) config('nntmux.multiprocessing_max_child_time', 1800);
-        $results = [];
-        $running = [];
-        $queue = $tasks;
-
-        $startNext = function () use (&$queue, &$running): ?string {
-            if (empty($queue)) {
-                return null;
-            }
-            $key = array_key_first($queue);
-            $callable = $queue[$key];
-            unset($queue[$key]);
-
-            // Get the command string from the callable context
-            // We need to execute the callable which returns the command result
-            $running[$key] = [
-                'callable' => $callable,
-                'started' => microtime(true),
-            ];
-
-            return (string) $key;
-        };
-
-        // For small batch sizes, run synchronously to avoid overhead
-        if (count($tasks) <= 1 || $maxProcesses <= 1) {
-            foreach ($tasks as $key => $callable) {
-                try {
-                    $results[$key] = $callable();
-                } catch (\Throwable $e) {
-                    Log::error("Task {$key} failed: ".$e->getMessage());
-                    $results[$key] = '';
-                }
-            }
-
-            return $results;
-        }
-
-        // For parallel execution, we need to use Process directly
-        // Convert callables to commands and run them in parallel
-        $commands = [];
-        $taskMapping = [];
-
-        foreach ($tasks as $key => $callable) {
-            // We need to extract the command from the callable
-            // This is a bit tricky, but we can use reflection or run the callable
-            // For now, let's store the callable and run them in batches
-            $commands[$key] = $callable;
-        }
-
-        // Process in batches
-        $batches = array_chunk($commands, $maxProcesses, true);
-
-        foreach ($batches as $batch) {
-            $batchProcesses = [];
-
-            foreach ($batch as $key => $callable) {
-                try {
-                    $results[$key] = $callable();
-                } catch (\Throwable $e) {
-                    Log::error("Task {$key} failed: ".$e->getMessage());
-                    $results[$key] = '';
-                }
-            }
-        }
-
-        return $results;
     }
 
     /**

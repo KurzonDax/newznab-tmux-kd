@@ -100,12 +100,4 @@ class TvProcessingResult
     {
         return $this->status === self::STATUS_MATCHED;
     }
-
-    /**
-     * Check if processing should continue to the next provider.
-     */
-    public function shouldContinueProcessing(): bool
-    {
-        return ! $this->isMatched();
-    }
 }

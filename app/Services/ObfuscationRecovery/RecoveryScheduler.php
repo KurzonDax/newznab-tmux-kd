@@ -115,11 +115,6 @@ final class RecoveryScheduler
         return min($loopDeadline, $now + intdiv($seconds * 1000000000, $limit * 2));
     }
 
-    public function download(bool $engine = false): string
-    {
-        return $this->downloadDetailed($engine)['outcome'];
-    }
-
     /** @return array{outcome: string, bundle_id: ?int, purpose: ?string, payload: array<string, mixed>, seconds: float} */
     public function downloadDetailed(bool $engine = false): array
     {

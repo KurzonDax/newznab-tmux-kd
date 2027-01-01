@@ -34,8 +34,6 @@ class SteamService
 
     protected const string STEAM_STORE_URL = 'https://store.steampowered.com/app/';
 
-    protected const string STEAM_CDN_BASE = 'https://cdn.akamai.steamstatic.com/steam/apps';
-
     // Rate limiting
     protected const string RATE_LIMIT_KEY = 'steam_api_rate_limit';
 
@@ -86,13 +84,6 @@ class SteamService
         'REPACK', 'RIP', 'ISO', 'PROPER', 'UPDATE', 'DLC', 'INCL', 'MULTI', 'CRACK',
         'CRACKFIX', 'FIX', 'PATCH', 'HOTFIX', 'BETA', 'ALPHA', 'DEMO', 'PREORDER',
     ];
-
-    protected ?string $apiKey;
-
-    public function __construct(?string $apiKey = null)
-    {
-        $this->apiKey = $apiKey ?? config('services.steam.api_key');
-    }
 
     /**
      * Search for a game by title and return the best match's Steam App ID.
@@ -205,43 +196,6 @@ class SteamService
     }
 
     /**
-     * Get Steam player count for a game.
-     */
-    public function getPlayerCount(int $appId): ?int
-    {
-        if (empty($this->apiKey)) {
-            return null;
-        }
-
-        $cacheKey = "steam_player_count:{$appId}";
-        $cached = Cache::get($cacheKey);
-        if ($cached !== null) {
-            return (int) $cached;
-        }
-
-        try {
-            $response = $this->makeRequest(
-                self::STEAM_API_BASE.'/ISteamUserStats/GetNumberOfCurrentPlayers/v1/',
-                ['appid' => $appId]
-            );
-
-            if ($response && isset($response['response']['player_count'])) {
-                $count = (int) $response['response']['player_count'];
-                Cache::put($cacheKey, $count, 300); // 5 minute cache
-
-                return $count;
-            }
-        } catch (\Exception $e) {
-            Log::warning('SteamService: Failed to get player count', [
-                'appid' => $appId,
-                'error' => $e->getMessage(),
-            ]);
-        }
-
-        return null;
-    }
-
-    /**
      * Get game reviews summary.
      *
      * @return array<string, mixed>
@@ -284,38 +238,6 @@ class SteamService
         }
 
         return null;
-    }
-
-    /**
-     * Get DLC list for a game.
-     *
-     * @return array<string, mixed>
-     */
-    public function getDLCList(int $appId): array
-    {
-        $details = $this->getGameDetails($appId);
-        if ($details === false) {
-            return [];
-        }
-
-        $dlcIds = $details['dlc'] ?? [];
-        if (empty($dlcIds)) {
-            return [];
-        }
-
-        $dlcList = [];
-        foreach (array_slice($dlcIds, 0, 20) as $dlcId) { // Limit to prevent too many API calls
-            $dlcDetails = $this->getGameDetails($dlcId);
-            if ($dlcDetails !== false) {
-                $dlcList[] = [
-                    'appid' => $dlcId,
-                    'name' => $dlcDetails['title'],
-                    'price' => $dlcDetails['price'] ?? null,
-                ];
-            }
-        }
-
-        return $dlcList;
     }
 
     /**
@@ -789,37 +711,6 @@ class SteamService
         $type = $data['type'] ?? '';
 
         return in_array($type, ['game', 'demo'], true);
-    }
-
-    /**
-     * Make a rate-limited request to Steam API.
-     *
-     * @param  array<string, mixed>  $params
-     * @return array<string, mixed>
-     */
-    protected function makeRequest(string $url, array $params = []): ?array
-    {
-        return RateLimiter::attempt(
-            self::RATE_LIMIT_KEY,
-            self::REQUESTS_PER_MINUTE,
-            function () use ($url, $params) {
-                if ($this->apiKey !== null) {
-                    $params['key'] = $this->apiKey;
-                }
-
-                try {
-                    return Http::timeout(15)->get($url, $params)->json();
-                } catch (\Exception $e) {
-                    Log::warning('SteamService: API request failed', [
-                        'url' => $url,
-                        'error' => $e->getMessage(),
-                    ]);
-
-                    return null;
-                }
-            },
-            self::DECAY_SECONDS
-        );
     }
 
     // ========================================

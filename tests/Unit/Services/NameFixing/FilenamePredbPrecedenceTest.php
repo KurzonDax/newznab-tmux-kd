@@ -62,7 +62,7 @@ class RecordingFilenamePrecedenceUpdater extends ReleaseUpdateService
     /**
      * @return array<string, mixed>|null
      */
-    public function checkPreDbMatch(object $release, string $textstring): ?array
+    public function checkPreDbMatch(string $textstring): ?array
     {
         return null;
     }
@@ -81,7 +81,7 @@ class RecordingFilenamePrecedenceUpdater extends ReleaseUpdateService
     ): NameUpdateResult {
         $this->attempts[] = 'generic';
 
-        return NameUpdateResult::renamed($name);
+        return NameUpdateResult::renamed();
     }
 
     public function updateSingleColumn(string $column, int $status, int $id): void {}

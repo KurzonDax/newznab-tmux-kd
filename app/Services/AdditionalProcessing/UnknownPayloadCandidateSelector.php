@@ -116,20 +116,6 @@ final readonly class UnknownPayloadCandidateSelector
     }
 
     /**
-     * @param  array<int|string, mixed>  $nzbContents
-     */
-    public function hasEligibleFile(array $nzbContents): bool
-    {
-        foreach ($nzbContents as $file) {
-            if (is_array($file) && $this->isEligibleTitle((string) ($file['title'] ?? ''), (string) ($file['ext'] ?? ''), ['', 'bin', 'dat', 'file'])) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * The historical repair command is intentionally narrower than live
      * planning: only extensionless and explicit .bin entries qualify.
      *

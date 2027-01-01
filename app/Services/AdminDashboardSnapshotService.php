@@ -62,11 +62,6 @@ class AdminDashboardSnapshotService
         return Cache::flexible(self::CACHE_KEY, self::CACHE_TTL, static fn (): array => $payload);
     }
 
-    public function forget(): void
-    {
-        Cache::forget(self::CACHE_KEY);
-    }
-
     /**
      * @return array<string, mixed>
      */

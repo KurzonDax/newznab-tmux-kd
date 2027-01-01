@@ -63,7 +63,6 @@ class CategorizeBookTest extends TestCase
     {
         $context = new ReleaseContext(
             releaseName: $name,
-            groupId: 0,
             groupName: '',
             poster: ''
         );
@@ -79,7 +78,6 @@ class CategorizeBookTest extends TestCase
     {
         $context = new ReleaseContext(
             releaseName: $name,
-            groupId: 0,
             groupName: '',
             poster: ''
         );
@@ -215,7 +213,6 @@ class CategorizeBookTest extends TestCase
         $categorizer = new GroupNameCategorizer;
         $context = new ReleaseContext(
             releaseName: 'Unknown.Upload.Name',
-            groupId: 0,
             groupName: 'alt.binaries.ebooks.misc',
             poster: ''
         );
@@ -231,7 +228,6 @@ class CategorizeBookTest extends TestCase
     {
         return new ReleaseContext(
             releaseName: $releaseName,
-            groupId: 0,
             groupName: '',
             poster: ''
         );
@@ -244,7 +240,6 @@ class CategorizeBookTest extends TestCase
     {
         $context = new ReleaseContext(
             releaseName: $releaseName,
-            groupId: 0,
             groupName: $groupName,
             poster: ''
         );

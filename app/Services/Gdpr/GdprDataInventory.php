@@ -79,7 +79,6 @@ class GdprDataInventory
             'release_comments' => [
                 'user_column' => 'users_id',
                 'updates' => [
-                    'username' => 'Deleted user',
                     'host' => null,
                 ],
             ],

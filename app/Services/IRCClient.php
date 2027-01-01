@@ -23,11 +23,6 @@ class IRCClient
     protected int $_remote_port = 6667;
 
     /**
-     * Socket transport type for the IRC server.
-     */
-    protected string $_remote_transport = 'tcp';
-
-    /**
      * Hostname the IRC server sent us back.
      */
     protected string $_remote_host_received = '';
@@ -144,46 +139,6 @@ class IRCClient
     }
 
     /**
-     * Time before giving up when trying to read or write to the IRC server.
-     * The default is fine, it will ping the server if the server does not ping us
-     * within this time to keep the connection alive.
-     *
-     * @param  int  $timeout  Seconds.
-     */
-    public function setSocketTimeout(int $timeout): void
-    {
-        $this->_socket_timeout = $timeout;
-    }
-
-    /**
-     * Amount of time to wait before giving up when connecting.
-     *
-     * @param  int  $timeout  Seconds.
-     */
-    public function setConnectionTimeout(int $timeout): void
-    {
-        $this->_remote_connection_timeout = $timeout;
-    }
-
-    /**
-     * Amount of times to retry before giving up when connecting.
-     */
-    public function setConnectionRetries(int $retries): void
-    {
-        $this->_reconnectRetries = $retries;
-    }
-
-    /**
-     * Amount of time to wait between failed connects.
-     *
-     * @param  int  $delay  Seconds.
-     */
-    public function setReConnectDelay(int $delay): void
-    {
-        $this->_reconnectDelay = $delay;
-    }
-
-    /**
      * Connect to a IRC server.
      *
      * @param  string  $hostname  Host name of the IRC server (can be a IP or a name).
@@ -205,7 +160,6 @@ class IRCClient
 
             $this->_remote_host = $hostname;
             $this->_remote_port = $port;
-            $this->_remote_transport = $transport;
             $this->_remote_tls = $tls;
             $this->_remote_socket_string = $socket_string;
 

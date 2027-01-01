@@ -111,7 +111,7 @@ class CollectionCleanupService
         // Collections whose release has already been NZB'd are dead weight; drop them
         // in bounded batches via a non-locking SELECT-then-single-table-DELETE so we
         // never materialise the full id set in PHP, never issue per-row DELETEs, and
-        // never form a cross-table lock cycle with NzbService::writeNzbForReleaseId().
+        // never form a cross-table lock cycle with NzbService::createNzbForRelease().
         if ($echoCLI) {
             cli()->primary('Deleting collections that were missed after NZB creation.', true);
         }
@@ -178,7 +178,7 @@ class CollectionCleanupService
      * This intentionally replaces the previous single DELETE-with-JOIN
      * subselect, which caused recurring `1213 Deadlock found` errors when
      * multiple `multiprocessing:releases` workers ran in parallel against
-     * `NzbService::writeNzbForReleaseId()` on the same DB.
+     * `NzbService::createNzbForRelease()` on the same DB.
      */
     private function deleteCollectionsMissedAfterNzb(bool $echoCLI): int
     {

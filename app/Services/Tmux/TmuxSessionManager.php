@@ -165,62 +165,6 @@ class TmuxSessionManager
         return $exitCode === 0;
     }
 
-    /**
-     * List all panes in the session
-     *
-     * @return array<string, mixed>
-     */
-    public function listPanes(): array
-    {
-        if (! $this->sessionExists()) {
-            return [];
-        }
-
-        $result = Process::timeout(10)->run(
-            ['tmux', 'list-panes', '-s', '-t', $this->sessionName, '-F', "#{window_index}:#{pane_index}\t#{pane_title}"]
-        );
-
-        if (! $result->successful()) {
-            return [];
-        }
-
-        $panes = [];
-        $lines = explode("\n", trim($result->output()));
-
-        foreach ($lines as $line) {
-            if (empty($line)) {
-                continue;
-            }
-
-            [$position, $title] = array_pad(explode("\t", $line, 2), 2, '');
-            $panes[$position] = $title;
-        }
-
-        return $panes;
-    }
-
-    /**
-     * Get pane status
-     */
-    public function getPaneStatus(string $window, string $pane): ?string
-    {
-        $result = Process::timeout(5)->run(
-            ['tmux', 'display-message', '-p', '-t', "{$this->sessionName}:{$window}.{$pane}", '#{pane_current_command}']
-        );
-
-        return $result->successful() ? trim($result->output()) : null;
-    }
-
-    /**
-     * Check if a pane is running a command
-     */
-    public function isPaneActive(string $window, string $pane): bool
-    {
-        $status = $this->getPaneStatus($window, $pane);
-
-        return $status !== null && $status !== 'bash' && $status !== 'sh';
-    }
-
     public function lastError(): ?string
     {
         return $this->lastError;

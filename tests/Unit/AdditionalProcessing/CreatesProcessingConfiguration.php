@@ -54,8 +54,6 @@ trait CreatesProcessingConfiguration
             'clipMinimumSeconds' => 5,
             'tmpUnrarPath' => sys_get_temp_dir().'/',
             'debugMode' => false,
-            'searchEnabled' => false,
-            'searchDriver' => 'manticore',
             'renamePar2' => false,
             'ffmpegPath' => false,
             'mediaInfoPath' => false,

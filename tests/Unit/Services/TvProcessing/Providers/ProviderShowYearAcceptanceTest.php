@@ -51,7 +51,7 @@ final class ProviderShowYearAcceptanceTest extends TestCase
             $provider->shouldReceive('setVideoNotFound')->once()->with(-6, 99);
             $pipe = (new $pipeClass)->setEchoOutput(false);
             (new \ReflectionProperty($pipeClass, $property))->setValue($pipe, $provider);
-            $passable = new TvProcessingPassable(new TvReleaseContext(99, 'Sterling Point (2026)', 1, 5000));
+            $passable = new TvProcessingPassable(new TvReleaseContext(99, 'Sterling Point (2026)'));
             $passable->setParsedInfo((new LocalDbProvider)->parseInfo('Sterling Point (2026)'));
             $result = $pipe->handle($passable, fn ($value) => $value);
             $this->assertTrue($result->result->isMatched());
@@ -250,7 +250,7 @@ final class ProviderShowYearAcceptanceTest extends TestCase
         $pipe = (new TvdbPipe)->setEchoOutput(false);
         (new \ReflectionProperty(TvdbPipe::class, 'tvdb'))->setValue($pipe, $provider);
 
-        $passable = new TvProcessingPassable(new TvReleaseContext(99, 'The.Flash.2014.S01E01', 1, 5000));
+        $passable = new TvProcessingPassable(new TvReleaseContext(99, 'The.Flash.2014.S01E01'));
         $passable->setParsedInfo([
             'name' => 'The Flash',
             'cleanname' => 'The Flash (2014)',

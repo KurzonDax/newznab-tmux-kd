@@ -98,7 +98,7 @@ class BlockAbusiveServices
         $isSearch = $this->isSearchRequest($request);
 
         if ($isDownload || $isSearch) {
-            $ctx = ProxyRequestContext::fromRequest($request, $isDownload, $isSearch);
+            $ctx = ProxyRequestContext::fromRequest($request);
 
             if ($isDownload) {
                 $verdict = $this->detector->analyze($ctx);

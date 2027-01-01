@@ -69,7 +69,6 @@ class ProcessingResultTest extends TestCase
             'passworded' => 1,
             'timed-out' => 1,
         ], $batch->outcomeCounts());
-        $this->assertTrue($batch->hasOutcome(ProcessingOutcome::TimedOut));
         $this->assertSame(ProcessingOutcome::Completed, $batch->firstResult()?->outcome);
         $this->assertSame(1.5, $batch->releasesPerSecond());
         $this->assertEqualsWithDelta(0.833333, $batch->averageReleaseSeconds(), 0.000001);

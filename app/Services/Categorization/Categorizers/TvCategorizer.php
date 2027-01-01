@@ -26,13 +26,6 @@ class TvCategorizer extends AbstractCategorizer
     /** Fansub release shape: [GroupName] Title - 01 [ABCD1234]. */
     private const string ANIME_HASH_REGEX = '/^\[.+\].*\d{2,3}.*\[[a-fA-F0-9]{8}\]/i';
 
-    protected int $priority = 20;
-
-    public function getName(): string
-    {
-        return 'TV';
-    }
-
     public function shouldSkip(ReleaseContext $context): bool
     {
         return $context->hasAdultMarkers();
@@ -320,8 +313,6 @@ class TvCategorizer extends AbstractCategorizer
 
     protected function checkOther(ReleaseContext $context): ?CategorizationResult
     {
-        $name = $context->releaseName;
-
         // Season + episode pattern
         if ($context->hasSeasonEpisodeToken()) {
             return $this->matched(Category::TV_OTHER, 0.6, 'tv_other');

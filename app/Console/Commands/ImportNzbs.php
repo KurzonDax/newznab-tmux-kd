@@ -142,7 +142,6 @@ class ImportNzbs extends Command
                 (bool) $this->option('filename'),
                 (bool) $this->option('delete'),
                 (bool) $this->option('delete-failed'),
-                $this->source(),
                 static function (array $reported) use (&$result): void {
                     $result = $reported;
                 },
@@ -212,7 +211,6 @@ class ImportNzbs extends Command
                 $useNzbName,
                 $deleteNZB,
                 $deleteFailedNZB,
-                $this->source(),
                 static function (array $result) use ($manifests): void {
                     /** @var NzbImportStatus $status */
                     $status = $result['status'];
@@ -229,11 +227,6 @@ class ImportNzbs extends Command
         } catch (Throwable $exception) {
             $this->error($exception->getMessage());
         }
-    }
-
-    private function source(): int
-    {
-        return $this->option('source') ? (int) $this->option('source') : 1;
     }
 
     /**

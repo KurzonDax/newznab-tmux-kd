@@ -38,11 +38,6 @@ class GoogleBooksService
         ], $client);
     }
 
-    public function hasApiKey(): bool
-    {
-        return $this->apiKey !== null;
-    }
-
     public function isConfigured(): bool
     {
         return true;
@@ -54,16 +49,6 @@ class GoogleBooksService
     public function findByIsbn(string $isbn): ?array
     {
         $books = $this->searchBooks('', null, null, $isbn);
-
-        return $books[0] ?? null;
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    public function searchBook(string $query, ?string $title = null, ?string $author = null): ?array
-    {
-        $books = $this->searchBooks($query, $title, $author);
 
         return $books[0] ?? null;
     }

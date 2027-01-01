@@ -52,10 +52,7 @@ final class HeaderStorageService
         $this->config = $config ?? BinariesConfig::fromSettings();
         $this->collectionHandler = $collectionHandler ?? new CollectionHandler(sqlChunkSize: $this->config->sqlChunkSize);
         $this->binaryHandler = $binaryHandler ?? new BinaryHandler($this->config->sqlChunkSize);
-        $this->partHandler = $partHandler ?? new PartHandler(
-            $this->config->sqlChunkSize,
-            true
-        );
+        $this->partHandler = $partHandler ?? new PartHandler($this->config->sqlChunkSize);
         $this->report = HeaderStorageReport::empty();
     }
 
@@ -185,7 +182,6 @@ final class HeaderStorageService
         $this->collectionHandler->reset();
         $this->binaryHandler->reset();
         $this->partHandler->reset();
-        $this->partHandler->setAddToPartRepair($addToPartRepair);
 
         $chunkNumbers = [];
         foreach ($headers as $header) {
@@ -361,7 +357,7 @@ final class HeaderStorageService
             ];
         }
 
-        $binaryIds = $this->binaryHandler->getOrCreateBinaries($binaryRecords, $groupMySQL['id']);
+        $binaryIds = $this->binaryHandler->getOrCreateBinaries($binaryRecords);
 
         foreach ($binaryRecords as $index => $record) {
             $header = $record['header'];

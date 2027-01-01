@@ -48,40 +48,6 @@ class TmdbClientTest extends TestCase
     }
 
     // =========================================================================
-    // IMAGE URL TESTS
-    // =========================================================================
-
-    public function test_get_image_url_returns_full_url(): void
-    {
-        $url = $this->client->getImageUrl('/abc123.jpg', 'w500');
-        $this->assertSame('https://image.tmdb.org/t/p/w500/abc123.jpg', $url);
-    }
-
-    public function test_get_image_url_returns_empty_for_null_path(): void
-    {
-        $url = $this->client->getImageUrl(null);
-        $this->assertSame('', $url);
-    }
-
-    public function test_get_image_url_returns_empty_for_empty_path(): void
-    {
-        $url = $this->client->getImageUrl('');
-        $this->assertSame('', $url);
-    }
-
-    public function test_get_image_url_uses_default_size(): void
-    {
-        $url = $this->client->getImageUrl('/test.jpg');
-        $this->assertSame('https://image.tmdb.org/t/p/w500/test.jpg', $url);
-    }
-
-    public function test_get_image_url_with_original_size(): void
-    {
-        $url = $this->client->getImageUrl('/test.jpg', 'original');
-        $this->assertSame('https://image.tmdb.org/t/p/original/test.jpg', $url);
-    }
-
-    // =========================================================================
     // MOVIE SEARCH TESTS
     // =========================================================================
 
@@ -159,10 +125,10 @@ class TmdbClientTest extends TestCase
     }
 
     // =========================================================================
-    // GET MOVIE TESTS
+    // MOVIE TESTS
     // =========================================================================
 
-    public function test_get_movie_returns_movie_data(): void
+    public function test_movie_returns_movie_data(): void
     {
         Http::fake([
             'api.themoviedb.org/3/movie/550*' => Http::response([
@@ -177,7 +143,7 @@ class TmdbClientTest extends TestCase
             ]),
         ]);
 
-        $result = $this->client->getMovie(550);
+        $result = $this->client->movie(550)->value;
 
         $this->assertNotNull($result);
         $this->assertSame(550, $result['id']);
@@ -185,7 +151,7 @@ class TmdbClientTest extends TestCase
         $this->assertSame('tt0137523', $result['imdb_id']);
     }
 
-    public function test_get_movie_with_append_to_response(): void
+    public function test_movie_with_append_to_response(): void
     {
         Http::fake([
             'api.themoviedb.org/3/movie/550*' => Http::response([
@@ -198,7 +164,7 @@ class TmdbClientTest extends TestCase
             ]),
         ]);
 
-        $result = $this->client->getMovie(550, ['credits']);
+        $result = $this->client->movie(550, ['credits'])->value;
 
         Http::assertSent(function ($request) {
             return str_contains($request->url(), 'append_to_response=credits');
@@ -208,7 +174,7 @@ class TmdbClientTest extends TestCase
         $this->assertArrayHasKey('credits', $result);
     }
 
-    public function test_get_movie_with_imdb_id(): void
+    public function test_movie_with_imdb_id(): void
     {
         Http::fake([
             'api.themoviedb.org/3/find/tt0137523*' => Http::response([
@@ -223,7 +189,7 @@ class TmdbClientTest extends TestCase
             ]),
         ]);
 
-        $result = $this->client->getMovie('tt0137523');
+        $result = $this->client->movie('tt0137523')->value;
 
         Http::assertSent(function ($request) {
             return str_contains($request->url(), '/find/tt0137523')
@@ -239,13 +205,13 @@ class TmdbClientTest extends TestCase
         $this->assertSame('tt0137523', $result['imdb_id']);
     }
 
-    public function test_get_movie_returns_null_on_404(): void
+    public function test_movie_value_is_null_on_404(): void
     {
         Http::fake([
             'api.themoviedb.org/3/movie/*' => Http::response([], 404),
         ]);
 
-        $result = $this->client->getMovie(999999999);
+        $result = $this->client->movie(999999999)->value;
         $this->assertNull($result);
     }
 
@@ -479,55 +445,6 @@ class TmdbClientTest extends TestCase
         $data = ['title' => 'Test', 'count' => 5];
         $this->assertSame([], TmdbClient::getArray($data, 'title'));
         $this->assertSame([], TmdbClient::getArray($data, 'count'));
-    }
-
-    public function test_get_nested_returns_nested_value(): void
-    {
-        $data = [
-            'credits' => [
-                'cast' => [
-                    ['name' => 'Actor 1'],
-                    ['name' => 'Actor 2'],
-                ],
-            ],
-        ];
-
-        $cast = TmdbClient::getNested($data, 'credits.cast');
-        $this->assertIsArray($cast);
-        $this->assertCount(2, $cast);
-    }
-
-    public function test_get_nested_returns_default_for_missing_path(): void
-    {
-        $data = ['title' => 'Test'];
-        $this->assertNull(TmdbClient::getNested($data, 'credits.cast'));
-        $this->assertSame([], TmdbClient::getNested($data, 'credits.cast', []));
-    }
-
-    public function test_get_nested_handles_deep_paths(): void
-    {
-        $data = [
-            'level1' => [
-                'level2' => [
-                    'level3' => [
-                        'value' => 'deep',
-                    ],
-                ],
-            ],
-        ];
-
-        $this->assertSame('deep', TmdbClient::getNested($data, 'level1.level2.level3.value'));
-    }
-
-    public function test_get_nested_returns_default_when_path_breaks(): void
-    {
-        $data = [
-            'level1' => [
-                'level2' => 'not an array',
-            ],
-        ];
-
-        $this->assertSame('default', TmdbClient::getNested($data, 'level1.level2.level3', 'default'));
     }
 
     // =========================================================================

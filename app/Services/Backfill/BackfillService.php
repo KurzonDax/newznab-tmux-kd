@@ -512,7 +512,6 @@ final class BackfillService
         match ($type) {
             'header' => cli()->header($message),
             'warning' => cli()->warning($message),
-            'error' => cli()->error($message),
             'notice' => cli()->notice($message),
             default => cli()->primary($message),
         };

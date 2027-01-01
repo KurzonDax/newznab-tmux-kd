@@ -68,47 +68,6 @@ final class AppPatterns
     public const WITH_VERSION = '/\w[\-\w.\',;& ]+[._ -]v?\d+[\.\d]+[._ -](Multilingual|MULTi|Portable|Repack|Cracked)[\-\w.\',;& ]+\w/i';
 
     // ========================================================================
-    // ARCHITECTURE CONSTANTS
-    // ========================================================================
-
-    /**
-     * Common architecture identifiers.
-     */
-    public const ARCHITECTURES = [
-        'x64',
-        'x86',
-        'win64',
-        'win32',
-        'amd64',
-        'arm64',
-        'arm',
-        'i386',
-        'i686',
-        'universal',
-    ];
-
-    /**
-     * Common software qualifiers.
-     */
-    public const QUALIFIERS = [
-        'Portable',
-        'Repack',
-        'Multilingual',
-        'MULTi',
-        'Cracked',
-        'Registered',
-        'Activated',
-        'Pre-Activated',
-        'Patched',
-        'Fixed',
-        'Retail',
-        'Pro',
-        'Enterprise',
-        'Ultimate',
-        'Professional',
-    ];
-
-    // ========================================================================
     // PATTERN COLLECTIONS
     // ========================================================================
 

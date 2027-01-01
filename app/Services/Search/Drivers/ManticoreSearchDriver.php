@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Search\Drivers;
 
 use App\Enums\SecondarySearchIndex;
-use App\Models\Release;
 use App\Services\Search\Contracts\SearchDriverInterface;
 use App\Services\Search\DTO\ReleaseSearchQuery;
 use App\Services\Search\DTO\SearchPage;

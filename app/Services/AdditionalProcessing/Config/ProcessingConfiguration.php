@@ -101,10 +101,6 @@ final readonly class ProcessingConfiguration
 
     public bool $debugMode;
 
-    public bool $searchEnabled;
-
-    public string $searchDriver;
-
     public bool $renamePar2;
 
     public string|false $ffmpegPath;
@@ -185,8 +181,6 @@ final readonly class ProcessingConfiguration
             : max(0, (int) $clipMinimumSeconds);
         $this->tmpUnrarPath = config('nntmux.tmp_unrar_path');
         $this->debugMode = (bool) config('app.debug');
-        $this->searchDriver = config('search.default', 'manticore');
-        $this->searchEnabled = $this->searchDriver === 'manticore';
         $this->renamePar2 = (bool) config('nntmux.rename_par2');
         $this->releaseProcessingTimeout = (int) (Settings::settingValue('releaseprocessingtimeout') ?: 120);
         $this->maxPpTimeoutCount = (int) (Settings::settingValue('maxpptimeoutcount') ?: 3);

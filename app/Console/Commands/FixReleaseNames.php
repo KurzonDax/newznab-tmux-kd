@@ -108,11 +108,7 @@ class FixReleaseNames extends Command
         $fixMethod = self::LEVEL_METHODS[$level];
         $time = $level % 2 === 1 ? 1 : 2;
 
-        if ($fixMethod === 'fixNamesWithPar2') {
-            $nameFixingService->fixNamesWithPar2($time, $update, $other, $setStatus, $show, $nntp);
-        } else {
-            $nameFixingService->{$fixMethod}($time, $update, $other, $setStatus, $show);
-        }
+        $nameFixingService->{$fixMethod}($time, $update, $other, $setStatus, $show);
 
         return 0;
     }

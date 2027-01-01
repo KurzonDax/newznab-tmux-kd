@@ -9,7 +9,6 @@ use App\Models\ReleaseSubtitle;
 use App\Models\VideoData;
 use App\Services\AdditionalProcessing\ReleaseSearchSyncCoordinator;
 use App\Support\ReleaseSearchIndexSync;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Mhor\MediaInfo\Container\MediaInfoContainer;
@@ -22,18 +21,6 @@ class ReleaseExtraService
     public function __construct(
         private readonly ?ReleaseSearchSyncCoordinator $searchSyncCoordinator = null,
     ) {}
-
-    /**
-     * Get video data for a release.
-     *
-     * @param  int  $id  Release ID
-     * @return Model|null
-     */
-    public function get(int $id)
-    {
-        // hopefully nothing will use this soon and it can be deleted
-        return VideoData::query()->where('releases_id', $id)->first();
-    }
 
     /**
      * Get video data as array.
@@ -82,32 +69,6 @@ class ReleaseExtraService
             ->select([DB::raw("GROUP_CONCAT(subslanguage SEPARATOR ', ') AS subs")])
             ->orderBy('subsid')
             ->first();
-    }
-
-    /**
-     * Get video data by release GUID.
-     *
-     * @param  string  $guid  Release GUID
-     * @return Builder|Model|\Illuminate\Database\Query\Builder|null
-     */
-    public function getByGuid(string $guid) // @phpstan-ignore missingType.generics
-    {
-        return VideoData::query()
-            ->where('r.guid', $guid)
-            ->leftJoin('releases as r', 'r.id', '=', 'video_data.releases_id')
-            ->first();
-    }
-
-    /**
-     * Delete all extra data for a release.
-     *
-     * @param  int  $id  Release ID
-     */
-    public function delete(int $id): void
-    {
-        AudioData::query()->where('releases_id', $id)->delete();
-        ReleaseSubtitle::query()->where('releases_id', $id)->delete();
-        VideoData::query()->where('releases_id', $id)->delete();
     }
 
     /**

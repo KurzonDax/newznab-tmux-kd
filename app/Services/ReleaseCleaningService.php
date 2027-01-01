@@ -14,37 +14,11 @@ use App\Support\ReleaseNameNormalizer;
  */
 class ReleaseCleaningService
 {
-    /**
-     * Used for matching endings in article subjects.
-     */
-    /** @phpstan-ignore classConstant.unused */
-    private const string REGEX_END = '[ -]{0,3}yEnc$/u';
-
-    /**
-     * Used for matching file extension endings in article subjects.
-     */
-    /** @phpstan-ignore classConstant.unused */
-    private const string REGEX_FILE_EXTENSIONS = '([\-_](proof|sample|thumbs?))*(\.part\d*(\.rar)?|\.rar|\.7z)?(\d{1,3}\.rev"|\.vol.+?"|\.[A-Za-z0-9]{2,4}"|")';
-
-    /**
-     * Used for matching size strings in article subjects.
-     *
-     * @example ' - 365.15 KB - '
-     */
-    /** @phpstan-ignore classConstant.unused */
-    private const string REGEX_SUBJECT_SIZE = '[ -]{0,3}\d+([.,]\d+)? [kKmMgG][bB][ -]{0,3}';
-
     public string $e0;
 
     public string $e1;
 
     public string $e2;
-
-    public string $fromName = '';
-
-    public string $groupName = '';
-
-    public string $size = '';
 
     public string $subject = '';
 
@@ -75,8 +49,6 @@ class ReleaseCleaningService
     public function releaseCleaner(string $subject, string $fromName, string $groupName, bool $usePre = false)
     {
         $this->subject = $subject;
-        $this->fromName = $fromName;
-        $this->groupName = $groupName;
 
         $unwrappedSubject = $this->nzbSplitUnwrapper->unwrap($subject);
         if ($unwrappedSubject !== null) {

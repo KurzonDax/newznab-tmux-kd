@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\AdditionalProcessing\DTO;
 
-use App\Services\AdditionalProcessing\Enums\ProcessingOutcome;
-
 final readonly class AdditionalBatchResult
 {
     /**
@@ -71,28 +69,6 @@ final readonly class AdditionalBatchResult
     public function firstResult(): ?ReleaseProcessingResult
     {
         return $this->results[0] ?? null;
-    }
-
-    public function hasOutcome(ProcessingOutcome $outcome): bool
-    {
-        foreach ($this->results as $result) {
-            if ($result->outcome === $outcome) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public function withPerformance(float $elapsedSeconds, int $peakMemoryBytes): self
-    {
-        return new self(
-            claimedIds: $this->claimedIds,
-            results: $this->results,
-            setupFailure: $this->setupFailure,
-            elapsedSeconds: $elapsedSeconds,
-            peakMemoryBytes: $peakMemoryBytes,
-        );
     }
 
     public function releasesPerSecond(): float

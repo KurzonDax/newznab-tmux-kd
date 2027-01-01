@@ -47,40 +47,6 @@ class ReleaseUpdateService
         'proc_srrdb',
     ];
 
-    // Constants for name fixing status
-    public const PROC_NFO_NONE = 0;
-
-    public const PROC_NFO_DONE = 1;
-
-    public const PROC_FILES_NONE = 0;
-
-    public const PROC_FILES_DONE = 1;
-
-    public const PROC_PAR2_NONE = 0;
-
-    public const PROC_PAR2_DONE = 1;
-
-    public const PROC_UID_NONE = 0;
-
-    public const PROC_UID_DONE = 1;
-
-    public const PROC_HASH16K_NONE = 0;
-
-    public const PROC_HASH16K_DONE = 1;
-
-    public const PROC_SRR_NONE = 0;
-
-    public const PROC_SRR_DONE = 1;
-
-    public const PROC_CRC_NONE = 0;
-
-    public const PROC_CRC_DONE = 1;
-
-    // Constants for overall rename status
-    public const IS_RENAMED_NONE = 0;
-
-    public const IS_RENAMED_DONE = 1;
-
     protected CategorizationService $category;
 
     protected FileNameCleaner $fileNameCleaner;
@@ -202,7 +168,7 @@ class ReleaseUpdateService
             $this->echoReleaseInfo($release, $newTitle, $determinedCategory, $source->type(), $method);
         }
 
-        return NameUpdateResult::renamed($newTitle);
+        return NameUpdateResult::renamed();
     }
 
     /** Built on first use: test doubles skip the constructor and set the cleaner themselves. */
@@ -350,7 +316,7 @@ class ReleaseUpdateService
         ));
         $this->renamedReleaseIds[$releaseId] = true;
 
-        return NameUpdateResult::renamed($title);
+        return NameUpdateResult::renamed();
     }
 
     public function renameFromAudioTags(int $releaseId, string $newTitle, int $categoryId): ?string
@@ -452,7 +418,7 @@ class ReleaseUpdateService
         $this->writer()->rename($release, new NameCandidate($releaseId, $title, NameSource::SrrdbAttach, 'Verified archive CRC match', $predbId, $imdbId));
         $this->renamedReleaseIds[$releaseId] = true;
 
-        return NameUpdateResult::renamed($title);
+        return NameUpdateResult::renamed();
     }
 
     /**
@@ -460,7 +426,7 @@ class ReleaseUpdateService
      *
      * @return array<string, mixed>
      */
-    public function checkPreDbMatch(object $release, string $textstring): ?array
+    public function checkPreDbMatch(string $textstring): ?array
     {
         if (! preg_match_all(FileNameExtractor::PREDB_REGEX, $textstring, $hits) || preg_match('/Source\s:/i', $textstring)) {
             return null;

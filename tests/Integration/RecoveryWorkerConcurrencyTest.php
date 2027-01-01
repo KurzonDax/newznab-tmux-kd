@@ -56,6 +56,7 @@ use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\NeverBlacklistedService;
 use Tests\Support\ObfuscationRecovery\CreatesRecoveryCbpSchema;
 use Tests\Support\ObfuscationRecovery\MediaPostingFixture;
+use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
 use Tests\Support\ObfuscationRecovery\SyntheticPosting;
 use Tests\TestCase;
 
@@ -156,7 +157,7 @@ final class RecoveryWorkerConcurrencyTest extends TestCase
             }
             // Local claims progress while independent supervisors own sockets.
             $work = app(RecoveryWork::class);
-            $work->enqueue(RecoveryStage::Discover, 'local-'.$round, 1, 'discover', []);
+            RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'local-'.$round, 1, 'discover', []);
             $this->assertTrue($work->complete($work->claim(RecoveryStage::Discover)));
             foreach ($supervisors as $supervisor) {
                 $supervisor->wait();
@@ -851,7 +852,7 @@ final class RecoveryWorkerConcurrencyTest extends TestCase
             $table->integer('nfostatus')->default(-1);
         });
         $work = app(RecoveryWork::class);
-        $seed = $work->enqueue(RecoveryStage::Discover, 'enrichment', 1, 'prepare', []);
+        $seed = RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'enrichment', 1, 'prepare', []);
         $bundle = (int) DB::table('obfuscation_recovery_work')->where('id', $seed)->value('bundle_id');
         DB::table('obfuscation_recovery_work')->where('id', $seed)->update(['status' => 'completed']);
         DB::table('obfuscation_recovery_bundles')->where('id', $bundle)->update(['groups_id' => 1, 'profile' => RecoveryAlgorithm::Media->value]);
@@ -916,7 +917,7 @@ final class RecoveryWorkerConcurrencyTest extends TestCase
     {
         $work = app(RecoveryWork::class);
         for ($i = 0; $i < $count; $i++) {
-            $id = $work->enqueue(RecoveryStage::Download, 'construction-'.$i, 1, 'index', ['message_id' => 'target-'.$i.'@fixture']);
+            $id = RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'construction-'.$i, 1, 'index', ['message_id' => 'target-'.$i.'@fixture']);
             $bundle = DB::table('obfuscation_recovery_work')->where('id', $id)->value('bundle_id');
             DB::table('obfuscation_recovery_bundles')->where('id', $bundle)->update(['groups_id' => 1,
                 'profile' => ($i % 2 === 0 ? RecoveryAlgorithm::Media : RecoveryAlgorithm::Rar)->value]);
