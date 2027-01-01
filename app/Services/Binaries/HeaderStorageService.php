@@ -196,10 +196,7 @@ final class HeaderStorageService
         }
 
         // Create transaction
-        $transaction = new HeaderStorageTransaction(
-            $this->collectionHandler,
-            $this->binaryHandler
-        );
+        $transaction = new HeaderStorageTransaction;
 
         $transaction->begin();
 

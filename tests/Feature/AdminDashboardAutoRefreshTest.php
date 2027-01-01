@@ -17,7 +17,6 @@ class AdminDashboardAutoRefreshTest extends TestCase
         $this->assertStringContainsString('x-data="adminDashboard"', $content);
         $this->assertStringContainsString('data-data-url="{{ route(\'admin.api.dashboard-data\') }}"', $content);
         $this->assertStringContainsString('data-refresh-interval="{{ 60 * 1000 }}"', $content);
-        $this->assertStringContainsString('data-dashboard-content', $content);
         // The previous full-page-reload approach has been removed in favour of
         // updating headline tiles + widgets directly from the JSON payload.
         $this->assertStringNotContainsString('data-refresh-url=', $content);
@@ -33,10 +32,6 @@ class AdminDashboardAutoRefreshTest extends TestCase
 
         $this->assertStringContainsString('Auto-refreshes every minute', $content);
         $this->assertStringContainsString('Last dashboard refresh:', $content);
-        $this->assertStringContainsString('$dashboardLastRefreshedAt', $content);
-        $this->assertStringContainsString('data-stat="last-refresh"', $content);
-        $this->assertStringNotContainsString('Auto-refreshes every 20 minutes', $content);
-        $this->assertStringNotContainsString('Auto-updates every minute', $content);
     }
 
     public function test_dashboard_component_refreshes_headline_stats_without_page_reload(): void

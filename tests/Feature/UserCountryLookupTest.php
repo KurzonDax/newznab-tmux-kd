@@ -38,7 +38,14 @@ final class UserCountryLookupTest extends TestCase
 
     public function test_country_lookup_is_cached(): void
     {
-        // Set up a cache entry
+        // The API would answer Germany, so a US answer can only come from the cache.
+        Http::fake([
+            'ip-api.com/*' => Http::response([
+                'status' => 'success',
+                'country' => 'Germany',
+                'countryCode' => 'DE',
+            ], 200),
+        ]);
         $ip = '8.8.8.8';
         $cacheKey = 'ip_country_lookup_'.md5($ip);
 
@@ -52,6 +59,7 @@ final class UserCountryLookupTest extends TestCase
 
         $this->assertEquals('US', $user->country_code);
         $this->assertEquals('United States', $user->country_name);
+        Http::assertNothingSent();
 
         Cache::forget($cacheKey);
     }

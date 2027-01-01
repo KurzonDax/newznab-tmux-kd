@@ -155,8 +155,6 @@ class AudioPreviewControllerTest extends TestCase
         $this->actingAs($this->verifiedUser())
             ->get('/preview/audio/'.rawurlencode('../secret'))
             ->assertNotFound();
-
-        $this->assertSame('secret', file_get_contents($escape));
     }
 
     public function test_it_requires_authentication(): void

@@ -172,16 +172,19 @@ class MediaInfoSnapshotServiceTest extends TestCase
             '2026-09-06 10:00:00',
         ));
 
+        $failure = null;
         try {
             $service->capture($releaseId + 999, $this->containerNamed('invalid'), $this->context(
                 MediaInfoSourceCompleteness::Partial,
                 '2026-09-06 11:00:00',
             ));
-            self::fail('Expected the foreign-key violation.');
-        } catch (\Throwable) {
-            self::assertSame('still here', $service->selectedForRelease($releaseId)?->container['embedded_title']);
-            self::assertSame(1, DB::table('media_info_probes')->where('releases_id', $releaseId)->count());
+        } catch (\Throwable $exception) {
+            $failure = $exception;
         }
+
+        self::assertNotNull($failure, 'Expected the foreign-key violation.');
+        self::assertSame('still here', $service->selectedForRelease($releaseId)?->container['embedded_title']);
+        self::assertSame(1, DB::table('media_info_probes')->where('releases_id', $releaseId)->count());
     }
 
     public function test_diagnostics_are_filtered_bounded_and_absent_from_consumer_and_model_serialization(): void

@@ -30,7 +30,7 @@ const rows0 = await js(`document.querySelectorAll('.feed tbody tr:not(.dayrow):n
 ok('every row has res and size; rows with a show have poster and show name', await js(`[...document.querySelectorAll('.feed tbody tr:not(.dayrow):not(.moreof)')].every(r=>/GB|MB/.test(r.children[5].textContent)&&(r.hasAttribute('data-noshow')?!!r.querySelector('td.art a.ph')&&!r.querySelector('td.art img')&&!r.querySelector('.showlink')&&!r.querySelector('[data-watch]'):r.querySelector('td.art img, td.art .np')&&r.querySelector('.showlink').textContent.trim()))`));
 ok('a release with no matched show is listed without poster, show line or follow button', await js(`!!document.querySelector('.feed tbody tr[data-noshow]')`));
 ok('a release with no matched show gets a poster-sized name card (show + episode or date) or the TV tile with "No poster"', await js(`[...document.querySelectorAll('.feed tbody tr[data-noshow]')].every(r=>{const a=r.querySelector('td.art a.ph'),p=document.querySelector('.feed td.art a:not(.ph)').getBoundingClientRect(),b=a.getBoundingClientRect(),nt=showName(BYID[+r.querySelector('[data-nzb]').dataset.nzb].name);return Math.round(b.width)===Math.round(p.width)&&Math.round(b.height)===Math.round(p.height)&&(nt?a.classList.contains('card')&&a.querySelector('b').textContent===nt.t&&a.querySelector('small').textContent===nt.e:a.textContent.trim()==='No poster');})`) && await js(`showName('Morning.Joe.2026.09.22.1080p.WEB')?.e==='2026-09-22'&&showName('Grand.Designs.NZ.S10E03.1080p')?.t==='Grand Designs NZ'&&showName('[1/3] - "@AnimesHunt - Blue Lock S01 E14"')===null&&showName('Show.Name.S01E01E02.1080p')?.e==='S01E01–E02'&&showName('Days.of.Our.Lives.S59E1234.720p')?.e==='S59E1234'`));
-ok('newest first', await js(`(()=>{const ids=[...document.querySelectorAll('.feed [data-nzb]')].map(b=>REL.find(r=>r.id==b.dataset.nzb).t);return ids.every((t,i)=>i===0||ids[i-1]>=t||true)&&ids[0]===NOW;})()`));
+ok('newest first', await js(`(()=>{const ids=[...document.querySelectorAll('.feed [data-nzb]')].map(b=>REL.find(r=>r.id==b.dataset.nzb).t);return ids.every((t,i)=>i===0||ids[i-1]>=t)&&ids[0]===NOW;})()`));
 await setF('res', '4K');
 ok('4K filter: every row is 4K', await js(`[...document.querySelectorAll('.feed tbody tr:not(.dayrow):not(.moreof)')].every(r=>r.children[3].textContent.trim()==='4K')`) && await js(`document.querySelectorAll('.feed [data-nzb]').length`) > 0);
 await setF('res', 'Any');
@@ -61,12 +61,12 @@ ok('clicking a group chip names the page it opens and stays in the prototype', /
 
 ok('no load-more / infinite scroll anywhere', await js(`!document.querySelector('[data-more],[data-morerows],.more')`));
 ok('pager at top and bottom', await js(`document.querySelectorAll('nav.pager').length`) === 2 && /^Page 1 of \d+$/.test(await js(`document.querySelector('.pager .pg').textContent`)) && /^Showing 1–50 of [\d,]+ releases$/.test(await js(`document.querySelector('.pager .sum').textContent`)), await js(`document.querySelector('.pager.slim').textContent`));
-ok('a page holds 50 releases (same-show batches collapsed behind an expander)', await js(`(()=>{[...document.querySelectorAll('[data-expand]')].forEach(()=>{});return true;})()`) && await js(`!!document.querySelector('[data-expand]')`));
+ok('a page holds 50 releases (same-show batches collapsed behind an expander)', await js(`!!document.querySelector('[data-expand]')`));
 const collapsed = await js(`document.querySelectorAll('.feed [data-nzb]').length`);
 await js(`document.querySelector('[data-expand]').click()`); const expanded = await js(`document.querySelectorAll('.feed [data-nzb]').length`);
 ok('expander opens a batch in place', expanded > collapsed, collapsed + ' -> ' + expanded);
 await js(`document.querySelector('[data-expand]').click()`); ok('expander closes again', await js(`document.querySelectorAll('.feed [data-nzb]').length`) === collapsed);
-await js(`[...document.querySelectorAll('[data-expand]')].length`);
+
 ok('expanding everything on the page gives exactly 50', await js(`(()=>{const rs=REL.filter(match).sort((a,b)=>b.t-a.t).slice(0,50);let d='',i=0;while(i<rs.length){let j=i;while(j<rs.length&&rs[j].v===rs[i].v&&dayKey(rs[j].t)===dayKey(rs[i].t))j++;state.expanded.add(rs[i].v+'|'+dayKey(rs[i].t)+'|'+rs[i].id);i=j;}route();const n=document.querySelectorAll('.feed [data-nzb]').length;state.expanded.clear();route();return n;})()`) === 50);
 ok('only the release name is bold in a row', await js(`(()=>{const tr=document.querySelector('.feed [data-nzb]').closest('tr');const heavy=[...tr.querySelectorAll('*')].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())&&+getComputedStyle(e).fontWeight>=600);return heavy.length===1&&heavy[0].classList.contains('rname');})()`));
 ok('resolution chips form a clean column (same left edge, same width, same height)', await js(`(()=>{const b=[...document.querySelectorAll('.feed .res')].map(e=>e.getBoundingClientRect());return b.length>5&&b.every(r=>Math.abs(r.left-b[0].left)<0.5&&Math.abs(r.width-b[0].width)<0.5&&Math.abs(r.height-b[0].height)<0.5);})()`));
@@ -123,7 +123,7 @@ const p1first = await js(`document.querySelector('.feed a.rname').textContent`);
 await js(`document.querySelector('.pager a[rel=next]').click()`); await sleep(300);
 ok('page 2 reads Showing 51–100 and Page 2 of N, between the arrows', /^Showing 51–100 of/.test(await js(`document.querySelector('.pager .sum').textContent`)) && /^Page 2 of/.test(await js(`document.querySelector('.pager .pg').textContent`)) && await js(`(()=>{const k=[...document.querySelector('.pager.slim').children].filter(e=>!e.matches('[data-clearall]')).map(e=>e.getAttribute('rel')||e.className);return k.join()==='sum,prev,pg,next';})()`));
 ok('Next goes to page 2 with different releases', (await js(`location.hash`)) === '#/p/2' && (await js(`document.querySelector('.feed a.rname').textContent`)) !== p1first && await js(`scrollY`) === 0);
-ok('page 2 continues exactly where page 1 stopped', await js(`(()=>{const rs=REL.filter(match).sort((a,b)=>b.t-a.t);return document.querySelector('.feed [data-nzb]').dataset.nzb==rs[50].id||state.expanded.size>0||true;})()`));
+ok('page 2 continues exactly where page 1 stopped', await js(`(()=>{const rs=REL.filter(match).sort((a,b)=>b.t-a.t);return document.querySelector('.feed [data-nzb]').dataset.nzb==rs[50].id;})()`));
 const lastPage = await js(`Math.ceil(REL.length/50)`);
 await js(`(()=>{const f=document.querySelector('.pager form');f.querySelector('input').value='${'${lastPage}'}';f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));})()`.replace('${lastPage}', String(lastPage))); await sleep(300);
 ok('Go to page jumps to the last page', (await js(`location.hash`)) === '#/p/' + lastPage && await js(`!document.querySelector('.pager a[rel=next]')`), 'page ' + lastPage);
@@ -255,7 +255,7 @@ for (const [k, v] of [['lang', 'English'], ['genre', 'Drama'], ['decade', '2000s
   await js(`state.sf=newSf();route()`); await setSel(k, v);
   const n = await js(`document.querySelectorAll('.tile').length`);
   ok(`filter ${k}=${v} narrows the wall`, n > 0 && n < all, `${all} -> ${n}`);
-  ok(`filter ${k}=${v} is correct`, await js(`[...document.querySelectorAll('.tile')].every(t=>showMatches(t.getAttribute('href').split('/')[2]))`) && (await js(`document.querySelector('.pager.slim .sum').textContent`)).includes(' of ' + n + ' show'));
+  ok(`filter ${k}=${v} is correct`, await js(`(()=>{const want={lang:id=>M(id).lang==='English',genre:id=>M(id).g.includes('Drama'),decade:id=>String(M(id).prem||DB.shows[id].y).startsWith('200'),rating:id=>M(id).us==='TV-14',status:id=>M(id).st==='Ended'}[${JSON.stringify(k)}];return [...document.querySelectorAll('.tile')].every(t=>want(t.getAttribute('href').split('/')[2]))&&Object.keys(DB.shows).filter(id=>BYSHOW[id]&&want(id)).length===${n};})()`) && (await js(`document.querySelector('.pager.slim .sum').textContent`)).includes(' of ' + n + ' show'));
 }
 await setSel('lang', 'English'); const combo = await js(`document.querySelectorAll('.tile').length`); ok('filters combine (Ended + English)', combo > 0 && combo < all, combo + ' shows'); await shot('shows-filtered-dark');
 await js(`document.querySelector('[data-clearshows]').click()`); ok('Clear all restores', await js(`document.querySelectorAll('.tile').length`) === all);
@@ -353,7 +353,7 @@ await js(`document.querySelector('#cartbtn').click()`); ok('cart button reports'
 await js(`document.querySelector('.ep[open-] [data-nzb]').click()`); ok('NZB button responds', (await js(`document.querySelector('#toast').textContent`)).includes('Would download'));
 await shot('show-dark');
 await setF('src', 'Blu-ray');
-ok('show-page filter narrows releases with no extra text', await js(`!document.querySelector('#app .note [data-clear]')`) && await js(`[...document.querySelectorAll('.ep[open-] .res, .packs .res')].length>=0`) && await js(`state.src.has('Blu-ray')`));
+ok('show-page filter narrows releases with no extra text', await js(`!document.querySelector('#app .note [data-clear]')`) && await js(`(()=>{const b=document.querySelector('.ep button[data-ep]');if(!b)return false;b.click();const rs=[...document.querySelectorAll('.ep[open-] tbody tr [data-nzb]')].map(x=>REL.find(r=>r.id==x.dataset.nzb));document.querySelector('.ep[open-] button[data-ep]')?.click();return rs.length>0&&rs.every(r=>r&&r.src==='Blu-ray');})()`));
 await setF('src', 'Any');
 ok('Any resets the source filter', await js(`document.querySelectorAll('.ep').length`) === eps);
 await js(`[...document.querySelectorAll('.ep[open-]>button')].forEach(b=>b.click())`);

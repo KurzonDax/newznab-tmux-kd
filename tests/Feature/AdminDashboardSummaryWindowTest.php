@@ -4,6 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\TrustedDevice2FAMiddleware;
+use App\Models\RegistrationPeriod;
+use App\Models\Settings;
+use App\Services\AdminDashboardSnapshotService;
+use App\Services\RegistrationStatusService;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Admin\InteractsWithAdminDashboard;
+use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 /**
@@ -14,12 +27,32 @@ use Tests\TestCase;
  *  - The current in-progress hour comes from the live `user_downloads` /
  *    `user_requests` tables (which are pruned hourly to ~24h).
  *
- * The assertions are static (source-content) to mirror the existing
- * AdminDashboardUserCountTest pattern and avoid depending on the legacy
- * MySQL-only schema dump for in-memory SQLite tests.
+ * The window assertions read the service source; the endpoint, schedule and
+ * snapshot-invalidation tests run the code.
  */
 class AdminDashboardSummaryWindowTest extends TestCase
 {
+    use InteractsWithAdminDashboard;
+    use IsolatedSqliteDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->bootIsolatedDatabase();
+        $this->bootAdminDashboard();
+        $this->withoutMiddleware(TrustedDevice2FAMiddleware::class);
+        ProductionTables::fromAuthority()->create('registration_status_history');
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        $this->resetGlobalComposerState();
+        $this->tearDownAdminListPage();
+        $this->tearDownIsolatedDatabase();
+        parent::tearDown();
+    }
+
     public function test_summary_window_layers_hourly_and_live_sources(): void
     {
         $servicePath = app_path('Services/UserStatsService.php');
@@ -45,99 +78,43 @@ class AdminDashboardSummaryWindowTest extends TestCase
             "->where('stat_hour', '<', \$currentHourStart->format('Y-m-d H:00:00'))",
             $content
         );
-        $this->assertStringContainsString(
-            "DB::table('user_activity_stats_hourly')",
-            $content
-        );
-        $this->assertStringContainsString(
-            "->where('stat_hour', '<', \$currentHourStart->format('Y-m-d H:00:00'))",
-            $content
-        );
-
-        // Current in-progress hour from the live tables.
-        $this->assertStringContainsString(
-            "UserDownload::query()\n            ->where('timestamp', '>=', \$currentHourStart)",
-            $content
-        );
-        $this->assertStringContainsString(
-            "UserRequest::query()\n            ->where('timestamp', '>=', \$currentHourStart)",
-            $content
-        );
-
-        // Today and week totals combine closed hourly data with live data.
-        $this->assertStringContainsString(
-            "'downloads_today' => \$downloadsToday,",
-            $content
-        );
-        $this->assertStringContainsString(
-            "'downloads_week' => (int) (\$weekClosed->downloads ?? 0) + \$downloadsCurrentHour,",
-            $content
-        );
-        $this->assertStringContainsString(
-            "'api_hits_today' => \$apiHitsToday,",
-            $content
-        );
-        $this->assertStringContainsString(
-            "'api_hits_week' => (int) (\$weekClosed->api_hits ?? 0) + \$apiHitsCurrentHour,",
-            $content
-        );
-
-        // The previous "two-days-ago" boundary that produced the under-reporting
-        // bug must be gone from getSummaryStats.
-        $this->assertStringNotContainsString(
-            '$twoDaysAgo = Carbon::now()->subDays(2)->startOfDay();',
-            $content
-        );
-    }
-
-    public function test_per_day_series_uses_same_source_layering(): void
-    {
-        $servicePath = app_path('Services/UserStatsService.php');
-        $content = (string) file_get_contents($servicePath);
-
-        // Both per-day series helpers must delegate to the shared builder so
-        // the chart and headline summary stay consistent.
-        $this->assertStringContainsString(
-            'private function buildPerDaySeries(int $days, string $statColumn, callable $liveCurrentHourCounter): array',
-            $content
-        );
-        $this->assertStringContainsString(
-            "return \$this->buildPerDaySeries(\n            \$days,\n            'downloads_count',",
-            $content
-        );
-        $this->assertStringContainsString(
-            "return \$this->buildPerDaySeries(\n            \$days,\n            'api_hits_count',",
-            $content
-        );
     }
 
     public function test_dashboard_data_endpoint_returns_stats_and_registration(): void
     {
-        $controllerPath = app_path('Http/Controllers/Admin/AdminPageController.php');
+        Carbon::setTestNow('2026-08-20 12:34:56');
+        DB::table('settings')->upsert([
+            ['name' => 'registerstatus', 'value' => (string) Settings::REGISTER_STATUS_CLOSED],
+        ], ['name'], ['value']);
+        DB::table('registration_periods')->insert([
+            'name' => 'Invented winter intake',
+            'starts_at' => '2026-12-01 09:00:00',
+            'ends_at' => '2026-12-02 09:00:00',
+            'is_enabled' => 1,
+        ]);
 
-        $this->assertFileExists($controllerPath);
-
-        $content = (string) file_get_contents($controllerPath);
-
-        // Auto-refresh JS depends on these payload keys to update the
-        // headline tiles and registration panel without a page reload.
-        $this->assertStringContainsString("'stats' => \$payload['stats'],", $content);
-        $this->assertStringContainsString("'registrationStatus' => \$registrationPayload,", $content);
-        $this->assertStringContainsString("'nextRegistrationPeriod' => \$serializePeriod(\$payload['nextRegistrationPeriod']),", $content);
-        $this->assertStringContainsString("'generated_at_time' => \$generatedAtCarbon->format('H:i:s'),", $content);
+        // The auto-refresh JS reads these keys to update the headline tiles and the
+        // registration panel without a page reload.
+        $this->actingAs($this->admin())
+            ->getJson(route('admin.api.dashboard-data'))
+            ->assertOk()
+            ->assertJsonPath('stats.users', 1)
+            ->assertJsonPath('stats.reported', 0)
+            ->assertJsonPath('registrationStatus.effective_status_label', 'Closed')
+            ->assertJsonPath('nextRegistrationPeriod.name', 'Invented winter intake')
+            ->assertJsonPath('generated_at_time', '12:34:56');
     }
 
     public function test_collect_stats_runs_every_fifteen_minutes(): void
     {
-        $consolePath = base_path('routes/console.php');
+        $event = collect(app(Schedule::class)->events())->first(
+            static fn (Event $event): bool => str_contains($event->command ?? '', 'nntmux:collect-stats'),
+        );
 
-        $this->assertFileExists($consolePath);
-
-        $content = (string) file_get_contents($consolePath);
-
-        $this->assertStringContainsString(
-            "Schedule::command('nntmux:collect-stats')->everyFifteenMinutes()",
-            $content,
+        $this->assertInstanceOf(Event::class, $event);
+        $this->assertSame(
+            '*/15 * * * *',
+            $event->expression,
             'The user activity stats collector should run every 15 minutes so '
             .'the hourly aggregate catches up shortly after each hour boundary.'
         );
@@ -145,20 +122,27 @@ class AdminDashboardSummaryWindowTest extends TestCase
 
     public function test_registration_writes_invalidate_dashboard_snapshot(): void
     {
-        $servicePath = app_path('Services/RegistrationStatusService.php');
-        $content = (string) file_get_contents($servicePath);
+        Carbon::setTestNow('2026-08-20 12:00:00');
+        $service = app(RegistrationStatusService::class);
+        $period = ['name' => 'Invented intake', 'starts_at' => '2026-09-01 09:00:00', 'ends_at' => '2026-09-02 09:00:00', 'is_enabled' => true];
+        $expired = RegistrationPeriod::query()->create(['name' => 'Invented past intake', 'starts_at' => '2026-08-01 09:00:00', 'ends_at' => '2026-08-02 09:00:00', 'is_enabled' => true]);
 
-        $this->assertStringContainsString('use Illuminate\\Support\\Facades\\Cache;', $content);
-        $this->assertStringContainsString(
-            'Cache::forget(AdminDashboardSnapshotService::CACHE_KEY);',
-            $content
-        );
-        // Each public write path drops the snapshot.
-        $this->assertSame(
-            6,
-            substr_count($content, '$this->forgetDashboardSnapshot();'),
-            'updateManualStatus, createPeriod, updatePeriod, togglePeriod, '
-            .'disableExpiredPeriods and deletePeriod must all forget the dashboard snapshot.'
-        );
+        $writes = [
+            'updateManualStatus' => static fn () => $service->updateManualStatus(Settings::REGISTER_STATUS_INVITE),
+            'createPeriod' => static fn () => $service->createPeriod($period),
+            'updatePeriod' => static fn () => $service->updatePeriod(RegistrationPeriod::query()->where('name', 'Invented intake')->firstOrFail(), ['name' => 'Invented intake', 'starts_at' => '2026-09-01 10:00:00', 'ends_at' => '2026-09-02 10:00:00', 'is_enabled' => true]),
+            'togglePeriod' => static fn () => $service->togglePeriod(RegistrationPeriod::query()->where('name', 'Invented intake')->firstOrFail()),
+            'disableExpiredPeriods' => static fn () => $service->disableExpiredPeriods(),
+            'deletePeriod' => static fn () => $service->deletePeriod(RegistrationPeriod::query()->where('name', 'Invented intake')->firstOrFail()),
+        ];
+
+        foreach ($writes as $name => $write) {
+            Cache::forever(AdminDashboardSnapshotService::CACHE_KEY, ['stale' => true]);
+
+            $write();
+
+            $this->assertFalse(Cache::has(AdminDashboardSnapshotService::CACHE_KEY), $name.' must forget the dashboard snapshot.');
+        }
+        $this->assertFalse((bool) $expired->fresh()?->is_enabled);
     }
 }

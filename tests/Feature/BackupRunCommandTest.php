@@ -34,7 +34,6 @@ class BackupRunCommandTest extends TestCase
 
         config([
             'database.connections.testing.driver' => 'mysql',
-            'app.version' => 'test-version',
         ]);
 
         Carbon::setTestNow('2026-08-17 02:00:00');
@@ -93,7 +92,9 @@ class BackupRunCommandTest extends TestCase
         $this->assertSame(['important', 'working'], $manifest['tiers_included']);
         $this->assertSame(hash_file('sha256', $dumpPath), $manifest['sha256']);
         $this->assertSame(filesize($dumpPath), $manifest['bytes']);
-        $this->assertSame('test-version', $manifest['app_version']);
+        $this->assertIsString($manifest['app_version']);
+        $this->assertNotSame('', $manifest['app_version']);
+        $this->assertNotSame('unknown', $manifest['app_version']);
         $this->assertArrayHasKey('db_server_version', $manifest);
         $this->assertNotContains('pulse_entries', $manifest['tables']);
     }

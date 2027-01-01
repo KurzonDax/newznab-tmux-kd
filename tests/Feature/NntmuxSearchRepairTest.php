@@ -51,8 +51,6 @@ final class NntmuxSearchRepairTest extends TestCase
 
         $this->artisan('nntmux:search-repair', ['--limit' => 100])
             ->assertSuccessful();
-
-        $this->addToAssertionCount(1);
     }
 
     public function test_failure_at_the_attempt_cap_is_marked_terminal_and_logged_once(): void

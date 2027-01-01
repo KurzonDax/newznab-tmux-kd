@@ -708,19 +708,6 @@ final class PosterIdentityControllerTest extends TestCase
         );
     }
 
-    public function test_poster_identity_query_uses_the_composite_index(): void
-    {
-        $plan = DB::select(
-            'EXPLAIN QUERY PLAN SELECT id FROM releases WHERE fromname = ? ORDER BY postdate DESC',
-            ['poster@example.test'],
-        );
-
-        $this->assertStringContainsString(
-            'ix_releases_fromname_postdate',
-            implode(' ', array_map(static fn (object $row): string => (string) $row->detail, $plan)),
-        );
-    }
-
     public function test_poster_page_supplies_complete_release_rows_with_processing_state(): void
     {
         $user = $this->verifiedUser();

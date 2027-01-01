@@ -1,52 +1,71 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
+use App\Http\Middleware\TrustedDevice2FAMiddleware;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Admin\InteractsWithAdminDashboard;
+use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ReadsRenderedMarkup;
 use Tests\TestCase;
 
-class AdminDashboardReportedReleasesTest extends TestCase
+final class AdminDashboardReportedReleasesTest extends TestCase
 {
-    /**
-     * Test that the dashboard blade template contains reported releases widget markup.
-     */
-    public function test_dashboard_blade_contains_reported_releases_widget(): void
+    use InteractsWithAdminDashboard;
+    use IsolatedSqliteDatabase;
+    use ReadsRenderedMarkup;
+
+    protected function setUp(): void
     {
-        $bladePath = resource_path('views/admin/dashboard.blade.php');
+        parent::setUp();
+        $this->bootIsolatedDatabase();
+        $this->bootAdminDashboard();
+        $this->withoutMiddleware(TrustedDevice2FAMiddleware::class);
 
-        $this->assertFileExists($bladePath);
-
-        $content = file_get_contents($bladePath);
-
-        // Check that the blade file contains the reported releases widget
-        $this->assertStringContainsString('Reported Releases', $content);
-        $this->assertStringContainsString("stats['reported']", $content);
-        $this->assertStringContainsString('/admin/release-reports', $content);
-        $this->assertStringContainsString('View reports', $content);
+        // Two reports still wait for review; the rest are settled and are not counted.
+        foreach (['pending', 'pending', 'reviewed', 'resolved', 'dismissed'] as $index => $status) {
+            DB::table('release_reports')->insert([
+                'releases_id' => $index + 1,
+                'users_id' => 1,
+                'reason' => 'Invented reason',
+                'status' => $status,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
     }
 
-    /**
-     * Test that the dashboard snapshot exposes the reported-releases count.
-     *
-     * The "stats" payload is built by AdminDashboardSnapshotService and
-     * surfaced to the Blade view (and to the auto-refresh JSON endpoint)
-     * through AdminPageController, so the assertions live on the service.
-     */
-    public function test_controller_stats_method_has_reported_key(): void
+    protected function tearDown(): void
     {
-        $servicePath = app_path('Services/AdminDashboardSnapshotService.php');
+        $this->resetGlobalComposerState();
+        $this->tearDownAdminListPage();
+        $this->tearDownIsolatedDatabase();
+        parent::tearDown();
+    }
 
-        $this->assertFileExists($servicePath);
+    public function test_dashboard_tile_counts_the_pending_reports_and_links_to_them(): void
+    {
+        $response = $this->actingAs($this->admin())->get(route('admin.index'));
 
-        $content = (string) file_get_contents($servicePath);
+        $response->assertOk();
+        $xpath = $this->xpath((string) $response->getContent());
+        $count = $this->elements($xpath, '//*[@data-stat="reported"]');
+        $this->assertCount(1, $count);
+        $this->assertSame('2', trim($count[0]->textContent));
 
-        $this->assertStringContainsString("'reported'", $content);
-        $this->assertStringContainsString('ReleaseReport::', $content);
+        $tile = $this->elements($xpath, '//*[@data-stat="reported"]/ancestor::*[.//a[contains(@href, "/admin/release-reports")]][1]');
+        $this->assertCount(1, $tile);
+        $this->assertStringContainsString('Reported Releases', $tile[0]->textContent);
+        $this->assertStringContainsString('View reports', $tile[0]->textContent);
+    }
 
-        $controllerPath = app_path('Http/Controllers/Admin/AdminPageController.php');
-        $controllerContent = (string) file_get_contents($controllerPath);
-
-        // Controller still surfaces the snapshot stats payload to the view
-        // and the JSON endpoint used by the auto-refresh JS.
-        $this->assertStringContainsString("'stats' => \$payload['stats']", $controllerContent);
+    public function test_dashboard_data_reports_the_pending_report_count(): void
+    {
+        $this->actingAs($this->admin())
+            ->getJson(route('admin.api.dashboard-data'))
+            ->assertOk()
+            ->assertJsonPath('stats.reported', 2);
     }
 }

@@ -113,7 +113,7 @@ final class RecoverySchedulerTest extends TestCase
         }
     }
 
-    public function test_download_details_preserve_idle_and_claim_outcomes(): void
+    public function test_download_details_report_the_idle_outcome(): void
     {
         $this->createRecoverySchema();
         DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
@@ -127,7 +127,7 @@ final class RecoverySchedulerTest extends TestCase
         $this->assertSame('idle', $scheduler->download());
     }
 
-    public function test_commands_render_sentences_and_escape_literal_angle_brackets(): void
+    public function test_commands_render_sentences_not_json(): void
     {
         $this->createRecoverySchema();
         $buffer = new BufferedOutput;

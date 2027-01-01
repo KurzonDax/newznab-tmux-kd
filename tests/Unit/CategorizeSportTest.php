@@ -59,7 +59,6 @@ class CategorizeSportTest extends TestCase
 
         $this->assertTrue($result->isSuccessful(), "Expected TV sport match for: {$wrapped}");
         $this->assertSame(Category::TV_SPORT, $result->categoryId, "Expected TV_SPORT for: {$wrapped}");
-        $this->assertNotSame(Category::MOVIE_HD, $result->categoryId);
     }
 
     public function test_plain_epl_release_is_classified_as_tv_sport(): void
@@ -77,6 +76,5 @@ class CategorizeSportTest extends TestCase
 
         $this->assertTrue($result->isSuccessful());
         $this->assertSame(Category::TV_SPORT, $result->categoryId);
-        $this->assertNotSame(Category::MOVIE_HD, $result->categoryId);
     }
 }

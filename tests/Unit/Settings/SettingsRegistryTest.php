@@ -86,9 +86,12 @@ class SettingsRegistryTest extends TestCase
 
     public function test_search_puts_an_exact_key_match_first(): void
     {
+        // fixture_threads names fixture_size in its help text and comes
+        // first in registry order, so only the ranking can put the exact
+        // key ahead of it.
         $hits = $this->keysFrom($this->registry->search('fixture_size'));
 
-        $this->assertSame('fixture_size', $hits[0]);
+        $this->assertSame(['fixture_size', 'fixture_threads'], $hits);
     }
 
     public function test_a_card_exposes_the_form_fields_it_accepts_including_size_unit_selects(): void

@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\View\View;
 use ReflectionClass;
 
@@ -71,6 +72,8 @@ trait InteractsWithSettingsHub
     protected function showSection(string $section, array $query = []): View
     {
         $request = Request::create('/admin/settings/'.$section, 'GET', $query);
+        // ShareErrorsFromSession shares $errors on every web request; this direct call skips it.
+        view()->share('errors', new ViewErrorBag);
 
         $view = app(AdminSettingsController::class)->show($request, $section);
 

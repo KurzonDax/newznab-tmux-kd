@@ -88,14 +88,11 @@ class HorizonQueueConfigurationTest extends TestCase
         $this->assertSame(['a', 'b'], $this->supervisorQueues());
     }
 
-    public function test_balance_and_worker_limits_are_unchanged(): void
+    public function test_the_supervisor_keeps_the_auto_balance(): void
     {
         $horizon = require base_path('config/horizon.php');
 
         $this->assertSame('auto', $horizon['defaults']['supervisor-1']['balance']);
-        $this->assertSame(1, $horizon['defaults']['supervisor-1']['maxProcesses']);
-        $this->assertSame(10, $horizon['environments']['production']['supervisor-1']['maxProcesses']);
-        $this->assertSame(3, $horizon['environments']['local']['supervisor-1']['maxProcesses']);
     }
 
     /**

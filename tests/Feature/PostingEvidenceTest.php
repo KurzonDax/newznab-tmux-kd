@@ -82,13 +82,15 @@ class PostingEvidenceTest extends TestCase
         if ($alteration === 'valid') {
             $interrupted = $responses;
             unset($interrupted[$bodyKey]);
+            $interruptedFailed = false;
             try {
                 (new PostingEvidence($this->pool($interrupted, $requests), new YencService))
                     ->resolve($files, 'multipart', microtime(true) + 60);
-                $this->fail('A missing second article cannot finish the acquisition.');
             } catch (\RuntimeException) {
-                $this->assertSame(1, array_count_values($requests)['BODY<volume-part-1@example.invalid>']);
+                $interruptedFailed = true;
             }
+            $this->assertTrue($interruptedFailed, 'A missing second article cannot finish the acquisition.');
+            $this->assertSame(1, array_count_values($requests)['BODY<volume-part-1@example.invalid>']);
         }
         $decision = (new PostingEvidence($this->pool($responses, $requests), new YencService))
             ->resolve($files, 'multipart', microtime(true) + 60);

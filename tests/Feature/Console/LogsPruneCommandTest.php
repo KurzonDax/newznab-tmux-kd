@@ -79,13 +79,16 @@ class LogsPruneCommandTest extends TestCase
     public function test_rotation_target_collision_gets_a_unique_suffix(): void
     {
         $this->writeLog('laravel-2026-08-20.log', 64);
+        // An earlier rotation today already holds the first numbered name.
+        $this->writeLog('laravel-2026-08-20-1.log', 32);
         $this->writeLog('laravel.log', 2 * 1024 * 1024);
 
         $this->artisan('logs:prune')->assertSuccessful();
 
-        // The Monolog-owned file for today must survive untouched.
+        // The Monolog-owned file for today and the earlier rotation must survive untouched.
         $this->assertSame(64, filesize($this->path('laravel-2026-08-20.log')));
-        $this->assertFileExists($this->path('laravel-2026-08-20-1.log'));
+        $this->assertSame(32, filesize($this->path('laravel-2026-08-20-1.log')));
+        $this->assertSame(2 * 1024 * 1024, filesize($this->path('laravel-2026-08-20-2.log')));
         $this->assertFileDoesNotExist($this->path('laravel.log'));
     }
 

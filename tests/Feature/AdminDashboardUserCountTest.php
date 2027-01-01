@@ -4,21 +4,45 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\TrustedDevice2FAMiddleware;
+use App\Models\User;
+use Tests\Support\Admin\InteractsWithAdminDashboard;
+use Tests\Support\IsolatedSqliteDatabase;
 use Tests\TestCase;
 
-class AdminDashboardUserCountTest extends TestCase
+final class AdminDashboardUserCountTest extends TestCase
 {
+    use InteractsWithAdminDashboard;
+    use IsolatedSqliteDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->bootIsolatedDatabase();
+        $this->bootAdminDashboard();
+        $this->withoutMiddleware(TrustedDevice2FAMiddleware::class);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->resetGlobalComposerState();
+        $this->tearDownAdminListPage();
+        $this->tearDownIsolatedDatabase();
+        parent::tearDown();
+    }
+
     public function test_dashboard_snapshot_excludes_soft_deleted_users_from_active_count(): void
     {
-        $servicePath = app_path('Services/AdminDashboardSnapshotService.php');
+        $admin = $this->admin();
+        $this->createUserWithRole('User');
+        $this->createUserWithRole('User');
+        User::withoutEvents(fn () => $this->createUserWithRole('User')->delete());
+        User::withoutEvents(fn () => $this->createUserWithRole('User')->delete());
 
-        $this->assertFileExists($servicePath);
-
-        $content = (string) file_get_contents($servicePath);
-
-        $this->assertStringContainsString('$usersApproximateCount = ApproximateRowCount::for(\'users\');', $content);
-        $this->assertStringContainsString('$softDeletedCount = User::onlyTrashed()->count();', $content);
-        $this->assertStringContainsString('$activeUsersCount = max($usersApproximateCount - $softDeletedCount, 0);', $content);
-        $this->assertStringContainsString("'users' => \$activeUsersCount", $content);
+        $this->actingAs($admin)
+            ->getJson(route('admin.api.dashboard-data'))
+            ->assertOk()
+            ->assertJsonPath('stats.users', 3)
+            ->assertJsonPath('stats.soft_deleted_users', 2);
     }
 }

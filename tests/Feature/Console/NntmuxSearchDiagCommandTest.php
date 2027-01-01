@@ -11,6 +11,8 @@ final class NntmuxSearchDiagCommandTest extends SearchConsoleCommandTestCase
         config(['search.default' => 'unsupported']);
 
         $this->artisan('nntmux:search-diag', ['ids' => ['1']])
+            ->expectsOutputToContain('This command only supports SEARCH_DRIVER=manticore.')
+            ->doesntExpectOutputToContain('Manticore is not reachable')
             ->assertExitCode(1);
     }
 }

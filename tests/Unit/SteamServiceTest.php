@@ -215,10 +215,19 @@ class SteamServiceTest extends TestCase
 
             // Partial matches
             ['Witcher 3', 'The Witcher 3: Wild Hunt', 50.0],
-
-            // Non-matches (should score low)
-            ['Cyberpunk 2077', 'Elden Ring', 0.0],
         ];
+    }
+
+    public function test_score_title_keeps_unrelated_titles_below_the_relaxed_threshold(): void
+    {
+        $service = $this->getInstance();
+
+        // RELAXED_MATCH_THRESHOLD is 75; titles sharing no token must stay
+        // well under it or a lookup would accept the wrong game.
+        foreach ([['Cyberpunk 2077', 'Elden Ring'], ['Stardew Valley', 'Doom Eternal']] as [$candidate, $original]) {
+            $score = $this->invokeMethod($service, 'scoreTitle', [$candidate, $original]);
+            $this->assertLessThan(25.0, $score, "'{$candidate}' vs '{$original}' scored {$score}");
+        }
     }
 
     public function test_score_title_perfect_normalized_match(): void

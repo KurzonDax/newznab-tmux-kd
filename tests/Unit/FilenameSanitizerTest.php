@@ -49,9 +49,7 @@ final class FilenameSanitizerTest extends TestCase
     {
         $fallback = FilenameSanitizer::asciiFallback('Résumé／Season 1\\Finale');
 
-        $this->assertMatchesRegularExpression('/^[\x20-\x7E]+$/', $fallback);
-        $this->assertStringNotContainsString('/', $fallback);
-        $this->assertStringNotContainsString('\\', $fallback);
+        $this->assertSame('Resume_Season_1_Finale', $fallback);
         $this->assertSame($fallback, FilenameSanitizer::asciiFallback($fallback));
     }
 }

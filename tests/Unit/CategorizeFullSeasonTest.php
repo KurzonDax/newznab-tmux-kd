@@ -57,7 +57,6 @@ class CategorizeFullSeasonTest extends TestCase
         $this->assertTrue($context->hasStandaloneSeasonToken());
         $this->assertSame($expectedCategory, $tvResult->categoryId);
         $this->assertTrue((new MovieCategorizer)->shouldSkip($context));
-        $this->assertNotSame(Category::MOVIE_WEBDL, $tvResult->categoryId);
     }
 
     public function test_embedded_season_like_text_is_not_treated_as_a_full_season(): void

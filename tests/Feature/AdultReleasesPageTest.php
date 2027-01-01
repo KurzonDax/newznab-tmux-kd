@@ -316,7 +316,7 @@ final class AdultReleasesPageTest extends TestCase
 
     public function test_a_row_picture_is_the_preview_else_the_sample_else_the_no_picture_tile(): void
     {
-        $preview = $this->adult('Has.Preview', ['haspreview' => 1, 'jpgstatus' => 1]);
+        $this->adult('Has.Preview', ['haspreview' => 1, 'jpgstatus' => 1]);
         $this->adult('Has.Sample', ['haspreview' => 0, 'jpgstatus' => 1]);
         $this->adult('Preview.Flag.Without.File', ['haspreview' => 1, 'jpgstatus' => 1]);
         $this->adult('Nothing', ['haspreview' => 1, 'jpgstatus' => 0]);
@@ -324,7 +324,6 @@ final class AdultReleasesPageTest extends TestCase
         $this->image('sample', md5('Has.Preview').'_thumb');
         $this->image('sample', md5('Has.Sample').'_thumb');
         $this->image('sample', md5('Preview.Flag.Without.File').'_thumb');
-        $this->assertGreaterThan(0, $preview);
 
         $response = $this->page('/adult')->assertOk()
             ->assertSee('<colgroup><col class="tv-col-select"><col class="tv-col-picture"><col><col class="tv-col-resolution"><col class="tv-col-size"><col class="tv-col-date"><col class="tv-col-actions"></colgroup>', false);

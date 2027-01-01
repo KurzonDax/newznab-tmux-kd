@@ -250,13 +250,6 @@ class AudioCandidateQueryTest extends TestCase
 
         $this->assertSame([2, 4, 6], $audioIds);
         $this->assertSame([1, 3, 5, 7], $videoIds);
-        foreach (range(1, 7) as $releaseId) {
-            $this->assertSame(
-                1,
-                (int) in_array($releaseId, $audioIds, true) + (int) in_array($releaseId, $videoIds, true),
-                "Release {$releaseId} must have exactly one owner.",
-            );
-        }
     }
 
     public function test_the_audio_query_still_applies_the_global_maximum_size(): void

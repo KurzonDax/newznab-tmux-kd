@@ -41,9 +41,11 @@ class RelyingPartyIdResolverTest extends TestCase
 
     public function test_allows_localhost_for_development(): void
     {
+        // A configured localhost is accepted as it stands, so it wins over the dotted
+        // request host that would otherwise be chosen.
         config()->set('passkeys.relying_party.id', 'localhost');
 
-        $request = Request::create('http://localhost/passkeys/authentication-options', 'GET');
+        $request = Request::create('http://app.example.test/passkeys/authentication-options', 'GET');
 
         $this->assertSame('localhost', RelyingPartyIdResolver::resolve($request));
     }

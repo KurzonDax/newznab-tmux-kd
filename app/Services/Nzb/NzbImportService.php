@@ -75,7 +75,7 @@ class NzbImportService
 
     /**
      * The raw NZB of the current file, stored before its release row is inserted.
-     * Null when `insertNZB()` runs outside `beginImport()`, which skips the store.
+     * Null between files; `insertNZB()` refuses to run without it.
      */
     protected ?string $currentNzbString = null;
 
@@ -877,12 +877,13 @@ class NzbImportService
 
         // Store the NZB before the row exists, so an interrupted import can leave
         // only an orphan file, never a release without its NZB.
-        $storedPath = null;
-        if ($this->currentNzbString !== null) {
-            $storedPath = $this->storeCompressedNzb($this->currentNzbString);
-            if ($storedPath === null) {
-                return NzbImportStatus::Failed;
-            }
+        if ($this->currentNzbString === null) {
+            throw new \LogicException('insertNZB() needs the NZB that beginImport() sets before the scan.');
+        }
+
+        $storedPath = $this->storeCompressedNzb($this->currentNzbString);
+        if ($storedPath === null) {
+            return NzbImportStatus::Failed;
         }
 
         try {
@@ -945,13 +946,6 @@ class NzbImportService
             throw $exception;
         }
 
-        if ($relID === null) {
-            $this->deleteStoredNzbWithoutRelease($storedPath);
-            $this->reportError('ERROR: Problem inserting: '.$subject);
-
-            return NzbImportStatus::Failed;
-        }
-
         $this->relId = $relID;
         $this->category->attachDecisionToRelease($determinedCategory, $relID);
 
@@ -985,12 +979,11 @@ class NzbImportService
     }
 
     /**
-     * Insert the release row and return its id. The real insert never returns
-     * null; the null case exists for test overrides.
+     * Insert the release row and return its id.
      *
      * @param  array<string, mixed>  $row
      */
-    protected function insertReleaseRow(array $row): ?int
+    protected function insertReleaseRow(array $row): int
     {
         return (int) Release::insertRelease($row);
     }

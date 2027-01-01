@@ -188,7 +188,6 @@ final class DetailsControllerTest extends TestCase
             ->assertSee('<b>Reported 3 times</b> · A staff response was posted.', false)->assertSee('Response');
         $quiet = $this->detailRelease('Quiet.Release');
         $this->get('/details/'.md5('Quiet.Release'))->assertOk()->assertDontSee('data-report-note', false)->assertDontSee('tv-details-pictures', false)->assertDontSee('data-chip-variant="reported"', false);
-        $this->assertSame(0, ReleaseReport::query()->where('releases_id', $quiet)->count());
     }
 
     public function test_comment_posts_return_to_the_comments_tab_and_blank_posts_do_not_change_the_count(): void

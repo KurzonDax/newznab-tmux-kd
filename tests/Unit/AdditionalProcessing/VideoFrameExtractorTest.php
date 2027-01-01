@@ -64,7 +64,6 @@ class VideoFrameExtractorTest extends TestCase
         $this->assertSame(1.2, $duration);
         $this->assertGreaterThanOrEqual(0.0, $timestamp);
         $this->assertLessThan(1.2, $timestamp);
-        $this->assertNotSame(3.0, $timestamp);
     }
 
     public function test_it_never_rounds_a_tiny_frame_timestamp_beyond_the_decodable_duration(): void
@@ -287,16 +286,27 @@ class VideoFrameExtractorTest extends TestCase
     public function test_a_width_with_a_bad_probe_result_does_not_fit(string $output): void
     {
         file_put_contents($this->videoPath, $this->x264Head('rc=crf crf=23.0'));
+        $probes = 0;
+        $decodes = 0;
 
         $extractor = new VideoFrameExtractor(
             $this->makeConfig(['ffmpegPath' => '/usr/bin/ffmpeg']),
-            static function (array $command, int $timeout) use ($output): string {
-                return $output;
+            static function (array $command, int $timeout) use ($output, &$probes, &$decodes): string {
+                if (! in_array('null', $command, true)) {
+                    $decodes++;
+
+                    return '';
+                }
+
+                // The case's output answers the 1920-wide probe (120 macroblocks); no other width decodes.
+                return self::WIDTHS[$probes++] === 1920 ? $output : '';
             },
         );
 
         $this->assertFalse($extractor->extractMoovlessFrame($this->videoPath, $this->framePath));
         $this->assertFileDoesNotExist($this->framePath.'.h264');
+        $this->assertSame(count(self::WIDTHS), $probes);
+        $this->assertSame(0, $decodes, 'A width whose probe is rejected must not lead to a frame decode.');
     }
 
     public function test_the_pic_init_qp_search_does_not_run_outside_two_pass(): void

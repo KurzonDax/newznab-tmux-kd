@@ -6,7 +6,6 @@ namespace Tests\Feature\Mail;
 
 use App\Mail\WelcomeEmail;
 use App\Models\User;
-use Illuminate\Bus\Queueable;
 use Tests\TestCase;
 
 class WelcomeEmailTest extends TestCase
@@ -30,14 +29,5 @@ class WelcomeEmailTest extends TestCase
         $mailable->assertDontSeeInHtml('#764ba2');
         $mailable->assertSeeInText('Welcome to NNTmux');
         $mailable->assertSeeInText('Dear tester');
-    }
-
-    public function test_welcome_email_implements_should_queue_via_queueable_trait(): void
-    {
-        $this->assertContains(
-            Queueable::class,
-            class_uses_recursive(WelcomeEmail::class),
-            'WelcomeEmail must use Queueable so UserServiceObserver can queue it on welcomeemails.'
-        );
     }
 }

@@ -38,7 +38,7 @@ final class FixtureSettingsSections implements SettingsSectionProvider
                         new SettingDefinition(
                             key: 'fixture_threads',
                             label: 'Fixture threads',
-                            help: 'A bounded whole number.',
+                            help: 'A bounded whole number, unlike fixture_size.',
                             type: SettingType::Int,
                             unit: 'threads',
                             rules: ['required', 'integer', 'min:1', 'max:16'],

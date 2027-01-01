@@ -95,7 +95,7 @@ class ReleaseFileManager
         $this->mediaInfoRefinement = $mediaInfoRefinement
             ?? new MediaInfoRefinementService($this->previewPolicy, $this->searchSyncCoordinator);
         $this->descriptiveTitleRenameEnabled = $descriptiveTitleRenameEnabled
-            ?? (! app()->bound('config') || (int) (Settings::settingValue('descriptive_title_rename') ?? 1) === 1);
+            ?? (int) (Settings::settingValue('descriptive_title_rename') ?? 1) === 1;
     }
 
     /**

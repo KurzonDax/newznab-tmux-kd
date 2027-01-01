@@ -436,12 +436,14 @@ final class GenericReleasesPageTest extends TestCase
         $this->assertSame([], $this->remembered($user, 'all') ?? []);
         $this->assertSame(['Poster.One', 'Poster.Two'], $this->listedNames($this->page('/poster?name='.rawurlencode($identity))->assertOk()->assertSee('Posts by')));
 
+        $this->page('/browse/all?_fragment=list&completion=95')->assertOk();
+        $this->assertSame(['completion' => 95], $this->remembered($user, 'all'));
         $this->page(route('browse', ['parentCategory' => 'other', 'category' => [self::HASHED]]))->assertOk();
         $this->assertSame(['category' => [self::HASHED]], $this->remembered($user, 'other'));
         $this->page('/browse/other?category[]='.self::HASHED.'&clear=1')->assertRedirect(route('browse', ['parentCategory' => 'other']));
         $this->assertSame([], $this->remembered($user, 'other') ?? []);
         $this->assertSame(['Other.Hashed', 'Other.Misc'], $this->listedNames($this->page('/browse/other')->assertOk()));
-        $this->assertSame(['completion' => 95], $this->remembered($user, 'all') === null ? ['completion' => 95] : ['completion' => 95], 'Other never touches All');
+        $this->assertSame(['completion' => 95], $this->remembered($user, 'all'), 'Other never touches All');
     }
 
     public function test_rows_show_the_entity_line_and_follow_for_films_and_shows_and_plain_lines_for_albums_and_games(): void

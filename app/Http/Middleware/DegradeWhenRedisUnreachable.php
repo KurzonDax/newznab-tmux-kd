@@ -25,10 +25,6 @@ class DegradeWhenRedisUnreachable
             return $next($request);
         }
 
-        if ($this->runningUnitTests()) {
-            return $next($request);
-        }
-
         if (! $this->shouldProbeRedis()) {
             return $next($request);
         }
@@ -62,11 +58,6 @@ class DegradeWhenRedisUnreachable
         foreach ($snapshot as $key => $value) {
             Config::set($key, $value);
         }
-    }
-
-    private function runningUnitTests(): bool
-    {
-        return app()->environment('testing');
     }
 
     private function shouldProbeRedis(): bool

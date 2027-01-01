@@ -2,11 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\TrustedDevice2FAMiddleware;
+use App\Models\ReleaseReport;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class AdminReleaseReportControllerTest extends TestCase
 {
+    use InteractsWithAdminListPages;
     use IsolatedSqliteDatabase;
 
     /**
@@ -27,67 +34,64 @@ class AdminReleaseReportControllerTest extends TestCase
     {
         parent::setUp();
         $this->bootIsolatedDatabase();
+        $this->bootAdminListPage();
+        $this->withoutMiddleware(TrustedDevice2FAMiddleware::class);
+        ProductionTables::fromAuthority()->create('release_reports');
     }
 
     protected function tearDown(): void
     {
+        $this->resetGlobalComposerState();
+        $this->tearDownAdminListPage();
         $this->tearDownIsolatedDatabase();
         parent::tearDown();
     }
 
-    /**
-     * Test that the controller has the revert method.
-     */
-    public function test_controller_has_revert_method(): void
+    public function test_revert_moves_a_resolved_or_dismissed_report_back_to_reviewed(): void
     {
-        $controllerPath = app_path('Http/Controllers/Admin/AdminReleaseReportController.php');
+        $admin = $this->admin();
+        $resolved = $this->report('resolved');
+        $pending = $this->report('pending');
 
-        $this->assertFileExists($controllerPath);
+        $this->actingAs($admin)->from(route('admin.release-reports'))
+            ->post(route('admin.release-reports.revert', $resolved))
+            ->assertSessionHas('success', 'Report reverted to reviewed status successfully.');
+        $reverted = ReleaseReport::query()->findOrFail($resolved);
+        $this->assertSame('reviewed', $reverted->status);
+        $this->assertSame($admin->id, (int) $reverted->reviewed_by);
 
-        $content = file_get_contents($controllerPath);
-
-        // Check that the controller contains the revert method
-        $this->assertStringContainsString('public function revert', $content);
-        $this->assertStringContainsString("'resolved', 'dismissed'", $content);
-        $this->assertStringContainsString('Report reverted to reviewed status', $content);
+        $this->actingAs($admin)->from(route('admin.release-reports'))
+            ->post(route('admin.release-reports.revert', $pending))
+            ->assertSessionHas('error', 'Only resolved or dismissed reports can be reverted.');
+        $this->assertSame('pending', ReleaseReport::query()->findOrFail($pending)->status);
     }
 
-    /**
-     * Test that bulk action supports revert option.
-     */
-    public function test_bulk_action_supports_revert(): void
+    public function test_bulk_revert_reverts_only_resolved_and_dismissed_reports(): void
     {
-        $requestPath = app_path('Http/Requests/Admin/AdminReleaseReportBulkActionRequest.php');
+        $ids = [
+            'resolved' => $this->report('resolved'),
+            'dismissed' => $this->report('dismissed'),
+            'pending' => $this->report('pending'),
+        ];
 
-        $this->assertFileExists($requestPath);
+        $this->actingAs($this->admin())->from(route('admin.release-reports'))
+            ->post(route('admin.release-reports.bulk'), ['action' => 'revert', 'report_ids' => array_values($ids)])
+            ->assertSessionHas('success', '2 report(s) reverted to reviewed successfully.');
 
-        $content = file_get_contents($requestPath);
-
-        // Check that bulk action validation includes revert
-        $this->assertStringContainsString("'in:dismiss,resolve,reviewed,delete,revert'", $content);
-        $this->assertStringContainsString('public function reportIds', $content);
-        $this->assertStringContainsString('public function actionName', $content);
-
-        $controllerPath = app_path('Http/Controllers/Admin/AdminReleaseReportController.php');
-        $controllerContent = file_get_contents($controllerPath);
-        $this->assertStringContainsString("'revert' => 'reverted to reviewed'", $controllerContent);
-        $this->assertStringContainsString('bulkUpdateReportStatuses', $controllerContent);
+        $this->assertSame('reviewed', ReleaseReport::query()->findOrFail($ids['resolved'])->status);
+        $this->assertSame('reviewed', ReleaseReport::query()->findOrFail($ids['dismissed'])->status);
+        $this->assertSame('pending', ReleaseReport::query()->findOrFail($ids['pending'])->status);
     }
 
-    /**
-     * Test that the revert route is defined.
-     */
-    public function test_revert_route_is_defined(): void
+    public function test_revert_route_posts_to_the_report_address(): void
     {
-        $routesPath = base_path('routes/web.php');
+        $id = $this->report('dismissed');
 
-        $this->assertFileExists($routesPath);
-
-        $content = file_get_contents($routesPath);
-
-        // Check that the revert route exists
-        $this->assertStringContainsString('release-reports/{id}/revert', $content);
-        $this->assertStringContainsString("'revert'])->name('admin.release-reports.revert')", $content);
+        $this->assertSame(url('/admin/release-reports/'.$id.'/revert'), route('admin.release-reports.revert', $id));
+        $this->actingAs($this->admin())->from(route('admin.release-reports'))
+            ->post('/admin/release-reports/'.$id.'/revert')
+            ->assertRedirect(route('admin.release-reports'));
+        $this->assertSame('reviewed', ReleaseReport::query()->findOrFail($id)->status);
     }
 
     /**
@@ -142,24 +146,6 @@ class AdminReleaseReportControllerTest extends TestCase
         $this->assertStringContainsString('x-data="adminReleaseReports"', $content);
         $this->assertStringContainsString('@click="showDescription(', $content);
         $this->assertStringContainsString('@click="showRevert(', $content);
-    }
-
-    /**
-     * Test that legacy admin feature JS no longer handles release report modals.
-     */
-    public function test_legacy_admin_features_js_no_longer_handles_release_reports(): void
-    {
-        $scriptPath = resource_path('js/alpine/components/admin/features.js');
-
-        $this->assertFileExists($scriptPath);
-
-        $content = file_get_contents($scriptPath);
-
-        $this->assertStringNotContainsString('reportDescriptionModal', $content);
-        $this->assertStringNotContainsString('revertConfirmModal', $content);
-        $this->assertStringNotContainsString('.report-checkbox', $content);
-        $this->assertStringNotContainsString('.report-description-btn', $content);
-        $this->assertStringNotContainsString('.revert-report-btn', $content);
     }
 
     public function test_verify_user_component_is_split_from_legacy_admin_features_bundle(): void
@@ -296,43 +282,55 @@ class AdminReleaseReportControllerTest extends TestCase
         $this->assertStringContainsString("status IN ('pending', 'reviewed', 'resolved')", $content);
     }
 
-    /**
-     * Test that release reports support staff response fields.
-     */
-    public function test_release_report_model_supports_response_fields(): void
+    public function test_a_report_response_is_stored_with_its_responder_and_visibility(): void
     {
-        $modelPath = app_path('Models/ReleaseReport.php');
+        $admin = $this->admin();
+        $report = ReleaseReport::query()->create([
+            'releases_id' => 7,
+            'users_id' => $admin->id,
+            'reason' => 'fake',
+            'response' => 'Invented staff reply',
+            'responded_by' => $admin->id,
+            'responded_at' => '2026-08-20 12:00:00',
+            'response_is_public' => false,
+        ]);
 
-        $this->assertFileExists($modelPath);
-
-        $content = file_get_contents($modelPath);
-
-        $this->assertStringContainsString("'response'", $content);
-        $this->assertStringContainsString("'responded_by'", $content);
-        $this->assertStringContainsString("'responded_at'", $content);
-        $this->assertStringContainsString("'response_is_public'", $content);
-        $this->assertStringContainsString('public function responder', $content);
+        $stored = ReleaseReport::query()->findOrFail($report->id);
+        $this->assertSame('Invented staff reply', $stored->response);
+        $this->assertFalse($stored->response_is_public);
+        $this->assertSame('2026-08-20 12:00:00', $stored->responded_at?->format('Y-m-d H:i:s'));
+        $this->assertTrue($stored->responder?->is($admin));
     }
 
-    /**
-     * Test that the response route and controller method are defined.
-     */
-    public function test_response_route_and_controller_method_are_defined(): void
+    public function test_update_response_saves_and_clears_the_staff_response(): void
     {
-        $routesPath = base_path('routes/web.php');
-        $controllerPath = app_path('Http/Controllers/Admin/AdminReleaseReportController.php');
+        $admin = $this->admin();
+        $id = $this->report('pending');
+        $version = (int) Cache::get('releases:cache_version', 1);
 
-        $this->assertFileExists($routesPath);
-        $this->assertFileExists($controllerPath);
+        $this->actingAs($admin)->from(route('admin.release-reports'))
+            ->post('/admin/release-reports/'.$id.'/response', ['response' => '  Invented staff reply  '])
+            ->assertRedirect(route('admin.release-reports'))
+            ->assertSessionHas('success', 'Report response saved successfully.');
+        $saved = ReleaseReport::query()->findOrFail($id);
+        $this->assertSame('Invented staff reply', $saved->response);
+        $this->assertSame($admin->id, (int) $saved->responded_by);
+        $this->assertNotNull($saved->responded_at);
+        $this->assertFalse($saved->response_is_public);
+        $this->assertSame($version + 1, (int) Cache::get('releases:cache_version'));
 
-        $routes = file_get_contents($routesPath);
-        $controller = file_get_contents($controllerPath);
+        $this->actingAs($admin)->from(route('admin.release-reports'))
+            ->post(route('admin.release-reports.update-response', $id), ['response' => str_repeat('x', 2001)])
+            ->assertSessionHasErrors('response');
+        $this->assertSame('Invented staff reply', ReleaseReport::query()->findOrFail($id)->response);
 
-        $this->assertStringContainsString('release-reports/{id}/response', $routes);
-        $this->assertStringContainsString('admin.release-reports.update-response', $routes);
-        $this->assertStringContainsString('public function updateResponse', $controller);
-        $this->assertStringContainsString("'response' => 'nullable|string|max:2000'", $controller);
-        $this->assertStringContainsString('ReleaseBrowseService::bumpCacheVersion();', $controller);
+        $this->actingAs($admin)->from(route('admin.release-reports'))
+            ->post(route('admin.release-reports.update-response', $id), ['response' => ''])
+            ->assertSessionHas('success', 'Report response cleared successfully.');
+        $cleared = ReleaseReport::query()->findOrFail($id);
+        $this->assertNull($cleared->response);
+        $this->assertNull($cleared->responded_by);
+        $this->assertTrue($cleared->response_is_public);
     }
 
     /**
@@ -379,5 +377,18 @@ class AdminReleaseReportControllerTest extends TestCase
         $this->assertStringContainsString('all_report_reasons', $browseService);
         $this->assertStringContainsString('report_response_count', $browseService);
         $this->assertStringContainsString('response_is_public = 1', $browseService);
+    }
+
+    private function report(string $status): int
+    {
+        return (int) DB::table('release_reports')->insertGetId([
+            'releases_id' => 7,
+            'users_id' => 1,
+            'reason' => 'fake',
+            'status' => $status,
+            'response_is_public' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 }

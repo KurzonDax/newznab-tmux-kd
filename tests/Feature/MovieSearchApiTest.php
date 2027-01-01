@@ -138,7 +138,7 @@ final class MovieSearchApiTest extends TestCase
     }
 
     #[Test]
-    public function api_search_uses_search_releases_filtered_with_search_phrase(): void
+    public function api_search_uses_search_release_page_with_search_phrase(): void
     {
         $mock = Mockery::mock(SearchService::class, [$this->app]);
         $mock->shouldReceive('isAvailable')->andReturn(true);

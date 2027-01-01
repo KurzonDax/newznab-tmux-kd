@@ -29,10 +29,10 @@ window.addEventListener('load', () => {
           step('details page', ()=>{ location.hash='#/'+$('table.rel a[href^="#/details/"]').getAttribute('href').slice(2); });
           setTimeout(()=>{
             step('details tabs', ()=>{ click('[data-act="tab"][data-t="files"]'); if(!/Files/.test($('.tabs button.active').textContent)) throw new Error('tab'); });
-            step('title page', ()=>{ location.hash='#/title/movies/0'; });
+            step('title page', ()=>{ location.hash='#/title/movies/3'; });
             setTimeout(()=>{
               step('title page watch', ()=>{ click($('.btn[data-act="watch"]')); click('[data-act="picker-save"]'); if(!/Watching/.test($('.btn[data-act="watch"]').textContent)) throw new Error('not watching'); });
-              step('quality chip', ()=>{ const c=$$('[data-act="qual"]')[1]; if(!c) return; click(c); if(!$$('[data-act="qual"].on').length) throw new Error('chip'); });
+              step('quality chip', ()=>{ const q=$$('[data-act="qual"]')[1].dataset.q; click($$('[data-act="qual"]')[1]); const chip=$$('[data-act="qual"]').find(b=>b.dataset.q===q); if(!chip||!chip.classList.contains('on')) throw new Error('chip '+q+' not on'); if($('[data-act="qual"][data-q=""]').classList.contains('on')) throw new Error('All still on'); const names=$$('table.rel tbody tr a.title').map(a=>a.textContent); if(!names.length||!names.every(n=>n.includes(q))) throw new Error('rows '+names.join(' | ')); });
               step('mega menu', ()=>{ click('[data-act="menu"][data-m="browse"]'); if(!$('.mega')) throw new Error('no mega'); });
               step('scheme switch', ()=>{ click('[data-act="menu"][data-m="user"]'); click('[data-act="scheme"][data-v="violet"]'); if(document.documentElement.dataset.scheme!=='violet') throw new Error('scheme'); });
               const d=document.createElement('pre'); d.id='testlog'; d.textContent=log.join('\n')+'\nERRORS: '+JSON.stringify(window.__errs||[]); document.body.appendChild(d);

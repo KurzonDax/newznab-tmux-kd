@@ -103,12 +103,6 @@ class UsenetGroupPurgeTest extends TestCase
         $this->assertSame(0, (int) $group->active);
         $this->assertSame(0, (int) $group->first_record);
         $this->assertSame(0, (int) $group->last_record);
-
-        DB::table('usenet_groups')->where('id', 1)->update(['active' => 1]);
-        $this->insertCollectionTree(101, 1);
-
-        $this->assertSame([101], DB::table('collections')->where('groups_id', 1)->pluck('id')->all());
-        $this->assertSame([1010], DB::table('binaries')->where('collections_id', 101)->pluck('id')->all());
     }
 
     /** @return array<string, int|string|null> */

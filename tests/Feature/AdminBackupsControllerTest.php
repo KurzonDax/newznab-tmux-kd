@@ -243,7 +243,7 @@ class AdminBackupsControllerTest extends TestCase
         $this->assertSame('', DB::table('settings')->where('name', 'backup_run_request')->value('value'));
     }
 
-    public function test_pending_full_run_keeps_priority_over_a_daily_request(): void
+    public function test_a_run_request_replaces_a_pending_legacy_full_value_with_one(): void
     {
         DB::table('settings')->where('name', 'backup_enabled')->update(['value' => '1']);
         DB::table('settings')->where('name', 'backup_run_request')->update(['value' => 'full']);
@@ -252,8 +252,7 @@ class AdminBackupsControllerTest extends TestCase
             ->post(route('admin.backups.run'))
             ->assertSessionHas('success', 'Backup requested; it will start within one minute.');
 
-        $this->assertSame(1, DB::table('settings')->where('name', 'backup_run_request')->count());
-        $this->assertNotSame('', (string) DB::table('settings')->where('name', 'backup_run_request')->value('value'));
+        $this->assertSame('1', (string) DB::table('settings')->where('name', 'backup_run_request')->value('value'));
     }
 
     #[DataProvider('invalidOffsiteKeeps')]

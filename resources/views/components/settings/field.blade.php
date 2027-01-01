@@ -122,8 +122,7 @@
         <p class="text-sm text-gray-500 dark:text-gray-400">{!! $definition->help !!}</p>
     @endif
 
-    {{-- isset(): the hub views are also rendered directly in tests, outside the session-error middleware. --}}
-    @php($fieldError = isset($errors) ? $errors->first($key) : '')
+    @php($fieldError = $errors->first($key))
     @if($fieldError !== '')
         <p class="text-sm text-red-600 dark:text-red-400"><i class="fas fa-exclamation-circle mr-1" aria-hidden="true"></i>{{ $fieldError }}</p>
     @endif

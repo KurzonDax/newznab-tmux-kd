@@ -187,7 +187,8 @@ class AdditionalProcessingNzbSplitRenameTest extends TestCase
             $this->createStub(NzbService::class),
             $this->createStub(NameFixingService::class),
             $updateService,
-            new FileNameCleaner
+            new FileNameCleaner,
+            descriptiveTitleRenameEnabled: true,
         );
     }
 

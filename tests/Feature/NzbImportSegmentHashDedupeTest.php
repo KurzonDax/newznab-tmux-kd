@@ -382,8 +382,9 @@ class NzbImportSegmentHashDedupeTest extends TestCase
         ];
         $this->assertSame(NzbImportStatus::Inserted, $this->scan($this->makeNzb($files)));
 
-        // nzbstatus says NZB_ADDED but no stored file exists in this harness:
+        // nzbstatus says NZB_ADDED but the anchor's stored file is gone:
         // the absorb is attempted and fails on the missing NZB.
+        File::delete($this->storedNzbFiles());
         DB::table('releases')->update(['completion' => 10.0]);
         Log::spy();
 
@@ -427,7 +428,7 @@ class NzbImportSegmentHashDedupeTest extends TestCase
         {
             public ?bool $storedBeforeInsert = null;
 
-            protected function insertReleaseRow(array $row): ?int
+            protected function insertReleaseRow(array $row): int
             {
                 $this->storedBeforeInsert = File::isFile($this->nzb->getNzbPath((string) $row['guid']));
 
@@ -444,30 +445,11 @@ class NzbImportSegmentHashDedupeTest extends TestCase
         $this->assertFileExists(app(NzbService::class)->getNzbPath((string) $result['release_guid']));
     }
 
-    public function test_an_insert_that_returns_null_removes_the_stored_nzb(): void
-    {
-        $service = new class(['Browser' => true]) extends NzbImportService
-        {
-            protected function insertReleaseRow(array $row): ?int
-            {
-                return null;
-            }
-        };
-
-        $result = $this->importWith($service, $this->makeNzb([
-            ['subject' => 'Null.Insert.Release', 'segments' => ['n1@example.com']],
-        ]))['result'];
-
-        $this->assertSame(NzbImportStatus::Failed, $result['status']);
-        $this->assertSame(0, DB::table('releases')->count());
-        $this->assertSame([], $this->storedNzbFiles());
-    }
-
     public function test_an_insert_that_throws_without_a_row_removes_the_stored_nzb(): void
     {
         $service = new class(['Browser' => true]) extends NzbImportService
         {
-            protected function insertReleaseRow(array $row): ?int
+            protected function insertReleaseRow(array $row): int
             {
                 throw new \RuntimeException('database went away');
             }
@@ -487,7 +469,7 @@ class NzbImportSegmentHashDedupeTest extends TestCase
     {
         $service = new class(['Browser' => true]) extends NzbImportService
         {
-            protected function insertReleaseRow(array $row): ?int
+            protected function insertReleaseRow(array $row): int
             {
                 parent::insertReleaseRow($row);
 
@@ -898,6 +880,7 @@ class NzbImportSegmentHashDedupeTest extends TestCase
             public function scanForTest(\SimpleXMLElement $nzbXML): NzbImportStatus
             {
                 $this->getAllGroups();
+                $this->currentNzbString = (string) $nzbXML->asXML();
 
                 return $this->scanNZBFile($nzbXML);
             }

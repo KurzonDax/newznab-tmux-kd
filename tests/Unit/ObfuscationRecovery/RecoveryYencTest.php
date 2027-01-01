@@ -66,7 +66,7 @@ final class RecoveryYencTest extends TestCase
 
     public function test_truncated_escape_wrong_crc_and_trailing_payload_are_rejected(): void
     {
-        foreach (['escape', 'crc', 'trailing'] as $case) {
+        foreach (['escape' => 'invalid_yenc_escape', 'crc' => 'yenc_crc_mismatch', 'trailing' => 'trailing_yenc_data'] as $case => $expected) {
             $decoder = new RecoveryYenc(100);
             try {
                 $decoder->line('=ybegin line=128 size=1 name=file.par2');
@@ -75,7 +75,7 @@ final class RecoveryYencTest extends TestCase
                 $decoder->line('extra data');
                 $this->fail('Malformed article was accepted: '.$case);
             } catch (\InvalidArgumentException $e) {
-                $this->assertContains($e->getMessage(), ['invalid_yenc_escape', 'yenc_crc_mismatch', 'trailing_yenc_data']);
+                $this->assertSame($expected, $e->getMessage(), $case);
             }
         }
     }

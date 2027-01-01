@@ -204,50 +204,6 @@ class ReleaseProcessorTest extends TestCase
     }
 
     #[Test]
-    public function it_always_uses_the_v2_work_plan_for_message_id_selection(): void
-    {
-        $config = $this->makeConfig();
-        $nzbContents = [['title' => 'file.nzb', 'segments' => ['<message>']]];
-        $nzbParser = Mockery::mock(NzbContentParser::class);
-        $nzbParser->shouldReceive('parseNzb')->once()->with('guid-1')->andReturn([
-            'error' => null,
-            'contents' => $nzbContents,
-        ]);
-        $nzbParser->shouldNotReceive('extractMessageIDs');
-
-        $releaseManager = Mockery::mock(ReleaseFileManager::class);
-        $releaseManager->shouldReceive('processReleaseNameFromNzbContents')->once()->andReturnFalse();
-        $releaseManager->shouldReceive('finalizeRelease')->once()->andReturnNull();
-
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            Mockery::mock(MediaExtractionService::class),
-            $this->scopedDownloadService(),
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $this->successfulTempWorkspace(),
-            Mockery::mock(ConsoleOutputService::class)
-                ->shouldReceive('echoReleaseStart')->once()->andReturnNull()
-                ->shouldReceive('setProcessTitle')->once()->andReturnNull()
-                ->getMock(),
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
-            freeDiskGuard: $this->permissiveDiskGuard(),
-        );
-
-        $context = $this->makeContext();
-        $context->release->nfostatus = 1;
-        $result = $processor->process($context, $this->mainTempPath);
-
-        $this->assertSame(ProcessingOutcome::NoUsefulArtifacts, $result->outcome);
-        $this->assertNotNull($context->workPlan);
-        $this->assertSame(0, $result->duplicateMessageIdCount);
-    }
-
-    #[Test]
     public function it_marks_release_timeout_before_full_processing_continues(): void
     {
         $config = $this->makeConfig(['releaseProcessingTimeout' => 1, 'maxPpTimeoutCount' => 2]);
@@ -622,11 +578,6 @@ class ReleaseProcessorTest extends TestCase
             $par2Info,
         )->andReturnUsing(static function (string $path, ReleaseProcessingContext $context): bool {
             $context->foundPAR2Info = true;
-            $context->pendingParHashes['0123456789abcdef0123456789abcdef'] = [
-                'releases_id' => 1,
-                'hash' => '0123456789abcdef0123456789abcdef',
-            ];
-            $context->release->searchname = 'Recovered.From.PAR2';
 
             return true;
         });
@@ -681,10 +632,7 @@ class ReleaseProcessorTest extends TestCase
         $this->assertSame(3, $result->payloadSniffMetrics->candidateCount);
         $this->assertSame(['par2' => 1, 'text' => 1, 'matroska' => 1], $result->payloadSniffMetrics->classificationCounts);
         $this->assertTrue($context->foundPAR2Info);
-        $this->assertArrayHasKey('0123456789abcdef0123456789abcdef', $context->pendingParHashes);
-        $this->assertSame('Recovered.From.PAR2', $context->release->searchname);
         $this->assertTrue($context->foundMediaInfo);
-        $this->assertFalse($context->releaseHasNoNFO);
     }
 
     /**

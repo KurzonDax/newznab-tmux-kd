@@ -11,6 +11,8 @@ final class NntmuxSearchReconcileCommandTest extends SearchConsoleCommandTestCas
         config(['search.default' => 'unsupported']);
 
         $this->artisan('nntmux:search-reconcile', ['--dry-run' => true])
+            ->expectsOutputToContain('This command only supports SEARCH_DRIVER=manticore.')
+            ->doesntExpectOutputToContain('Manticore is not reachable')
             ->assertExitCode(1);
     }
 }

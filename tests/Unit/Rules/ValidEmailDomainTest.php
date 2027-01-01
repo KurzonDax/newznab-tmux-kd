@@ -23,13 +23,15 @@ class ValidEmailDomainTest extends TestCase
             'test@throwawaymail.com',
         ];
 
-        foreach ($disposableEmails as $email) {
-            $failed = false;
-            $rule->validate('email', $email, function ($message) use (&$failed) {
-                $failed = true;
+        // Two blocklisted domains no suspicious pattern names: only the disposable checks reject them.
+        foreach ([...$disposableEmails, 'test@mohmal.com', 'test@dispostable.com'] as $email) {
+            $failure = null;
+            $rule->validate('email', $email, function ($message) use (&$failure) {
+                $failure = $message;
             });
 
-            $this->assertTrue($failed, "Expected {$email} to be rejected");
+            // The disposable checks answer before the DNS check, which has its own message.
+            $this->assertSame('Temporary or disposable email addresses are not allowed.', $failure, "Expected {$email} to be rejected as disposable");
         }
     }
 
@@ -71,12 +73,13 @@ class ValidEmailDomainTest extends TestCase
         ];
 
         foreach ($suspiciousEmails as $email) {
-            $failed = false;
-            $rule->validate('email', $email, function ($message) use (&$failed) {
-                $failed = true;
+            $failure = null;
+            $rule->validate('email', $email, function ($message) use (&$failure) {
+                $failure = $message;
             });
 
-            $this->assertTrue($failed, "Expected {$email} to be rejected due to pattern match");
+            // The pattern check answers before the DNS check, which has its own message.
+            $this->assertSame('Temporary or disposable email addresses are not allowed.', $failure, "Expected {$email} to be rejected due to pattern match");
         }
     }
 

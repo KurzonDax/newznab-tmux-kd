@@ -112,10 +112,8 @@ class PreviewGenerationPolicyTest extends TestCase
         $this->assertSame(1, $flipped);
 
         $this->assertSame(-1, (int) DB::table('releases')->where('id', 1)->value('haspreview'));
-        $this->assertSame(
-            PasswordInspectionMode::pendingReleaseStatus(),
-            (int) DB::table('releases')->where('id', 1)->value('passwordstatus')
-        );
+        // Password inspection is on, so the owed release is queued for it again (-1).
+        $this->assertSame(-1, (int) DB::table('releases')->where('id', 1)->value('passwordstatus'));
         $this->assertSame(0, (int) DB::table('releases')->where('id', 1)->value('pp_timeout_count'));
 
         $this->assertSame(-2, (int) DB::table('releases')->where('id', 2)->value('haspreview'));
