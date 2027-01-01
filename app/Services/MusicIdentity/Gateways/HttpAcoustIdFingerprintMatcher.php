@@ -62,7 +62,7 @@ final readonly class HttpAcoustIdFingerprintMatcher implements AcousticFingerpri
             return $this->matches($cached);
         }
 
-        $ttl = max(1, (int) config('music-identity.acoustid.cache_ttl_seconds', 2_592_000));
+        $ttl = max(1, (int) config('music-identity.acoustid.cache_ttl_seconds'));
         try {
             $payload = $this->request($clientKey, $query);
         } catch (AcousticFingerprintLookupException $exception) {
@@ -86,9 +86,9 @@ final readonly class HttpAcoustIdFingerprintMatcher implements AcousticFingerpri
                 ->http('acoustid', classify: fn (ResponseInterface $response): ProviderOutcome => $this->classify($response))
                 ->asForm()
                 ->acceptJson()
-                ->connectTimeout(max(0.1, (float) config('music-identity.acoustid.connect_timeout_seconds', 5)))
-                ->timeout(max(0.1, (float) config('music-identity.acoustid.timeout_seconds', 10)))
-                ->post((string) config('music-identity.acoustid.lookup_url', 'https://api.acoustid.org/v2/lookup'), [
+                ->connectTimeout(max(0.1, (float) config('music-identity.acoustid.connect_timeout_seconds')))
+                ->timeout(max(0.1, (float) config('music-identity.acoustid.timeout_seconds')))
+                ->post((string) config('music-identity.acoustid.lookup_url'), [
                     'format' => 'json',
                     'client' => $clientKey,
                     'duration' => $query->durationSeconds,

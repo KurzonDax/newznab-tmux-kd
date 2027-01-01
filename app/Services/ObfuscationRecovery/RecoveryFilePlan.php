@@ -10,6 +10,8 @@ final readonly class RecoveryFilePlan
 {
     public const int CHUNK_BYTES = 716800;
 
+    public const int PREFIX_BYTES = 16384;
+
     public function __construct(
         public string $identity,
         public RecoveryFileRole $role,

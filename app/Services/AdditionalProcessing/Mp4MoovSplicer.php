@@ -31,37 +31,16 @@ final readonly class Mp4MoovSplicer
      */
     public function moovEndOffset(string $head): ?int
     {
-        $length = strlen($head);
-        $offset = 0;
-
-        while ($offset + 8 <= $length) {
-            $size = $this->readUInt32($head, $offset);
-            $type = substr($head, $offset + 4, 4);
-            $headerSize = 8;
-
-            if ($size === 1) {
-                if ($offset + 16 > $length) {
-                    return null;
-                }
-                $size = $this->readUInt64($head, $offset + 8);
-                $headerSize = 16;
-            }
-
-            if ($type === 'moov') {
-                if ($size < $headerSize || $size > PHP_INT_MAX - $offset) {
-                    return null;
-                }
-
-                return $offset + $size;
-            }
-            if ($type === 'mdat' || $size < $headerSize || $size > $length - $offset) {
-                return null;
-            }
-
-            $offset += $size;
+        $box = $this->firstMoovOrMdat($head);
+        if ($box === null || $box['type'] !== 'moov') {
+            return null;
         }
 
-        return null;
+        if ($box['size'] < $box['headerSize'] || $box['size'] > PHP_INT_MAX - $box['offset']) {
+            return null;
+        }
+
+        return $box['offset'] + $box['size'];
     }
 
     public function splice(string $head, string $tail, bool $atSegmentCap = false): Mp4MoovSpliceResult
@@ -90,6 +69,23 @@ final readonly class Mp4MoovSplicer
      */
     private function mdatHeader(string $head): ?array
     {
+        $box = $this->firstMoovOrMdat($head);
+        if ($box === null || $box['type'] !== 'mdat') {
+            return null;
+        }
+
+        return ['offset' => $box['offset'], 'headerSize' => $box['headerSize']];
+    }
+
+    /**
+     * Walk the top-level boxes of $head to the first moov or mdat, returning
+     * its header with the raw declared size (a size of 0 stays 0). Null when
+     * a header is truncated or a box before it has an unusable size.
+     *
+     * @return array{type: string, offset: int, size: int, headerSize: int}|null
+     */
+    private function firstMoovOrMdat(string $head): ?array
+    {
         $length = strlen($head);
         $offset = 0;
 
@@ -104,15 +100,10 @@ final readonly class Mp4MoovSplicer
                 }
                 $size = $this->readUInt64($head, $offset + 8);
                 $headerSize = 16;
-            } elseif ($size === 0) {
-                $size = $length - $offset;
             }
 
-            if ($type === 'moov') {
-                return null;
-            }
-            if ($type === 'mdat') {
-                return ['offset' => $offset, 'headerSize' => $headerSize];
+            if ($type === 'moov' || $type === 'mdat') {
+                return ['type' => $type, 'offset' => $offset, 'size' => $size, 'headerSize' => $headerSize];
             }
             if ($size < $headerSize || $size > $length - $offset) {
                 return null;

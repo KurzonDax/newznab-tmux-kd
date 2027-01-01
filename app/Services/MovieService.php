@@ -364,57 +364,30 @@ class MovieService
         $mov['traktid'] = (! isset($trakt['id']) || $trakt['id'] === '') ? 0 : $trakt['id'];
 
         // Prefer Fanart.tv over TMDB over OMDb.
-        if (! empty($fanart['cover'])) {
-            try {
-                $mov['cover'] = $this->saveRemoteAsset($imdbId.'-cover', $fanart['cover']);
-                if ($mov['cover'] === 0) {
-                    Log::warning('Failed to save FanartTV cover for '.$imdbId.' from URL: '.$fanart['cover']);
-                }
-            } catch (\Throwable $e) {
-                Log::error('Error saving FanartTV cover for '.$imdbId.': '.$e->getMessage());
-                $mov['cover'] = 0;
+        foreach (['FanartTV' => $fanart, 'TMDB' => $tmdb, 'OMDB' => $omdb] as $label => $source) {
+            if ($mov['cover'] !== 0 || empty($source['cover'])) {
+                continue;
             }
-        }
-
-        if ($mov['cover'] === 0 && ! empty($tmdb['cover'])) {
             try {
-                $mov['cover'] = $this->saveRemoteAsset($imdbId.'-cover', $tmdb['cover']);
+                $mov['cover'] = $this->saveRemoteAsset($imdbId.'-cover', $source['cover']);
                 if ($mov['cover'] === 0) {
-                    Log::warning('Failed to save TMDB cover for '.$imdbId.' from URL: '.$tmdb['cover']);
+                    Log::warning('Failed to save '.$label.' cover for '.$imdbId.' from URL: '.$source['cover']);
                 }
             } catch (\Throwable $e) {
-                Log::error('Error saving TMDB cover for '.$imdbId.': '.$e->getMessage());
-                $mov['cover'] = 0;
-            }
-        }
-
-        if ($mov['cover'] === 0 && ! empty($omdb['cover'])) {
-            try {
-                $mov['cover'] = $this->saveRemoteAsset($imdbId.'-cover', $omdb['cover']);
-                if ($mov['cover'] === 0) {
-                    Log::warning('Failed to save OMDB cover for '.$imdbId.' from URL: '.$omdb['cover']);
-                }
-            } catch (\Throwable $e) {
-                Log::error('Error saving OMDB cover for '.$imdbId.': '.$e->getMessage());
+                Log::error('Error saving '.$label.' cover for '.$imdbId.': '.$e->getMessage());
                 $mov['cover'] = 0;
             }
         }
 
         // Backdrops.
-        if (! empty($fanart['backdrop'])) {
-            try {
-                $mov['backdrop'] = $this->saveRemoteAsset($imdbId.'-backdrop', $fanart['backdrop'], ImageAssetProfile::Backdrop);
-            } catch (\Throwable $e) {
-                Log::warning('Error saving FanartTV backdrop for '.$imdbId.': '.$e->getMessage());
-                $mov['backdrop'] = 0;
+        foreach (['FanartTV' => $fanart, 'TMDB' => $tmdb] as $label => $source) {
+            if ($mov['backdrop'] !== 0 || empty($source['backdrop'])) {
+                continue;
             }
-        }
-
-        if ($mov['backdrop'] === 0 && ! empty($tmdb['backdrop'])) {
             try {
-                $mov['backdrop'] = $this->saveRemoteAsset($imdbId.'-backdrop', $tmdb['backdrop'], ImageAssetProfile::Backdrop);
+                $mov['backdrop'] = $this->saveRemoteAsset($imdbId.'-backdrop', $source['backdrop'], ImageAssetProfile::Backdrop);
             } catch (\Throwable $e) {
-                Log::warning('Error saving TMDB backdrop for '.$imdbId.': '.$e->getMessage());
+                Log::warning('Error saving '.$label.' backdrop for '.$imdbId.': '.$e->getMessage());
                 $mov['backdrop'] = 0;
             }
         }
@@ -1038,12 +1011,12 @@ class MovieService
 
                 if ($processImdb === 1) {
                     $movCheck = $this->getMovieInfo($imdbId);
-                    $thirtyDaysInSeconds = 30 * 24 * 60 * 60;
+                    $refreshAfterSeconds = self::REFRESH_AFTER_DAYS * 24 * 60 * 60;
 
                     if ($movCheck === null) {
                         $this->fetchAndLinkMovieRecord($id, $imdbId);
                     } elseif (isset($movCheck['updated_at']) &&
-                            (time() - strtotime((string) $movCheck['updated_at'])) > $thirtyDaysInSeconds) {
+                            (time() - strtotime((string) $movCheck['updated_at'])) > $refreshAfterSeconds) {
 
                         $info = $this->updateMovieInfo($imdbId);
 
@@ -1716,37 +1689,24 @@ class MovieService
 
     protected function fetchAndSaveCoverOnly(string $imdbId): bool
     {
-        try {
-            $fanart = $this->fetchFanartTVProperties($imdbId);
-            if (! empty($fanart['cover'])) {
-                if ($this->saveRemoteAsset($imdbId.'-cover', $fanart['cover']) === 1) {
-                    return true;
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::debug('Fanart cover fetch failed for '.$imdbId.': '.$e->getMessage());
-        }
+        // Each provider is fetched only after the ones before it failed.
+        $providers = [
+            'Fanart' => fn (): mixed => $this->fetchFanartTVProperties($imdbId),
+            'TMDB' => fn (): mixed => $this->fetchTMDBProperties($imdbId),
+            'OMDB' => fn (): mixed => $this->fetchOmdbAPIProperties($imdbId),
+        ];
 
-        try {
-            $tmdb = $this->fetchTMDBProperties($imdbId);
-            if (! empty($tmdb['cover'])) {
-                if ($this->saveRemoteAsset($imdbId.'-cover', $tmdb['cover']) === 1) {
-                    return true;
+        foreach ($providers as $label => $fetch) {
+            try {
+                $properties = $fetch();
+                if (! empty($properties['cover'])) {
+                    if ($this->saveRemoteAsset($imdbId.'-cover', $properties['cover']) === 1) {
+                        return true;
+                    }
                 }
+            } catch (\Throwable $e) {
+                Log::debug($label.' cover fetch failed for '.$imdbId.': '.$e->getMessage());
             }
-        } catch (\Throwable $e) {
-            Log::debug('TMDB cover fetch failed for '.$imdbId.': '.$e->getMessage());
-        }
-
-        try {
-            $omdb = $this->fetchOmdbAPIProperties($imdbId);
-            if (! empty($omdb['cover'])) {
-                if ($this->saveRemoteAsset($imdbId.'-cover', $omdb['cover']) === 1) {
-                    return true;
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::debug('OMDB cover fetch failed for '.$imdbId.': '.$e->getMessage());
         }
 
         return false;

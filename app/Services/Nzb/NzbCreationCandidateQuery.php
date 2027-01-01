@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Nzb;
 
 use App\Models\Release;
+use App\Services\AdditionalProcessing\ReleaseClaimant;
 use App\Services\ObfuscationRecovery\RecoveryAdmission;
 use App\Services\Releases\ReleaseClaimWindow;
 use Illuminate\Database\Eloquent\Builder;
@@ -92,8 +93,13 @@ final class NzbCreationCandidateQuery
             $releaseQuery = Release::query()
                 ->whereIn('id', $ids)
                 ->with('category.parent')
-                ->select(self::selectableColumns($columns, $supportsClaims))
-                ->orderByRaw(self::idOrderExpression($ids));
+                ->select(ReleaseClaimant::selectableColumns(
+                    $columns,
+                    $supportsClaims,
+                    self::CLAIMED_AT_COLUMN,
+                    self::CLAIM_TOKEN_COLUMN,
+                ))
+                ->orderByRaw(ReleaseClaimant::idOrderExpression($ids));
 
             if ($supportsClaims) {
                 $releaseQuery->where(self::CLAIM_TOKEN_COLUMN, $token);
@@ -113,15 +119,7 @@ final class NzbCreationCandidateQuery
             return;
         }
 
-        $query = Release::query()->where('id', $releaseId);
-        if ($token !== null && $token !== '') {
-            $query->where(self::CLAIM_TOKEN_COLUMN, $token);
-        }
-
-        $query->update([
-            self::CLAIMED_AT_COLUMN => null,
-            self::CLAIM_TOKEN_COLUMN => null,
-        ]);
+        ReleaseClaimant::clearClaimColumns($releaseId, $token, self::CLAIMED_AT_COLUMN, self::CLAIM_TOKEN_COLUMN);
     }
 
     /**
@@ -196,41 +194,5 @@ final class NzbCreationCandidateQuery
         }
 
         ReleaseClaimWindow::applyFree($query, $table.'.'.self::CLAIMED_AT_COLUMN);
-    }
-
-    /**
-     * @param  list<string>  $columns
-     * @return list<string>
-     */
-    private static function selectableColumns(array $columns, bool $supportsClaims): array
-    {
-        if ($supportsClaims || $columns === ['*']) {
-            return $columns;
-        }
-
-        return array_values(array_filter(
-            $columns,
-            static fn (string $column): bool => ! in_array($column, [
-                self::CLAIMED_AT_COLUMN,
-                self::CLAIM_TOKEN_COLUMN,
-            ], true),
-        ));
-    }
-
-    /**
-     * @param  list<int>  $ids
-     */
-    private static function idOrderExpression(array $ids): string
-    {
-        if (DB::getDriverName() !== 'sqlite') {
-            return 'FIELD(id, '.implode(',', $ids).')';
-        }
-
-        $cases = [];
-        foreach ($ids as $position => $id) {
-            $cases[] = 'WHEN '.(int) $id.' THEN '.(int) $position;
-        }
-
-        return 'CASE id '.implode(' ', $cases).' ELSE '.count($ids).' END';
     }
 }

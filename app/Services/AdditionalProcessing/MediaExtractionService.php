@@ -37,7 +37,7 @@ use Mhor\MediaInfo\MediaInfo;
  */
 class MediaExtractionService
 {
-    private ?MediaTools $mediaTools = null;
+    private readonly MediaTools $mediaTools;
 
     private readonly ReleaseSearchSyncCoordinator $searchSyncCoordinator;
 
@@ -54,7 +54,9 @@ class MediaExtractionService
         private readonly VideoClipEncoder $clipEncoder = new VideoClipEncoder,
         private readonly FreeDiskGuard $freeDiskGuard = new FreeDiskGuard,
         private readonly ?MediaInfoSnapshotWriter $mediaInfoSnapshots = null,
+        ?MediaTools $mediaTools = null,
     ) {
+        $this->mediaTools = $mediaTools ?? new MediaTools($config->timeoutSeconds, $config->mediaInfoPath);
         $this->searchSyncCoordinator = $searchSyncCoordinator
             ?? new ReleaseSearchSyncCoordinator(
                 new PersistenceMetricsCollector,
@@ -147,8 +149,8 @@ class MediaExtractionService
         $clip = $this->clipEncoder->encode(
             $fileLocation,
             $tmpPath,
-            $this->ffmpegBinaryPath(),
-            $this->config->timeoutSeconds > 0 ? $this->config->timeoutSeconds : 60,
+            $this->config->ffmpegBinary(),
+            $this->config->toolTimeoutSeconds(),
             $guid,
             $this->config->previewTargetSeconds,
         );
@@ -238,13 +240,6 @@ class MediaExtractionService
                 File::delete($this->releaseImage->vidSavePath.$guid.'.'.$extension);
             }
         }
-    }
-
-    private function ffmpegBinaryPath(): string
-    {
-        return is_string($this->config->ffmpegPath) && $this->config->ffmpegPath !== ''
-            ? $this->config->ffmpegPath
-            : 'ffmpeg';
     }
 
     /**
@@ -452,14 +447,6 @@ class MediaExtractionService
 
     private function mediaInfo(): MediaInfo
     {
-        return $this->mediaTools()->mediaInfo();
-    }
-
-    private function mediaTools(): MediaTools
-    {
-        return $this->mediaTools ??= new MediaTools(
-            $this->config->timeoutSeconds,
-            $this->config->mediaInfoPath,
-        );
+        return $this->mediaTools->mediaInfo();
     }
 }

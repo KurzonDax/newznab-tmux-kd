@@ -25,16 +25,16 @@ final class RecoveryRunDiscovery
         $start = $previous = (int) $seed->embedded_timestamp_ms;
         $count = 0;
         $leftFailure = null;
-        $before = (clone $base)->whereBetween('embedded_timestamp_ms', [max(0, $start - 21603000), $start]);
+        $before = (clone $base)->whereBetween('embedded_timestamp_ms', [max(0, $start - (RecoveryFormation::CANDIDATE_SPAN_CAP_MS + RecoveryFormation::RUN_GAP_MS)), $start]);
         foreach ($cursor->rows($before, true) as $row) {
             $timestamp = (int) $row->embedded_timestamp_ms;
-            if ($previous - $timestamp > 3000) {
+            if ($previous - $timestamp > RecoveryFormation::RUN_GAP_MS) {
                 break;
             }
             $start = $previous = $timestamp;
             $count++;
-            if ((int) $seed->embedded_timestamp_ms - $start > 21600000 || $count > 500000) {
-                $leftFailure = $count > 500000 ? 'candidate_count_cap' : 'candidate_span_cap';
+            if ((int) $seed->embedded_timestamp_ms - $start > RecoveryFormation::CANDIDATE_SPAN_CAP_MS || $count > RecoveryFormation::CANDIDATE_COUNT_CAP) {
+                $leftFailure = $count > RecoveryFormation::CANDIDATE_COUNT_CAP ? 'candidate_count_cap' : 'candidate_span_cap';
                 break;
             }
         }
@@ -78,12 +78,12 @@ final class RecoveryRunDiscovery
         $first = $previous = null;
         foreach ($rows as $row) {
             $timestamp = (int) $row->embedded_timestamp_ms;
-            if ($previous !== null && $timestamp - $previous > 3000) {
+            if ($previous !== null && $timestamp - $previous > RecoveryFormation::RUN_GAP_MS) {
                 break;
             }
             $first ??= $timestamp;
             yield $row;
-            if ($timestamp - $first > 21600000) {
+            if ($timestamp - $first > RecoveryFormation::CANDIDATE_SPAN_CAP_MS) {
                 break;
             }
             $previous = $timestamp;

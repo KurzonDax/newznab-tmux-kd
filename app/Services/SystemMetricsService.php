@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\SystemMetric;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Log;
 
 class SystemMetricsService
@@ -41,36 +42,7 @@ class SystemMetricsService
      */
     public function getHourlyMetrics(string $type, int $hours = 24): array
     {
-        $startDate = now()->subHours($hours);
-
-        $metrics = SystemMetric::where('metric_type', $type)
-            ->where('recorded_at', '>=', $startDate)
-            ->orderBy('recorded_at')
-            ->get();
-
-        // Group by hour and calculate average
-        $hourlyData = [];
-        foreach ($metrics as $metric) {
-            $hourKey = $metric->recorded_at->format('Y-m-d H:00');
-            $hourLabel = $metric->recorded_at->format('H:i');
-
-            if (! isset($hourlyData[$hourKey])) {
-                $hourlyData[$hourKey] = [
-                    'time' => $hourLabel,
-                    'values' => [],
-                ];
-            }
-            $hourlyData[$hourKey]['values'][] = $metric->value;
-        }
-
-        // Calculate averages
-        $result = [];
-        foreach ($hourlyData as $data) {
-            $result[] = [
-                'time' => $data['time'],
-                'value' => round(array_sum($data['values']) / count($data['values']), 2),
-            ];
-        }
+        $result = $this->averagedMetrics($type, now()->subHours($hours), 'Y-m-d H:00', 'H:i');
 
         // Fill missing hours with null or last known value
         return $this->fillMissingHours($result, $hours); // @phpstan-ignore argument.type
@@ -83,31 +55,39 @@ class SystemMetricsService
      */
     public function getDailyMetrics(string $type, int $days = 30): array
     {
-        $startDate = now()->subDays($days);
+        return $this->averagedMetrics($type, now()->subDays($days), 'Y-m-d', 'M d');
+    }
 
+    /**
+     * Average the readings of one type since $startDate per bucket, labelled with the bucket's
+     * first reading time.
+     *
+     * @return list<array<string, float|string>>
+     */
+    private function averagedMetrics(string $type, CarbonInterface $startDate, string $bucketFormat, string $labelFormat): array
+    {
         $metrics = SystemMetric::where('metric_type', $type)
             ->where('recorded_at', '>=', $startDate)
             ->orderBy('recorded_at')
             ->get();
 
-        // Group by day and calculate average
-        $dailyData = [];
+        // Group by bucket and calculate average
+        $buckets = [];
         foreach ($metrics as $metric) {
-            $dayKey = $metric->recorded_at->format('Y-m-d');
-            $dayLabel = $metric->recorded_at->format('M d');
+            $bucketKey = $metric->recorded_at->format($bucketFormat);
 
-            if (! isset($dailyData[$dayKey])) {
-                $dailyData[$dayKey] = [
-                    'time' => $dayLabel,
+            if (! isset($buckets[$bucketKey])) {
+                $buckets[$bucketKey] = [
+                    'time' => $metric->recorded_at->format($labelFormat),
                     'values' => [],
                 ];
             }
-            $dailyData[$dayKey]['values'][] = $metric->value;
+            $buckets[$bucketKey]['values'][] = $metric->value;
         }
 
         // Calculate averages
         $result = [];
-        foreach ($dailyData as $data) {
+        foreach ($buckets as $data) {
             $result[] = [
                 'time' => $data['time'],
                 'value' => round(array_sum($data['values']) / count($data['values']), 2),

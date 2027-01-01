@@ -22,7 +22,7 @@ final class LatePostingReconciler
 
     public function resume(?int $groupId, ?ReconciliationRunBudget $budget = null): void
     {
-        $budget ??= new ReconciliationRunBudget((int) config('collection-reconciliation.candidate_limit', 100), (float) config('collection-reconciliation.cycle_seconds', 30));
+        $budget ??= new ReconciliationRunBudget((int) config('collection-reconciliation.candidate_limit'), (float) config('collection-reconciliation.cycle_seconds'));
         $phaseKey = 'artifact-resume-first:'.($groupId ?? 'all');
         $artifactsFirst = (bool) Cache::get($phaseKey, true);
         Cache::forever($phaseKey, ! $artifactsFirst);
@@ -84,25 +84,21 @@ final class LatePostingReconciler
         if ($source === null) {
             return null;
         }
-        $window = (new PopulationQuery)->sourceWindow($source, 1800);
+        $window = (new PopulationQuery)->sourceWindow($source, PostingResolver::POSTING_TOLERANCE_SECONDS);
         if ($window === null) {
             return null;
         }
-        $matches = DB::table('reconciled_sources')->tap(static function ($query): void {
+        $withoutArtifacts = static function ($query): void {
             if (Schema::hasTable('reconciled_artifacts')) {
                 $query->whereNotExists(static fn ($artifact) => $artifact->selectRaw('1')->from('reconciled_artifacts as a')
                     ->join('reconciled_postings as p', 'p.release_id', '=', 'a.release_id')->whereColumn('p.id', 'reconciled_sources.posting_id'));
             }
-        })->where('collection_hash', bin2hex($source->collectionhash))
+        };
+        $matches = DB::table('reconciled_sources')->tap($withoutArtifacts)->where('collection_hash', bin2hex($source->collectionhash))
             ->where('group_id', $source->groups_id)->whereBetween('postdate', [$window['from'], $window['until']])
             ->limit(257)->get();
         if ($matches->isEmpty()) {
-            $matches = DB::table('reconciled_sources')->tap(static function ($query): void {
-                if (Schema::hasTable('reconciled_artifacts')) {
-                    $query->whereNotExists(static fn ($artifact) => $artifact->selectRaw('1')->from('reconciled_artifacts as a')
-                        ->join('reconciled_postings as p', 'p.release_id', '=', 'a.release_id')->whereColumn('p.id', 'reconciled_sources.posting_id'));
-                }
-            })->where('group_id', $source->groups_id)
+            $matches = DB::table('reconciled_sources')->tap($withoutArtifacts)->where('group_id', $source->groups_id)
                 ->whereBetween('postdate', [$window['from'], $window['until']])
                 ->limit(257)->get();
         }

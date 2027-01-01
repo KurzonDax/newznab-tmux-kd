@@ -56,7 +56,7 @@ final class RecoveryGapDownload
 
             return 'source_epoch_pending';
         }
-        $requestKey = $this->requestKey($gap);
+        $requestKey = RecoveryBudget::gapRequest($gap);
         $receipts = app(RecoveryTransferReceipt::class);
         if (! $frontier && ($receipt = $receipts->recover($claim, 'overview', $requestKey)) !== null) {
             $this->capture($claim, $gap, $group->name, array_map(static fn (array $header): array => array_map(base64_decode(...), $header),
@@ -81,13 +81,9 @@ final class RecoveryGapDownload
             $budget = app(RecoveryBudget::class);
             $reservation = $budget->reserveGap($claim, $slot, $provider);
             if ($reservation === null) {
-                if (! $work->heartbeat($claim)) {
-                    return 'obsolete';
-                }
-                if (! $slots->canStart($slot, RecoveryConfig::fromSettings())) {
-                    $work->defer($claim);
-
-                    return 'capacity_pending';
+                $outcome = $work->unreservedOutcome($claim, $slots, $slot);
+                if ($outcome !== null) {
+                    return $outcome;
                 }
                 if ($frontier && $budget->frontierPending($claim)) {
                     $work->defer($claim);
@@ -182,7 +178,7 @@ final class RecoveryGapDownload
             $budgets = DB::table('obfuscation_recovery_budgets')
                 ->whereIn('owner_digest', (new RecoveryBudgetOwners(new RecoveryIdentity))->members($owner))->pluck('id');
             $handoffs = DB::table('obfuscation_recovery_attempts')->whereIn('budget_id', $budgets)
-                ->where('request_digest', (new RecoveryIdentity)->digest(['request', $this->requestKey($gap)]))
+                ->where('request_digest', (new RecoveryIdentity)->digest(['request', RecoveryBudget::gapRequest($gap)]))
                 ->whereNotNull('handoff')->pluck('handoff');
             $retention = app(RecoveryEvidenceRetention::class);
             foreach ($handoffs as $handoff) {
@@ -194,10 +190,5 @@ final class RecoveryGapDownload
         } catch (\Throwable $exception) {
             Log::warning('Recovery gap listing cleanup deferred to retention.', ['bundle_id' => $claim->bundleId, 'reason' => substr($exception->getMessage(), 0, 200)]);
         }
-    }
-
-    private function requestKey(object $gap): string
-    {
-        return implode(':', ['gap', $gap->source_epoch, $gap->groups_id, $gap->capture_generation, (int) $gap->requested_first, (int) $gap->requested_last]);
     }
 }

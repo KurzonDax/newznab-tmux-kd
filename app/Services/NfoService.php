@@ -10,6 +10,7 @@ use App\Models\ReleaseFile;
 use App\Models\ReleaseNfo;
 use App\Models\Settings;
 use App\Models\UsenetGroup;
+use App\Services\AdditionalProcessing\Config\ProcessingConfiguration;
 use App\Services\MetadataProcessing\NfoProcessingCandidateQuery;
 use App\Services\NNTP\NNTPService;
 use App\Services\Nzb\NzbContentsService;
@@ -104,7 +105,7 @@ class NfoService
     /**
      * Maximum NFO file size in bytes (64KB).
      */
-    protected const MAX_NFO_SIZE = 65535;
+    public const MAX_NFO_SIZE = 65535;
 
     /**
      * Minimum NFO file size in bytes.
@@ -688,13 +689,41 @@ class NfoService
         return runCmd($command);
     }
 
+    /**
+     * Store a fetched NFO unless the release already has one, and mark the
+     * release NFO_FOUND, in one transaction. On failure the transaction is
+     * rolled back and "$errorPrefix for release N: message" is shown.
+     *
+     * @return bool Whether the transaction committed.
+     */
+    private function storeFoundNfo(int $releaseId, string $nfo, string $errorPrefix): bool
+    {
+        DB::beginTransaction();
+        try {
+            if (! ReleaseNfo::whereReleasesId($releaseId)->exists()) {
+                ReleaseNfo::query()->insert([
+                    'releases_id' => $releaseId,
+                    'nfo' => "\x1f\x8b\x08\x00".gzcompress($nfo),
+                ]);
+            }
+
+            Release::whereId($releaseId)->update(['nfostatus' => self::NFO_FOUND]);
+            DB::commit();
+
+            return true;
+        } catch (\Exception $e) {
+            DB::rollBack();
+            if ($this->echo) {
+                cli()->error("{$errorPrefix} for release {$releaseId}: {$e->getMessage()}");
+            }
+
+            return false;
+        }
+    }
+
     private function getKillString(): string
     {
-        if ($this->timeoutPath && $this->timeoutSeconds > 0) {
-            return '"'.$this->timeoutPath.'" --foreground --signal=KILL '.$this->timeoutSeconds.' "';
-        }
-
-        return '"';
+        return ProcessingConfiguration::killString($this->timeoutPath, $this->timeoutSeconds);
     }
 
     /**
@@ -785,26 +814,8 @@ class NfoService
                         }
                     }
 
-                    if ($fetchedBinary !== false) {
-                        DB::beginTransaction();
-                        try {
-                            $exists = ReleaseNfo::whereReleasesId($release['id'])->exists();
-                            if (! $exists) {
-                                ReleaseNfo::query()->insert([
-                                    'releases_id' => $release['id'],
-                                    'nfo' => "\x1f\x8b\x08\x00".gzcompress($fetchedBinary),
-                                ]);
-                            }
-
-                            Release::whereId($release['id'])->update(['nfostatus' => self::NFO_FOUND]);
-                            DB::commit();
-                            $processedCount++;
-                        } catch (\Exception $e) {
-                            DB::rollBack();
-                            if ($this->echo) {
-                                cli()->error("Error saving NFO for release {$release['id']}: {$e->getMessage()}");
-                            }
-                        }
+                    if ($fetchedBinary !== false && $this->storeFoundNfo($release['id'], $fetchedBinary, 'Error saving NFO')) {
+                        $processedCount++;
                     }
                 } catch (\Exception $e) {
                     if ($this->echo) {
@@ -891,19 +902,12 @@ class NfoService
         $query = Release::query()->whereRaw(RecoveryReleaseGate::availableSql('releases.id'))
             ->where('nzbstatus', 1)
             ->whereBetween('nfostatus', [self::NFO_FAILED_ARCHIVE + 1, self::retryFloor() - 1])
-            ->whereExists(function ($sub) {
-                $sub->select(DB::raw(1))
-                    ->from('release_files')
+            ->whereExists(
+                ReleaseFile::query()
+                    ->select(DB::raw(1))
                     ->whereColumn('release_files.releases_id', 'releases.id')
-                    ->where('size', '>', 0)
-                    ->where(function ($q) {
-                        $q->where('name', 'like', '%.nfo')
-                            ->orWhere('name', 'like', '%.diz')
-                            ->orWhere('name', 'like', '%.inf')
-                            ->orWhere('name', 'like', '%file\_id.diz')
-                            ->orWhere('name', 'like', '%info.txt');
-                    });
-            });
+                    ->nfoFilesWithContent()
+            );
 
         if ($guidChar !== '') {
             $query->where('leftguid', $guidChar);
@@ -940,25 +944,11 @@ class NfoService
                 }
 
                 if ($fetchedBinary !== false) {
-                    DB::beginTransaction();
-                    try {
-                        if (! ReleaseNfo::whereReleasesId($release['id'])->exists()) {
-                            ReleaseNfo::query()->insert([
-                                'releases_id' => $release['id'],
-                                'nfo' => "\x1f\x8b\x08\x00".gzcompress($fetchedBinary),
-                            ]);
-                        }
-                        Release::whereId($release['id'])->update(['nfostatus' => self::NFO_FOUND]);
-                        DB::commit();
+                    if ($this->storeFoundNfo($release['id'], $fetchedBinary, 'Error saving archive NFO')) {
                         $processed++;
 
                         if ($this->echo) {
                             echo 'A';
-                        }
-                    } catch (\Exception $e) {
-                        DB::rollBack();
-                        if ($this->echo) {
-                            cli()->error("Error saving archive NFO for release {$release['id']}: {$e->getMessage()}");
                         }
                     }
                 } else {

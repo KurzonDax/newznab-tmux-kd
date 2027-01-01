@@ -216,7 +216,7 @@ final class NameFixingQueryService
             ['media_infos', 'proc_media_movie', "e.movie_name IS NOT NULL AND e.movie_name != ''"],
         ];
         if ($this->srrdbEnabled()) {
-            $evidence[] = ['release_files', 'proc_srrdb', 'LENGTH(e.crc32) = 8 AND r.is_trusted_name = 0'];
+            $evidence[] = ['release_files', 'proc_srrdb', 'LENGTH(e.crc32) = 8 AND '.self::SRRDB_TRUST_PREDICATE];
         }
         foreach ($evidence as [$table, $flag, $predicate]) {
             $arm = $connection->table('releases as r')->select('r.id')
@@ -355,22 +355,15 @@ final class NameFixingQueryService
      */
     public function uidDonors(array $uniqueIds): array
     {
-        if ($uniqueIds === []) {
-            return [];
-        }
-
-        $placeholders = $this->placeholders(count($uniqueIds));
-        $rows = $this->database->select(
-            "SELECT mi.unique_id AS match_key, r.id AS releases_id, r.size AS relsize,
+        return $this->donors(
+            'SELECT mi.unique_id AS match_key, r.id AS releases_id, r.size AS relsize,
                     r.searchname, r.fromname, r.predb_id
              FROM media_infos mi
              INNER JOIN releases r ON r.id = mi.releases_id
-             WHERE mi.unique_id IN ({$placeholders})
-             AND ".NameTrust::TRUSTED_DONOR_SQL.' AND '.RecoveryIdentityPolicy::singleItemSql('r.id', $this->database, donor: true),
+             WHERE mi.unique_id IN (%s)
+             AND '.NameTrust::TRUSTED_DONOR_SQL.' AND '.RecoveryIdentityPolicy::singleItemSql('r.id', $this->database, donor: true),
             $uniqueIds
         );
-
-        return $this->groupByKey($rows, 'match_key');
     }
 
     /**
@@ -519,17 +512,25 @@ final class NameFixingQueryService
         $rows = $this->database->select(
             'SELECT COUNT(*) AS aggregate
              FROM releases r
-             WHERE '.RecoveryReleaseGate::availableSql('r.id', $this->database).' AND r.predb_id = 0
+             WHERE '.$this->prefileCandidateWhere()
+        );
+
+        return (int) ($rows[0]->aggregate ?? 0);
+    }
+
+    /** The prefile candidate predicate, with the keyset cursor bound when an operator is given. */
+    private function prefileCandidateWhere(?string $cursorOperator = null): string
+    {
+        return RecoveryReleaseGate::availableSql('r.id', $this->database).' AND r.predb_id = 0
              AND r.isrenamed = 0
-             AND r.categories_id IN ('.implode(',', Category::OTHERS_GROUP).')
+             AND r.categories_id IN ('.implode(',', Category::OTHERS_GROUP).')'
+            .($cursorOperator === null ? '' : "
+             AND r.id {$cursorOperator} ?").'
              AND EXISTS (
                 SELECT 1 FROM release_files rf
                 WHERE rf.releases_id = r.id
                 AND rf.name IS NOT NULL
-             )'
-        );
-
-        return (int) ($rows[0]->aggregate ?? 0);
+             )';
     }
 
     /**
@@ -544,15 +545,7 @@ final class NameFixingQueryService
             'SELECT r.id AS releases_id, r.name, r.searchname, r.fromname,
                     r.groups_id, r.categories_id
              FROM releases r
-             WHERE '.RecoveryReleaseGate::availableSql('r.id', $this->database).' AND r.predb_id = 0
-             AND r.isrenamed = 0
-             AND r.categories_id IN ('.implode(',', Category::OTHERS_GROUP).")
-             AND r.id {$operator} ?
-             AND EXISTS (
-                SELECT 1 FROM release_files rf
-                WHERE rf.releases_id = r.id
-                AND rf.name IS NOT NULL
-             )
+             WHERE '.$this->prefileCandidateWhere($operator)."
              ORDER BY r.id {$direction}
              LIMIT ?",
             [$cursor, max(1, $limit)]

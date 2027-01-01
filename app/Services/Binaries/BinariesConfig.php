@@ -40,7 +40,7 @@ final readonly class BinariesConfig
     public static function fromSettings(): self
     {
         return new self(
-            messageBuffer: self::getPositiveSettingInt('maxmssgs', 20000, whenNonPositive: 20000),
+            messageBuffer: self::messageBufferFromSettings(),
             compressedHeaders: (bool) config('nntmux_nntp.compressed_headers'),
             partRepair: self::getSettingInt('partrepair', 1) === 1,
             newGroupScanByDays: self::getSettingInt('newgroupscanmethod', 0) === 1,
@@ -49,11 +49,19 @@ final readonly class BinariesConfig
             partRepairLimit: self::getSettingInt('maxpartrepair', 15000),
             partRepairMaxTries: self::getPositiveSettingInt('partrepairmaxtries', 3, whenNonPositive: 1),
             echoCli: (bool) config('nntmux.echocli'),
-            headerChunkSize: max(50, min(2000, (int) config('nntmux.cbp.header_chunk_size', 500))),
-            sqlChunkSize: max(50, min(1000, (int) config('nntmux.cbp.sql_chunk_size', 500))),
-            reconcileBatchSize: max(50, min(2000, (int) config('nntmux.cbp.reconcile_batch_size', 500))),
-            nzbStreamRows: max(500, min(20000, (int) config('nntmux.cbp.nzb_stream_rows', 5000))),
+            headerChunkSize: max(50, min(2000, (int) config('nntmux.cbp.header_chunk_size'))),
+            sqlChunkSize: max(50, min(1000, (int) config('nntmux.cbp.sql_chunk_size'))),
+            reconcileBatchSize: max(50, min(2000, (int) config('nntmux.cbp.reconcile_batch_size'))),
+            nzbStreamRows: max(500, min(20000, (int) config('nntmux.cbp.nzb_stream_rows'))),
         );
+    }
+
+    /**
+     * The `maxmssgs` header batch width, with anything below 1 replaced by the coded default.
+     */
+    public static function messageBufferFromSettings(): int
+    {
+        return self::getPositiveSettingInt('maxmssgs', 20000, whenNonPositive: 20000);
     }
 
     private static function getSettingInt(string $key, int $default): int

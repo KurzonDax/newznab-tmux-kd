@@ -226,7 +226,8 @@ final readonly class ReleaseTrackSequenceAligner
         ];
     }
 
-    private function textAgreement(?string $left, ?string $right): float
+    /** The token overlap of two normalized texts: 1.0 when equal, 0.0 when either is null. */
+    public function textAgreement(?string $left, ?string $right): float
     {
         if ($left === null || $right === null) {
             return 0.0;

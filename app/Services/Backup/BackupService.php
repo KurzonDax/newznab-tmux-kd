@@ -186,7 +186,7 @@ class BackupService
             throw new RuntimeException('Unable to determine free space at the Backup location.');
         }
 
-        $required = (float) $previous['bytes'] * (float) config('nntmux-backup.free_space_multiplier', 2);
+        $required = (float) $previous['bytes'] * (float) config('nntmux-backup.free_space_multiplier');
         if ((float) $available < $required) {
             throw new RuntimeException(sprintf(
                 'Insufficient free space for backup: %.0f bytes available, %.0f required.',

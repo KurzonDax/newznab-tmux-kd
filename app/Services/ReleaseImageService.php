@@ -86,32 +86,25 @@ class ReleaseImageService
         string $destinationDirectory,
         ImageAssetProfile $profile = ImageAssetProfile::Original,
     ): ImageProcessingResult {
-        if (! File::isFile($sourcePath) || ! File::isReadable($sourcePath)) {
-            return ImageProcessingResult::failure('Image source is not a readable local file.');
+        $source = $this->readLocalBytes($sourcePath);
+        if (! $source['success']) {
+            if (isset($source['error'])) {
+                Log::debug('Unable to read local image source.', [
+                    'path' => $sourcePath,
+                    'error' => $source['error'],
+                ]);
+            }
+
+            return ImageProcessingResult::failure($source['reason']);
         }
 
-        $maxBytes = $this->maxSourceBytes();
-        $sourceSize = File::size($sourcePath);
-        if ($sourceSize === false || $sourceSize <= 0 || $sourceSize > $maxBytes) {
-            return ImageProcessingResult::failure('Image source size is invalid or exceeds the configured limit.');
-        }
-
-        try {
-            return $this->processBytes(
-                $imgName,
-                File::get($sourcePath),
-                $destinationDirectory,
-                $profile->maxWidth(),
-                $profile->maxHeight(),
-            );
-        } catch (Throwable $e) {
-            Log::debug('Unable to read local image source.', [
-                'path' => $sourcePath,
-                'error' => $e->getMessage(),
-            ]);
-
-            return ImageProcessingResult::failure('Unable to read the local image source.');
-        }
+        return $this->processBytes(
+            $imgName,
+            $source['contents'],
+            $destinationDirectory,
+            $profile->maxWidth(),
+            $profile->maxHeight(),
+        );
     }
 
     /**
@@ -325,7 +318,7 @@ class ReleaseImageService
      */
     private function audioArtifactsFor(string $guid): array
     {
-        if (preg_match('/\A[A-Za-z0-9][A-Za-z0-9_-]*\z/D', $guid) !== 1) {
+        if (! $this->isValidBasename($guid)) {
             return [];
         }
 
@@ -340,7 +333,11 @@ class ReleaseImageService
         return array_values(array_unique($artifacts));
     }
 
-    /** @return array{success: bool, contents: string, reason: string} */
+    /**
+     * The bytes of a local image file; `error` carries the message of a read that threw.
+     *
+     * @return array{success: bool, contents: string, reason: string, error?: string}
+     */
     private function readLocalBytes(string $path, ?int $maxBytes = null): array
     {
         if (! File::isFile($path) || ! File::isReadable($path)) {
@@ -354,8 +351,8 @@ class ReleaseImageService
 
         try {
             return ['success' => true, 'contents' => File::get($path), 'reason' => ''];
-        } catch (Throwable) {
-            return ['success' => false, 'contents' => '', 'reason' => 'Unable to read the local image source.'];
+        } catch (Throwable $e) {
+            return ['success' => false, 'contents' => '', 'reason' => 'Unable to read the local image source.', 'error' => $e->getMessage()];
         }
     }
 

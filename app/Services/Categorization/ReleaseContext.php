@@ -11,6 +11,9 @@ class ReleaseContext
 {
     private const string STANDALONE_SEASON_TOKEN_REGEX = '/(?:^|[._ -])S\d{1,4}(?=$|[._ -])/i';
 
+    /** A season token followed by an episode, pack or quality marker: the TV skip gate shared by several categorizers. */
+    public const string TV_SEASON_SKIP_REGEX = '/[._ -]S\d{1,4}[._ -]?(E\d|Complete|Full|1080|720|480|2160|WEB|HDTV|BluRay)/i';
+
     private const string SEASON_EPISODE_TOKEN_REGEX = '/(?:^|[._ ()\[\]-])S\d{1,4}[._ -]?(?:E|D(?:isc)?)\d{1,4}(?:[._ -]?E\d{1,4})*(?=$|[._ ()\[\]-])/i';
 
     /** Adult studios whose names are sufficiently distinctive to stand alone. */
@@ -25,7 +28,10 @@ class ReleaseContext
     /** Explicit XXX tags and unambiguous studio names are always adult. */
     private const string HARD_ADULT_MARKER_REGEX = '/\b(XXX|Porn|OnlyFans|Creampie|MP4-XXX|JAV|Hentai|DivineBitches|Device[._ -]?Bondage|Hogtied|Wired[._ -]?Pussy|Fucking[._ -]?Machines|Ultimate[._ -]?Surrender|Public[._ -]?Disgrace|Sex[._ -]?And[._ -]?Submission|Bound[._ -]?Gang[._ -]?Bangs|Electro[._ -]?Sluts|Whipped[._ -]?Ass|TS[._ -]?Seduction|Infernal[._ -]?Restraints|Sexually[._ -]?Broken|'.self::UNAMBIGUOUS_ADULT_STUDIOS.')\b/i';
 
-    private const string ADULT_RELEASE_GROUP_REGEX = '/\b(?:MP4|MOV)-(KTR|GUSH|FaiLED|SEXORS|hUSHhUSH|YAPG|WRB|NBQ|FETiSH)\b/i';
+    /** Adult scene release groups, tagged after an MP4 or MOV container suffix. */
+    public const string ADULT_RELEASE_GROUPS = 'KTR|GUSH|FaiLED|SEXORS|hUSHhUSH|YAPG|WRB|NBQ|FETiSH';
+
+    private const string ADULT_RELEASE_GROUP_REGEX = '/\b(?:MP4|MOV)-('.self::ADULT_RELEASE_GROUPS.')\b/i';
 
     private const string ADULT_NEWSGROUP_REGEX = '/(?:^|\.)(?:erotica|xxx)(?:\.|$)/i';
 

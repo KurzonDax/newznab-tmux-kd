@@ -50,12 +50,7 @@ final class ReleaseBrowserQuery
                         $subscription = DB::table($table.' as watched')->selectRaw('1')
                             ->where('watched.users_id', $user->id)->whereColumn('watched.'.$key, 'r.'.$key);
                         if (Schema::hasColumn($table, 'categories')) {
-                            $subscription->where(function (Builder $categories) use ($root): void {
-                                $membership = DB::getDriverName() === 'sqlite'
-                                    ? "INSTR('|' || watched.categories || '|', '|' || r.categories_id || '|') > 0"
-                                    : "LOCATE(CONCAT('|', r.categories_id, '|'), CONCAT('|', watched.categories, '|')) > 0";
-                                $categories->whereNull('watched.categories')->orWhere('watched.categories', '')->orWhere('watched.categories', 'NULL')->orWhereRaw(str_replace('r.categories_id', '?', $membership), [$root->categoryId()])->orWhereRaw($membership);
-                            });
+                            $subscription->where(static fn (Builder $categories): Builder => self::whereInFollowCategories($categories, 'watched', 'r.categories_id', $root->categoryId()));
                         }
                         $titles->whereIn('r.categories_id', DB::table('categories')->select('id')->where('root_categories_id', $root->categoryId()))
                             ->whereExists($subscription);
@@ -66,5 +61,20 @@ final class ReleaseBrowserQuery
         $this->metadata->join($query, $state->root);
 
         return $query;
+    }
+
+    /**
+     * Whether the release is in a follow's category list (`$follow.categories`, ids joined by
+     * "|"): none stored, or the root's own id, means every category of the root; else the list
+     * holds the release's category (`$category`).
+     */
+    public static function whereInFollowCategories(Builder $query, string $follow, string $category, ?int $rootId): Builder
+    {
+        $membership = DB::getDriverName() === 'sqlite'
+            ? "INSTR('|' || ".$follow.".categories || '|', '|' || %s || '|') > 0"
+            : "LOCATE(CONCAT('|', %s, '|'), CONCAT('|', ".$follow.".categories, '|')) > 0";
+
+        return $query->whereNull($follow.'.categories')->orWhere($follow.'.categories', '')->orWhere($follow.'.categories', 'NULL')
+            ->orWhereRaw(sprintf($membership, '?'), [$rootId])->orWhereRaw(sprintf($membership, $category));
     }
 }

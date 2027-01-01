@@ -85,12 +85,18 @@ final readonly class AudioReleaseRow
      */
     public function musicLine(): string
     {
-        $line = implode(' – ', array_filter([$this->artist, $this->album], static fn (string $part): bool => $part !== ''));
+        return self::musicLineOf($this->artist, $this->album, $this->year);
+    }
+
+    /** The music line of the given tag parts, each '' when not tagged (the generic list's music line, GenericReleaseRows). */
+    public static function musicLineOf(string $artist, string $album, string $year): string
+    {
+        $line = implode(' – ', array_filter([$artist, $album], static fn (string $part): bool => $part !== ''));
         if ($line === '') {
             return '';
         }
 
-        return $this->year === '' ? $line : $line.' · '.$this->year;
+        return $year === '' ? $line : $line.' · '.$year;
     }
 
     /** The Genre cell's text (SPEC 5.8): the genres, "Unknown" for a tag reading so, '' for "—". */

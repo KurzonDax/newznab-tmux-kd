@@ -13,8 +13,6 @@ use Throwable;
 
 final class NfoImportService
 {
-    private const MAX_NFO_SIZE = 65535;
-
     public function __construct(
         private readonly Filesystem $filesystem,
         private readonly NzbUploadManifestService $manifests,
@@ -87,7 +85,7 @@ final class NfoImportService
                 'nfo'
             );
             $content = $this->filesystem->get($nfoPath);
-            if ($content === '' || strlen($content) > self::MAX_NFO_SIZE) {
+            if ($content === '' || strlen($content) > NfoService::MAX_NFO_SIZE) {
                 throw new RuntimeException('NFO import must not be empty or exceed 65535 bytes');
             }
 

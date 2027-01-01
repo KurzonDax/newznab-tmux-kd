@@ -9,7 +9,6 @@ use App\Models\Category;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -22,8 +21,6 @@ use Illuminate\Support\Facades\Log;
  */
 final class HiddenCategoryGate
 {
-    private const int CACHE_SECONDS = 300;
-
     /**
      * The category ids the user has hidden: every sub-category of a root the
      * user may not view, plus the user's own sub-category exclusions.
@@ -35,15 +32,13 @@ final class HiddenCategoryGate
      */
     public function hiddenCategoryIds(int $userId): array
     {
-        $load = static fn (): array => User::getCategoryExclusionById($userId);
-
         try {
-            $ids = Cache::remember(User::categoryExclusionCacheKey($userId), self::CACHE_SECONDS, $load);
+            $ids = User::getCachedCategoryExclusionById($userId);
         } catch (\Throwable $e) {
             if (config('app.debug')) {
                 Log::debug('HiddenCategoryGate cache bypassed: '.$e->getMessage());
             }
-            $ids = $load();
+            $ids = User::getCategoryExclusionById($userId);
         }
 
         return array_values(array_map(static fn (mixed $id): int => (int) $id, (array) $ids));

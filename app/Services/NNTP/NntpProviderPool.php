@@ -36,12 +36,6 @@ class NntpProviderPool
         .'(these replaced the flat NNTP_SERVER/NNTP_PORT keys), then run '
         .'"php artisan nntp:pool-status" to verify the result.';
 
-    /**
-     * Guard against a body growing past what PHP can hold: measure one body, multiply by the
-     * loop count, and bail before 1.7GB. Without this the string growth is a fatal error.
-     */
-    private const int MAX_CONCATENATED_BYTES = 1_700_000_000;
-
     /** @var list<NntpProvider>|null */
     private static ?array $configuredProviders = null;
 
@@ -247,44 +241,10 @@ class NntpProviderPool
         array $messageIds,
         ?ProviderClient $callerClient = null,
     ): ArticleDownloadResult {
-        $body = '';
-        $metadata = null;
-        $messageSize = 0;
-        $loops = 0;
-        $crcFailedMessageIds = [];
-
-        foreach ($messageIds as $messageId) {
-            if ((++$loops * $messageSize) >= self::MAX_CONCATENATED_BYTES) {
-                break;
-            }
-
-            $part = $this->fetchArticleBodyWithCrcStatus((string) $messageId, $callerClient);
-            $crcFailedMessageIds = $this->mergeCrcFailedMessageIds(
-                $crcFailedMessageIds,
-                $part->crcFailedMessageIds,
-            );
-
-            if ($part->damaged) {
-                return new ArticleDownloadResult($body, $crcFailedMessageIds, true);
-            }
-
-            if (NNTPService::isError($part->data)) {
-                return new ArticleDownloadResult($body !== '' ? $body : $part->data, $crcFailedMessageIds);
-            }
-
-            if (! is_string($part->data)) {
-                return new ArticleDownloadResult($body, $crcFailedMessageIds);
-            }
-
-            $metadata = count($messageIds) === 1 ? $part->metadata : null;
-            $body .= $part->data;
-
-            if ($messageSize === 0) {
-                $messageSize = \strlen($part->data);
-            }
-        }
-
-        return new ArticleDownloadResult($body, $crcFailedMessageIds, metadata: $metadata);
+        return NNTPService::concatenateArticleBodies(
+            $messageIds,
+            fn (string $messageId): ArticleDownloadResult => $this->fetchArticleBodyWithCrcStatus($messageId, $callerClient),
+        );
     }
 
     public function fetchBoundedArticle(string $messageId, bool $head, int $maxBytes, float $deadline,

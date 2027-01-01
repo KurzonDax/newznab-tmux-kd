@@ -89,20 +89,12 @@ final class TvProcessingCandidateQuery
 
         return $query->where('tv_episodes_id', $status)
             ->where(function (Builder $stage) use ($status): void {
-                $stage->where(function (Builder $unmatched) use ($status): void {
-                    $unmatched->where('videos_id', 0);
+                // Unmatched (videos_id = 0) and episode-missing (videos_id > 0) rows alike.
+                $stage->where('videos_id', '>=', 0);
 
-                    if ($status === self::FIRST_PROVIDER_STATUS) {
-                        self::constrainFirstProviderDue($unmatched, includeExpired: true);
-                    }
-                })
-                    ->orWhere(function (Builder $episodeMissing) use ($status): void {
-                        $episodeMissing->where('videos_id', '>', 0);
-
-                        if ($status === self::FIRST_PROVIDER_STATUS) {
-                            self::constrainFirstProviderDue($episodeMissing, includeExpired: true);
-                        }
-                    });
+                if ($status === self::FIRST_PROVIDER_STATUS) {
+                    self::constrainFirstProviderDue($stage, includeExpired: true);
+                }
             });
     }
 

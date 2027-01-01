@@ -9,7 +9,6 @@ use App\Models\UsenetGroup;
 use App\Services\NameFixing\NameFixingQueryService;
 use App\Services\Releases\ReleaseFormationGroupQuery;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class ReleasesRunner extends BaseRunner
 {
@@ -29,41 +28,25 @@ class ReleasesRunner extends BaseRunner
             return;
         }
 
+        $command = static fn (array $group): array => [PHP_BINARY, 'artisan', 'releases:process', (string) $group['id'], '--orchestrated'];
+
         // Streaming mode
         if ((bool) config('nntmux.stream_fork_output', false) === true) {
-            $commands = [];
-            foreach ($uGroups as $group) {
-                $commands[] = [PHP_BINARY, 'artisan', 'releases:process', (string) $group['id'], '--orchestrated'];
-            }
-            $this->runStreamingCommands($commands, $maxProcesses, 'releases');
+            $this->runStreamingCommands(array_map($command, $uGroups), $maxProcesses, 'releases');
 
             return;
         }
 
         $this->headerStart('releases', $count, $maxProcesses);
 
-        // Process in batches using Laravel's native Concurrency facade
-        $batches = array_chunk($uGroups, max(1, $maxProcesses));
-
-        foreach ($batches as $batchIndex => $batch) {
-            $tasks = [];
-            foreach ($batch as $group) {
-                $command = [PHP_BINARY, 'artisan', 'releases:process', (string) $group['id'], '--orchestrated'];
-                $tasks[$group['id']] = $this->taskForCommand($command);
-            }
-
-            try {
-                $results = $this->runConcurrentTasks($tasks);
-
-                foreach ($results as $groupId => $output) {
-                    echo $output;
-                    cli()->primary('Finished performing release processing for group ID: '.$groupId);
-                }
-            } catch (\Throwable $e) {
-                Log::error('Release processing batch failed: '.$e->getMessage());
-                cli()->error('Batch '.($batchIndex + 1).' failed: '.$e->getMessage());
-            }
-        }
+        $this->runCommandBatches(
+            $uGroups,
+            $maxProcesses,
+            $command,
+            static fn (int|string $groupId) => cli()->primary('Finished performing release processing for group ID: '.$groupId),
+            'Release processing batch failed:',
+            static fn (array $group): int => $group['id'],
+        );
     }
 
     public function updatePerGroup(): void
@@ -82,42 +65,28 @@ class ReleasesRunner extends BaseRunner
             return;
         }
 
+        $command = static fn (object $group): array => [PHP_BINARY, 'artisan', $group->releaseOnly ? 'releases:process' : 'group:update-all', (string) $group->id, '--orchestrated'];
+
         // Streaming mode
         if ((bool) config('nntmux.stream_fork_output', false) === true) {
-            $commands = [];
-            foreach ($groups as $group) {
-                $commands[] = [PHP_BINARY, 'artisan', $group->releaseOnly ? 'releases:process' : 'group:update-all', (string) $group->id, '--orchestrated'];
-            }
-            $this->runStreamingCommands($commands, $maxProcesses, 'update_per_group');
+            $this->runStreamingCommands(array_map($command, $groups), $maxProcesses, 'update_per_group');
 
             return;
         }
 
         $this->headerStart('update_per_group', $count, $maxProcesses);
 
-        // Process in batches using Laravel's native Concurrency facade
-        $batches = array_chunk($groups, max(1, $maxProcesses));
-
-        foreach ($batches as $batchIndex => $batch) {
-            $tasks = [];
-            foreach ($batch as $group) {
-                $command = [PHP_BINARY, 'artisan', $group->releaseOnly ? 'releases:process' : 'group:update-all', (string) $group->id, '--orchestrated'];
-                $tasks[$group->id] = $this->taskForCommand($command);
-            }
-
-            try {
-                $results = $this->runConcurrentTasks($tasks);
-
-                foreach ($results as $groupId => $output) {
-                    echo $output;
-                    $name = UsenetGroup::getNameByID($groupId);
-                    cli()->primary('Finished updating binaries, processing releases and additional postprocessing for group: '.$name);
-                }
-            } catch (\Throwable $e) {
-                Log::error('Update per group batch failed: '.$e->getMessage());
-                cli()->error('Batch '.($batchIndex + 1).' failed: '.$e->getMessage());
-            }
-        }
+        $this->runCommandBatches(
+            $groups,
+            $maxProcesses,
+            $command,
+            static function (int|string $groupId): void {
+                $name = UsenetGroup::getNameByID($groupId);
+                cli()->primary('Finished updating binaries, processing releases and additional postprocessing for group: '.$name);
+            },
+            'Update per group batch failed:',
+            static fn (object $group): int => $group->id,
+        );
     }
 
     /**
@@ -163,42 +132,25 @@ class ReleasesRunner extends BaseRunner
             return;
         }
 
+        // Updated to use new script location (modernized)
+        $command = static fn (string $queue): array => [PHP_BINARY, 'app/Services/Tmux/Scripts/groupfixrelnames.php', $queue, 'true'];
+
         // Streaming mode
         if ((bool) config('nntmux.stream_fork_output', false) === true) {
-            $commands = [];
-            foreach ($queues as $queue) {
-                // Updated to use new script location (modernized)
-                $commands[] = [PHP_BINARY, 'app/Services/Tmux/Scripts/groupfixrelnames.php', $queue, 'true'];
-            }
-            $this->runStreamingCommands($commands, $maxThreads, 'fixRelNames_'.$mode);
+            $this->runStreamingCommands(array_values(array_map($command, $queues)), $maxThreads, 'fixRelNames_'.$mode);
 
             return;
         }
 
         $this->headerStart('fixRelNames_'.$mode, $count, $maxThreads);
 
-        // Process in batches using Laravel's native Concurrency facade
-        $batches = array_chunk($queues, max(1, $maxThreads), true);
-
-        foreach ($batches as $batchIndex => $batch) {
-            $tasks = [];
-            foreach ($batch as $idx => $queue) {
-                // Updated to use new script location (modernized)
-                $command = [PHP_BINARY, 'app/Services/Tmux/Scripts/groupfixrelnames.php', $queue, 'true'];
-                $tasks[$idx] = $this->taskForCommand($command);
-            }
-
-            try {
-                $results = $this->runConcurrentTasks($tasks);
-
-                foreach ($results as $taskIdx => $output) {
-                    echo $output;
-                    cli()->primary('Task #'.$taskIdx.' Finished fixing releases names');
-                }
-            } catch (\Throwable $e) {
-                Log::error('Fix rel names batch failed: '.$e->getMessage());
-                cli()->error('Batch '.($batchIndex + 1).' failed: '.$e->getMessage());
-            }
-        }
+        $this->runCommandBatches(
+            $queues,
+            $maxThreads,
+            $command,
+            static fn (int|string $taskIdx) => cli()->primary('Task #'.$taskIdx.' Finished fixing releases names'),
+            'Fix rel names batch failed:',
+            preserveKeys: true,
+        );
     }
 }

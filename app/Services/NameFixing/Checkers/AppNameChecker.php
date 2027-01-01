@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\NameFixing\Checkers;
 
-use App\Services\NameFixing\Data\NameFixResult;
 use App\Services\NameFixing\Patterns\AppPatterns;
 
 /**
@@ -43,57 +42,5 @@ class AppNameChecker extends AbstractNameChecker
         ];
 
         return $methodMap[$patternName] ?? $this->patternNameToMethod($patternName);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function check(object $release, string $textstring): ?NameFixResult
-    {
-        // Try keygen/crack patterns first (most definitive for software)
-        if (preg_match(AppPatterns::WITH_KEYGEN, $textstring, $matches)) {
-            return NameFixResult::fromMatch(
-                newName: $matches[0],
-                method: $this->formatMethod('WITH_KEYGEN'),
-                checkerName: $this->getName(),
-                confidence: 0.90,
-            );
-        }
-
-        // Try vendor-specific patterns
-        foreach (AppPatterns::getVendorPatterns() as $patternName => $pattern) {
-            if (preg_match($pattern, $textstring, $matches)) {
-                return NameFixResult::fromMatch(
-                    newName: $matches[0],
-                    method: $this->formatMethod($patternName),
-                    checkerName: $this->getName(),
-                    confidence: 0.85,
-                );
-            }
-        }
-
-        // Try platform-specific patterns
-        foreach (AppPatterns::getPlatformPatterns() as $patternName => $pattern) {
-            if (preg_match($pattern, $textstring, $matches)) {
-                return NameFixResult::fromMatch(
-                    newName: $matches[0],
-                    method: $this->formatMethod($patternName),
-                    checkerName: $this->getName(),
-                    confidence: 0.80,
-                );
-            }
-        }
-
-        // Finally try generic version pattern
-        if (preg_match(AppPatterns::WITH_VERSION, $textstring, $matches)) {
-            return NameFixResult::fromMatch(
-                newName: $matches[0],
-                method: $this->formatMethod('WITH_VERSION'),
-                checkerName: $this->getName(),
-                confidence: 0.70,
-            );
-        }
-
-        return null;
     }
 }

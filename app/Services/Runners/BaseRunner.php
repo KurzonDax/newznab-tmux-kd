@@ -106,6 +106,47 @@ abstract class BaseRunner
         return static fn (): string => (new CommandRunner($timeout))->run($command);
     }
 
+    /**
+     * Run one command per item through {@see self::runConcurrentTasks()}, $batchSize at a
+     * time. Each output is echoed and its task key handed to $onFinished; a failed batch is
+     * logged under $failureLabel and reported, and the next batch still runs.
+     *
+     * @template TItem
+     *
+     * @param  array<array-key, TItem>  $items
+     * @param  \Closure(TItem): list<string>  $command
+     * @param  \Closure(array-key): void  $onFinished
+     * @param  (\Closure(TItem, array-key): array-key)|null  $taskKey  Defaults to the item's key within its batch.
+     */
+    protected function runCommandBatches(
+        array $items,
+        int $batchSize,
+        \Closure $command,
+        \Closure $onFinished,
+        string $failureLabel,
+        ?\Closure $taskKey = null,
+        bool $preserveKeys = false,
+    ): void {
+        foreach (array_chunk($items, max(1, $batchSize), $preserveKeys) as $batchIndex => $batch) {
+            $tasks = [];
+            foreach ($batch as $idx => $item) {
+                $tasks[$taskKey === null ? $idx : $taskKey($item, $idx)] = $this->taskForCommand($command($item));
+            }
+
+            try {
+                $results = $this->runConcurrentTasks($tasks);
+
+                foreach ($results as $key => $output) {
+                    echo $output;
+                    $onFinished($key);
+                }
+            } catch (\Throwable $e) {
+                Log::error($failureLabel.' '.$e->getMessage());
+                cli()->error('Batch '.($batchIndex + 1).' failed: '.$e->getMessage());
+            }
+        }
+    }
+
     /** @return list<string> */
     protected function buildDnrArguments(string $args): array
     {

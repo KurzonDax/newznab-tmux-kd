@@ -129,16 +129,8 @@ final class ConsoleReleaseList extends ShelfReleaseList
      */
     public function genreMenuWith(array $menu, array $ticked): array
     {
-        $missing = array_values(array_diff(array_filter($ticked, 'is_int'), array_keys($menu)));
-        if ($missing === []) {
-            return $menu;
-        }
-        $unknown = array_key_exists(ConsoleReleaseFilters::GENRE_UNKNOWN, $menu) ? [ConsoleReleaseFilters::GENRE_UNKNOWN => $menu[ConsoleReleaseFilters::GENRE_UNKNOWN]] : [];
-        unset($menu[ConsoleReleaseFilters::GENRE_UNKNOWN]);
-        $menu += Genre::query()->whereIn('id', $missing)->pluck('title', 'id')->mapWithKeys(static fn (mixed $title, mixed $id): array => [(int) $id => (string) $title])->all();
-        uksort($menu, static fn (int|string $a, int|string $b): int => [mb_strtolower($menu[$a]), $a] <=> [mb_strtolower($menu[$b]), $b]);
-
-        return $menu + $unknown;
+        return self::withTickedGenres($menu, $ticked, ConsoleReleaseFilters::GENRE_UNKNOWN, static fn (array $missing): array => Genre::query()->whereIn('id', $missing)
+            ->pluck('title', 'id')->mapWithKeys(static fn (mixed $title, mixed $id): array => [(int) $id => (string) $title])->all());
     }
 
     /**

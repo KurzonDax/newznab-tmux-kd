@@ -41,10 +41,8 @@ class TvProcessingPipeline
 
     private ?TagFreeShowLookup $tagFreeLookup = null;
 
-    /**
-     * @var array<string, mixed>
-     */
-    protected array $stats = [
+    /** The statistics before any release is processed. */
+    private const array EMPTY_STATS = [
         'processed' => 0,
         'matched' => 0,
         'failed' => 0,
@@ -52,6 +50,11 @@ class TvProcessingPipeline
         'duration' => 0.0,
         'providers' => [],
     ];
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected array $stats = self::EMPTY_STATS;
 
     /**
      * @param  iterable<AbstractTvProviderPipe>  $pipes
@@ -234,14 +237,7 @@ class TvProcessingPipeline
      */
     protected function resetStats(): void
     {
-        $this->stats = [
-            'processed' => 0,
-            'matched' => 0,
-            'failed' => 0,
-            'skipped' => 0,
-            'duration' => 0.0,
-            'providers' => [],
-        ];
+        $this->stats = self::EMPTY_STATS;
     }
 
     /**

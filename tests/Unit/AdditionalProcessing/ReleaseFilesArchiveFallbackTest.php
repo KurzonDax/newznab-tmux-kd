@@ -149,6 +149,62 @@ class ReleaseFilesArchiveFallbackTest extends TestCase
     }
 
     #[Test]
+    public function it_uses_stored_release_files_to_recover_a_jpg_sample(): void
+    {
+        ReleaseFile::query()->create([
+            'releases_id' => 12,
+            'name' => 'cover.jpg',
+            'size' => 300,
+        ]);
+
+        $archive = Mockery::mock(ArchiveExtractionService::class);
+        $archive->shouldReceive('extractSpecificFiles')
+            ->once()
+            ->with('ARCHIVE', ['cover.jpg'], Mockery::type('string'), null)
+            ->andReturn(['cover.jpg' => 'JPG DATA']);
+
+        $download = Mockery::mock(UsenetDownloadService::class);
+        $download->shouldReceive('download')->once()->andReturn([
+            'success' => true,
+            'data' => 'ARCHIVE',
+            'groupUnavailable' => false,
+            'error' => null,
+        ]);
+
+        $media = Mockery::mock(MediaExtractionService::class);
+        $media->shouldReceive('isValidImage')->once()->andReturnUsing(function (string $path): bool {
+            $this->assertFileExists($path);
+
+            return true;
+        });
+        $media->shouldReceive('getJPGSample')->once()->with(Mockery::type('string'), 'guid-12')->andReturn(true);
+
+        $output = Mockery::mock(ConsoleOutputService::class);
+        $output->shouldReceive('echoJpgSaved')->once()->andReturnNull();
+
+        $config = $this->makeConfig();
+        $fallback = new ReleaseFilesArchiveFallback(
+            $archive,
+            $media,
+            $download,
+            Mockery::mock(ReleaseFileManager::class),
+            $output
+        );
+
+        $context = $this->makeContext(12);
+        $context->releaseGroupName = 'alt.binaries.test';
+        $context->nzbContents = [['title' => 'archive.part01.rar', 'segments' => ['<1>', '<2>']]];
+        $context->workPlan = (new AdditionalWorkPlanner($config))->plan(
+            $context->nzbContents,
+            $context->releaseGroupName,
+        );
+
+        $fallback->processJpgFromReleaseFiles($context);
+
+        $this->assertTrue($context->foundJPGSample);
+    }
+
+    #[Test]
     public function it_recovers_an_nfo_from_an_already_downloaded_archive_without_another_download(): void
     {
         $files = [['name' => 'release.nfo', 'size' => 200]];

@@ -36,16 +36,12 @@ class FilePrioritizer
 
     private const PRIORITY_OTHER = 50;
 
-    /**
-     * Generic DVD structure names and similar low-information files.
-     *
-     * @var list<string>
-     */
-    private const IGNORABLE_NAME_PATTERNS = [
-        '/^(?:audio|video)[._-]?ts$/i',
-        '/^vts[._-]?\d{1,2}[._-]?\d{1,2}$/i',
-        '/^\d{1,3}$/',
-    ];
+    private readonly FileNameCleaner $fileNameCleaner;
+
+    public function __construct(?FileNameCleaner $fileNameCleaner = null)
+    {
+        $this->fileNameCleaner = $fileNameCleaner ?? new FileNameCleaner;
+    }
 
     /**
      * Prioritize files for name matching.
@@ -243,7 +239,7 @@ class FilePrioritizer
      */
     protected function shouldIgnoreForNameMatching(string $filename): bool
     {
-        $baseName = $this->extractFilenameFromPath($filename);
+        $baseName = $this->fileNameCleaner->extractFilenameFromPath($filename);
 
         if (preg_match('/\.url$/i', $baseName)) {
             return true;
@@ -251,22 +247,13 @@ class FilePrioritizer
 
         $baseName = strtolower(trim((string) pathinfo($baseName, PATHINFO_FILENAME), " \t\n\r\0\x0B.-_"));
 
-        foreach (self::IGNORABLE_NAME_PATTERNS as $pattern) {
+        foreach (FileNameCleaner::IGNORABLE_NAME_PATTERNS as $pattern) {
             if (preg_match($pattern, $baseName)) {
                 return true;
             }
         }
 
         return false;
-    }
-
-    protected function extractFilenameFromPath(string $filename): string
-    {
-        if (preg_match('/[\\\\\/]([^\\\\\/]+)$/', $filename, $match)) {
-            return $match[1];
-        }
-
-        return $filename;
     }
 
     /**

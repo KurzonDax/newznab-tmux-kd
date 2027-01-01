@@ -486,7 +486,7 @@ class TmuxMonitorService
         }
 
         // Calculate percentages for category counts (as % of total categorized releases)
-        $categoryKeys = ['tv', 'movies', 'audio', 'books', 'console', 'pc', 'xxx', 'misc'];
+        $categoryKeys = array_keys($this->categoryRanges());
 
         // Sum all category counts to get the true total
         $totalCategorized = 0;

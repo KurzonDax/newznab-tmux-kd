@@ -19,24 +19,19 @@ final class ReleaseIndexProjection
     {
         $isSqlite = DB::connection()->getDriverName() === 'sqlite';
         $mediaInfo = self::mediaInfoQuery();
-        $filename = $isSqlite
-            ? "COALESCE((SELECT GROUP_CONCAT(rf.name, ' ') FROM release_files rf WHERE rf.releases_id = r.id), '')"
-            : "COALESCE((SELECT GROUP_CONCAT(rf.name SEPARATOR ' ') FROM release_files rf WHERE rf.releases_id = r.id), '')";
-        $audioFormat = $isSqlite
-            ? "COALESCE((SELECT GROUP_CONCAT(ad.audioformat, ' ') FROM audio_data ad WHERE ad.releases_id = r.id), '')"
-            : "COALESCE((SELECT GROUP_CONCAT(ad.audioformat SEPARATOR ' ') FROM audio_data ad WHERE ad.releases_id = r.id), '')";
-        $audioChannels = $isSqlite
-            ? "COALESCE((SELECT GROUP_CONCAT(ad.audiochannels, ' ') FROM audio_data ad WHERE ad.releases_id = r.id), '')"
-            : "COALESCE((SELECT GROUP_CONCAT(ad.audiochannels SEPARATOR ' ') FROM audio_data ad WHERE ad.releases_id = r.id), '')";
-        $audioLanguage = $isSqlite
-            ? "COALESCE((SELECT GROUP_CONCAT(ad.audiolanguage, ' ') FROM audio_data ad WHERE ad.releases_id = r.id), '')"
-            : "COALESCE((SELECT GROUP_CONCAT(ad.audiolanguage SEPARATOR ' ') FROM audio_data ad WHERE ad.releases_id = r.id), '')";
-        $subtitleLanguage = $isSqlite
-            ? "COALESCE((SELECT GROUP_CONCAT(rs.subslanguage, ' ') FROM release_subtitles rs WHERE rs.releases_id = r.id), '')"
-            : "COALESCE((SELECT GROUP_CONCAT(rs.subslanguage SEPARATOR ' ') FROM release_subtitles rs WHERE rs.releases_id = r.id), '')";
-        $animeTitles = $isSqlite
-            ? "COALESCE((SELECT GROUP_CONCAT(at.title, ' ') FROM anidb_titles at WHERE at.anidbid = r.anidbid), '')"
-            : "COALESCE((SELECT GROUP_CONCAT(at.title SEPARATOR ' ') FROM anidb_titles at WHERE at.anidbid = r.anidbid), '')";
+        // A correlated scalar subquery joining one column's values with spaces. SQLite's GROUP_CONCAT
+        // takes no separator beside DISTINCT, so a distinct list aggregates a SELECT DISTINCT.
+        $spaced = static fn (string $column, string $from, bool $distinct = false): string => match (true) {
+            ! $isSqlite => '(SELECT GROUP_CONCAT('.($distinct ? 'DISTINCT ' : '')."{$column} SEPARATOR ' ') {$from})",
+            $distinct => "(SELECT GROUP_CONCAT(spaced.value, ' ') FROM (SELECT DISTINCT {$column} AS value {$from}) spaced)",
+            default => "(SELECT GROUP_CONCAT({$column}, ' ') {$from})",
+        };
+        $filename = 'COALESCE('.$spaced('rf.name', 'FROM release_files rf WHERE rf.releases_id = r.id').", '')";
+        $audioFormat = 'COALESCE('.$spaced('ad.audioformat', 'FROM audio_data ad WHERE ad.releases_id = r.id').", '')";
+        $audioChannels = 'COALESCE('.$spaced('ad.audiochannels', 'FROM audio_data ad WHERE ad.releases_id = r.id').", '')";
+        $audioLanguage = 'COALESCE('.$spaced('ad.audiolanguage', 'FROM audio_data ad WHERE ad.releases_id = r.id').", '')";
+        $subtitleLanguage = 'COALESCE('.$spaced('rs.subslanguage', 'FROM release_subtitles rs WHERE rs.releases_id = r.id').", '')";
+        $animeTitles = 'COALESCE('.$spaced('at.title', 'FROM anidb_titles at WHERE at.anidbid = r.anidbid').", '')";
         $categoryName = $isSqlite
             ? "cp.title || ' > ' || c.title"
             : "CONCAT(cp.title, ' > ', c.title)";
@@ -57,13 +52,6 @@ final class ReleaseIndexProjection
         $musicAlbumTitle = "COALESCE(CASE WHEN mbi.state IN ({$albumStates}) THEN "
             .$join('mbi.accepted_title', 'NULLIF(mbi.accepted_edition_title, mbi.accepted_title)', 'mbi.accepted_aliases')
             .' END, musicinfo.title)';
-        // A correlated scalar subquery joining one column's values with spaces. SQLite's GROUP_CONCAT
-        // takes no separator beside DISTINCT, so a distinct list aggregates a SELECT DISTINCT.
-        $spaced = static fn (string $column, string $from, bool $distinct = false): string => match (true) {
-            ! $isSqlite => '(SELECT GROUP_CONCAT('.($distinct ? 'DISTINCT ' : '')."{$column} SEPARATOR ' ') {$from})",
-            $distinct => "(SELECT GROUP_CONCAT(spaced.value, ' ') FROM (SELECT DISTINCT {$column} AS value {$from}) spaced)",
-            default => "(SELECT GROUP_CONCAT({$column}, ' ') {$from})",
-        };
         $albumTracks = 'FROM musicbrainz_release_tracks mrt WHERE mrt.musicbrainz_release_id = mbi.musicbrainz_release_id';
         $musicTracks = "COALESCE(CASE WHEN mbi.state = {$recordingState} THEN mbi.accepted_title WHEN mbi.state IN ({$albumStates}) THEN "
             .$join($spaced('mrt.title', $albumTracks), $spaced('mrt.artist_credit', $albumTracks, distinct: true))

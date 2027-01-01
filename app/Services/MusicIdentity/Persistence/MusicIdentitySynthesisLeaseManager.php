@@ -47,7 +47,7 @@ final readonly class MusicIdentitySynthesisLeaseManager
                 ->where('id', $attempt->id)
                 ->update([
                     'lease_token' => $workerToken,
-                    'lease_expires_at' => $this->leaseExpiry(),
+                    'lease_expires_at' => MusicIdentityConfiguration::leaseExpiry(),
                     'updated_at' => now(),
                 ]);
 
@@ -90,10 +90,5 @@ final readonly class MusicIdentitySynthesisLeaseManager
     private function algorithmVersion(): string
     {
         return MusicIdentityConfiguration::algorithmVersion();
-    }
-
-    private function leaseExpiry(): \DateTimeInterface
-    {
-        return now()->addSeconds(max(1, (int) config('music-identity.lease_seconds', 300)));
     }
 }

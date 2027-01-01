@@ -18,12 +18,18 @@ final class RecoveryFrontierConflicts
             $query->forceIndex('recovery_conflict_span');
         }
 
-        return $query->where(function (Builder $ranges) use ($first, $last): void {
+        return self::spanOverlapping($query, 'first_article', 'last_article', $first, $last);
+    }
+
+    /** Restricts span-bucketed rows to those whose [$firstColumn, $lastColumn] range overlaps [$first, $last]. */
+    public static function spanOverlapping(Builder $query, string $firstColumn, string $lastColumn, int $first, int $last): Builder
+    {
+        return $query->where(function (Builder $ranges) use ($firstColumn, $lastColumn, $first, $last): void {
             for ($bucket = 0; $bucket < 16; $bucket++) {
                 $width = $bucket === 15 ? PHP_INT_MAX : 1 << (4 * ($bucket + 1));
-                $ranges->orWhere(function (Builder $range) use ($bucket, $width, $first, $last): void {
-                    $range->where('span_bucket', $bucket)->whereBetween('first_article', [max(1, $first - $width + 1), $last])
-                        ->where('last_article', '>=', $first);
+                $ranges->orWhere(function (Builder $range) use ($bucket, $width, $firstColumn, $lastColumn, $first, $last): void {
+                    $range->where('span_bucket', $bucket)->whereBetween($firstColumn, [max(1, $first - $width + 1), $last])
+                        ->where($lastColumn, '>=', $first);
                 });
             }
         });

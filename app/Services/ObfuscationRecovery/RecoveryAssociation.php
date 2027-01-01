@@ -81,20 +81,20 @@ final class RecoveryAssociation
             if ($article->total !== $expected || $article->fileSize !== $file->size) {
                 throw new InvalidArgumentException('anchor_declaration_conflict');
             }
-            if ($article->begin !== ($article->part - 1) * 716800 + 1 || $article->end !== min($article->part * 716800, $file->size)) {
+            if ($article->begin !== ($article->part - 1) * RecoveryFilePlan::CHUNK_BYTES + 1 || $article->end !== min($article->part * RecoveryFilePlan::CHUNK_BYTES, $file->size)) {
                 throw new InvalidArgumentException('anchor_range_conflict');
             }
             if ($article->part !== 1) {
                 continue;
             }
-            $prefixLength = min(16384, $file->size);
-            if ($article->begin !== 1 || $article->end !== min(716800, $file->size)) {
+            $prefixLength = min(RecoveryFilePlan::PREFIX_BYTES, $file->size);
+            if ($article->begin !== 1 || $article->end !== min(RecoveryFilePlan::CHUNK_BYTES, $file->size)) {
                 throw new InvalidArgumentException('anchor_range_conflict');
             }
             if (strlen($article->data) < $prefixLength || md5(substr($article->data, 0, $prefixLength), true) !== $file->prefixMd5) {
                 throw new InvalidArgumentException('anchor_content_conflict');
             }
-            if ($file->size <= 16384 && (! $article->complete || md5($article->data, true) !== $file->md5)) {
+            if ($file->size <= RecoveryFilePlan::PREFIX_BYTES && (! $article->complete || md5($article->data, true) !== $file->md5)) {
                 throw new InvalidArgumentException('incomplete_small_file_anchor');
             }
             if ($anchor !== null) {
@@ -106,7 +106,7 @@ final class RecoveryAssociation
                 || ($format === 'rar4' && $declaredFormat !== 'rar4')) {
                 throw new InvalidArgumentException('unsupported_or_conflicting_format');
             }
-            $anchor = ['message_id' => $target, 'format' => $format, 'observed_format' => $observed, 'small_file_verified' => $file->size <= 16384, 'article' => $article];
+            $anchor = ['message_id' => $target, 'format' => $format, 'observed_format' => $observed, 'small_file_verified' => $file->size <= RecoveryFilePlan::PREFIX_BYTES, 'article' => $article];
         }
         if ($anchor === null) {
             throw new InvalidArgumentException('missing_part_one_anchor');

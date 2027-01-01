@@ -18,7 +18,7 @@ class RedisProbe implements ServiceProbeInterface
 
     public function probe(): ProbeResult
     {
-        if (! config('status-probes.redis.probe', true)) {
+        if (! config('status-probes.redis.probe')) {
             return new ProbeResult(
                 ok: true,
                 responseTimeMs: 0,
@@ -27,7 +27,7 @@ class RedisProbe implements ServiceProbeInterface
             );
         }
 
-        if (config('status-probes.redis.only_when_used', true) && ! $this->applicationUsesRedis()) {
+        if (config('status-probes.redis.only_when_used') && ! $this->applicationUsesRedis()) {
             return new ProbeResult(
                 ok: true,
                 responseTimeMs: 0,

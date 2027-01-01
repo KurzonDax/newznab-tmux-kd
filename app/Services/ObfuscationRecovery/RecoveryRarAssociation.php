@@ -82,7 +82,7 @@ final class RecoveryRarAssociation
             }
             $total = $file['expected_total'];
             if ($terminal->part !== $total || $terminal->total !== $total || $terminal->fileSize !== $protected->size
-                || $terminal->begin !== ($total - 1) * 716800 + 1 || $terminal->end !== $protected->size) {
+                || $terminal->begin !== ($total - 1) * RecoveryFilePlan::CHUNK_BYTES + 1 || $terminal->end !== $protected->size) {
                 throw new InvalidArgumentException('rar_terminal_declaration_conflict');
             }
             $file['anchor'] = $anchor;

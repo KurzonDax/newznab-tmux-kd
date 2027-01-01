@@ -65,8 +65,8 @@ final class RecoveryEnrichmentResume
                 $requests = DB::table('obfuscation_recovery_targets')->where('publication_id', $publication->id)->where('file_id', $target->file_id)->pluck('request_digest');
                 $fileSpent = (int) DB::table('obfuscation_recovery_attempts')->whereIn('budget_id', $budgets->where('purpose', 'enrichment')->pluck('id'))
                     ->whereIn('request_digest', $requests)->sum('debited_bytes');
-                $fileLimit = $plan->algorithm === RecoveryAlgorithm::Rar || $plan->multiMediaInventory() ? 2097152 : 4194304;
-                if (! $reusable && ($attempts->count() >= 2 || $config->enrichmentReleaseBytes - $spent < 2097152 || $fileLimit - $fileSpent < 2097152)) {
+                $fileLimit = $plan->enrichmentFileByteLimit();
+                if (! $reusable && ($attempts->count() >= 2 || $config->enrichmentReleaseBytes - $spent < RecoveryEnrichmentDownload::RESERVATION_BYTES || $fileLimit - $fileSpent < RecoveryEnrichmentDownload::RESERVATION_BYTES)) {
                     return false;
                 }
                 $work = DB::table('obfuscation_recovery_work')->where('bundle_id', $bundle->id)->where('revision', $plan->revision)

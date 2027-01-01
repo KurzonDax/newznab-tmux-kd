@@ -106,6 +106,18 @@ final class ManticoreIndexRegistryTest extends TestCase
     }
 
     #[Test]
+    public function inspectable_settings_leave_out_what_manticore_omits_in_a_stable_order(): void
+    {
+        $fullText = ['min_infix_len' => 2, 'index_field_lengths' => 1];
+
+        self::assertSame($fullText, ManticoreIndexRegistry::inspectableSettings());
+        self::assertSame($fullText, ManticoreIndexRegistry::inspectableSettings('releases'));
+        self::assertSame($fullText, ManticoreIndexRegistry::inspectableSettings('music'));
+        self::assertSame($fullText, ManticoreIndexRegistry::inspectableSettings('unknown'));
+        self::assertSame([...$fullText, 'min_prefix_len' => 2], ManticoreIndexRegistry::inspectableSettings('movies'));
+    }
+
+    #[Test]
     public function it_parses_manticore_28_bundled_settings_response(): void
     {
         $actual = ['settings' => "min_infix_len = 2\nindex_field_lengths = 1"];

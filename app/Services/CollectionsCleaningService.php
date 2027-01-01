@@ -40,6 +40,21 @@ class CollectionsCleaningService
     public const int REGEX_MUSIC_MATCH = -20;
 
     /**
+     * Size and yEnc marker clean-up shared by the generic and music subject cleaners.
+     */
+    private const string SIZE_MARKERS = '/\d{1,3}([,.\\/])\d{1,3}\s([kmg])b|(])?\s\d+KB\s(yENC)?|"?\s\d+\sbytes?|[- ]?\d+([.,])?\d+\s([gkm])?B\s-?(\s?yenc)?|\s\(d{1,3},\d{1,3}\s{K,M,G}B\)\s|yEnc \d+k$|{\d+ yEnc bytes}|yEnc \d+ |\(\d+ ?([kmg])?b(ytes)?\) yEnc$/i';
+
+    /**
+     * AutoRarPar and yEnc marker clean-up shared by the generic and music subject cleaners.
+     */
+    private const string AUTORARPAR_MARKERS = '/AutoRarPar\d{1,5}|\(\d+\)\s?yEnc|\d+(Amateur|Classic)| \d{4,}[a-z]{4,} |.vol\d+\+\d+|.part\d+/i';
+
+    /**
+     * File extension clean-up shared by the generic and music subject cleaners.
+     */
+    private const string FILE_EXTENSIONS = '/(-? [a-z0-9]+-?|\(?\d{4}\)?([_-])[a-z0-9]+)\.jpg"?| [a-z0-9]+\.mu3"?|((\d{1,3})?\.part(\d{1,5})?|sample|- Partie \d+)?([._-]+(?:screens?|proofs?|thumbs?|samples?))?\.(7z|\d{3}(?=([\s"]))|avi|diz|docx?|epub|idx|iso|jpg|m3u|m4a|mds|mkv|mobi|mp4|nfo|nzb|par(\s?2|")|pdf|rar|rev|rtf|r\d\d|sfv|srs|srr|sub|txt|vol.+(par2)|xls|zip|z{2,3})"?|(\s|(\d{2,3})?-)\d{2,3}\.mp3|\d{2,3}\.pdf|\.part\d{1,4}\./i';
+
+    /**
      * Cached file extension patterns
      */
     public string $e0;
@@ -175,13 +190,13 @@ class CollectionsCleaningService
         // - Random/generic metadata
         $cleanSubject = preg_replace([
             // File sizes and yEnc markers
-            '/\d{1,3}([,.\\/])\d{1,3}\s([kmg])b|(])?\s\d+KB\s(yENC)?|"?\s\d+\sbytes?|[- ]?\d+([.,])?\d+\s([gkm])?B\s-?(\s?yenc)?|\s\(d{1,3},\d{1,3}\s{K,M,G}B\)\s|yEnc \d+k$|{\d+ yEnc bytes}|yEnc \d+ |\(\d+ ?([kmg])?b(ytes)?\) yEnc$/i',
+            self::SIZE_MARKERS,
             // AutoRarPar and yEnc markers
-            '/AutoRarPar\d{1,5}|\(\d+\)\s?yEnc|\d+(Amateur|Classic)| \d{4,}[a-z]{4,} |.vol\d+\+\d+|.part\d+/i',
+            self::AUTORARPAR_MARKERS,
             // Part/file numbering patterns
             '/((( \(\d\d\) -|(\d\d)? - \d\d\.|\d{4} \d\d -) | - \d\d-| \d\d\. [a-z]).+| \d\d of \d\d| \dof\d)\.mp3"?|([<)(\[\s])\d{1,5}(?:\/|[\s_](?:of|vd|van)[\s_]|-)\d{1,5}([>)\]\s:]|$)|\(\d{1,3}\|\d{1,3}\)|[^\d]{4}-\d{1,3}-\d{1,3}\.|\s\d{1,3}\sof\s\d{1,3}\.|\s\d{1,3}\/\d{1,3}|\d{1,3}of\d{1,3}\.|^\d{1,3}\/\d{1,3}\s|\d{1,3} - of \d{1,3}/i',
             // File extensions and common patterns
-            '/(-? [a-z0-9]+-?|\(?\d{4}\)?([_-])[a-z0-9]+)\.jpg"?| [a-z0-9]+\.mu3"?|((\d{1,3})?\.part(\d{1,5})?|sample|- Partie \d+)?([._-]+(?:screens?|proofs?|thumbs?|samples?))?\.(7z|\d{3}(?=([\s"]))|avi|diz|docx?|epub|idx|iso|jpg|m3u|m4a|mds|mkv|mobi|mp4|nfo|nzb|par(\s?2|")|pdf|rar|rev|rtf|r\d\d|sfv|srs|srr|sub|txt|vol.+(par2)|xls|zip|z{2,3})"?|(\s|(\d{2,3})?-)\d{2,3}\.mp3|\d{2,3}\.pdf|\.part\d{1,4}\./i',
+            self::FILE_EXTENSIONS,
             // Cached extension patterns
             '/'.$this->e0.'/i',
         ], ' ', $subject);
@@ -210,11 +225,11 @@ class CollectionsCleaningService
             // Remove anything between quotes (too much variance)
             '/".+"/i',
             // File extensions
-            '/(-? [a-z0-9]+-?|\(?\d{4}\)?([_-])[a-z0-9]+)\.jpg"?| [a-z0-9]+\.mu3"?|((\d{1,3})?\.part(\d{1,5})?|sample|- Partie \d+)?([._-]+(?:screens?|proofs?|thumbs?|samples?))?\.(7z|\d{3}(?=([\s"]))|avi|diz|docx?|epub|idx|iso|jpg|m3u|m4a|mds|mkv|mobi|mp4|nfo|nzb|par(\s?2|")|pdf|rar|rev|rtf|r\d\d|sfv|srs|srr|sub|txt|vol.+(par2)|xls|zip|z{2,3})"?|(\s|(\d{2,3})?-)\d{2,3}\.mp3|\d{2,3}\.pdf|\.part\d{1,4}\./i',
+            self::FILE_EXTENSIONS,
             // File sizes
-            '/\d{1,3}([,.\\/])\d{1,3}\s([kmg])b|(])?\s\d+KB\s(yENC)?|"?\s\d+\sbytes?|[- ]?\d+[.,]?\d+\s([gkm])?B\s-?(\s?yenc)?|\s\(d{1,3},\d{1,3}\s{K,M,G}B\)\s|yEnc \d+k$|{\d+ yEnc bytes}|yEnc \d+ |\(\d+ ?([kmg])?b(ytes)?\) yEnc$/i',
+            self::SIZE_MARKERS,
             // AutoRarPar and yEnc markers
-            '/AutoRarPar\d{1,5}|\(\d+\)\s?yEnc|\d+(Amateur|Classic)| \d{4,}[a-z]{4,} |.vol\d+\+\d+|.part\d+/i',
+            self::AUTORARPAR_MARKERS,
         ], ' ', $this->subject);
 
         $cleanSubject = $this->normalizeString($cleanSubject);

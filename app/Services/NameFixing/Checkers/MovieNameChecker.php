@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\NameFixing\Checkers;
 
-use App\Services\NameFixing\Data\NameFixResult;
 use App\Services\NameFixing\Patterns\MoviePatterns;
 
 /**
@@ -47,52 +46,5 @@ class MovieNameChecker extends AbstractNameChecker
         ];
 
         return $methodMap[$patternName] ?? $this->patternNameToMethod($patternName);
-    }
-
-    /**
-     * {@inheritdoc}
-     *
-     * Override to provide more specific movie checking with pattern priority.
-     */
-    public function check(object $release, string $textstring): ?NameFixResult
-    {
-        // Try 4K/UHD patterns first (most specific and modern)
-        foreach (MoviePatterns::get4KPatterns() as $patternName => $pattern) {
-            if (preg_match($pattern, $textstring, $matches)) {
-                return NameFixResult::fromMatch(
-                    newName: $matches[0],
-                    method: $this->formatMethod($patternName),
-                    checkerName: $this->getName(),
-                    confidence: 0.95,
-                );
-            }
-        }
-
-        // Then try standard patterns in order of specificity
-        $standardPatterns = [
-            'STREAMING_HD' => MoviePatterns::STREAMING_HD,
-            'YEAR_RES_VCODEC' => MoviePatterns::YEAR_RES_VCODEC,
-            'YEAR_SOURCE_VCODEC_RES' => MoviePatterns::YEAR_SOURCE_VCODEC_RES,
-            'YEAR_SOURCE_VCODEC_ACODEC' => MoviePatterns::YEAR_SOURCE_VCODEC_ACODEC,
-            'RES_SOURCE_ACODEC_VCODEC' => MoviePatterns::RES_SOURCE_ACODEC_VCODEC,
-            'RES_ACODEC_SOURCE_YEAR' => MoviePatterns::RES_ACODEC_SOURCE_YEAR,
-            'MULTI_LANGUAGE' => MoviePatterns::MULTI_LANGUAGE,
-            'GENERIC' => MoviePatterns::GENERIC,
-        ];
-
-        foreach ($standardPatterns as $patternName => $pattern) {
-            if (preg_match($pattern, $textstring, $matches)) {
-                $confidence = $patternName === 'GENERIC' ? 0.70 : 0.85;
-
-                return NameFixResult::fromMatch(
-                    newName: $matches[0],
-                    method: $this->formatMethod($patternName),
-                    checkerName: $this->getName(),
-                    confidence: $confidence,
-                );
-            }
-        }
-
-        return null;
     }
 }

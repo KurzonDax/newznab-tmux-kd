@@ -205,12 +205,31 @@ final readonly class ProcessingConfiguration
     }
 
     /**
+     * The tool timeout in seconds: the configured value, else 60 when unset or 0.
+     */
+    public function toolTimeoutSeconds(): int
+    {
+        return $this->timeoutSeconds > 0 ? $this->timeoutSeconds : 60;
+    }
+
+    /**
      * Build the kill string for timeout command wrapper.
      */
     public function getKillString(): string
     {
-        if ($this->timeoutPath && $this->timeoutSeconds > 0) {
-            return '"'.$this->timeoutPath.'" --foreground --signal=KILL '.$this->timeoutSeconds.' "';
+        return self::killString($this->timeoutPath, $this->timeoutSeconds);
+    }
+
+    /**
+     * Build the kill string prefix for a timeout command wrapper.
+     *
+     * Returns only the opening quote when no timeout binary is configured or
+     * the timeout is not positive.
+     */
+    public static function killString(string|false $timeoutPath, int $timeoutSeconds): string
+    {
+        if ($timeoutPath && $timeoutSeconds > 0) {
+            return '"'.$timeoutPath.'" --foreground --signal=KILL '.$timeoutSeconds.' "';
         }
 
         return '"';

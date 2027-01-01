@@ -17,7 +17,7 @@ final class RecoveryBundleRefresh
 
     public function step(): ?int
     {
-        $cutoff = now()->subHours(min(RecoveryConfig::fromSettings()->retentionHours, 876000))->getTimestampMs();
+        $cutoff = now()->subHours(RecoveryConfig::fromSettings()->boundedRetentionHours())->getTimestampMs();
         // Inactive runs are covered by their replacement or were purged; runs past retention have no live window to settle on.
         // One bounded statement with the predicate in its own WHERE, so a run reactivated meanwhile keeps its flag.
         DB::table('obfuscation_recovery_runs')->where('bundle_dirty', true)
@@ -62,10 +62,10 @@ final class RecoveryBundleRefresh
             }
             $first = min(array_column($runs, 'start_ms'));
             $last = max(array_column($runs, 'end_ms'));
-            $gap = $seed->profile === RecoveryAlgorithm::Media->value ? 30000 : 3000;
+            $gap = $seed->profile === RecoveryAlgorithm::Media->value ? RecoveryFormation::MEDIA_BUNDLE_GAP_MS : RecoveryFormation::RUN_GAP_MS;
             $query = DB::table('obfuscation_recovery_bundles')->where('source_epoch', $seed->source_epoch)->where('groups_id', $seed->groups_id)
                 ->where('profile', $seed->profile)->where('state', '!=', 'coalesced')
-                ->whereBetween('start_ms', [max(0, $first - 21600000 - $gap), $last + $gap])->where('end_ms', '>=', max(0, $first - $gap));
+                ->whereBetween('start_ms', [max(0, $first - RecoveryFormation::CANDIDATE_SPAN_CAP_MS - $gap), $last + $gap])->where('end_ms', '>=', max(0, $first - $gap));
             if ($seed->profile === RecoveryAlgorithm::Rar->value) {
                 $query->where('key_digest', $seed->partition_value);
             }
@@ -155,7 +155,7 @@ final class RecoveryBundleRefresh
         DB::table('obfuscation_recovery_runs')->where('id', $run->id)->update(['bundle_dirty' => false]);
         DB::table('obfuscation_recovery_runs')->where('source_epoch', $run->source_epoch)->where('groups_id', $run->groups_id)
             ->where('capture_generation', $run->capture_generation)->where('profile', $run->profile)->where('active', true)
-            ->whereBetween('start_ms', [max(0, (int) $run->start_ms - 21630000), (int) $run->end_ms + 30000])
-            ->where('end_ms', '>=', max(0, (int) $run->start_ms - 30000))->update(['bundle_dirty' => true]);
+            ->whereBetween('start_ms', [max(0, (int) $run->start_ms - (RecoveryFormation::CANDIDATE_SPAN_CAP_MS + RecoveryFormation::MEDIA_BUNDLE_GAP_MS)), (int) $run->end_ms + RecoveryFormation::MEDIA_BUNDLE_GAP_MS])
+            ->where('end_ms', '>=', max(0, (int) $run->start_ms - RecoveryFormation::MEDIA_BUNDLE_GAP_MS))->update(['bundle_dirty' => true]);
     }
 }

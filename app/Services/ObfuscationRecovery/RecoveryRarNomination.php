@@ -29,11 +29,11 @@ final class RecoveryRarNomination
                 || ($timestamp === (int) $previous->embedded_timestamp_ms && strcmp($row->message_id, $previous->message_id) <= 0))) {
                 throw new InvalidArgumentException('unsorted_recovery_headers');
             }
-            if ($previous !== null && $timestamp - (int) $previous->embedded_timestamp_ms > 3000) {
+            if ($previous !== null && $timestamp - (int) $previous->embedded_timestamp_ms > RecoveryFormation::RUN_GAP_MS) {
                 throw new InvalidArgumentException('multiple_rar_runs');
             }
             $sizes[] = $bytes;
-            if (count($sizes) > 500000 || $timestamp - $firstTimestamp > 21600000) {
+            if (count($sizes) > RecoveryFormation::CANDIDATE_COUNT_CAP || $timestamp - $firstTimestamp > RecoveryFormation::CANDIDATE_SPAN_CAP_MS) {
                 throw new InvalidArgumentException('candidate_structural_cap');
             }
             hash_update($digest, $this->projection($row));

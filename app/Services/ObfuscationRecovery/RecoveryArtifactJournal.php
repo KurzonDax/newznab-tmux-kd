@@ -8,6 +8,8 @@ use PDO;
 
 final class RecoveryArtifactJournal
 {
+    public const int BLOCK_BYTES = 65536;
+
     private readonly PDO $database;
 
     public function __construct(string $root)
@@ -40,7 +42,7 @@ final class RecoveryArtifactJournal
         try {
             $insert = $this->database->prepare('INSERT OR IGNORE INTO blocks(artifact, offset, digest) VALUES (?, ?, ?)');
             foreach ($digests as $index => $digest) {
-                $insert->execute([$artifact, $index * 65536, $digest]);
+                $insert->execute([$artifact, $index * self::BLOCK_BYTES, $digest]);
             }
             $this->database->commit();
         } catch (\Throwable $error) {

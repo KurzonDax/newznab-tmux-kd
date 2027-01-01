@@ -1181,7 +1181,11 @@ class ArchiveExtractionService
     }
 
     /**
-     * Extract a specific file using unrar.
+     * Write archive data to a temporary file, extract one entry with an
+     * external tool and return the entry's bytes. Both temporary paths are
+     * removed afterwards.
+     *
+     * @param  callable(string, string): string  $commandBuilder
      */
     private function extractFileViaExternalTool(
         string $compressedData,
@@ -1190,44 +1194,30 @@ class ArchiveExtractionService
         string $archiveExtension,
         callable $commandBuilder
     ): ?string {
+        $extractDir = $tmpPath.'extract_'.uniqid('', true).'/';
+        $archiveFile = $tmpPath.'archive_'.uniqid('', true).'.'.$archiveExtension;
+
         try {
-            $extractDir = $tmpPath.'extract_'.uniqid('', true).'/';
             if (! File::isDirectory($extractDir)) {
                 File::makeDirectory($extractDir, 0777, true, true);
             }
 
-            $archiveFile = $tmpPath.'archive_'.uniqid('', true).'.'.$archiveExtension;
             File::put($archiveFile, $compressedData);
 
-            ($this->commandRunner)($commandBuilder($archiveFile, $extractDir));
+            $extractedPath = $this->extractFileAtPathViaExternalTool(
+                $filename,
+                $extractDir,
+                static fn (string $destinationDir): string => $commandBuilder($archiveFile, $destinationDir),
+            );
 
-            File::delete($archiveFile);
-
-            // Look for extracted file
-            $extractedPath = $extractDir.basename($filename);
-            if (File::isFile($extractedPath)) {
-                $content = File::get($extractedPath);
-                File::deleteDirectory($extractDir);
-
-                return $content;
-            }
-
-            // Try to find it with glob
-            $files = File::allFiles($extractDir);
-            foreach ($files as $file) {
-                if (strtolower($file->getFilename()) === strtolower(basename($filename))) {
-                    $content = File::get($file->getPathname());
-                    File::deleteDirectory($extractDir);
-
-                    return $content;
-                }
-            }
-
-            File::deleteDirectory($extractDir);
+            return $extractedPath === null ? null : File::get($extractedPath);
         } catch (\Throwable $e) {
             if ($this->config->debugMode) {
                 Log::debug('External extraction failed: '.$e->getMessage());
             }
+        } finally {
+            File::delete($archiveFile);
+            File::deleteDirectory($extractDir);
         }
 
         return null;

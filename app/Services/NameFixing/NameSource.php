@@ -79,33 +79,10 @@ enum NameSource: string
         };
     }
 
-    /** The `releases.name_source` an accepted rename stores. */
+    /** The `releases.name_source` an accepted rename stores: its type() label without the separator. */
     public function storedName(): ?string
     {
-        return match ($this) {
-            self::NfoExtract, self::NfoPreDbMatch, self::NfoPattern => 'NFO',
-            self::Par2File, self::Par2NzbSplitWrapper, self::Par2PreDbMatch => 'PAR2',
-            self::FileName, self::FileNzbSplitWrapper, self::FileDescriptiveTitle, self::FilePreDbFilenameMatch,
-            self::FileRarInfoName, self::FileRarInfoPreDb, self::FileOriginalSubject, self::FileOriginalSubjectPreDb,
-            self::FileReleaseInform => 'Filenames',
-            self::XxxFile => 'XXX filenames',
-            self::MediaMovieName, self::MediaDescriptiveTitle => 'Mediainfo',
-            self::SrrFile => 'SRR',
-            self::Crc32Donor => 'CRC32',
-            self::Par2HashDonor => 'PAR2 hash',
-            self::UidElection => 'UID',
-            self::SrrdbArchiveCrc, self::SrrdbAttach => 'SRRDB',
-            self::PreDbFullText => 'PreDB FT Exact',
-            self::PreDbFileMatch => 'PreDB file match',
-            self::PreDbExactAttach => 'PreDB exact',
-            self::SizeMismatch => null,
-            self::RecoveryInventory => 'Recovery inventory',
-            self::AudioTags => 'Audio tags',
-            self::MusicBrainz => 'MusicBrainz',
-            self::BookTitle => 'Book title',
-            self::NzbSplitRepair => 'NZBSPLIT repair',
-            self::BookSubjectRepair => 'Book subject repair',
-        };
+        return ReleaseUpdateService::nameSource($this->type());
     }
 
     /**

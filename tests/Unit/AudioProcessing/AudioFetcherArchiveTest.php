@@ -350,6 +350,38 @@ class AudioFetcherArchiveTest extends TestCase
     }
 
     #[Test]
+    public function two_short_stored_entries_keep_the_file_of_the_longer_second_entry(): void
+    {
+        $files = [
+            ['name' => '01-intro.flac', 'size' => 8, 'compressed' => 0, 'range' => '0-7'],
+            ['name' => '02-outro.flac', 'size' => 8, 'compressed' => 0, 'range' => '8-15'],
+        ];
+        $archive = Mockery::mock(ArchiveExtractionService::class);
+        $archive->shouldReceive('listArchiveContentsAtPath')->once()->andReturn([
+            'files' => $files,
+            'hasPassword' => false,
+        ]);
+        $archive->shouldReceive('carveStoredFileChunkToPath')
+            ->twice()
+            ->andReturnUsing(function (string $archivePath, array $entry, string $outputPath): bool {
+                file_put_contents($outputPath, 'abcdefgh');
+
+                return true;
+            });
+        $lengthProbe = Mockery::mock(AudioDecodableLengthProbe::class);
+        $lengthProbe->shouldReceive('demuxedSeconds')->twice()->andReturn(10.0, 20.0);
+
+        $result = $this->fetch($archive, volumes: 1, lengthProbe: $lengthProbe);
+
+        $this->assertTrue($result->succeeded(), $result->reason);
+        $this->assertSame('02-outro.flac', $result->sampledFilename);
+        $this->assertSame(20.0, $result->decodedDurationSeconds);
+        $this->assertNotNull($result->path);
+        $this->assertFileExists($result->path);
+        $this->assertNoArchivePartsRemain();
+    }
+
+    #[Test]
     public function completed_entry_metadata_duration_advances_past_a_short_audio_entry(): void
     {
         $archive = $this->archiveWithNamedAudioEntries(['01-intro.flac', '02-song.flac']);

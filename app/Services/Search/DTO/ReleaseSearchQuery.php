@@ -110,8 +110,8 @@ final readonly class ReleaseSearchQuery
             'min_video_height' => max(0, $this->minVideoHeight),
             'max_video_height' => max(0, $this->maxVideoHeight),
             'min_completion' => max(0, $this->minCompletion),
-            'sort_field' => $this->normalizedSortField(),
-            'sort_dir' => $this->normalizedSortDirection(),
+            'sort_field' => $this->sortField,
+            'sort_dir' => $this->sortDirection,
             'try_fuzzy' => $this->tryFuzzy,
             'cursor_sort' => $this->cursor?->sortValues,
             'track_total' => $this->trackTotal,
@@ -120,18 +120,6 @@ final readonly class ReleaseSearchQuery
             'music_text' => $this->matchMusicText,
             'music_text_only' => $this->matchOnlyMusicText,
         ];
-    }
-
-    public function normalizedSortField(): string
-    {
-        return in_array($this->sortField, ['postdate_ts', 'adddate_ts', 'size', 'totalpart', 'grabs', 'categories_id', 'id'], true)
-            ? $this->sortField
-            : 'postdate_ts';
-    }
-
-    public function normalizedSortDirection(): string
-    {
-        return strtolower($this->sortDirection) === 'asc' ? 'asc' : 'desc';
     }
 
     public static function normalizeMediaUniqueId(mixed $value): ?string

@@ -14,19 +14,29 @@ class SoftwareClipTranscodeArguments
      */
     public function build(bool $hasAudio, int $targetSeconds): array
     {
-        $arguments = [
+        return $this->outputArguments([
             '-vf', ClipEncodeLimits::SCALE_FILTER,
             '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
-        ];
+        ], $hasAudio, $targetSeconds);
+    }
 
+    /**
+     * Append the shared Clip output tail to video codec arguments: AAC audio
+     * when the source has audio, the -t cap when positive, and fast start.
+     *
+     * @param  list<string>  $videoArguments
+     * @return list<string>
+     */
+    public function outputArguments(array $videoArguments, bool $hasAudio, int $targetSeconds): array
+    {
         if ($hasAudio) {
-            $arguments = [...$arguments, '-c:a', 'aac', '-b:a', '128k'];
+            $videoArguments = [...$videoArguments, '-c:a', 'aac', '-b:a', '128k'];
         }
 
         if ($targetSeconds > 0) {
-            $arguments = [...$arguments, '-t', (string) $targetSeconds];
+            $videoArguments = [...$videoArguments, '-t', (string) $targetSeconds];
         }
 
-        return [...$arguments, '-movflags', '+faststart'];
+        return [...$videoArguments, '-movflags', '+faststart'];
     }
 }

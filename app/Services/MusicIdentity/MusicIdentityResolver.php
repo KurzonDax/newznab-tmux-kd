@@ -47,33 +47,27 @@ final readonly class MusicIdentityResolver
     {
         try {
             $pool = $this->candidateGenerator->generate($evidence);
-        } catch (MusicBrainzGatewayException $exception) {
-            return $this->terminalDecision(IdentificationStatus::RetryableError, 'provider_retryable_error', $exception->getMessage());
-        }
 
-        $decision = $this->decide($evidence, $pool);
-        if (in_array($decision->status, [IdentificationStatus::Unresolved, IdentificationStatus::NeedsReview], true)
-            && $this->fingerprintCandidates !== null
-            && $this->fingerprintCandidates->applicable($evidence)) {
-            // Resolution step 7: only a release still unresolved or ambiguous is looked up by fingerprint.
-            try {
-                $pool = $this->fingerprintCandidates->supplement($evidence, $pool);
-            } catch (AcousticFingerprintLookupException $exception) {
-                return $this->terminalDecision(IdentificationStatus::RetryableError, 'acoustid_retryable_error', $exception->getMessage());
-            } catch (MusicBrainzGatewayException $exception) {
-                return $this->terminalDecision(IdentificationStatus::RetryableError, 'provider_retryable_error', $exception->getMessage());
+            $decision = $this->decide($evidence, $pool);
+            if (in_array($decision->status, [IdentificationStatus::Unresolved, IdentificationStatus::NeedsReview], true)
+                && $this->fingerprintCandidates !== null
+                && $this->fingerprintCandidates->applicable($evidence)) {
+                // Resolution step 7: only a release still unresolved or ambiguous is looked up by fingerprint.
+                try {
+                    $pool = $this->fingerprintCandidates->supplement($evidence, $pool);
+                } catch (AcousticFingerprintLookupException $exception) {
+                    return $this->terminalDecision(IdentificationStatus::RetryableError, 'acoustid_retryable_error', $exception->getMessage());
+                }
+                $decision = $this->decide($evidence, $pool)->withAcoustIdLookedUpAt(CarbonImmutable::now());
             }
-            $decision = $this->decide($evidence, $pool)->withAcoustIdLookedUpAt(CarbonImmutable::now());
-        }
 
-        try {
             $decision = $this->withReleaseNameAlbum($evidence, $pool, $decision);
+            $decision = $this->withModelAlbumPick($evidence, $pool, $decision);
+
+            return $this->withAlbumGenres($decision);
         } catch (MusicBrainzGatewayException $exception) {
             return $this->terminalDecision(IdentificationStatus::RetryableError, 'provider_retryable_error', $exception->getMessage());
         }
-        $decision = $this->withModelAlbumPick($evidence, $pool, $decision);
-
-        return $this->withAlbumGenres($decision);
     }
 
     /**
@@ -210,8 +204,10 @@ final readonly class MusicIdentityResolver
     /**
      * An accepted album carries its release group's MusicBrainz genres (issue #313): one release-group
      * lookup, a cache hit when this resolution already hydrated the group. The edition's own genres
-     * are not used. A failed lookup makes the attempt retryable, so an accepted album is never
-     * stored without the lookup's answer. Genres never score.
+     * are not used. A failed lookup throws, and resolve() makes the attempt retryable, so an accepted
+     * album is never stored without the lookup's answer. Genres never score.
+     *
+     * @throws MusicBrainzGatewayException
      */
     private function withAlbumGenres(IdentificationDecision $decision): IdentificationDecision
     {
@@ -222,11 +218,7 @@ final readonly class MusicIdentityResolver
             return $decision;
         }
 
-        try {
-            $releaseGroup = $this->musicBrainz->releaseGroup($releaseGroupId);
-        } catch (MusicBrainzGatewayException $exception) {
-            return $this->terminalDecision(IdentificationStatus::RetryableError, 'provider_retryable_error', $exception->getMessage());
-        }
+        $releaseGroup = $this->musicBrainz->releaseGroup($releaseGroupId);
 
         return $decision->withReleaseGroupGenres($releaseGroup['genres'] ?? []);
     }
@@ -495,25 +487,26 @@ final readonly class MusicIdentityResolver
         array $embeddedRecordings,
     ): bool {
         $releaseGroupIds = array_values(array_unique(array_filter(array_values($embeddedReleases))));
-        if (count($embeddedReleases) === 1 && ! $this->candidateSupportsRelease(
+        if (count($embeddedReleases) === 1 && ! $this->candidateSupports(
             $evaluation,
+            'releaseId',
             (string) array_key_first($embeddedReleases),
         )) {
             return false;
         }
         if (count($embeddedReleases) > 1 && (
             count($releaseGroupIds) !== 1
-            || ! $this->candidateSupportsReleaseGroup($evaluation, $releaseGroupIds[0])
+            || ! $this->candidateSupports($evaluation, 'releaseGroupId', $releaseGroupIds[0])
         )) {
             return false;
         }
         foreach ($embeddedReleaseGroups as $releaseGroupId) {
-            if (! $this->candidateSupportsReleaseGroup($evaluation, $releaseGroupId)) {
+            if (! $this->candidateSupports($evaluation, 'releaseGroupId', $releaseGroupId)) {
                 return false;
             }
         }
         foreach ($embeddedRecordings as $recordingId) {
-            if (! $this->candidateSupportsRecording($evaluation, $recordingId)) {
+            if (! $this->candidateSupports($evaluation, 'recordingId', $recordingId)) {
                 return false;
             }
         }
@@ -521,31 +514,14 @@ final readonly class MusicIdentityResolver
         return true;
     }
 
-    private function candidateSupportsRelease(CandidateEvaluation $evaluation, string $releaseId): bool
+    /** @param 'recordingId'|'releaseId'|'releaseGroupId' $property */
+    private function candidateSupports(CandidateEvaluation $evaluation, string $property, string $expected): bool
     {
-        if ($evaluation->candidate->identity->releaseId === $releaseId) {
+        if ($evaluation->candidate->identity->{$property} === $expected) {
             return true;
         }
 
-        return $this->signalsContainIdentity($evaluation, 'releaseId', $releaseId);
-    }
-
-    private function candidateSupportsReleaseGroup(CandidateEvaluation $evaluation, string $releaseGroupId): bool
-    {
-        if ($evaluation->candidate->identity->releaseGroupId === $releaseGroupId) {
-            return true;
-        }
-
-        return $this->signalsContainIdentity($evaluation, 'releaseGroupId', $releaseGroupId);
-    }
-
-    private function candidateSupportsRecording(CandidateEvaluation $evaluation, string $recordingId): bool
-    {
-        if ($evaluation->candidate->identity->recordingId === $recordingId) {
-            return true;
-        }
-
-        return $this->signalsContainIdentity($evaluation, 'recordingId', $recordingId);
+        return $this->signalsContainIdentity($evaluation, $property, $expected);
     }
 
     /** @param 'recordingId'|'releaseId'|'releaseGroupId' $property */

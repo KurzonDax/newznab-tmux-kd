@@ -25,13 +25,13 @@ final class PostingHypotheses
                 }
             }
             foreach ($files as $file) {
-                if ($file->group !== $base->group || $file->poster !== $base->poster || $file->total !== $base->total || abs($file->date - $base->date) > 1800) {
+                if ($file->group !== $base->group || $file->poster !== $base->poster || $file->total !== $base->total || abs($file->date - $base->date) > PostingResolver::POSTING_TOLERANCE_SECONDS) {
                     $excluded[$file->sourceId] = true;
                 }
             }
             $hypothesis = array_values(array_filter($files, static fn (PostingFile $file): bool => ! isset($excluded[$file->sourceId])
                 && $file->group === $base->group && $file->poster === $base->poster && $file->total === $base->total
-                && abs($file->date - $base->date) <= 1800));
+                && abs($file->date - $base->date) <= PostingResolver::POSTING_TOLERANCE_SECONDS));
             if (! in_array($base, $hypothesis, true)) {
                 continue;
             }
@@ -41,7 +41,7 @@ final class PostingHypotheses
             $disproved = [];
             foreach ($hypothesis as $file) {
                 $reason = $decision->unresolved[$file->fileId] ?? null;
-                if (in_array($reason, ['unlisted_filename', 'contradictory_payload', 'different_poster', 'incompatible_inventory'], true)) {
+                if (in_array($reason, PendingReconciler::DISPROVING_REASONS, true)) {
                     $disproved[$file->sourceId] = true;
                 } elseif (($reason !== null && $reason !== 'mixed_source') || ($decision->accepted === [] && $decision->unresolved === [])) {
                     $potential[$file->fileId] = true;

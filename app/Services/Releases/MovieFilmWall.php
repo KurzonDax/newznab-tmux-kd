@@ -24,8 +24,6 @@ final class MovieFilmWall
     /** Page 1 takes the films in sort order this many at a time and keeps the visible ones. */
     public const int BATCH = 100;
 
-    private const int MENU_SECONDS = 3600;
-
     public function __construct(private readonly ReleaseBrowseService $releases, private readonly MovieReleaseList $list) {}
 
     /**
@@ -38,7 +36,7 @@ final class MovieFilmWall
     public function options(): array
     {
         $options = $this->list->filmOptions();
-        $films = Cache::remember('movie_films_language_counts', self::MENU_SECONDS, fn (): array => $this->probe(DB::table('movieinfo as m'))
+        $films = Cache::remember('movie_films_language_counts', BandReleaseList::MENU_SECONDS, fn (): array => $this->probe(DB::table('movieinfo as m'))
             ->where('m.original_language', '<>', '')->groupBy('m.original_language')
             ->selectRaw('m.original_language AS code, COUNT(*) AS films')->get()
             ->mapWithKeys(static fn (object $row): array => [(string) $row->code => (int) $row->films])->all());
@@ -53,7 +51,7 @@ final class MovieFilmWall
     /** @param list<int> $exclusions */
     public function count(MovieFilmWallFilters $filters, array $exclusions): int
     {
-        return (int) Cache::remember($this->cacheKey('movie_films_count', $filters->countKey(), $exclusions), $this->ttl(),
+        return (int) Cache::remember(BandReleaseList::visibleCacheKey('movie_films_count', $filters->countKey(), $exclusions, $this->releases->showPasswords()), BandReleaseList::visibleCacheTtl(),
             fn (): int => $this->whereVisible($this->whereMatching(DB::table('movieinfo as m'), $filters), $exclusions)->count());
     }
 
@@ -159,7 +157,7 @@ final class MovieFilmWall
         return trim($rating) === '' || $score <= 0.0 || ($votes !== null && $votes < MovieFilmFilters::MIN_VOTES) ? null : (string) $score;
     }
 
-    public function personName(int $id): ?string
+    public static function personName(int $id): ?string
     {
         $name = DB::table('people')->where('id', $id)->value('name');
 
@@ -220,7 +218,7 @@ final class MovieFilmWall
     private function visibleReleases(array $ids, array $exclusions): array
     {
         $query = DB::table('releases');
-        if ($this->isMariaDb()) {
+        if (BandReleaseList::isMariaDb()) {
             $query->forceIndex(MovieReleaseList::FILM_INDEX);
         }
         self::whereCounted($query->whereIn('movieinfo_id', $ids), '', $exclusions, $this->releases->showPasswords());
@@ -297,7 +295,7 @@ final class MovieFilmWall
 
     private function datesFirst(Builder $dates): Builder
     {
-        return DB::query()->fromRaw('('.$dates->toSql().') AS g '.($this->isMariaDb() ? 'STRAIGHT_JOIN' : 'INNER JOIN').' movieinfo AS m ON m.id = g.movieinfo_id',
+        return DB::query()->fromRaw('('.$dates->toSql().') AS g '.(BandReleaseList::isMariaDb() ? 'STRAIGHT_JOIN' : 'INNER JOIN').' movieinfo AS m ON m.id = g.movieinfo_id',
             $dates->getBindings());
     }
 
@@ -305,7 +303,7 @@ final class MovieFilmWall
     private function releaseDates(string $aggregate): Builder
     {
         $query = DB::table('releases');
-        if ($this->isMariaDb()) {
+        if (BandReleaseList::isMariaDb()) {
             $query->forceIndex(MovieReleaseList::FILM_INDEX);
         }
 
@@ -316,30 +314,12 @@ final class MovieFilmWall
     /** The title ignoring case: MariaDB's collation already does; SQLite needs NOCASE. */
     private function title(): string
     {
-        return $this->isMariaDb() ? 'm.title' : 'm.title COLLATE NOCASE';
+        return BandReleaseList::isMariaDb() ? 'm.title' : 'm.title COLLATE NOCASE';
     }
 
     /** @return list<int> */
     private function ids(Builder $query): array
     {
         return $query->limit(MovieFilmWallFilters::PER_PAGE)->pluck('m.id')->map(static fn (mixed $id): int => (int) $id)->all();
-    }
-
-    private function isMariaDb(): bool
-    {
-        return in_array(DB::getDriverName(), ['mysql', 'mariadb'], true);
-    }
-
-    /** @param list<int> $exclusions */
-    private function cacheKey(string $prefix, string $filters, array $exclusions): string
-    {
-        sort($exclusions);
-
-        return $prefix.':'.ReleaseBrowseService::cacheVersion().':'.md5($filters.'|'.implode(',', $exclusions).'|'.$this->releases->showPasswords());
-    }
-
-    private function ttl(): \DateTimeInterface
-    {
-        return now()->addMinutes(max(1, (int) config('nntmux.cache_expiry_short', 5)) * 2);
     }
 }

@@ -40,4 +40,34 @@ final readonly class MusicIdentityConfiguration
     {
         return (string) config('music-identity.algorithm_version', self::DEFAULT_ALGORITHM_VERSION);
     }
+
+    /** The configured `music-identity.resolver_version`. */
+    public static function resolverVersion(): string
+    {
+        return (string) config('music-identity.resolver_version', 'resolver-v1');
+    }
+
+    /** The configured `music-identity.normalizer_version`. */
+    public static function normalizerVersion(): string
+    {
+        return (string) config('music-identity.normalizer_version', 'normalizer-v1');
+    }
+
+    /** The configured `music-identity.scorer_version`. */
+    public static function scorerVersion(): string
+    {
+        return (string) config('music-identity.scorer_version', 'whole-release-v1');
+    }
+
+    /** The configured `music-identity.policy_version`. */
+    public static function policyVersion(): string
+    {
+        return (string) config('music-identity.policy_version', 'shadow-v1');
+    }
+
+    /** When a work lease taken now expires: `music-identity.lease_seconds` from now, at least one second. */
+    public static function leaseExpiry(): \DateTimeInterface
+    {
+        return now()->addSeconds(max(1, (int) config('music-identity.lease_seconds', 300)));
+    }
 }

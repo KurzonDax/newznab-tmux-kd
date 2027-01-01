@@ -379,7 +379,7 @@ final readonly class WholeReleaseAlignmentScorer
     {
         $normalized = $this->normalizer->normalize($artist);
 
-        return in_array($normalized, ['various artists', 'various', 'va'], true);
+        return in_array($normalized, ReleaseNameAlbumParser::VARIOUS_ARTISTS, true);
     }
 
     private function isFeaturedCreditVariant(string $left, string $right): bool
@@ -447,18 +447,7 @@ final readonly class WholeReleaseAlignmentScorer
         if (! is_string($right)) {
             return 0.0;
         }
-        $left = $this->normalizer->normalize($left);
-        $right = $this->normalizer->normalize($right);
-        if ($left === null || $right === null) {
-            return 0.0;
-        }
-        if ($left === $right) {
-            return 1.0;
-        }
-        $leftTokens = array_unique(explode(' ', $left));
-        $rightTokens = array_unique(explode(' ', $right));
-        $union = array_unique([...$leftTokens, ...$rightTokens]);
 
-        return $union === [] ? 0.0 : count(array_intersect($leftTokens, $rightTokens)) / count($union);
+        return $this->aligner->textAgreement($this->normalizer->normalize($left), $this->normalizer->normalize($right));
     }
 }

@@ -27,7 +27,7 @@ final class SrrdbLookupService
         ?SrrdbRequestBudget $budget = null,
         ?DonorMatchSelector $sizeMatcher = null,
     ) {
-        $this->budget = $budget ?? new SrrdbRequestBudget((int) config('nntmux_srrdb.max_requests_per_cycle', 25), 0);
+        $this->budget = $budget ?? new SrrdbRequestBudget((int) config('nntmux_srrdb.max_requests_per_cycle'), 0);
         $this->sizeMatcher = $sizeMatcher ?? new DonorMatchSelector;
     }
 
@@ -137,7 +137,7 @@ final class SrrdbLookupService
             ->baseUrl(rtrim((string) config('nntmux_srrdb.base_url'), '/'))
             ->acceptJson()
             ->withUserAgent((string) config('nntmux_srrdb.user_agent'))
-            ->timeout((int) config('nntmux_srrdb.timeout_seconds', 10));
+            ->timeout((int) config('nntmux_srrdb.timeout_seconds'));
     }
 
     /** @param array<string, mixed> $details */
@@ -171,7 +171,7 @@ final class SrrdbLookupService
         return $this->sizeMatcher->select(
             [(object) ['size' => $candidateSize]],
             $releaseSize,
-            (int) config('nntmux_srrdb.release_size_tolerance_percent', 5),
+            (int) config('nntmux_srrdb.release_size_tolerance_percent'),
         ) !== null;
     }
 
@@ -210,8 +210,8 @@ final class SrrdbLookupService
 
         $status = (string) $row->status;
         $ttlDays = $status === SrrdbLookupResult::STATUS_MATCH
-            ? (int) config('nntmux_srrdb.positive_ttl_days', 365)
-            : (int) config('nntmux_srrdb.negative_ttl_days', 30);
+            ? (int) config('nntmux_srrdb.positive_ttl_days')
+            : (int) config('nntmux_srrdb.negative_ttl_days');
         if (CarbonImmutable::parse((string) $row->checked_at)->addDays(max(0, $ttlDays))->isPast()) {
             return null;
         }

@@ -34,7 +34,7 @@ class MusicCategorizer extends AbstractCategorizer
             return true;
         }
         // Skip TV shows (season patterns)
-        if ($context->hasSeasonEpisodeToken() || preg_match('/[._ -]S\d{1,4}[._ -]?(E\d|Complete|Full|1080|720|480|2160|WEB|HDTV|BluRay)/i', $context->releaseName)) {
+        if ($context->hasSeasonEpisodeToken() || preg_match(ReleaseContext::TV_SEASON_SKIP_REGEX, $context->releaseName)) {
             return true;
         }
 
@@ -86,8 +86,7 @@ class MusicCategorizer extends AbstractCategorizer
         }
 
         // Audiobook patterns
-        if (preg_match('/(?:[\(_\[])(?:Audiobook|AB|Unabridged)(?:[\)_\]])/i', $name) ||
-            preg_match('/(?:[\(_\[])(?:Audiobook|AB|Unabridged)(?:[\)_\]])/i', $preExtractionName) ||
+        if ($this->matchesEitherName('/(?:[\(_\[])(?:Audiobook|AB|Unabridged)(?:[\)_\]])/i', $name, $preExtractionName) ||
             preg_match('/Read\s+By\s+[A-Z][a-z]+\s+[A-Z][a-z]+/i', $name)) {
             return $this->matched(Category::MUSIC_AUDIOBOOK, 0.9, 'audiobook_pattern');
         }
@@ -168,12 +167,9 @@ class MusicCategorizer extends AbstractCategorizer
     {
         // MP3 indicators
         if (! $this->hasStrongVideoMarkers($name, $preExtractionName) && preg_match('/(?<![a-zA-Z0-9])(?:MP3|320kbps|256kbps|192kbps|128kbps|CBR|VBR)(?![a-zA-Z0-9])|\b(?:MP3)\b/i', $name)) {
-            if (preg_match('/\b(?:320|256|192|128)[._-]?kbps|\b(?:320|256|192|128)[._-]?K|\((?:320|256|192|128)\)|\[(?:320|256|192|128)\]|V0|V2|VBR/i', $name) ||
-                preg_match('/\b(?:320|256|192|128)[._-]?kbps|\b(?:320|256|192|128)[._-]?K|\((?:320|256|192|128)\)|\[(?:320|256|192|128)\]|V0|V2|VBR/i', $preExtractionName) ||
-                preg_match('/\b(?:CD[._-]?Rip|Web[._-]?Rip|WEB|iTunes|AmazonRip|Spotify[._-]?Rip|MP3\s*\-\s*\d{3}kbps)\b/i', $name) ||
-                preg_match('/\b(?:CD[._-]?Rip|Web[._-]?Rip|WEB|iTunes|AmazonRip|Spotify[._-]?Rip|MP3\s*\-\s*\d{3}kbps)\b/i', $preExtractionName) ||
-                preg_match('/\.(m3u|mp3)"|rip(?:192|256|320)|[._-]FM[._-].+MP3/i', $name) ||
-                preg_match('/\.(m3u|mp3)"|rip(?:192|256|320)|[._-]FM[._-].+MP3/i', $preExtractionName)) {
+            if ($this->matchesEitherName('/\b(?:320|256|192|128)[._-]?kbps|\b(?:320|256|192|128)[._-]?K|\((?:320|256|192|128)\)|\[(?:320|256|192|128)\]|V0|V2|VBR/i', $name, $preExtractionName) ||
+                $this->matchesEitherName('/\b(?:CD[._-]?Rip|Web[._-]?Rip|WEB|iTunes|AmazonRip|Spotify[._-]?Rip|MP3\s*\-\s*\d{3}kbps)\b/i', $name, $preExtractionName) ||
+                $this->matchesEitherName('/\.(m3u|mp3)"|rip(?:192|256|320)|[._-]FM[._-].+MP3/i', $name, $preExtractionName)) {
 
                 if ($categorizeForeign && $this->checkForeign($name)) {
                     return $this->matched(Category::MUSIC_FOREIGN, 0.85, 'mp3_foreign');
@@ -251,5 +247,14 @@ class MusicCategorizer extends AbstractCategorizer
         }
 
         return null;
+    }
+
+    /**
+     * Whether the pattern matches the cleaned name or the name as it stood
+     * before the obfuscated-subject extractor ran.
+     */
+    private function matchesEitherName(string $pattern, string $name, string $preExtractionName): bool
+    {
+        return preg_match($pattern, $name) === 1 || preg_match($pattern, $preExtractionName) === 1;
     }
 }

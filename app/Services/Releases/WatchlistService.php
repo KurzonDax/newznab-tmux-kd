@@ -151,7 +151,7 @@ final class WatchlistService
         $subscriptions = $this->subscriptions($root, $user)->select($source['releaseKey']);
         $query->whereIn('title.'.$source['key'], $subscriptions, not: $find !== null);
         if ($find !== null) {
-            $query->whereRaw("title.title LIKE ? ESCAPE '!'", ['%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $find).'%']);
+            $query->whereRaw("title.title LIKE ? ESCAPE '!'", [ShelfReleaseList::likeContaining($find)]);
         }
 
         return $query->orderBy('title.title')->orderBy('title.'.$source['key']);

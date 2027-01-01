@@ -19,6 +19,7 @@ use App\Services\AdditionalProcessing\State\PersistenceMetricsCollector;
 use App\Services\AdditionalProcessing\State\ReleaseProcessingContext;
 use App\Services\Categorization\MediaInfoRefinementService;
 use App\Services\NameFixing\ArchiveNamingPath;
+use App\Services\NameFixing\Extractors\FileNameExtractor;
 use App\Services\NameFixing\FileNameCleaner;
 use App\Services\NameFixing\FilePrioritizer;
 use App\Services\NameFixing\NameFixingService;
@@ -1097,7 +1098,7 @@ class ReleaseFileManager
             return ucwords($match[1], '.-_ ');
         }
 
-        if (preg_match(ReleaseUpdateService::PREDB_REGEX, $cleaned, $hit)) {
+        if (preg_match(FileNameExtractor::PREDB_REGEX, $cleaned, $hit)) {
             return ucwords($hit[0], '.');
         }
 

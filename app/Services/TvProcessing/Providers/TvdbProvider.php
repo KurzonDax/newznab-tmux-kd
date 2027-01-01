@@ -4,12 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\TvProcessing\Providers;
 
-use App\Enums\ImageAssetProfile;
 use App\Services\FanartTvService;
 use App\Services\ProviderGateway\ProviderGateway;
-use App\Services\ReleaseImageService;
-use App\Services\TmdbClient;
-use App\Services\TraktService;
 use App\Services\TvBannerService;
 use CanIHaveSomeCoffee\TheTVDbAPI\Exception\ResourceNotFoundException;
 use CanIHaveSomeCoffee\TheTVDbAPI\Exception\UnauthorizedException;
@@ -28,11 +24,6 @@ class TvdbProvider extends AbstractTvProvider
      * @var string Authorization token for TVDB v2 API
      */
     public string $token = '';
-
-    /**
-     * @string URL for show poster art
-     */
-    public string $posterUrl = '';
 
     /**
      * @bool Do a local lookup only if server is down
@@ -168,12 +159,7 @@ class TvdbProvider extends AbstractTvProvider
 
                     if ($episodeNo === 'all') {
                         $this->setVideoIdFound($videoId, $row['id'], 0);
-                        if ($this->echooutput) {
-                            cli()->primaryOver('    → ');
-                            cli()->headerOver($this->truncateTitle($release['cleanname']));
-                            cli()->primaryOver(' → ');
-                            cli()->primary('Full Season matched');
-                        }
+                        $this->outputFullSeasonMatch($release['cleanname']);
                         $matched++;
 
                         continue;
@@ -201,35 +187,12 @@ class TvdbProvider extends AbstractTvProvider
 
                     if ($episode !== false && is_numeric($episode) && $episode > 0) {
                         $this->setVideoIdFound($videoId, $row['id'], $episode);
-                        if ($this->echooutput) {
-                            cli()->primaryOver('    → ');
-                            cli()->headerOver($this->truncateTitle($release['cleanname']));
-                            if ($seriesNo !== '' && $episodeNo !== '') {
-                                cli()->primaryOver(' S');
-                                cli()->warningOver(sprintf('%02d', $seriesNo));
-                                cli()->primaryOver('E');
-                                cli()->warningOver(sprintf('%02d', $episodeNo));
-                            } elseif ($hasAirdate) {
-                                cli()->primaryOver(' | ');
-                                cli()->warningOver($release['airdate']);
-                            }
-                            cli()->primaryOver(' ✓ ');
-                            cli()->primary('MATCHED (TVDB)');
-                        }
+                        $this->outputEpisodeMatch($release['cleanname'], $seriesNo, $episodeNo, $release['airdate'], 'TVDB', withAirdate: true);
                         $matched++;
                     } else {
                         $this->setVideoIdFound($videoId, $row['id'], 0);
                         $this->setVideoNotFound(parent::PROCESS_TVMAZE, $row['id']);
-                        if ($this->echooutput) {
-                            cli()->primaryOver('    → ');
-                            cli()->alternateOver($this->truncateTitle($release['cleanname']));
-                            if ($hasAirdate) {
-                                cli()->primaryOver(' | ');
-                                cli()->warningOver($release['airdate']);
-                            }
-                            cli()->primaryOver(' → ');
-                            cli()->warning('Episode not found');
-                        }
+                        $this->outputEpisodeNotFound($release['cleanname'], $release['airdate'], withAirdate: true);
                     }
                 } else {
                     $this->setVideoNotFound(parent::PROCESS_TVMAZE, $row['id']);
@@ -309,26 +272,6 @@ class TvdbProvider extends AbstractTvProvider
         }
 
         return $return;
-    }
-
-    public function getPoster(int $videoId): int
-    {
-        $ri = new ReleaseImageService;
-        $hasCover = 0;
-
-        if (! empty($this->posterUrl)) {
-            $hasCover = (int) $ri->saveRemoteImage(
-                (string) $videoId,
-                $this->posterUrl,
-                $this->imgSavePath,
-                ImageAssetProfile::Original,
-            )->success;
-            if ($hasCover === 1) {
-                $this->setCoverFound($videoId);
-            }
-        }
-
-        return $hasCover;
     }
 
     protected function runEpisodeListDownload(int $siteId, int $videoId): void
@@ -440,7 +383,7 @@ class TvdbProvider extends AbstractTvProvider
         }
 
         // Look up TMDB and Trakt IDs using available external IDs
-        $externalIds = $this->lookupExternalIds((int) $show->tvdb_id, $imdbId);
+        $externalIds = $this->lookupExternalIds((int) $show->tvdb_id, $imdbId, tmdbByImdb: false);
 
         return [
             'type' => parent::TYPE_TV,
@@ -486,62 +429,6 @@ class TvdbProvider extends AbstractTvProvider
         $aliases = array_values(array_diff($this->tvdbShowNames($show), [$show->name]));
 
         return $aliases !== [] ? $aliases : '';
-    }
-
-    /**
-     * Look up TMDB and Trakt IDs using TVDB ID and IMDB ID.
-     *
-     * @param  int  $tvdbId  TVDB show ID
-     * @param  int|string  $imdbId  IMDB ID (numeric, without 'tt' prefix)
-     * @return array<string, mixed> ['tmdb' => int, 'trakt' => int]
-     */
-    protected function lookupExternalIds(int $tvdbId, int|string $imdbId): array
-    {
-        $result = ['tmdb' => 0, 'trakt' => 0];
-
-        try {
-            // Try to get TMDB ID and other IDs via TMDB's find endpoint
-            $tmdbClient = app(TmdbClient::class);
-            if ($tmdbClient->isConfigured() && $tvdbId > 0) {
-                $tmdbIds = $tmdbClient->lookupTvShowIds($tvdbId, 'tvdb');
-                if ($tmdbIds !== null) {
-                    $result['tmdb'] = $tmdbIds['tmdb'] ?? 0;
-                }
-            }
-
-            // Try to get Trakt ID via Trakt's search endpoint
-            $traktService = app(TraktService::class);
-            if ($traktService->isConfigured()) {
-                // Try TVDB ID first
-                if ($tvdbId > 0) {
-                    $traktIds = $traktService->lookupShowIds($tvdbId, 'tvdb');
-                    if ($traktIds !== null && ! empty($traktIds['trakt'])) {
-                        $result['trakt'] = (int) $traktIds['trakt'];
-                        // Also get TMDB if we didn't find it above
-                        if ($result['tmdb'] === 0 && ! empty($traktIds['tmdb'])) {
-                            $result['tmdb'] = (int) $traktIds['tmdb'];
-                        }
-
-                        return $result;
-                    }
-                }
-
-                // Try IMDB ID as fallback
-                if (! empty($imdbId) && imdb_id_is_valid($imdbId)) {
-                    $traktIds = $traktService->lookupShowIds($imdbId, 'imdb');
-                    if ($traktIds !== null && ! empty($traktIds['trakt'])) {
-                        $result['trakt'] = (int) $traktIds['trakt'];
-                        if ($result['tmdb'] === 0 && ! empty($traktIds['tmdb'])) {
-                            $result['tmdb'] = (int) $traktIds['tmdb'];
-                        }
-                    }
-                }
-            }
-        } catch (\Throwable $e) {
-            // Silently fail - external ID lookup is optional enrichment
-        }
-
-        return $result;
     }
 
     /**

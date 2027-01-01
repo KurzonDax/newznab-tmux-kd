@@ -7,6 +7,7 @@ namespace App\Services\TvProcessing;
 use App\Models\Release;
 use App\Services\TvProcessing\Pipes\AbstractTvProviderPipe;
 use App\Services\TvProcessing\Pipes\ParseInfoPipe;
+use App\Services\TvProcessing\Providers\BaseVideoProvider;
 use App\Services\TvProcessing\Providers\LocalDbProvider;
 use Illuminate\Pipeline\Pipeline;
 
@@ -19,8 +20,6 @@ use Illuminate\Pipeline\Pipeline;
  */
 final class TagFreeShowLookup
 {
-    private const TYPE_TV = 0;
-
     /** @var list<AbstractTvProviderPipe> */
     private array $pipes;
 
@@ -71,7 +70,7 @@ final class TagFreeShowLookup
         }
 
         if ($resolveFullName) {
-            $resolution = $this->localDb()->resolveByRelease($fullParse, self::TYPE_TV, releaseId: $context->releaseId);
+            $resolution = $this->localDb()->resolveByRelease($fullParse, BaseVideoProvider::TYPE_TV, releaseId: $context->releaseId);
             if ($resolution->videoId > 0 || $resolution->isAmbiguous()) {
                 return null;
             }

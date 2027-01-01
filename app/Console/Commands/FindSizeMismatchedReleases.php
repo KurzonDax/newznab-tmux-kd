@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\Release;
+use App\Services\NameFixing\Extractors\FileNameExtractor;
 use App\Services\NameFixing\NameFixingService;
 use App\Services\NameFixing\NameSource;
-use App\Services\NameFixing\ReleaseUpdateService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -108,7 +108,7 @@ class FindSizeMismatchedReleases extends Command
 
     private function attemptRename(Release $release, NameFixingService $nameFixingService): ?string
     {
-        if (preg_match(ReleaseUpdateService::PREDB_REGEX, $this->stripDomainFromString($release->name), $matches)) {
+        if (preg_match(FileNameExtractor::PREDB_REGEX, $this->stripDomainFromString($release->name), $matches)) {
             $newName = $matches[1];
             $nameFixingService->getUpdateService()->updateRelease(
                 release: $release,

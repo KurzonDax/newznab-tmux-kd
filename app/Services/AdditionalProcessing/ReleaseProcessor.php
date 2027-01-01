@@ -916,14 +916,7 @@ class ReleaseProcessor
                 $fileLocation = $context->tmpPath.'sample_'.random_int(0, 99999).'.avi';
                 File::put($fileLocation, $result['data']);
 
-                if (! $context->foundSample && $this->mediaService->getSample($fileLocation, $context->tmpPath, $context->release->guid)) {
-                    $context->markFound('sample');
-                    $this->output->echoSampleCreated();
-                }
-                if (! $context->foundVideo && $this->mediaService->getVideo($fileLocation, $context->tmpPath, $context->release->guid, (int) $context->release->categories_id)) {
-                    $context->markFound('video');
-                    $this->output->echoVideoCreated();
-                }
+                $this->createSampleAndVideo($context, $fileLocation);
             } elseif (! $result['success']) {
                 $this->output->echoSampleFailure();
             }
@@ -1023,6 +1016,15 @@ class ReleaseProcessor
             $context->markFound('mediaInfo');
             $this->output->echoMediaInfoAdded();
         }
+        $this->createSampleAndVideo($context, $fileLocation);
+    }
+
+    /**
+     * Create the sample image and the video preview from one file, each only
+     * when the release does not have it yet.
+     */
+    private function createSampleAndVideo(ReleaseProcessingContext $context, string $fileLocation): void
+    {
         if (! $context->foundSample && $this->mediaService->getSample($fileLocation, $context->tmpPath, $context->release->guid)) {
             $context->markFound('sample');
             $this->output->echoSampleCreated();
@@ -1146,18 +1148,10 @@ class ReleaseProcessor
             return null;
         }
 
-        $expansionPool = $plan->mediaInfoExpansionMessageIds;
-        if ($tailWindowMessageIds !== []) {
-            $fetchedTail = array_flip($tailWindowMessageIds);
-            $prefix = [];
-            foreach ($expansionPool as $messageId) {
-                if (isset($fetchedTail[$messageId])) {
-                    break;
-                }
-                $prefix[] = $messageId;
-            }
-            $expansionPool = $prefix;
-        }
+        $expansionPool = $this->segmentsBeforeTail(
+            $plan->mediaInfoExpansionMessageIds,
+            array_flip($tailWindowMessageIds),
+        );
         if ($expansionPool === []) {
             return null;
         }
@@ -2096,9 +2090,9 @@ class ReleaseProcessor
             }
         }
         $budget = $context->passwordInspectionBudget ??= new SevenZip\InspectionBudget(
-            max(1, (int) config('archive-inspection.seven_zip.max_articles', 32)),
-            max(1, (int) config('archive-inspection.seven_zip.max_bytes', 8388608)),
-            max(1, min((int) config('archive-inspection.seven_zip.max_seconds', 20),
+            max(1, (int) config('archive-inspection.seven_zip.max_articles')),
+            max(1, (int) config('archive-inspection.seven_zip.max_bytes')),
+            max(1, min((int) config('archive-inspection.seven_zip.max_seconds'),
                 $this->config->releaseProcessingTimeout > 0 ? $this->config->releaseProcessingTimeout - $context->getElapsedSeconds() : 20)),
         );
         // Held by reference: what the size check below fetches is not fetched again.
@@ -2346,14 +2340,7 @@ class ReleaseProcessor
                 $context->markFound('mediaInfo');
                 $this->output->echoMediaInfoAdded();
             }
-            if (! $context->foundSample && $this->mediaService->getSample($fileLocation, $context->tmpPath, $context->release->guid)) {
-                $context->markFound('sample');
-                $this->output->echoSampleCreated();
-            }
-            if (! $context->foundVideo && $this->mediaService->getVideo($fileLocation, $context->tmpPath, $context->release->guid, (int) $context->release->categories_id)) {
-                $context->markFound('video');
-                $this->output->echoVideoCreated();
-            }
+            $this->createSampleAndVideo($context, $fileLocation);
 
             return $context->foundMediaInfo || $context->foundSample || $context->foundVideo;
         }
@@ -2465,39 +2452,24 @@ class ReleaseProcessor
             }
 
             if (! $context->foundPAR2Info && preg_match('/\.par2$/i', $filePath) === 1) {
-                $this->releaseManager->processPar2File(
-                    $filePath,
-                    $context,
-                    $this->archiveService->getPar2Info()
-                );
+                $this->processExtractedPar2($filePath, $context);
 
                 continue;
             }
 
-            if ($context->releaseHasNoNFO) {
-                if (preg_match('/(\.(nfo|inf|ofn|diz)|info\.txt)$/i', $filePath) === 1) {
-                    if ($this->releaseManager->processNfoFile($filePath, $context, $this->downloadService->getNNTP())) {
-                        $this->output->echoNfoFound();
-                    }
-
-                    continue;
+            if ($context->releaseHasNoNFO
+                && (preg_match('/(\.(nfo|inf|ofn|diz)|info\.txt)$/i', $filePath) === 1
+                    || $this->releaseManager->isNfoFilename($filePath))
+            ) {
+                if ($this->releaseManager->processNfoFile($filePath, $context, $this->downloadService->getNNTP())) {
+                    $this->output->echoNfoFound();
                 }
 
-                if ($this->releaseManager->isNfoFilename($filePath)) {
-                    if ($this->releaseManager->processNfoFile($filePath, $context, $this->downloadService->getNNTP())) {
-                        $this->output->echoNfoFound();
-                    }
-
-                    continue;
-                }
+                continue;
             }
 
             if (! $context->foundJPGSample && preg_match('/\.(jpe?g|png|webp)$/i', $filePath) === 1) {
-                if ($this->mediaService->getJPGSample($filePath, $context->release->guid)) {
-                    $context->markFound('jpgSample');
-                    $this->output->echoJpgSaved();
-                }
-                File::delete($filePath);
+                $this->saveExtractedJpgSample($filePath, $context);
 
                 continue;
             }
@@ -2505,12 +2477,7 @@ class ReleaseProcessor
             if ((! $context->foundSample || ! $context->foundVideo || ! $context->foundMediaInfo)
                 && preg_match('/(.*)'.$this->config->videoFileRegex.'$/i', $filePath) === 1
             ) {
-                $this->mediaService->processVideoFile(
-                    $filePath,
-                    $context,
-                    $context->tmpPath,
-                    $this->mediaInfoContext(basename($filePath), MediaInfoSourceCompleteness::Complete),
-                );
+                $this->processExtractedVideo($filePath, $context);
 
                 continue;
             }
@@ -2521,28 +2488,46 @@ class ReleaseProcessor
             }
 
             if (! $context->foundJPGSample && preg_match('/^JPE?G|^PNG|^WebP/i', $output) === 1) {
-                if ($this->mediaService->getJPGSample($filePath, $context->release->guid)) {
-                    $context->markFound('jpgSample');
-                    $this->output->echoJpgSaved();
-                }
-                File::delete($filePath);
+                $this->saveExtractedJpgSample($filePath, $context);
             } elseif ((! $context->foundMediaInfo || ! $context->foundSample || ! $context->foundVideo)
                 && preg_match(self::VIDEO_FILE_INFO_PATTERN, $output) === 1
             ) {
-                $this->mediaService->processVideoFile(
-                    $filePath,
-                    $context,
-                    $context->tmpPath,
-                    $this->mediaInfoContext(basename($filePath), MediaInfoSourceCompleteness::Complete),
-                );
+                $this->processExtractedVideo($filePath, $context);
             } elseif (! $context->foundPAR2Info && stripos($output, 'Parity') === 0) {
-                $this->releaseManager->processPar2File(
-                    $filePath,
-                    $context,
-                    $this->archiveService->getPar2Info()
-                );
+                $this->processExtractedPar2($filePath, $context);
             }
         }
+    }
+
+    private function processExtractedPar2(string $filePath, ReleaseProcessingContext $context): void
+    {
+        $this->releaseManager->processPar2File(
+            $filePath,
+            $context,
+            $this->archiveService->getPar2Info()
+        );
+    }
+
+    /**
+     * Save an extracted image as the JPG sample, then delete the file.
+     */
+    private function saveExtractedJpgSample(string $filePath, ReleaseProcessingContext $context): void
+    {
+        if ($this->mediaService->getJPGSample($filePath, $context->release->guid)) {
+            $context->markFound('jpgSample');
+            $this->output->echoJpgSaved();
+        }
+        File::delete($filePath);
+    }
+
+    private function processExtractedVideo(string $filePath, ReleaseProcessingContext $context): void
+    {
+        $this->mediaService->processVideoFile(
+            $filePath,
+            $context,
+            $context->tmpPath,
+            $this->mediaInfoContext(basename($filePath), MediaInfoSourceCompleteness::Complete),
+        );
     }
 
     private function mediaInfoContext(

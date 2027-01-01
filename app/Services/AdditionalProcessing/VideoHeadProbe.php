@@ -7,7 +7,6 @@ namespace App\Services\AdditionalProcessing;
 use App\Services\AdditionalProcessing\Config\ProcessingConfiguration;
 use App\Services\AdditionalProcessing\DTO\VideoHeadProbeResult;
 use Closure;
-use Symfony\Component\Process\Process;
 use Throwable;
 
 /**
@@ -29,34 +28,25 @@ class VideoHeadProbe
     public function __construct(?callable $commandRunner = null)
     {
         $this->commandRunner = $commandRunner === null
-            ? Closure::fromCallable([$this, 'runProcess'])
+            ? Closure::fromCallable([VideoFrameExtractor::class, 'runProcess'])
             : Closure::fromCallable($commandRunner);
     }
 
     public function probe(string $videoPath, ProcessingConfiguration $config): ?VideoHeadProbeResult
     {
-        $ffmpegBinary = is_string($config->ffmpegPath) && $config->ffmpegPath !== ''
-            ? $config->ffmpegPath
-            : 'ffmpeg';
-
         try {
             $output = ($this->commandRunner)([
-                $ffmpegBinary,
+                $config->ffmpegBinary(),
                 '-hide_banner',
                 '-nostdin',
                 '-i',
                 $videoPath,
-            ], $config->timeoutSeconds > 0 ? $config->timeoutSeconds : 60);
+            ], $config->toolTimeoutSeconds());
         } catch (Throwable) {
             return null;
         }
 
-        $duration = null;
-        if (preg_match('/Duration:\s*(\d{1,3}):(\d{2}):(\d{2}(?:\.\d+)?)/i', $output, $matches) === 1) {
-            $duration = ((float) $matches[1] * 3600)
-                + ((float) $matches[2] * 60)
-                + (float) $matches[3];
-        }
+        $duration = self::parseDuration($output);
 
         $bitsPerSecond = null;
         if (preg_match('/bitrate:\s*(\d+)\s*kb\/s/i', $output, $matches) === 1) {
@@ -71,18 +61,17 @@ class VideoHeadProbe
     }
 
     /**
-     * @param  list<string>  $command
+     * The `Duration:` an `ffmpeg -i` report declares, in seconds, or null
+     * when the report has none.
      */
-    private function runProcess(array $command, int $timeoutSeconds): string
+    public static function parseDuration(string $output): ?float
     {
-        $process = new Process($command);
-        $process->setTimeout($timeoutSeconds);
-        try {
-            $process->run();
-        } catch (Throwable) {
-            return $process->getOutput().$process->getErrorOutput();
+        if (preg_match('/Duration:\s*(\d{1,3}):(\d{2}):(\d{2}(?:\.\d+)?)/i', $output, $matches) !== 1) {
+            return null;
         }
 
-        return $process->getOutput().$process->getErrorOutput();
+        return ((float) $matches[1] * 3600)
+            + ((float) $matches[2] * 60)
+            + (float) $matches[3];
     }
 }

@@ -34,11 +34,7 @@ final class ReleaseRowDataLoader
      */
     public function load(iterable $releases): Collection
     {
-        $items = [];
-        foreach ($releases as $release) {
-            $items[] = $release;
-        }
-        $rows = collect($items);
+        $rows = collect(iterator_to_array($releases, false));
         if ($rows->isEmpty()) {
             return $rows;
         }

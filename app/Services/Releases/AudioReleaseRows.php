@@ -49,8 +49,8 @@ final class AudioReleaseRows
             $listen = (bool) ($release->has_audio_preview ?? false) ? [
                 'url' => route('preview.audio', $row['facts']['guid']),
                 'type' => (string) $release->audio_preview_mime,
-                'title' => self::text($release->audio_preview_title ?? null),
-                'artist' => self::text($release->audio_preview_artist ?? null),
+                'title' => AudioReleaseDetails::text($release->audio_preview_title ?? null),
+                'artist' => AudioReleaseDetails::text($release->audio_preview_artist ?? null),
                 'seconds' => $tag?->preview_seconds === null ? null : (int) $tag->preview_seconds,
             ] : null;
             if ($tag === null) {
@@ -59,8 +59,8 @@ final class AudioReleaseRows
             $genres = (string) $tag->genre_names;
 
             return new AudioReleaseRow(...[...$row['facts'],
-                'artist' => self::text($tag->album_performer) ?? self::text($tag->performer) ?? '',
-                'album' => self::text($tag->album) ?? '',
+                'artist' => AudioReleaseDetails::text($tag->album_performer) ?? AudioReleaseDetails::text($tag->performer) ?? '',
+                'album' => AudioReleaseDetails::text($tag->album) ?? '',
                 'year' => $tag->recorded_year === null ? '' : (string) $tag->recorded_year,
                 'genres' => $genres,
                 'unknownGenre' => $genres === '' && AudioGenres::readsUnknown($tag->genre === null ? null : (string) $tag->genre),
@@ -82,11 +82,5 @@ final class AudioReleaseRows
 
         return '(SELECT '.$joined.' FROM release_audio_genres agl INNER JOIN audio_genres agn ON agn.id = agl.audio_genres_id'
             .' WHERE agl.releases_id = '.$releasesIdColumn.')';
-    }
-
-    /** A tag value as written, or null when it is missing or empty. */
-    private static function text(mixed $value): ?string
-    {
-        return $value === null || trim((string) $value) === '' ? null : (string) $value;
     }
 }

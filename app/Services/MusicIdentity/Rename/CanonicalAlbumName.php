@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\MusicIdentity\Rename;
 
 use App\Models\ReleaseMusicIdentification;
+use App\Services\MusicIdentity\Support\MusicIdentityValueNormalizer;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,8 +28,8 @@ final class CanonicalAlbumName
 
     public function for(ReleaseMusicIdentification $decision): ?string
     {
-        $credit = $this->text($decision->accepted_artist_credit);
-        $title = $this->text($decision->accepted_title);
+        $credit = MusicIdentityValueNormalizer::text($decision->accepted_artist_credit);
+        $title = MusicIdentityValueNormalizer::text($decision->accepted_title);
         if ($credit === null || $title === null) {
             return null;
         }
@@ -65,12 +66,5 @@ final class CanonicalAlbumName
         }
 
         return count($formats) === 1 ? strtoupper((string) array_key_first($formats)) : null;
-    }
-
-    private function text(?string $value): ?string
-    {
-        $value = $value === null ? '' : trim($value);
-
-        return $value === '' ? null : $value;
     }
 }

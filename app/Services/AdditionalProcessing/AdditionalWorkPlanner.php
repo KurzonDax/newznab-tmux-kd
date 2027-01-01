@@ -293,20 +293,7 @@ final readonly class AdditionalWorkPlanner
             return [];
         }
 
-        $messageIds = [];
-        $seen = [];
-
-        foreach (array_slice($segments, -$limit) as $segment) {
-            $messageId = (string) $segment;
-            if ($messageId === '' || isset($seen[$messageId])) {
-                continue;
-            }
-
-            $seen[$messageId] = true;
-            $messageIds[] = $messageId;
-        }
-
-        return $messageIds;
+        return $this->uniqueMessageIds(array_slice($segments, -$limit));
     }
 
     /**
@@ -319,10 +306,22 @@ final readonly class AdditionalWorkPlanner
      */
     private function extractExpansionSegments(array $segments, int $initialWindowCount): array
     {
+        return $this->uniqueMessageIds(array_slice(array_values($segments), max($initialWindowCount, 0)));
+    }
+
+    /**
+     * The non-empty message ids of already-sliced segments, first occurrence
+     * kept, in posted order.
+     *
+     * @param  array<int|string, mixed>  $segments
+     * @return list<string>
+     */
+    private function uniqueMessageIds(array $segments): array
+    {
         $messageIds = [];
         $seen = [];
 
-        foreach (array_slice(array_values($segments), max($initialWindowCount, 0)) as $segment) {
+        foreach ($segments as $segment) {
             $messageId = (string) $segment;
             if ($messageId === '' || isset($seen[$messageId])) {
                 continue;

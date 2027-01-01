@@ -10,6 +10,7 @@ use App\Services\NNTP\DTO\ArticleDownloadResult;
 use App\Services\NNTP\DTO\BoundedArticleResponse;
 use App\Services\Tmux\Tmux;
 use App\Services\YencService;
+use Closure;
 use DariusIII\NetNntp\Client as NntpClient;
 use DariusIII\NetNntp\Error as NntpError;
 use DariusIII\NetNntp\Protocol\ResponseCode;
@@ -754,6 +755,28 @@ class NNTPService extends NntpClient implements BoundedProviderClient
      */
     private function concatenateFromOwnProviderWithCrcStatus(array $ids): ArticleDownloadResult
     {
+        return self::concatenateArticleBodies($ids, function (string $id): ArticleDownloadResult {
+            $message = $this->fetchArticleBodyWithCrcStatus($id);
+
+            if (self::isError($message)) {
+                return new ArticleDownloadResult($message);
+            }
+
+            return $message instanceof ArticleDownloadResult ? $message : new ArticleDownloadResult(null);
+        });
+    }
+
+    /**
+     * Concatenate article bodies fetched one at a time, carrying CRC failures across them.
+     *
+     * Partial success is preserved: once anything has been fetched, an article that fails
+     * ends the walk and returns what we have, rather than discarding it for an error.
+     *
+     * @param  list<mixed>  $ids
+     * @param  Closure(string): ArticleDownloadResult  $fetch
+     */
+    public static function concatenateArticleBodies(array $ids, Closure $fetch): ArticleDownloadResult
+    {
         $body = '';
         $metadata = null;
         $messageSize = 0;
@@ -765,33 +788,29 @@ class NNTPService extends NntpClient implements BoundedProviderClient
                 break;
             }
 
-            $message = $this->fetchArticleBodyWithCrcStatus((string) $id);
-
-            if (self::isError($message)) {
-                return new ArticleDownloadResult($body !== '' ? $body : $message, $crcFailedMessageIds);
-            }
-
-            if (! $message instanceof ArticleDownloadResult) {
-                return new ArticleDownloadResult($body);
-            }
-
+            $part = $fetch((string) $id);
             $crcFailedMessageIds = array_values(array_unique([
                 ...$crcFailedMessageIds,
-                ...$message->crcFailedMessageIds,
+                ...$part->crcFailedMessageIds,
             ]));
-            if ($message->damaged) {
+
+            if ($part->damaged) {
                 return new ArticleDownloadResult($body, $crcFailedMessageIds, true);
             }
 
-            if (! is_string($message->data)) {
+            if (self::isError($part->data)) {
+                return new ArticleDownloadResult($body !== '' ? $body : $part->data, $crcFailedMessageIds);
+            }
+
+            if (! is_string($part->data)) {
                 return new ArticleDownloadResult($body, $crcFailedMessageIds);
             }
 
-            $metadata = count($ids) === 1 ? $message->metadata : null;
-            $body .= $message->data;
+            $metadata = count($ids) === 1 ? $part->metadata : null;
+            $body .= $part->data;
 
             if ($messageSize === 0) {
-                $messageSize = \strlen($message->data);
+                $messageSize = \strlen($part->data);
             }
         }
 
@@ -837,6 +856,30 @@ class NNTPService extends NntpClient implements BoundedProviderClient
             return $this->_handleErrorResponse($response);
         }
 
+        $body = $this->readArticleBody();
+        if (self::isError($body)) {
+            return $body;
+        }
+
+        $decoded = $this->_yencService->decodeWithCrcStatus($body);
+
+        return new ArticleDownloadResult(
+            data: $decoded->data,
+            crcFailedMessageIds: $decoded->crcFailed ? [(string) $identifier] : [],
+            damaged: $decoded->crcFailed,
+            metadata: $decoded->metadata,
+        );
+    }
+
+    /**
+     * Read a BODY response up to its terminating dot line, undoing dot-stuffing.
+     *
+     * @return mixed string raw body on success, Error on failure.
+     *
+     * @throws \Exception
+     */
+    private function readArticleBody(): mixed
+    {
         // Use array to accumulate lines (faster than string concatenation)
         $bodyParts = [];
         $socket = $this->_socket;
@@ -847,15 +890,7 @@ class NNTPService extends NntpClient implements BoundedProviderClient
                 return $this->throwError('Failed to read line from socket.', null);
             }
             if ($line === ".\r\n") {
-                $body = implode('', $bodyParts);
-                $decoded = $this->_yencService->decodeWithCrcStatus($body);
-
-                return new ArticleDownloadResult(
-                    data: $decoded->data,
-                    crcFailedMessageIds: $decoded->crcFailed ? [(string) $identifier] : [],
-                    damaged: $decoded->crcFailed,
-                    metadata: $decoded->metadata,
-                );
+                return implode('', $bodyParts);
             }
             if ($line[0] === '.' && isset($line[1]) && $line[1] === '.') {
                 $line = substr($line, 1);
@@ -1248,38 +1283,12 @@ class NNTPService extends NntpClient implements BoundedProviderClient
         }
 
         if ($response === ResponseCode::BodyFollows->value) {
-            // Use array to accumulate lines (faster than string concatenation for many appends)
-            $bodyParts = [];
-            $socket = $this->_socket;
-
-            // Continue until connection is lost
-            while (! feof($socket)) {
-                // Retrieve and append up to 8192 characters from the server (larger buffer = fewer syscalls)
-                $line = $this->readCounted(8192);
-
-                // If the socket is empty/ an error occurs, false is returned.
-                if ($line === false) {
-                    return $this->throwError('Failed to read line from socket.', null);
-                }
-
-                // Check if the line terminates the text response.
-                if ($line === ".\r\n") {
-                    // Join all parts and attempt to yEnc decode
-                    $body = implode('', $bodyParts);
-
-                    return $this->_yencService->decodeIgnore($body);
-                }
-
-                // Check for line that starts with double period, remove one.
-                if ($line[0] === '.' && isset($line[1]) && $line[1] === '.') {
-                    $line = substr($line, 1);
-                }
-
-                // Add the line to the array
-                $bodyParts[] = $line;
+            $body = $this->readArticleBody();
+            if (self::isError($body)) {
+                return $body;
             }
 
-            return $this->throwError('End of stream! Connection lost?', null);
+            return $this->_yencService->decodeIgnore($body);
         }
 
         return $this->_handleErrorResponse($response);
@@ -1479,16 +1488,6 @@ class NNTPService extends NntpClient implements BoundedProviderClient
             default:
                 return $this->_handleErrorResponse($response);
         }
-    }
-
-    /**
-     * Test whether we are connected or not.
-     *
-     * @return bool true or false
-     */
-    public function _isConnected(): bool
-    {
-        return is_resource($this->_socket) && ! feof($this->_socket);
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Models\UsenetGroup;
 use App\Services\AdditionalProcessing\ReleaseSearchSyncCoordinator;
 use App\Services\Categorization\CategorizationService;
 use App\Services\CollectionReconciliation\BundleIdentity;
+use App\Services\NameFixing\Extractors\FileNameExtractor;
 use App\Services\ObfuscationRecovery\RecoveryIdentityPolicy;
 use App\Services\ObfuscationRecovery\RecoveryNameEvidence;
 use Illuminate\Support\Facades\DB;
@@ -45,11 +46,6 @@ class ReleaseUpdateService
         'proc_crc32',
         'proc_srrdb',
     ];
-
-    /**
-     * PreDB regex pattern for scene release names.
-     */
-    public const PREDB_REGEX = '/([\w.\'()\[\]-]+(?:[\s._-]+[\w.\'()\[\]-]+)+[-.][\w]+)/ui';
 
     // Constants for name fixing status
     public const PROC_NFO_NONE = 0;
@@ -220,6 +216,16 @@ class ReleaseUpdateService
         return $this->writer ??= new ReleaseNameWriter($this->searchSyncCoordinator, $this->namePolicy());
     }
 
+    /** The release to rename; false when recovery identity refuses it, null when it is gone. */
+    private function renamableRelease(int $releaseId, ?RecoveryNameEvidence $recoveryEvidence = null): Release|false|null
+    {
+        if (! (new RecoveryIdentityPolicy)->allowsParent($releaseId, $recoveryEvidence) || ! BundleIdentity::allowsSingleTitle($releaseId)) {
+            return false;
+        }
+
+        return Release::query()->find($releaseId);
+    }
+
     /**
      * The release's stored file names and sizes, for the episode guard.
      *
@@ -325,11 +331,10 @@ class ReleaseUpdateService
         if ($releaseId === 0 || $predbId === 0) {
             return NameUpdateResult::declined();
         }
-        if (! (new RecoveryIdentityPolicy)->allowsParent($releaseId, $recoveryEvidence) || ! BundleIdentity::allowsSingleTitle($releaseId)) {
+        $release = $this->renamableRelease($releaseId, $recoveryEvidence);
+        if ($release === false) {
             return NameUpdateResult::declined(NameRejection::RecoveryRefused);
         }
-
-        $release = Release::query()->find($releaseId);
         if ($release === null) {
             return NameUpdateResult::declined();
         }
@@ -354,12 +359,8 @@ class ReleaseUpdateService
             return null;
         }
 
-        if ((! (new RecoveryIdentityPolicy)->allowsParent($releaseId) || ! BundleIdentity::allowsSingleTitle($releaseId))) {
-            return null;
-        }
-
-        $release = Release::query()->find($releaseId);
-        if ($release === null) {
+        $release = $this->renamableRelease($releaseId);
+        if (! $release instanceof Release) {
             return null;
         }
 
@@ -381,12 +382,8 @@ class ReleaseUpdateService
             return null;
         }
 
-        if ((! (new RecoveryIdentityPolicy)->allowsParent($releaseId) || ! BundleIdentity::allowsSingleTitle($releaseId))) {
-            return null;
-        }
-
-        $release = Release::query()->find($releaseId);
-        if ($release === null) {
+        $release = $this->renamableRelease($releaseId);
+        if (! $release instanceof Release) {
             return null;
         }
 
@@ -422,12 +419,8 @@ class ReleaseUpdateService
             return;
         }
 
-        if ((! (new RecoveryIdentityPolicy)->allowsParent($releaseId) || ! BundleIdentity::allowsSingleTitle($releaseId))) {
-            return;
-        }
-
-        $release = Release::query()->find($releaseId);
-        if ($release === null) {
+        $release = $this->renamableRelease($releaseId);
+        if (! $release instanceof Release) {
             return;
         }
 
@@ -447,11 +440,10 @@ class ReleaseUpdateService
             return NameUpdateResult::declined();
         }
 
-        if ((! (new RecoveryIdentityPolicy)->allowsParent($releaseId) || ! BundleIdentity::allowsSingleTitle($releaseId))) {
+        $release = $this->renamableRelease($releaseId);
+        if ($release === false) {
             return NameUpdateResult::declined(NameRejection::RecoveryRefused);
         }
-
-        $release = Release::query()->find($releaseId);
         if ($release === null) {
             return NameUpdateResult::declined();
         }
@@ -470,7 +462,7 @@ class ReleaseUpdateService
      */
     public function checkPreDbMatch(object $release, string $textstring): ?array
     {
-        if (! preg_match_all(self::PREDB_REGEX, $textstring, $hits) || preg_match('/Source\s:/i', $textstring)) {
+        if (! preg_match_all(FileNameExtractor::PREDB_REGEX, $textstring, $hits) || preg_match('/Source\s:/i', $textstring)) {
             return null;
         }
 

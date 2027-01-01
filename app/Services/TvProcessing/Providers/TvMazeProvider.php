@@ -4,12 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\TvProcessing\Providers;
 
-use App\Enums\ImageAssetProfile;
 use App\Services\ProviderGateway\ProviderGateway;
 use App\Services\ProviderGateway\ShortCircuit;
-use App\Services\ReleaseImageService;
-use App\Services\TmdbClient;
-use App\Services\TraktService;
 use DariusIII\TVMaze\TVMaze as Client;
 use Illuminate\Support\Facades\Log;
 
@@ -24,11 +20,6 @@ class TvMazeProvider extends AbstractTvProvider
      * Client for TVMaze API.
      */
     public Client $client;
-
-    /**
-     * @string URL for show poster art
-     */
-    public string $posterUrl = '';
 
     /**
      * TVMaze constructor.
@@ -185,12 +176,7 @@ class TvMazeProvider extends AbstractTvProvider
                         if ($episodeNo === 'all') {
                             // Set the video ID and leave episode 0
                             $this->setVideoIdFound($videoId, $row['id'], 0);
-                            if ($this->echooutput) {
-                                cli()->primaryOver('    → ');
-                                cli()->headerOver($this->truncateTitle($release['cleanname']));
-                                cli()->primaryOver(' → ');
-                                cli()->primary('Full Season matched');
-                            }
+                            $this->outputFullSeasonMatch($release['cleanname']);
                             $matched++;
 
                             continue;
@@ -221,27 +207,13 @@ class TvMazeProvider extends AbstractTvProvider
                         if ($episode !== false && is_numeric($episode) && $episode > 0) {
                             // Mark the releases video and episode IDs
                             $this->setVideoIdFound($videoId, $row['id'], $episode);
-                            if ($this->echooutput) {
-                                cli()->primaryOver('    → ');
-                                cli()->headerOver($this->truncateTitle($release['cleanname']));
-                                cli()->primaryOver(' S');
-                                cli()->warningOver(sprintf('%02d', $seriesNo));
-                                cli()->primaryOver('E');
-                                cli()->warningOver(sprintf('%02d', $episodeNo));
-                                cli()->primaryOver(' ✓ ');
-                                cli()->primary('MATCHED (TVMaze)');
-                            }
+                            $this->outputEpisodeMatch($release['cleanname'], $seriesNo, $episodeNo, $release['airdate'], 'TVMaze', withAirdate: false);
                             $matched++;
                         } else {
                             // Processing failed, set the episode ID to the next processing group
                             $this->setVideoIdFound($videoId, $row['id'], 0);
                             $this->setVideoNotFound(parent::PROCESS_TMDB, $row['id']);
-                            if ($this->echooutput) {
-                                cli()->primaryOver('    → ');
-                                cli()->alternateOver($this->truncateTitle($release['cleanname']));
-                                cli()->primaryOver(' → ');
-                                cli()->warning('Episode not found');
-                            }
+                            $this->outputEpisodeNotFound($release['cleanname'], $release['airdate'], withAirdate: false);
                         }
                     } else {
                         // Processing failed, set the episode ID to the next processing group
@@ -274,18 +246,6 @@ class TvMazeProvider extends AbstractTvProvider
                 cli()->primary(sprintf('%d matched, %d skipped', $matched, $skipped));
             }
         }
-    }
-
-    /**
-     * Truncate title for display purposes.
-     */
-    protected function truncateTitle(string $title, int $maxLength = 45): string
-    {
-        if (mb_strlen($title) <= $maxLength) {
-            return $title;
-        }
-
-        return mb_substr($title, 0, $maxLength - 3).'...';
     }
 
     /**
@@ -387,35 +347,6 @@ class TvMazeProvider extends AbstractTvProvider
         return $names;
     }
 
-    /**
-     * Retrieves the poster art for the processed show.
-     *
-     * @param  int  $videoId  -- the local Video ID
-     */
-    public function getPoster(int $videoId): int
-    {
-        $ri = new ReleaseImageService;
-
-        $hasCover = 0;
-
-        // Try to get the Poster
-        if (! empty($this->posterUrl)) {
-            $hasCover = (int) $ri->saveRemoteImage(
-                (string) $videoId,
-                $this->posterUrl,
-                $this->imgSavePath,
-                ImageAssetProfile::Original,
-            )->success;
-
-            // Mark it retrieved if we saved an image
-            if ($hasCover === 1) {
-                $this->setCoverFound($videoId);
-            }
-        }
-
-        return $hasCover;
-    }
-
     protected function runEpisodeListDownload(int $siteId, int $videoId): void
     {
         $this->getEpisodeInfo($siteId, -1, -1, '', $videoId);
@@ -503,72 +434,6 @@ class TvMazeProvider extends AbstractTvProvider
             'aliases' => ! empty($show->akas) ? (array) $show->akas : '',
             'localzone' => "''",
         ];
-    }
-
-    /**
-     * Look up TMDB and Trakt IDs using TVDB ID and IMDB ID.
-     *
-     * @param  int  $tvdbId  TVDB show ID
-     * @param  int|string  $imdbId  IMDB ID (numeric, without 'tt' prefix)
-     * @return array<string, mixed> ['tmdb' => int, 'trakt' => int]
-     */
-    protected function lookupExternalIds(int $tvdbId, int|string $imdbId): array
-    {
-        $result = ['tmdb' => 0, 'trakt' => 0];
-
-        try {
-            // Try to get TMDB ID via TMDB's find endpoint
-            $tmdbClient = app(TmdbClient::class);
-            if ($tmdbClient->isConfigured()) {
-                // Try TVDB ID first
-                if ($tvdbId > 0) {
-                    $tmdbIds = $tmdbClient->lookupTvShowIds($tvdbId, 'tvdb');
-                    if ($tmdbIds !== null) {
-                        $result['tmdb'] = $tmdbIds['tmdb'] ?? 0;
-                    }
-                }
-                // Try IMDB ID if TMDB not found
-                if ($result['tmdb'] === 0 && ! empty($imdbId) && imdb_id_is_valid($imdbId)) {
-                    $tmdbIds = $tmdbClient->lookupTvShowIds($imdbId, 'imdb');
-                    if ($tmdbIds !== null) {
-                        $result['tmdb'] = $tmdbIds['tmdb'] ?? 0;
-                    }
-                }
-            }
-
-            // Try to get Trakt ID via Trakt's search endpoint
-            $traktService = app(TraktService::class);
-            if ($traktService->isConfigured()) {
-                // Try TVDB ID first
-                if ($tvdbId > 0) {
-                    $traktIds = $traktService->lookupShowIds($tvdbId, 'tvdb');
-                    if ($traktIds !== null && ! empty($traktIds['trakt'])) {
-                        $result['trakt'] = (int) $traktIds['trakt'];
-                        // Also get TMDB if we didn't find it above
-                        if ($result['tmdb'] === 0 && ! empty($traktIds['tmdb'])) {
-                            $result['tmdb'] = (int) $traktIds['tmdb'];
-                        }
-
-                        return $result;
-                    }
-                }
-
-                // Try IMDB ID as fallback
-                if (! empty($imdbId) && $imdbId > 0) {
-                    $traktIds = $traktService->lookupShowIds($imdbId, 'imdb');
-                    if ($traktIds !== null && ! empty($traktIds['trakt'])) {
-                        $result['trakt'] = (int) $traktIds['trakt'];
-                        if ($result['tmdb'] === 0 && ! empty($traktIds['tmdb'])) {
-                            $result['tmdb'] = (int) $traktIds['tmdb'];
-                        }
-                    }
-                }
-            }
-        } catch (\Throwable $e) {
-            // Silently fail - external ID lookup is optional enrichment
-        }
-
-        return $result;
     }
 
     /**

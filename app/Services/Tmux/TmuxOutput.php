@@ -143,37 +143,21 @@ class TmuxOutput extends Tmux
         $buffer = sprintf($this->tmpMasks[3], 'Groups', 'Active', 'Backfill');
         $buffer .= $this->_getSeparator();
 
-        if ($this->runVar['settings']['backfilldays'] === '1') {
-            $buffer .= sprintf(
-                $this->tmpMasks[4],
-                'Activated',
-                sprintf(
-                    '%d(%d)',
-                    $this->runVar['counts']['now']['active_groups'],
-                    $this->runVar['counts']['now']['all_groups']
-                ),
-                sprintf(
-                    '%d(%d)',
-                    $this->runVar['counts']['now']['backfill_groups_days'],
-                    $this->runVar['counts']['now']['all_groups']
-                )
-            );
-        } else {
-            $buffer .= sprintf(
-                $this->tmpMasks[4],
-                'Activated',
-                sprintf(
-                    '%d(%d)',
-                    $this->runVar['counts']['now']['active_groups'],
-                    $this->runVar['counts']['now']['all_groups']
-                ),
-                sprintf(
-                    '%d(%d)',
-                    $this->runVar['counts']['now']['backfill_groups_date'],
-                    $this->runVar['counts']['now']['all_groups']
-                )
-            );
-        }
+        $backfillGroups = $this->runVar['settings']['backfilldays'] === '1' ? 'backfill_groups_days' : 'backfill_groups_date';
+        $buffer .= sprintf(
+            $this->tmpMasks[4],
+            'Activated',
+            sprintf(
+                '%d(%d)',
+                $this->runVar['counts']['now']['active_groups'],
+                $this->runVar['counts']['now']['all_groups']
+            ),
+            sprintf(
+                '%d(%d)',
+                $this->runVar['counts']['now'][$backfillGroups],
+                $this->runVar['counts']['now']['all_groups']
+            )
+        );
 
         return $buffer;
     }
@@ -190,7 +174,6 @@ class TmuxOutput extends Tmux
             2 => &$this->_colourMasks[$index],
             3 => &$this->_colourMasks[3],
             4 => &$this->_colourMasks[4],
-            5 => &$this->_colourMasks[5],
         ];
     }
 
@@ -302,20 +285,7 @@ class TmuxOutput extends Tmux
         $buffer .= sprintf($this->tmpMasks[3], 'PP Lists', 'Unmatched', 'Matched');
         $buffer .= $this->_getSeparator();
 
-        $buffer .= sprintf(
-            $this->tmpMasks[4],
-            'Nfo',
-            sprintf(
-                '%s(%s)',
-                number_format((int) ($this->runVar['counts']['now']['processnfo'] ?? 0)),
-                $this->runVar['counts']['diff']['processnfo']
-            ),
-            sprintf(
-                '%s(%d%%)',
-                number_format((int) ($this->runVar['counts']['now']['nfo'] ?? 0)),
-                $this->runVar['counts']['percent']['nfo']
-            )
-        );
+        $buffer .= $this->countRow('Nfo', 'processnfo', 'nfo');
         $buffer .= sprintf(
             $this->tmpMasks[4],
             'PreDB',
@@ -331,123 +301,23 @@ class TmuxOutput extends Tmux
                 $this->runVar['counts']['percent']['predb_matched']
             )
         );
-        $buffer .= sprintf(
-            $this->tmpMasks[4],
-            'Renames',
-            sprintf(
-                '%s(%s)',
-                number_format((int) ($this->runVar['counts']['now']['processrenames'] ?? 0)),
-                $this->runVar['counts']['diff']['processrenames']
-            ),
-            sprintf(
-                '%s(%d%%)',
-                number_format((int) ($this->runVar['counts']['now']['renamed'] ?? 0)),
-                $this->runVar['counts']['percent']['renamed']
-            )
-        );
+        $buffer .= $this->countRow('Renames', 'processrenames', 'renamed');
 
         $buffer .= PHP_EOL;
         $buffer .= sprintf($this->tmpMasks[3], 'Category', 'In Process', 'In Database');
         $buffer .= $this->_getSeparator();
 
-        $buffer .= sprintf(
-            $this->tmpMasks[4],
-            'Audio',
-            sprintf(
-                '%s(%s)',
-                number_format((int) ($this->runVar['counts']['now']['processmusic'] ?? 0)),
-                $this->runVar['counts']['diff']['processmusic']
-            ),
-            sprintf(
-                '%s(%d%%)',
-                number_format((int) ($this->runVar['counts']['now']['audio'] ?? 0)),
-                $this->runVar['counts']['percent']['audio']
-            )
-        );
-        $buffer .= sprintf(
-            $this->tmpMasks[4],
-            'Books',
-            sprintf(
-                '%s(%s)',
-                number_format((int) ($this->runVar['counts']['now']['processbooks'] ?? 0)),
-                $this->runVar['counts']['diff']['processbooks']
-            ),
-            sprintf(
-                '%s(%d%%)',
-                number_format((int) ($this->runVar['counts']['now']['books'] ?? 0)),
-                $this->runVar['counts']['percent']['books']
-            )
-        );
-        $buffer .= sprintf(
-            $this->tmpMasks[4],
-            'Console',
-            sprintf(
-                '%s(%s)',
-                number_format((int) ($this->runVar['counts']['now']['processconsole'] ?? 0)),
-                $this->runVar['counts']['diff']['processconsole']
-            ),
-            sprintf(
-                '%s(%d%%)',
-                number_format((int) ($this->runVar['counts']['now']['console'] ?? 0)),
-                $this->runVar['counts']['percent']['console']
-            )
-        );
-        $buffer .= sprintf(
-            $this->tmpMasks[4],
-            'Misc',
-            sprintf(
-                '%s(%s)',
-                number_format((int) ($this->runVar['counts']['now']['work'] ?? 0)),
-                $this->runVar['counts']['diff']['work']
-            ),
-            sprintf(
-                '%s(%d%%)',
-                number_format((int) ($this->runVar['counts']['now']['misc'] ?? 0)),
-                $this->runVar['counts']['percent']['misc']
-            )
-        );
-        $buffer .= sprintf(
-            $this->tmpMasks[4],
-            'Movie',
-            sprintf(
-                '%s(%s)',
-                number_format((int) ($this->runVar['counts']['now']['processmovies'] ?? 0)),
-                $this->runVar['counts']['diff']['processmovies']
-            ),
-            sprintf(
-                '%s(%d%%)',
-                number_format((int) ($this->runVar['counts']['now']['movies'] ?? 0)),
-                $this->runVar['counts']['percent']['movies']
-            )
-        );
-        $buffer .= sprintf(
-            $this->tmpMasks[4],
-            'PC',
-            sprintf(
-                '%s(%s)',
-                number_format((int) ($this->runVar['counts']['now']['processgames'] ?? 0)),
-                $this->runVar['counts']['diff']['processgames']
-            ),
-            sprintf(
-                '%s(%d%%)',
-                number_format((int) ($this->runVar['counts']['now']['pc'] ?? 0)),
-                $this->runVar['counts']['percent']['pc']
-            )
-        );
-        $buffer .= sprintf(
-            $this->tmpMasks[4],
-            'TV',
-            sprintf(
-                '%s(%s)',
-                number_format((int) ($this->runVar['counts']['now']['processtv'] ?? 0)),
-                $this->runVar['counts']['diff']['processtv']
-            ),
-            sprintf(
-                '%s(%d%%)',
-                number_format((int) ($this->runVar['counts']['now']['tv'] ?? 0)),
-                $this->runVar['counts']['percent']['tv']
-            )
-        );
+        foreach ([
+            ['Audio', 'processmusic', 'audio'],
+            ['Books', 'processbooks', 'books'],
+            ['Console', 'processconsole', 'console'],
+            ['Misc', 'work', 'misc'],
+            ['Movie', 'processmovies', 'movies'],
+            ['PC', 'processgames', 'pc'],
+            ['TV', 'processtv', 'tv'],
+        ] as [$label, $inProcess, $matched]) {
+            $buffer .= $this->countRow($label, $inProcess, $matched);
+        }
         $buffer .= sprintf(
             $this->tmpMasks[4],
             'XXX',
@@ -485,6 +355,28 @@ class TmuxOutput extends Tmux
         return $buffer;
     }
 
+    /**
+     * One monitor row: the in-process count with its change since start, and the matched
+     * count with its percentage.
+     */
+    private function countRow(string $label, string $inProcess, string $matched): string
+    {
+        return sprintf(
+            $this->tmpMasks[4],
+            $label,
+            sprintf(
+                '%s(%s)',
+                number_format((int) ($this->runVar['counts']['now'][$inProcess] ?? 0)),
+                $this->runVar['counts']['diff'][$inProcess]
+            ),
+            sprintf(
+                '%s(%d%%)',
+                number_format((int) ($this->runVar['counts']['now'][$matched] ?? 0)),
+                $this->runVar['counts']['percent'][$matched]
+            )
+        );
+    }
+
     protected function _getPaths(): string
     {
         $paths = array_values(array_unique(array_filter([
@@ -502,22 +394,33 @@ class TmuxOutput extends Tmux
         $buffer .= $this->_getSeparator();
 
         foreach ($paths as $path) {
-            $total = disk_total_space($path);
-            $free = disk_free_space($path);
-            if ($total === false || $free === false) {
+            $space = $this->diskSpace($path);
+            if ($space === null) {
                 continue;
             }
 
+            [$total, $free] = $space;
             $name = basename($path) ?: '/';
             $buffer .= sprintf(
                 $this->tmpMasks[4],
                 $name,
-                $this->decodeSize($total - $free),
-                $this->decodeSize($free),
+                self::compactBytes($total - $free),
+                self::compactBytes($free),
             );
         }
 
         return $buffer.PHP_EOL;
+    }
+
+    /**
+     * @return array{float, float}|null Total and free bytes, or null when either cannot be read.
+     */
+    protected function diskSpace(string $path): ?array
+    {
+        $total = disk_total_space($path);
+        $free = disk_free_space($path);
+
+        return $total === false || $free === false ? null : [$total, $free];
     }
 
     protected function _getQueries(): string
@@ -582,7 +485,7 @@ class TmuxOutput extends Tmux
         $buffer = sprintf($this->tmpMasks[3], 'Collections', 'Binaries (approx.)', 'Parts (approx.)');
         $buffer .= $this->_getSeparator();
         $buffer .= sprintf(
-            $this->tmpMasks[5],
+            $this->tmpMasks[3],
             number_format((int) ($this->runVar['counts']['now']['collections_table'] ?? 0)),
             number_format((int) ($this->runVar['counts']['now']['binaries_table'] ?? 0)),
             number_format((int) ($this->runVar['counts']['now']['parts_table'] ?? 0))
@@ -598,6 +501,5 @@ class TmuxOutput extends Tmux
         $this->_colourMasks['2.1'] = cli()->ansiString('%-20s', 'yellow').' '.cli()->ansiString('%-33.33s', 'yellow').PHP_EOL;
         $this->_colourMasks[3] = cli()->ansiString('%-16.16s %25.25s %25.25s', 'yellow').PHP_EOL;
         $this->_colourMasks[4] = cli()->ansiString('%-16.16s', 'green').' '.cli()->ansiString('%25.25s %25.25s', 'yellow').PHP_EOL;
-        $this->_colourMasks[5] = cli()->ansiString('%-16.16s %25.25s %25.25s', 'yellow').PHP_EOL;
     }
 }

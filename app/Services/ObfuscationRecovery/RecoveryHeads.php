@@ -33,7 +33,7 @@ final class RecoveryHeads
             throw new InvalidArgumentException('unknown_recovered_file');
         }
         $records = $this->index->forPublication($publication);
-        $maximum = $plan->algorithm === RecoveryAlgorithm::Rar || $plan->multiMediaInventory() ? 2097152 : 4194304;
+        $maximum = $plan->enrichmentFileByteLimit();
         $prefix = $this->reader->readRecords($records[$fileId], $file, $maximum);
         if (strlen($prefix->data) >= $neededBytes || $prefix->complete) {
             return new RecoveryHeadResult($fileId, 'head_available', $prefix);

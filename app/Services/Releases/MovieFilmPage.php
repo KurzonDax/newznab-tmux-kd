@@ -8,6 +8,7 @@ use App\Data\MovieFilmHeader;
 use App\Data\MovieFilmPageFilters;
 use App\Enums\ReleaseResolution;
 use App\Models\Category;
+use App\Services\MetadataProcessing\MovieCredits;
 use App\Support\LanguageNames;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -24,11 +25,6 @@ final class MovieFilmPage
 {
     /** "Starring" names at most this many people, in TMDB's order (as TV's CAST_LIMIT). */
     public const STARRING_LIMIT = 12;
-
-    /** `movie_people.role` (DATA-CONTRACT 2.4): "Directed by" lists role 0, "Starring" role 1. */
-    public const ROLE_DIRECTOR = 0;
-
-    public const ROLE_CAST = 1;
 
     /** Outside links for a film: label => URL prefix. */
     private const LINKS = ['IMDb' => 'https://www.imdb.com/title/tt', 'TMDB' => 'https://www.themoviedb.org/movie/', 'Trakt' => 'https://trakt.tv/movies/'];
@@ -73,8 +69,8 @@ final class MovieFilmPage
                 (string) $film->content_rating_us,
                 (string) LanguageNames::name((string) $film->original_language),
             ], static fn (string $tag): bool => $tag !== '')),
-            directors: $names($people(self::ROLE_DIRECTOR)),
-            cast: $names($people(self::ROLE_CAST)->limit(self::STARRING_LIMIT)),
+            directors: $names($people(MovieCredits::ROLE_DIRECTOR)),
+            cast: $names($people(MovieCredits::ROLE_CAST)->limit(self::STARRING_LIMIT)),
             links: self::links($imdbId, (int) $film->tmdbid, (int) $film->traktid),
             tagline: trim((string) $film->tagline),
         );

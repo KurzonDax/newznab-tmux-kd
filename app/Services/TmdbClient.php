@@ -379,6 +379,10 @@ class TmdbClient
      */
     public function findTvByExternalId(string $externalId, string $source = 'tvdb_id'): ?array
     {
+        if ($source === 'imdb_id' && ! str_starts_with($externalId, 'tt')) {
+            $externalId = 'tt'.$externalId;
+        }
+
         if (empty($externalId)) {
             return null;
         }
@@ -443,11 +447,7 @@ class TmdbClient
         // Try to find the show by IMDB ID
         $imdbId = $ids['imdb'] ?? '';
         if (! empty($imdbId)) {
-            $imdbFormatted = str_starts_with((string) $imdbId, 'tt')
-                ? (string) $imdbId
-                : 'tt'.(string) $imdbId;
-
-            $show = $this->findTvByExternalId($imdbFormatted, 'imdb_id');
+            $show = $this->findTvByExternalId((string) $imdbId, 'imdb_id');
             if ($show !== null && isset($show['id'])) {
                 $result = $episodeOf((int) $show['id']);
                 if ($result !== null) {
@@ -483,10 +483,7 @@ class TmdbClient
         } elseif ($source === 'tvdb' && is_numeric($id) && (int) $id > 0) {
             $show = $this->findTvByExternalId((string) $id, 'tvdb_id');
         } elseif ($source === 'imdb') {
-            $imdbFormatted = str_starts_with((string) $id, 'tt')
-                ? (string) $id
-                : 'tt'.(string) $id;
-            $show = $this->findTvByExternalId($imdbFormatted, 'imdb_id');
+            $show = $this->findTvByExternalId((string) $id, 'imdb_id');
         }
 
         if ($show === null) {

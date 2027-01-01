@@ -29,6 +29,9 @@ final class ReleaseNameAlbumParser
     /** The characters trimmed from both ends of an artist, a title and a format tail. */
     private const string EDGE = ' _.-';
 
+    /** The Various Artists pseudo-artist's spellings, folded to plain lowercase. */
+    public const array VARIOUS_ARTISTS = ['va', 'various', 'various artists'];
+
     private const array TRAILING_FORMAT_WORDS = ['flac', 'mp3', 'wav', 'wv', 'ape', 'm4a', 'ogg', 'opus', 'aac', 'alac'];
 
     private const array FORMAT_WORDS = [
@@ -255,7 +258,7 @@ final class ReleaseNameAlbumParser
     {
         $artist = trim($artist, self::EDGE);
         $title = trim($title, self::EDGE);
-        if (in_array($this->fold($artist), ['va', 'various', 'various artists'], true)) {
+        if (in_array($this->fold($artist), self::VARIOUS_ARTISTS, true)) {
             $artist = 'Various Artists';
         }
         if ($this->fold($artist) === null || $this->fold($title) === null) {

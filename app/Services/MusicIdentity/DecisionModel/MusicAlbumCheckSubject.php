@@ -6,6 +6,7 @@ namespace App\Services\MusicIdentity\DecisionModel;
 
 use App\Models\ReleaseMusicCandidateAttempt;
 use App\Models\ReleaseMusicIdentification;
+use App\Services\MusicIdentity\CurrentMusicIdentity;
 use App\Services\MusicIdentity\DTO\IdentificationDecision;
 use App\Services\MusicIdentity\Enums\IdentificationBand;
 use App\Services\MusicIdentity\Enums\IdentificationStatus;
@@ -59,7 +60,7 @@ final readonly class MusicAlbumCheckSubject
     {
         $rows = [];
         foreach ($attempts as $attempt) {
-            $rows[] = [(int) $attempt->rank, self::id($attempt->musicbrainz_release_group_id), $attempt->display_snapshot];
+            $rows[] = [(int) $attempt->rank, CurrentMusicIdentity::id($attempt->musicbrainz_release_group_id), $attempt->display_snapshot];
         }
 
         return self::fromRows(
@@ -69,7 +70,7 @@ final readonly class MusicAlbumCheckSubject
             $identification->state,
             $identification->band,
             (int) $identification->score,
-            self::id($identification->musicbrainz_release_group_id),
+            CurrentMusicIdentity::id($identification->musicbrainz_release_group_id),
             (int) $identification->releases_id,
         );
     }
@@ -85,7 +86,7 @@ final readonly class MusicAlbumCheckSubject
     {
         $rows = [];
         foreach (array_slice($decision->candidates, 0, max(0, $candidateLimit)) as $index => $summary) {
-            $rows[] = [$index + 1, self::id($summary->identity->releaseGroupId), $summary->displaySnapshot];
+            $rows[] = [$index + 1, CurrentMusicIdentity::id($summary->identity->releaseGroupId), $summary->displaySnapshot];
         }
 
         return self::fromRows($rows, $releaseName, $fileNames, $decision->status, $decision->band, $decision->score, null, $releasesId);
@@ -247,13 +248,5 @@ final readonly class MusicAlbumCheckSubject
     private static function text(mixed $value): ?string
     {
         return is_string($value) && $value !== '' ? $value : null;
-    }
-
-    /** A MusicBrainz id column, blank-trimmed the way CurrentMusicIdentity reads it. */
-    private static function id(mixed $value): ?string
-    {
-        $value = $value === null ? '' : trim((string) $value);
-
-        return $value === '' ? null : $value;
     }
 }
