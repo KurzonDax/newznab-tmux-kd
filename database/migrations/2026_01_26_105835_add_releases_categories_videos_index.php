@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -16,11 +15,7 @@ return new class extends Migration
     public function up(): void
     {
         // Check if the index already exists before creating it
-        $indexExists = DB::select("
-            SHOW INDEX FROM releases WHERE Key_name = 'ix_releases_videos_categories'
-        ");
-
-        if (empty($indexExists)) {
+        if (! Schema::hasIndex('releases', 'ix_releases_videos_categories')) {
             Schema::table('releases', function (Blueprint $table) {
                 $table->index(['videos_id', 'categories_id'], 'ix_releases_videos_categories');
             });

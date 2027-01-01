@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -120,8 +119,7 @@ return new class extends Migration
     private function addIndexSafely(string $table, array $columns, string $indexName): void
     {
         try {
-            $indexes = DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$indexName]);
-            if (empty($indexes)) {
+            if (! Schema::hasIndex($table, $indexName)) {
                 Schema::table($table, function (Blueprint $table) use ($columns, $indexName) {
                     $table->index($columns, $indexName);
                 });
@@ -137,8 +135,7 @@ return new class extends Migration
     private function dropIndexSafely(string $table, string $indexName): void
     {
         try {
-            $indexes = DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$indexName]);
-            if (! empty($indexes)) {
+            if (Schema::hasIndex($table, $indexName)) {
                 Schema::table($table, function (Blueprint $table) use ($indexName) {
                     $table->dropIndex($indexName);
                 });

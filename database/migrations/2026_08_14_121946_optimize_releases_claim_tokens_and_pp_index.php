@@ -66,7 +66,7 @@ return new class extends Migration
         if ($this->isMariaDbOrMySql()) {
             $specifications = [];
             if ($indexNeedsSize) {
-                if ($this->indexExists(self::PP_CLAIM_INDEX)) {
+                if (Schema::hasIndex('releases', self::PP_CLAIM_INDEX)) {
                     $specifications[] = 'DROP INDEX `'.self::PP_CLAIM_INDEX.'`';
                 }
                 $specifications[] = 'ADD INDEX `'.self::PP_CLAIM_INDEX.'` (`passwordstatus`, `haspreview`, `nzbstatus`,'
@@ -89,7 +89,7 @@ return new class extends Migration
         }
 
         Schema::table('releases', function (Blueprint $table): void {
-            if ($this->indexExists(self::PP_CLAIM_INDEX)) {
+            if (Schema::hasIndex('releases', self::PP_CLAIM_INDEX)) {
                 $table->dropIndex(self::PP_CLAIM_INDEX);
             }
             $table->index(
@@ -152,17 +152,6 @@ return new class extends Migration
         foreach (Schema::getColumns('releases') as $column) {
             if ($column['name'] === 'guid') {
                 return str_starts_with(strtolower((string) ($column['type'] ?? '')), 'char(36)');
-            }
-        }
-
-        return false;
-    }
-
-    private function indexExists(string $name): bool
-    {
-        foreach (Schema::getIndexes('releases') as $index) {
-            if (($index['name'] ?? null) === $name) {
-                return true;
             }
         }
 

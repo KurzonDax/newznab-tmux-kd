@@ -22,7 +22,7 @@ return new class extends Migration
                 }
             });
 
-            if (! $this->indexExists('releases', self::RELEASES_CLAIM_INDEX)) {
+            if (! Schema::hasIndex('releases', self::RELEASES_CLAIM_INDEX)) {
                 $this->createAdditionalClaimIndex();
             }
         }
@@ -35,7 +35,7 @@ return new class extends Migration
     public function down(): void
     {
         if (Schema::hasTable('releases')) {
-            if ($this->indexExists('releases', self::RELEASES_CLAIM_INDEX)) {
+            if (Schema::hasIndex('releases', self::RELEASES_CLAIM_INDEX)) {
                 Schema::table('releases', function (Blueprint $table): void {
                     $table->dropIndex(self::RELEASES_CLAIM_INDEX);
                 });
@@ -78,7 +78,7 @@ return new class extends Migration
 
     private function ensureReleaseFilesPrimaryKey(): void
     {
-        if ($this->indexWithColumnsExists('release_files', ['releases_id', 'name'])) {
+        if (Schema::hasIndex('release_files', ['releases_id', 'name'])) {
             return;
         }
 
@@ -87,64 +87,5 @@ return new class extends Migration
         }
 
         DB::statement('ALTER TABLE `release_files` ADD PRIMARY KEY (`releases_id`, `name`)');
-    }
-
-    private function indexExists(string $table, string $indexName): bool
-    {
-        if (DB::getDriverName() === 'sqlite') {
-            $indexes = DB::select("PRAGMA index_list('{$table}')");
-
-            foreach ($indexes as $index) {
-                if (($index->name ?? null) === $indexName) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        return DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$indexName]) !== [];
-    }
-
-    /**
-     * @param  list<string>  $columns
-     */
-    private function indexWithColumnsExists(string $table, array $columns): bool
-    {
-        if (DB::getDriverName() === 'sqlite') {
-            foreach (DB::select("PRAGMA index_list('{$table}')") as $index) {
-                $indexName = (string) ($index->name ?? '');
-                if ($indexName === '') {
-                    continue;
-                }
-
-                $indexColumns = array_map(
-                    static fn (object $row): string => (string) $row->name,
-                    DB::select("PRAGMA index_info('{$indexName}')")
-                );
-
-                if ($indexColumns === $columns) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        $rows = DB::select("SHOW INDEX FROM `{$table}`");
-        $indexes = [];
-
-        foreach ($rows as $row) {
-            $indexes[$row->Key_name][(int) $row->Seq_in_index] = (string) $row->Column_name;
-        }
-
-        foreach ($indexes as $indexColumns) {
-            ksort($indexColumns);
-            if (array_values($indexColumns) === $columns) {
-                return true;
-            }
-        }
-
-        return false;
     }
 };

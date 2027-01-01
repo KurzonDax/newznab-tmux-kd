@@ -120,8 +120,7 @@ return new class extends Migration
     private function dropIndexSafely(string $table, string $indexName): void
     {
         try {
-            $indexes = DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$indexName]);
-            if (! empty($indexes)) {
+            if (Schema::hasIndex($table, $indexName)) {
                 Schema::table($table, function (Blueprint $table) use ($indexName) {
                     $table->dropIndex($indexName);
                 });

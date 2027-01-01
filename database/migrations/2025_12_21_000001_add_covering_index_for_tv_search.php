@@ -20,9 +20,7 @@ return new class extends Migration
     public function up(): void
     {
         // Check if the index already exists
-        $indexExists = DB::select("SHOW INDEX FROM releases WHERE Key_name = 'ix_releases_tv_search_covering'");
-
-        if (empty($indexExists)) {
+        if (! Schema::hasIndex('releases', 'ix_releases_tv_search_covering')) {
             // Covering index for TV search - includes FK columns to help optimizer
             DB::statement('CREATE INDEX ix_releases_tv_search_covering ON releases (passwordstatus, categories_id, postdate DESC, videos_id, tv_episodes_id, groups_id)');
         }

@@ -300,7 +300,7 @@ return new class extends Migration
         $specifications = ['DROP PRIMARY KEY', 'ADD PRIMARY KEY (`id`)'];
         $droppedIndexes = [];
         foreach (self::REMOVED_RELEASE_INDEXES as $index) {
-            if ($this->indexExists($index)) {
+            if (Schema::hasIndex('releases', $index)) {
                 $specifications[] = 'DROP INDEX `'.$index.'`';
                 $droppedIndexes[] = $index;
             }
@@ -328,7 +328,7 @@ return new class extends Migration
             'ix_releases_nzb_creation_global_queue' => 'ADD INDEX `ix_releases_nzb_creation_global_queue` (`nzbstatus`, `postdate` DESC, `id`, `nzb_creation_claimed_at`)',
         ];
         foreach ($newIndexes as $name => $specification) {
-            if (! $this->indexExists($name) || in_array($name, $droppedIndexes, true)) {
+            if (! Schema::hasIndex('releases', $name) || in_array($name, $droppedIndexes, true)) {
                 $specifications[] = $specification;
             }
         }
@@ -340,7 +340,7 @@ return new class extends Migration
     {
         Schema::table('releases', function (Blueprint $table): void {
             foreach (self::REMOVED_RELEASE_INDEXES as $index) {
-                if ($this->indexExists($index)) {
+                if (Schema::hasIndex('releases', $index)) {
                     $table->dropIndex($index);
                 }
             }
@@ -378,7 +378,7 @@ return new class extends Migration
             'ix_releases_nzb_creation_group_queue',
             'ix_releases_nzb_creation_global_queue',
         ] as $index) {
-            if ($this->indexExists($index)) {
+            if (Schema::hasIndex('releases', $index)) {
                 $specifications[] = 'DROP INDEX `'.$index.'`';
             }
         }
@@ -426,7 +426,7 @@ return new class extends Migration
                 'ix_releases_nzb_creation_group_queue',
                 'ix_releases_nzb_creation_global_queue',
             ] as $index) {
-                if ($this->indexExists($index)) {
+                if (Schema::hasIndex('releases', $index)) {
                     $table->dropIndex($index);
                 }
             }
@@ -614,17 +614,6 @@ return new class extends Migration
                 .'. Run `php artisan releases:normalize-guids --dry-run` to see how to resolve them.'
             );
         }
-    }
-
-    private function indexExists(string $name): bool
-    {
-        foreach (Schema::getIndexes('releases') as $index) {
-            if (($index['name'] ?? null) === $name) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private function isMariaDbOrMySql(): bool

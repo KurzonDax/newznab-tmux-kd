@@ -24,7 +24,7 @@ return new class extends Migration
             });
         }
 
-        if (! $this->indexExists('user_activities', 'ix_user_activities_type_permanent')) {
+        if (! Schema::hasIndex('user_activities', 'ix_user_activities_type_permanent')) {
             Schema::table('user_activities', function (Blueprint $table): void {
                 $table->index(['activity_type', 'is_permanent'], 'ix_user_activities_type_permanent');
             });
@@ -43,7 +43,7 @@ return new class extends Migration
             return;
         }
 
-        if ($this->indexExists('user_activities', 'ix_user_activities_type_permanent')) {
+        if (Schema::hasIndex('user_activities', 'ix_user_activities_type_permanent')) {
             Schema::table('user_activities', function (Blueprint $table): void {
                 $table->dropIndex('ix_user_activities_type_permanent');
             });
@@ -53,17 +53,6 @@ return new class extends Migration
             Schema::table('user_activities', function (Blueprint $table): void {
                 $table->dropColumn('is_permanent');
             });
-        }
-    }
-
-    private function indexExists(string $table, string $indexName): bool
-    {
-        try {
-            $rows = DB::select("SHOW INDEX FROM {$table} WHERE Key_name = ?", [$indexName]);
-
-            return count($rows) > 0;
-        } catch (Throwable) {
-            return false;
         }
     }
 };

@@ -23,13 +23,7 @@ return new class extends Migration
 
     public function up(): void
     {
-        // Check if the index already exists before creating it
-        $indexExists = DB::select(
-            "SHOW INDEX FROM `{$this->table}` WHERE Key_name = ?",
-            [$this->indexName]
-        );
-
-        if (empty($indexExists)) {
+        if (! Schema::hasIndex($this->table, $this->indexName)) {
             DB::statement(
                 "CREATE INDEX `{$this->indexName}` ON `{$this->table}` "
                 .'(`imdbid`, `passwordstatus`, `categories_id`, `postdate` DESC)'
@@ -39,12 +33,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        $indexExists = DB::select(
-            "SHOW INDEX FROM `{$this->table}` WHERE Key_name = ?",
-            [$this->indexName]
-        );
-
-        if (! empty($indexExists)) {
+        if (Schema::hasIndex($this->table, $this->indexName)) {
             Schema::table($this->table, function ($table) {
                 $table->dropIndex($this->indexName);
             });
