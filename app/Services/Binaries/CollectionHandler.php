@@ -302,24 +302,8 @@ final class CollectionHandler
             return;
         }
 
-        $rows = [];
-        foreach (array_chunk(array_values($missing), $this->sqlChunkSize) as $chunk) {
-            $placeholders = implode(',', array_fill(0, \count($chunk), '?'));
-            $existingRows = DB::select(
-                "SELECT id, collectionhash FROM collections WHERE collectionhash IN ({$placeholders})",
-                $chunk
-            );
-            foreach ($existingRows as $row) {
-                $rows[(string) $row->collectionhash] = [
-                    'id' => (int) $row->id,
-                ];
-            }
-        }
-
-        foreach ($missing as $collectionKey => $hash) {
-            if (isset($rows[$hash])) {
-                $this->existingIdsByHash[$hash] = $rows[$hash]['id'];
-            }
+        foreach ($this->resolveIdsByHash(array_values($missing)) as $hash => $id) {
+            $this->existingIdsByHash[$hash] = $id;
         }
     }
 

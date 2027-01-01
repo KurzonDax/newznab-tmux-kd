@@ -36,42 +36,15 @@ final class MissedPartHandler
             return;
         }
 
-        $driver = DB::getDriverName();
+        $conflict = DB::getDriverName() === 'sqlite'
+            ? 'ON CONFLICT(numberid, groups_id) DO UPDATE SET attempts = attempts + 1'
+            : 'ON DUPLICATE KEY UPDATE attempts = attempts + 1';
 
-        if ($driver === 'sqlite') {
-            $this->addMissingPartsSqlite($numbers, $groupId);
-
-            return;
-        }
-
-        $this->addMissingPartsMysql($numbers, $groupId);
-    }
-
-    /**
-     * @param  array<int, int|string>  $numbers
-     */
-    private function addMissingPartsSqlite(array $numbers, int $groupId): void
-    {
-        foreach (array_chunk(array_unique($numbers), $this->chunkSize) as $chunk) {
-            [$values, $bindings] = $this->valuesForNewQueueEntries($chunk, $groupId);
-
-            DB::statement(
-                'INSERT INTO missed_parts (numberid, groups_id, attempts) VALUES '.$values.' ON CONFLICT(numberid, groups_id) DO UPDATE SET attempts = attempts + 1',
-                $bindings
-            );
-        }
-    }
-
-    /**
-     * @param  array<int, int|string>  $numbers
-     */
-    private function addMissingPartsMysql(array $numbers, int $groupId): void
-    {
         foreach (array_chunk(array_unique($numbers), $this->chunkSize) as $chunk) {
             [$values, $bindings] = $this->valuesForNewQueueEntries($chunk, $groupId);
 
             DB::insert(
-                'INSERT INTO missed_parts (numberid, groups_id, attempts) VALUES '.$values.' ON DUPLICATE KEY UPDATE attempts = attempts + 1',
+                'INSERT INTO missed_parts (numberid, groups_id, attempts) VALUES '.$values.' '.$conflict,
                 $bindings
             );
         }

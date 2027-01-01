@@ -42,8 +42,6 @@ class BookService
 
     public string $imgSavePath;
 
-    public ?string $parsedIsbn;
-
     public ?BookParseResult $parsedBookResult;
 
     private ObfuscatedSubjectExtractor $obfuscatedSubjectExtractor;
@@ -66,7 +64,6 @@ class BookService
         $this->sleeptime = (int) Settings::settingValueOr('amazonsleep', 1000);
         $this->imgSavePath = storage_path('covers/book/');
 
-        $this->parsedIsbn = null;
         $this->parsedBookResult = null;
         $this->obfuscatedSubjectExtractor = new ObfuscatedSubjectExtractor;
     }
@@ -256,7 +253,7 @@ class BookService
                     }
 
                     // Prefer an exact local identifier before any fuzzy title match.
-                    $bookCheck = $this->getBookInfoByIsbn($this->parsedIsbn)
+                    $bookCheck = $this->getBookInfoByIsbn($this->parsedBookResult?->isbn)
                         ?? $this->getBookInfoByName($bookInfo, $this->parsedBookResult);
                     $failCacheKey = $this->failureCacheKey($this->parsedBookResult, $bookInfo);
 
@@ -267,7 +264,7 @@ class BookService
                         }
                         $bookId = -2;
                     } elseif ($bookCheck === null) {
-                        $bookId = $this->updateBookInfo($bookInfo, $this->parsedIsbn);
+                        $bookId = $this->updateBookInfo($bookInfo, $this->parsedBookResult?->isbn);
                         $usedExternalApi = true;
                         if ($bookId === -2) {
                             Cache::put($failCacheKey, true, now()->addDay());
@@ -322,7 +319,6 @@ class BookService
             );
         }
         $this->parsedBookResult = $parsed;
-        $this->parsedIsbn = $parsed->isbn;
         $releasename = $parsed->title;
 
         // the default existing type was ebook, this handles that in the same manor as before
@@ -344,34 +340,34 @@ class BookService
 
                 return false;
             }
-            if (! empty($releasename)
-                && (! preg_match('/^[a-z0-9]+$|^([0-9]+ ){1,}$|Part \d+/i', $releasename)
-                    || $parsed->hasAuthor()
-                    || $parsed->isbn !== null)) {
-                $wordCount = count(preg_split('/\s+/', trim($releasename)) ?: []);
-                if ($wordCount >= 2 || $parsed->hasAuthor() || $parsed->isbn !== null) {
-                    return $parsed->searchQuery();
-                }
-            }
 
-            return false;
+            return $this->searchQueryFor($parsed);
         }
         if ($releasetype === 'audiobook') {
             if ($parsed->isJunk) {
                 return false;
             }
 
-            if (! empty($releasename)
-                && (! preg_match('/^[a-z0-9]+$|^([0-9]+ ){1,}$|Part \d+/i', $releasename)
-                    || $parsed->hasAuthor()
-                    || $parsed->isbn !== null)) {
-                $wordCount = count(preg_split('/\s+/', trim($releasename)) ?: []);
-                if ($wordCount >= 2 || $parsed->hasAuthor() || $parsed->isbn !== null) {
-                    return $parsed->searchQuery();
-                }
-            }
+            return $this->searchQueryFor($parsed);
+        }
 
-            return false;
+        return false;
+    }
+
+    /**
+     * The search query for a parsed book title, or false when the title is too thin to look up.
+     */
+    private function searchQueryFor(BookParseResult $parsed): string|false
+    {
+        $releasename = $parsed->title;
+        if (! empty($releasename)
+            && (! preg_match('/^[a-z0-9]+$|^([0-9]+ ){1,}$|Part \d+/i', $releasename)
+                || $parsed->hasAuthor()
+                || $parsed->isbn !== null)) {
+            $wordCount = count(preg_split('/\s+/', trim($releasename)) ?: []);
+            if ($wordCount >= 2 || $parsed->hasAuthor() || $parsed->isbn !== null) {
+                return $parsed->searchQuery();
+            }
         }
 
         return false;

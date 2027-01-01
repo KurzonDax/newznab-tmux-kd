@@ -4,19 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\TvProcessing\Providers;
 
-use App\Enums\ImageAssetProfile;
-use App\Models\Video;
-use App\Services\ReleaseImageService;
 use App\Services\TmdbClient;
 use App\Services\TraktService;
 
 class TmdbProvider extends AbstractTvProvider
 {
-    /**
-     * @string URL for show poster art
-     */
-    public string $posterUrl = '';
-
     /**
      * Custom TMDB API client
      */
@@ -140,12 +132,7 @@ class TmdbProvider extends AbstractTvProvider
                         if ($episodeNo === 'all') {
                             // Set the video ID and leave episode 0
                             $this->setVideoIdFound($videoId, $row['id'], 0);
-                            if ($this->echooutput) {
-                                cli()->primaryOver('    → ');
-                                cli()->headerOver($this->truncateTitle($release['cleanname']));
-                                cli()->primaryOver(' → ');
-                                cli()->primary('Full Season matched');
-                            }
+                            $this->outputFullSeasonMatch($release['cleanname']);
                             $matched++;
 
                             continue;
@@ -185,36 +172,13 @@ class TmdbProvider extends AbstractTvProvider
                         if ($episode !== false && is_numeric($episode) && $episode > 0) {
                             // Mark the releases video and episode IDs
                             $this->setVideoIdFound($videoId, $row['id'], $episode);
-                            if ($this->echooutput) {
-                                cli()->primaryOver('    → ');
-                                cli()->headerOver($this->truncateTitle($release['cleanname']));
-                                if ($seriesNo !== '' && $episodeNo !== '') {
-                                    cli()->primaryOver(' S');
-                                    cli()->warningOver(sprintf('%02d', $seriesNo));
-                                    cli()->primaryOver('E');
-                                    cli()->warningOver(sprintf('%02d', $episodeNo));
-                                } elseif ($hasAirdate) {
-                                    cli()->primaryOver(' | ');
-                                    cli()->warningOver($release['airdate']);
-                                }
-                                cli()->primaryOver(' ✓ ');
-                                cli()->primary('MATCHED (TMDB)');
-                            }
+                            $this->outputEpisodeMatch($release['cleanname'], $seriesNo, $episodeNo, $release['airdate'], 'TMDB', withAirdate: true);
                             $matched++;
                         } else {
                             // Processing failed, set the episode ID to the next processing group
                             $this->setVideoIdFound($videoId, $row['id'], 0);
                             $this->setVideoNotFound(parent::PROCESS_TRAKT, $row['id']);
-                            if ($this->echooutput) {
-                                cli()->primaryOver('    → ');
-                                cli()->alternateOver($this->truncateTitle($release['cleanname']));
-                                if ($hasAirdate) {
-                                    cli()->primaryOver(' | ');
-                                    cli()->warningOver($release['airdate']);
-                                }
-                                cli()->primaryOver(' → ');
-                                cli()->warning('Episode not found');
-                            }
+                            $this->outputEpisodeNotFound($release['cleanname'], $release['airdate'], withAirdate: true);
                         }
                     } else {
                         // Processing failed, set the episode ID to the next processing group
@@ -247,18 +211,6 @@ class TmdbProvider extends AbstractTvProvider
                 cli()->primary(sprintf('%d matched, %d skipped', $matched, $skipped));
             }
         }
-    }
-
-    /**
-     * Truncate title for display purposes.
-     */
-    protected function truncateTitle(string $title, int $maxLength = 45): string
-    {
-        if (mb_strlen($title) <= $maxLength) {
-            return $title;
-        }
-
-        return mb_substr($title, 0, $maxLength - 3).'...';
     }
 
     /**
@@ -340,58 +292,6 @@ class TmdbProvider extends AbstractTvProvider
         }
 
         return $return;
-    }
-
-    /**
-     * Retrieves the poster art for the processed show.
-     *
-     * @param  int  $videoId  -- the local Video ID
-     */
-    public function getPoster(int $videoId): int
-    {
-        $ri = new ReleaseImageService;
-
-        $hascover = 0;
-
-        // Try to get the Poster
-        if (! empty($this->posterUrl)) {
-            $hascover = (int) $ri->saveRemoteImage(
-                (string) $videoId,
-                $this->posterUrl,
-                $this->imgSavePath,
-                ImageAssetProfile::Original,
-            )->success;
-
-            // Mark it retrieved if we saved an image
-            if ($hascover === 1) {
-                $this->setCoverFound($videoId);
-            }
-        }
-
-        return $hascover;
-    }
-
-    /**
-     * Get all external IDs for a video from the database.
-     *
-     * @param  int  $videoId  The local video ID
-     * @return array<string, mixed> Array of external IDs: ['tmdb' => X, 'tvdb' => Y, 'imdb' => Z]
-     */
-    protected function getAllSiteIdsFromVideoID(int $videoId): array
-    {
-        $result = Video::query()
-            ->where('id', $videoId)
-            ->first(['tmdb', 'tvdb', 'imdb']);
-
-        if ($result === null) {
-            return ['tmdb' => 0, 'tvdb' => 0, 'imdb' => ''];
-        }
-
-        return [
-            'tmdb' => (int) ($result->tmdb ?? 0),
-            'tvdb' => (int) ($result->tvdb ?? 0),
-            'imdb' => (string) ($result->imdb ?? ''),
-        ];
     }
 
     protected function runEpisodeListDownload(int $siteId, int $videoId): void

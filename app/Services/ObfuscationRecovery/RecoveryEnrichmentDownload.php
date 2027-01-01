@@ -15,6 +15,8 @@ use InvalidArgumentException;
 
 final class RecoveryEnrichmentDownload
 {
+    public const int RESERVATION_BYTES = 2097152;
+
     public function __construct(private readonly RecoveryEvidence $evidence, private readonly RecoverySlots $slots,
         private readonly RecoveryBudget $budget, private readonly RecoveryWork $work, private readonly RecoveryHeadIndex $index) {}
 
@@ -82,13 +84,9 @@ final class RecoveryEnrichmentDownload
             }
             $reservation = $this->budget->reserveEnrichment($claim, $slot);
             if ($reservation === null) {
-                if (! $this->work->heartbeat($claim)) {
-                    return 'obsolete';
-                }
-                if (! $this->slots->canStart($slot, RecoveryConfig::fromSettings())) {
-                    $this->work->defer($claim);
-
-                    return 'capacity_pending';
+                $outcome = $this->work->unreservedOutcome($claim, $this->slots, $slot);
+                if ($outcome !== null) {
+                    return $outcome;
                 }
                 if (! RecoveryAdmission::allows((int) $bundle->groups_id, $plan->algorithm) || ! RecoveryConfig::fromSettings()->enrichmentEnabled) {
                     $this->work->defer($claim);
@@ -101,7 +99,7 @@ final class RecoveryEnrichmentDownload
             $provider = $providers[min($reservation->physicalAttempt - 1, count($providers) - 1)];
             DB::table('obfuscation_recovery_attempts')->where('id', $reservation->attemptId)->where('token', $reservation->token)
                 ->update(['provider' => 'position:'.$provider->position]);
-            $transfer = app(RecoveryWire::class)->observeConnections($this->budget->connectionObserver($reservation))->fetch($provider, $messageId, 1048576, false, 2097152, 65536, false);
+            $transfer = app(RecoveryWire::class)->observeConnections($this->budget->connectionObserver($reservation))->fetch($provider, $messageId, 1048576, false, self::RESERVATION_BYTES, 65536, false);
             $this->evidence->receipts()->record($claim, $reservation, $transfer, $provider->ssl, 65536,
                 'article', $messageId, $transfer->article?->metadata() ?? [], $transfer->article->data ?? '');
             app(RecoveryProviderBackoff::class)->record($provider, $transfer);
@@ -144,32 +142,11 @@ final class RecoveryEnrichmentDownload
         if ($article === null || ! $article->complete) {
             return false;
         }
-        try {
-            $result = DB::transaction(function () use ($claim, $file, $records, $messageId, $article, $receipt): bool|InvalidArgumentException {
-                if ((new RecoveryOwnership)->locked($claim) === null) {
-                    return false;
-                }
-                try {
-                    $this->validate($file, $records, $messageId, $article);
-                    $this->evidence->store($messageId, $article, $receipt['attempt_id'] ?? null);
-                } catch (InvalidArgumentException $exception) {
-                    if ($receipt !== null) {
-                        DB::table('obfuscation_recovery_attempts')->where('id', $receipt['attempt_id'])->update(['handoff_conflict' => true]);
-                    }
 
-                    return $exception;
-                }
-
-                return true;
-            }, 1);
-        } catch (\Throwable $exception) {
-            throw new \RuntimeException('transfer_evidence_pending', previous: $exception);
-        }
-        if ($result instanceof InvalidArgumentException) {
-            throw $result;
-        }
-
-        return $result;
+        return $this->evidence->handoff($claim, $receipt['attempt_id'] ?? null, function () use ($file, $records, $messageId, $article, $receipt): void {
+            $this->validate($file, $records, $messageId, $article);
+            $this->evidence->store($messageId, $article, $receipt['attempt_id'] ?? null);
+        });
     }
 
     /** @param list<array<string,mixed>> $records */

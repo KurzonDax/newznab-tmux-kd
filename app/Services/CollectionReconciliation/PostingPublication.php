@@ -235,15 +235,14 @@ class PostingPublication
             }
             $pending = NzbCreationCandidateQuery::ownedPendingBuilder((int) $release->id,
                 $release->getAttribute(NzbCreationCandidateQuery::CLAIM_TOKEN_COLUMN))->lockForUpdate()->first();
-            $journal = DB::table('reconciled_postings')->where('release_id', $release->id)->lockForUpdate()->first();
-            if ($pending === null || $journal === null || $journal->review_digest !== null || $journal->original_nzb !== null || $journal->state === 'published') {
+            if ($pending === null || $late === null || $late->review_digest !== null || $late->original_nzb !== null || $late->state === 'published') {
                 return;
             }
             $path = $nzbs->nzbPath($release->guid);
             if ($path !== false) {
                 $xml = $nzbs->readNzbContents($release->guid);
-                if ($xml === false || hash('sha256', $xml) !== $journal->artifact_digest
-                    || ! rename($path, $path.'.unpublished.'.$journal->artifact_digest)) {
+                if ($xml === false || hash('sha256', $xml) !== $late->artifact_digest
+                    || ! rename($path, $path.'.unpublished.'.$late->artifact_digest)) {
                     return;
                 }
             }
@@ -251,8 +250,8 @@ class PostingPublication
             DB::table('reconciliation_claims')->where('release_id', $release->id)->update([
                 'release_id' => null, 'reason' => 'deadline', 'owner' => null, 'lease_until' => null,
             ]);
-            DB::table('reconciled_sources')->where('posting_id', $journal->id)->delete();
-            DB::table('reconciled_postings')->where('id', $journal->id)->delete();
+            DB::table('reconciled_sources')->where('posting_id', $late->id)->delete();
+            DB::table('reconciled_postings')->where('id', $late->id)->delete();
             DB::table('releases_groups')->where('releases_id', $release->id)->delete();
             Release::query()->whereKey($release->id)->delete();
             DB::afterCommit(static fn () => Search::deleteReleases([(int) $release->id]));

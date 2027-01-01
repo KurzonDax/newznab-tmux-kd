@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\MusicIdentity\DecisionModel;
 
-use JsonException;
+use App\Support\JsonFile;
 use RuntimeException;
 
 /**
@@ -22,18 +22,7 @@ final readonly class MusicAlbumCriteria
 
     public static function fromFile(string $path): self
     {
-        $contents = is_file($path) ? file_get_contents($path) : false;
-        if ($contents === false) {
-            throw new RuntimeException("The music album criteria file [{$path}] cannot be read.");
-        }
-
-        try {
-            $criteria = json_decode($contents, true, 16, JSON_THROW_ON_ERROR);
-        } catch (JsonException $e) {
-            throw new RuntimeException("The music album criteria file [{$path}] is not valid JSON.", previous: $e);
-        }
-
-        return self::fromArray($criteria);
+        return self::fromArray(JsonFile::decode($path, 'music album criteria'));
     }
 
     public static function fromArray(mixed $criteria): self

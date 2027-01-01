@@ -57,7 +57,7 @@ final class RecoveryFrontierDispatch
         foreach ($bundles as [$bundle, $envelope]) {
             $outcome = (new RecoveryFrontierRebuild)->queue($bundle, (int) $owner->capture_generation,
                 (object) ['expires_at' => $interval['expires_at']], $interval['first'], $interval['last'],
-                intdiv($interval['first'] - 1, 20000) * 20000 + 1, $envelope);
+                RecoveryFrontierAllowance::partitionStart($interval['first']), $envelope);
             if ($outcome !== 'frontier_rebuild_pending') {
                 return true;
             }

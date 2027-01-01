@@ -183,19 +183,7 @@ class ReleaseBrowseService
         // Build SELECT and JOINs based on purpose
         if ($purpose === 'api') {
             // API needs category-specific fields for ApiTransformer
-            $outerSelect = "SELECT r.id, r.searchname, r.display_name, r.guid, r.postdate, r.categories_id, r.size, r.totalpart, r.fromname, r.passwordstatus, r.grabs, r.comments, r.adddate, r.videos_id, r.haspreview, r.nfostatus, r.group_name,
-				CONCAT(cp.title, ' > ', c.title) AS category_name,
-				rn.releases_id AS nfoid,
-				v.tvdb, v.trakt, v.tvrage, v.tvmaze, v.imdb, v.tmdb,
-				m.imdbid, m.tmdbid, m.traktid,
-				tve.title, tve.series, tve.episode, tve.firstaired";
-            $outerJoins = 'LEFT JOIN categories c ON c.id = r.categories_id
-			LEFT JOIN root_categories cp ON cp.id = c.root_categories_id
-			LEFT OUTER JOIN videos v ON r.videos_id = v.id
-			LEFT OUTER JOIN tv_episodes tve ON r.tv_episodes_id = tve.id
-			LEFT OUTER JOIN movieinfo m ON m.id = r.movieinfo_id
-			LEFT OUTER JOIN release_nfos rn ON rn.releases_id = r.id';
-            $innerSelect = 'SELECT r.id, r.searchname, r.display_name, r.guid, r.postdate, r.groups_id, r.categories_id, r.size, r.totalpart, r.fromname, r.passwordstatus, r.grabs, r.comments, r.adddate, r.videos_id, r.tv_episodes_id, r.haspreview, r.nfostatus, g.name AS group_name, r.movieinfo_id';
+            ['outerSelect' => $outerSelect, 'outerJoins' => $outerJoins, 'innerSelect' => $innerSelect] = self::apiSelect();
         } else {
             // Browse only needs columns used in browse/index.blade.php and search/index.blade.php
             $outerSelect = "SELECT r.id, r.searchname, r.display_name, r.completion, r.guid, r.postdate, r.categories_id, r.size, r.totalpart, r.fromname, r.grabs, r.comments, r.adddate, r.videos_id, r.haspreview, r.jpgstatus, r.nfostatus, r.group_name,
@@ -280,7 +268,7 @@ class ReleaseBrowseService
      */
     public function getBrowseCount(array $cat, int $maxAge = -1, array $excludedCats = [], int|string $groupName = '', int $minCompletion = 0): int
     {
-        $maxResults = (int) config('nntmux.max_pager_results', 500000);
+        $maxResults = (int) config('nntmux.max_pager_results');
         $cacheExpiry = (int) config('nntmux.cache_expiry_short', 5);
         $minCompletion = ReleaseCompletion::normalizeThreshold($minCompletion);
 
@@ -447,25 +435,16 @@ class ReleaseBrowseService
         $idList = implode(',', $ids);
         $fieldOrder = implode(',', $ids);
 
-        $sql = sprintf(
-            "SELECT r.id, r.searchname, r.display_name, r.completion, r.guid, r.postdate, r.categories_id, r.size, r.totalpart, r.fromname, r.passwordstatus, r.grabs, r.comments, r.adddate, r.videos_id, r.haspreview, r.nfostatus, r.group_name,
-				CONCAT(cp.title, ' > ', c.title) AS category_name,
-				rn.releases_id AS nfoid,
-				v.tvdb, v.trakt, v.tvrage, v.tvmaze, v.imdb, v.tmdb,
-				m.imdbid, m.tmdbid, m.traktid,
-				tve.title, tve.series, tve.episode, tve.firstaired
+        ['outerSelect' => $outerSelect, 'outerJoins' => $outerJoins, 'innerSelect' => $innerSelect] = self::apiSelect(['r.completion']);
+        $sql = $outerSelect.sprintf(
+            "
 			FROM (
-				SELECT r.id, r.searchname, r.display_name, r.completion, r.guid, r.postdate, r.groups_id, r.categories_id, r.size, r.totalpart, r.fromname, r.passwordstatus, r.grabs, r.comments, r.adddate, r.videos_id, r.tv_episodes_id, r.haspreview, r.nfostatus, g.name AS group_name, r.movieinfo_id
+				{$innerSelect}
 				FROM releases r
 				LEFT JOIN usenet_groups g ON g.id = r.groups_id
 				WHERE r.id IN (%s)
 			) r
-			LEFT JOIN categories c ON c.id = r.categories_id
-			LEFT JOIN root_categories cp ON cp.id = c.root_categories_id
-			LEFT OUTER JOIN videos v ON r.videos_id = v.id
-			LEFT OUTER JOIN tv_episodes tve ON r.tv_episodes_id = tve.id
-			LEFT OUTER JOIN movieinfo m ON m.id = r.movieinfo_id
-			LEFT OUTER JOIN release_nfos rn ON rn.releases_id = r.id
+			{$outerJoins}
 			GROUP BY r.id
 			ORDER BY FIELD(r.id, %s)",
             $idList,
@@ -487,6 +466,34 @@ class ReleaseBrowseService
         Cache::put($cacheKey, $sqlResult, $expiresAt);
 
         return $sqlResult;
+    }
+
+    /**
+     * The API rows' columns and joins (the category-specific fields ApiTransformer reads): the outer
+     * SELECT, the outer joins and the inner SELECT of a query over `releases r`.
+     *
+     * @param  list<string>  $extra  more release columns, selected after display_name in both SELECTs
+     * @return array{outerSelect: string, outerJoins: string, innerSelect: string}
+     */
+    private static function apiSelect(array $extra = []): array
+    {
+        $more = implode('', array_map(static fn (string $column): string => $column.', ', $extra));
+
+        return [
+            'outerSelect' => "SELECT r.id, r.searchname, r.display_name, {$more}r.guid, r.postdate, r.categories_id, r.size, r.totalpart, r.fromname, r.passwordstatus, r.grabs, r.comments, r.adddate, r.videos_id, r.haspreview, r.nfostatus, r.group_name,
+				CONCAT(cp.title, ' > ', c.title) AS category_name,
+				rn.releases_id AS nfoid,
+				v.tvdb, v.trakt, v.tvrage, v.tvmaze, v.imdb, v.tmdb,
+				m.imdbid, m.tmdbid, m.traktid,
+				tve.title, tve.series, tve.episode, tve.firstaired",
+            'outerJoins' => 'LEFT JOIN categories c ON c.id = r.categories_id
+			LEFT JOIN root_categories cp ON cp.id = c.root_categories_id
+			LEFT OUTER JOIN videos v ON r.videos_id = v.id
+			LEFT OUTER JOIN tv_episodes tve ON r.tv_episodes_id = tve.id
+			LEFT OUTER JOIN movieinfo m ON m.id = r.movieinfo_id
+			LEFT OUTER JOIN release_nfos rn ON rn.releases_id = r.id',
+            'innerSelect' => "SELECT r.id, r.searchname, r.display_name, {$more}r.guid, r.postdate, r.groups_id, r.categories_id, r.size, r.totalpart, r.fromname, r.passwordstatus, r.grabs, r.comments, r.adddate, r.videos_id, r.tv_episodes_id, r.haspreview, r.nfostatus, g.name AS group_name, r.movieinfo_id",
+        ];
     }
 
     /**

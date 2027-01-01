@@ -43,7 +43,7 @@ final class RecoveryGapPlanner
         $candidates = DB::table('obfuscation_recovery_bundles')->where('kind', 'posting')
             ->whereIn('state', ['collecting', 'ready', 'publishing'])
             // A window lives retentionHours from recording, so no live window covers a candidate whose posts are all older.
-            ->where('end_ms', '>=', now()->subHours(min($config->retentionHours, 876000))->getTimestampMs())
+            ->where('end_ms', '>=', now()->subHours($config->boundedRetentionHours())->getTimestampMs())
             ->whereNotNull('source_epoch')->whereNotNull('groups_id')->whereNotNull('capture_generation')
             ->orderByDesc('id');
         $remaining = (clone $candidates)->when($cursor > 0, fn (Builder $query) => $query->where('id', '<', $cursor))->lazy(100);

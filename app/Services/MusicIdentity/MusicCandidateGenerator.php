@@ -100,27 +100,8 @@ final class MusicCandidateGenerator implements CandidateGenerator
             );
         }
 
-        uasort($accumulators, static function (array $left, array $right): int {
-            $leftRecordings = count(array_unique(array_filter(array_map(
-                static fn (CandidateSignal $signal): ?string => $signal->identity->recordingId,
-                $left['signals'],
-            ))));
-            $rightRecordings = count(array_unique(array_filter(array_map(
-                static fn (CandidateSignal $signal): ?string => $signal->identity->recordingId,
-                $right['signals'],
-            ))));
-            $leftFamilies = count(array_unique(array_map(
-                static fn (CandidateSignal $signal): string => $signal->provenanceFamily,
-                $left['signals'],
-            )));
-            $rightFamilies = count(array_unique(array_map(
-                static fn (CandidateSignal $signal): string => $signal->provenanceFamily,
-                $right['signals'],
-            )));
-
-            return $rightRecordings <=> $leftRecordings
-                ?: $rightFamilies <=> $leftFamilies;
-        });
+        uasort($accumulators, static fn (array $left, array $right): int => CandidateHypothesis::distinctRecordingSupportOf($right['signals']) <=> CandidateHypothesis::distinctRecordingSupportOf($left['signals'])
+            ?: CandidateHypothesis::independentEvidenceSupportOf($right['signals']) <=> CandidateHypothesis::independentEvidenceSupportOf($left['signals']));
 
         $hydrationLimit = max(0, (int) config('music-identity.candidate_generation.hydration_limit', 8));
         $candidates = [];
@@ -215,21 +196,19 @@ final class MusicCandidateGenerator implements CandidateGenerator
                 $canonicalReleaseId = $releaseMetadata->releases[0]['releaseId'] ?? null;
                 $canonicalReleaseGroupId = $releaseMetadata->releases[0]['releaseGroupId'] ?? null;
                 if ($canonicalReleaseId !== null) {
+                    $identity = new CandidateIdentity(
+                        releaseId: $canonicalReleaseId,
+                        releaseGroupId: $canonicalReleaseGroupId,
+                    );
                     $this->accumulate(
                         $accumulators,
-                        new CandidateIdentity(
-                            releaseId: $canonicalReleaseId,
-                            releaseGroupId: $canonicalReleaseGroupId,
-                        ),
+                        $identity,
                         new CandidateSignal(
                             kind: CandidateSignalKind::EmbeddedReleaseId,
                             value: $canonicalReleaseId,
                             provenanceFamily: $evidence->provenanceFamilyFor($trackEvidence),
                             exact: true,
-                            identity: new CandidateIdentity(
-                                releaseId: $canonicalReleaseId,
-                                releaseGroupId: $canonicalReleaseGroupId,
-                            ),
+                            identity: $identity,
                         ),
                         $releaseMetadata,
                     );
@@ -366,21 +345,19 @@ final class MusicCandidateGenerator implements CandidateGenerator
         bool $exact,
     ): void {
         foreach ($matches->releases as $release) {
+            $identity = new CandidateIdentity(
+                releaseId: $release['releaseId'],
+                releaseGroupId: $release['releaseGroupId'],
+            );
             $this->accumulate(
                 $accumulators,
-                new CandidateIdentity(
-                    releaseId: $release['releaseId'],
-                    releaseGroupId: $release['releaseGroupId'],
-                ),
+                $identity,
                 new CandidateSignal(
                     kind: $signalKind,
                     value: $signalValue,
                     provenanceFamily: $provenanceFamily,
                     exact: $exact,
-                    identity: new CandidateIdentity(
-                        releaseId: $release['releaseId'],
-                        releaseGroupId: $release['releaseGroupId'],
-                    ),
+                    identity: $identity,
                     providerScore: $release['providerScore'],
                     responseCacheKeys: $matches->responseCacheKeys,
                 ),
@@ -400,67 +377,34 @@ final class MusicCandidateGenerator implements CandidateGenerator
         bool $exact,
     ): void {
         foreach ($matches->recordings as $recording) {
+            $recordingId = (string) $recording['recordingId'];
             $releaseIds = $recording['releaseIds'];
             $releaseGroupIds = $recording['releaseGroupIds'];
+            $identities = [];
             if ($releaseIds === [] && $releaseGroupIds === []) {
-                $this->accumulate(
-                    $accumulators,
-                    new CandidateIdentity(recordingId: (string) $recording['recordingId']),
-                    new CandidateSignal(
-                        kind: $signalKind,
-                        value: $signalValue,
-                        provenanceFamily: $provenanceFamily,
-                        exact: $exact,
-                        identity: new CandidateIdentity(recordingId: (string) $recording['recordingId']),
-                        providerScore: $recording['providerScore'],
-                        responseCacheKeys: $matches->responseCacheKeys,
-                    ),
-                );
-
-                continue;
+                $identities[] = new CandidateIdentity(recordingId: $recordingId);
             }
-
             foreach ($releaseIds as $releaseId) {
-                $releaseGroupId = count($releaseGroupIds) === 1 ? $releaseGroupIds[0] : null;
-                $this->accumulate(
-                    $accumulators,
-                    new CandidateIdentity(
-                        recordingId: (string) $recording['recordingId'],
-                        releaseId: $releaseId,
-                        releaseGroupId: $releaseGroupId,
-                    ),
-                    new CandidateSignal(
-                        kind: $signalKind,
-                        value: $signalValue,
-                        provenanceFamily: $provenanceFamily,
-                        exact: $exact,
-                        identity: new CandidateIdentity(
-                            recordingId: (string) $recording['recordingId'],
-                            releaseId: $releaseId,
-                            releaseGroupId: $releaseGroupId,
-                        ),
-                        providerScore: $recording['providerScore'],
-                        responseCacheKeys: $matches->responseCacheKeys,
-                    ),
+                $identities[] = new CandidateIdentity(
+                    recordingId: $recordingId,
+                    releaseId: $releaseId,
+                    releaseGroupId: count($releaseGroupIds) === 1 ? $releaseGroupIds[0] : null,
                 );
             }
-
             foreach ($releaseGroupIds as $releaseGroupId) {
+                $identities[] = new CandidateIdentity(recordingId: $recordingId, releaseGroupId: $releaseGroupId);
+            }
+
+            foreach ($identities as $identity) {
                 $this->accumulate(
                     $accumulators,
-                    new CandidateIdentity(
-                        recordingId: (string) $recording['recordingId'],
-                        releaseGroupId: $releaseGroupId,
-                    ),
+                    $identity,
                     new CandidateSignal(
                         kind: $signalKind,
                         value: $signalValue,
                         provenanceFamily: $provenanceFamily,
                         exact: $exact,
-                        identity: new CandidateIdentity(
-                            recordingId: (string) $recording['recordingId'],
-                            releaseGroupId: $releaseGroupId,
-                        ),
+                        identity: $identity,
                         providerScore: $recording['providerScore'],
                         responseCacheKeys: $matches->responseCacheKeys,
                     ),

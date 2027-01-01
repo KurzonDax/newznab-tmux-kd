@@ -25,7 +25,7 @@ class GroupObfuscatedRoutingPipe extends AbstractCategorizationPipe
         if ($passable->lockedToMisc ||
             ! $passable->context->routeObfuscatedNames ||
             $rootCategoryId === null ||
-            ! $this->isRoutableObfuscatedMatch($passable->bestResult->matchedBy)) {
+            ! self::isRoutableObfuscatedMatch($passable->bestResult->matchedBy)) {
             return $next($passable);
         }
 
@@ -46,14 +46,7 @@ class GroupObfuscatedRoutingPipe extends AbstractCategorizationPipe
         );
 
         $passable->bestResult = $result;
-
-        if ($passable->debug) {
-            $passable->allResults[$this->getName()] = [
-                'category_id' => $result->categoryId,
-                'confidence' => $result->confidence,
-                'matched_by' => $result->matchedBy,
-            ];
-        }
+        $passable->recordDebugResult($result, $this->getName());
 
         return $next($passable);
     }
@@ -63,7 +56,11 @@ class GroupObfuscatedRoutingPipe extends AbstractCategorizationPipe
         return $this->noMatch();
     }
 
-    private function isRoutableObfuscatedMatch(string $matchedBy): bool
+    /**
+     * Whether a misc match came from the obfuscated or gibberish checks, which
+     * a group's obfuscated default root may route instead of locking to misc.
+     */
+    public static function isRoutableObfuscatedMatch(string $matchedBy): bool
     {
         return str_starts_with($matchedBy, 'obfuscated_')
             || str_starts_with($matchedBy, 'gibberish_');

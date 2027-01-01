@@ -75,7 +75,7 @@ final class MusicBrainzProbe implements ServiceProbeInterface
             $replication = $this->replicationMetadata($endpoint);
             if ($replication !== []) {
                 $metadata = array_merge($metadata, $replication);
-                $warningSeconds = max(1, (int) config('music-identity.musicbrainz.replication_warning_hours', 48)) * 3600;
+                $warningSeconds = max(1, (int) config('music-identity.musicbrainz.replication_warning_hours')) * 3600;
                 if (($replication['replicationAgeSeconds'] ?? 0) > $warningSeconds) {
                     return new ProbeResult(
                         ok: false,
@@ -106,8 +106,8 @@ final class MusicBrainzProbe implements ServiceProbeInterface
 
         return Http::acceptJson()
             ->withUserAgent($userAgent)
-            ->connectTimeout(max(0.1, (float) config('music-identity.musicbrainz.connect_timeout_seconds', 2)))
-            ->timeout(max(0.1, (float) config('music-identity.musicbrainz.timeout_seconds', 8)))
+            ->connectTimeout(max(0.1, (float) config('music-identity.musicbrainz.connect_timeout_seconds')))
+            ->timeout(max(0.1, (float) config('music-identity.musicbrainz.timeout_seconds')))
             ->beforeSending(function () use ($endpoint): void {
                 $this->requestPacer->pace($endpoint);
             });

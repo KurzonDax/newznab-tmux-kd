@@ -113,52 +113,42 @@ class GamesService
      */
     public function getGamesInfoByName(string $title): bool|Model
     {
-        $bestMatch = false;
-
         if (empty($title)) {
             return false;
         }
 
         if (Search::isAvailable()) {
             $hits = Search::searchSecondary(SecondarySearchIndex::Games, $title, 80);
-            $bestMatchPct = 0;
-            $normQuery = $this->titleParser->normalizeForMatch($title);
 
-            foreach ($hits['id'] as $gid) {
-                $result = GamesInfo::query()
-                    ->where('gamesinfo.id', $gid)
-                    ->leftJoin('genres as g', 'g.id', '=', 'gamesinfo.genres_id')
-                    ->select(['gamesinfo.*', 'g.title as genres'])
-                    ->first();
-                if ($result === null) {
-                    continue;
+            return $this->bestTitleMatch($title, (function () use ($hits): \Generator {
+                foreach ($hits['id'] as $gid) {
+                    $result = $this->getGamesInfoById($gid);
+                    if ($result instanceof GamesInfo) {
+                        yield $result;
+                    }
                 }
-                $candidate = (string) $result->title;
-                if ($candidate === '') {
-                    continue;
-                }
-                if ($candidate === $title) {
-                    $bestMatch = $result;
-                    break;
-                }
-                $score = $this->titleParser->computeSimilarity($normQuery, $this->titleParser->normalizeForMatch($candidate));
-                if ($score >= self::GAME_MATCH_PERCENTAGE && $score > $bestMatchPct) {
-                    $bestMatch = $result;
-                    $bestMatchPct = $score;
-                }
-            }
-
-            return $bestMatch;
+            })());
         }
 
         $results = GamesInfo::query()
             ->whereRaw('MATCH (title) AGAINST (? IN NATURAL LANGUAGE MODE)', [$title])
             ->get();
 
+        return $this->bestTitleMatch($title, $results);
+    }
+
+    /**
+     * The candidate whose title equals $title, else the first best scorer at or above the match threshold.
+     *
+     * @param  iterable<GamesInfo>  $candidates
+     */
+    private function bestTitleMatch(string $title, iterable $candidates): bool|Model
+    {
+        $bestMatch = false;
         $bestMatchPct = 0;
         $normQuery = $this->titleParser->normalizeForMatch($title);
 
-        foreach ($results as $result) {
+        foreach ($candidates as $result) {
             $candidate = (string) $result->title;
             if ($candidate === '') {
                 continue;
@@ -167,7 +157,7 @@ class GamesService
                 $bestMatch = $result;
                 break;
             }
-            $score = $this->titleParser->computeSimilarity($normQuery, $this->titleParser->normalizeForMatch($candidate));
+            $score = GamesTitleParser::computeSimilarity($normQuery, $this->titleParser->normalizeForMatch($candidate));
             if ($score >= self::GAME_MATCH_PERCENTAGE && $score > $bestMatchPct) {
                 $bestMatch = $result;
                 $bestMatchPct = $score;
@@ -412,22 +402,25 @@ class GamesService
             try {
                 DB::beginTransaction();
 
+                $row = [
+                    'title' => $game['title'],
+                    'asin' => $game['asin'],
+                    'url' => $game['url'],
+                    'publisher' => $game['publisher'],
+                    'genres_id' => $game['gamesgenreID'] === -1 ? null : $game['gamesgenreID'],
+                    'esrb' => $game['esrb'],
+                    'releasedate' => $game['releasedate'] !== '' ? $game['releasedate'] : null,
+                    'review' => substr($game['review'], 0, 3000),
+                    'cover' => $game['cover'],
+                    'backdrop' => $game['backdrop'],
+                    'trailer' => $game['trailer'],
+                    'classused' => $game['classused'],
+                ];
+
                 $check = GamesInfo::query()->where('asin', $game['asin'])->first();
                 if ($check === null) {
                     $gamesId = GamesInfo::query()
-                        ->insertGetId([
-                            'title' => $game['title'],
-                            'asin' => $game['asin'],
-                            'url' => $game['url'],
-                            'publisher' => $game['publisher'],
-                            'genres_id' => $game['gamesgenreID'] === -1 ? null : $game['gamesgenreID'],
-                            'esrb' => $game['esrb'],
-                            'releasedate' => $game['releasedate'] !== '' ? $game['releasedate'] : null,
-                            'review' => substr($game['review'], 0, 3000),
-                            'cover' => $game['cover'],
-                            'backdrop' => $game['backdrop'],
-                            'trailer' => $game['trailer'],
-                            'classused' => $game['classused'],
+                        ->insertGetId($row + [
                             'created_at' => now(),
                             'updated_at' => now(),
                         ]);
@@ -437,20 +430,7 @@ class GamesService
                     $gamesId = $check['id'];
                     GamesInfo::query()
                         ->where('id', $gamesId)
-                        ->update([
-                            'title' => $game['title'],
-                            'asin' => $game['asin'],
-                            'url' => $game['url'],
-                            'publisher' => $game['publisher'],
-                            'genres_id' => $game['gamesgenreID'] === -1 ? null : $game['gamesgenreID'],
-                            'esrb' => $game['esrb'],
-                            'releasedate' => $game['releasedate'] !== '' ? $game['releasedate'] : null,
-                            'review' => substr($game['review'], 0, 3000),
-                            'cover' => $game['cover'],
-                            'backdrop' => $game['backdrop'],
-                            'trailer' => $game['trailer'],
-                            'classused' => $game['classused'],
-                        ]);
+                        ->update($row);
 
                     Log::debug('GamesService: Updated existing game', ['id' => $gamesId, 'title' => $game['title']]);
                 }

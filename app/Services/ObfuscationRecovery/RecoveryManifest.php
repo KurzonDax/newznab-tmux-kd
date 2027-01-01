@@ -29,7 +29,7 @@ final class RecoveryManifest
         usort($files, static fn (RecoveryFilePlan $a, RecoveryFilePlan $b): int => strcmp($a->identity, $b->identity));
         $ids = array_column($files, 'identity');
         $parts = array_sum(array_column($files, 'totalParts'));
-        if (count(array_unique($ids)) !== count($files) || $parts > 500000
+        if (count(array_unique($ids)) !== count($files) || $parts > RecoveryPlan::PLANNED_PART_CAP
             || count(array_filter($files, static fn (RecoveryFilePlan $file): bool => $file->role === RecoveryFileRole::Index)) !== 1) {
             throw new InvalidArgumentException('invalid_manifest_inventory');
         }

@@ -8,6 +8,7 @@ use App\Models\Settings;
 use App\Models\UsenetGroup;
 use App\Services\Binaries\BinariesService;
 use App\Services\NNTP\NNTPService;
+use App\Support\ElapsedTimeFormatter;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -160,38 +161,12 @@ class UpdateBinaries extends Command
         }
 
         $elapsed = now()->diffInSeconds($startTime, true);
-        $timeStr = $this->formatElapsedTime($elapsed);
+        $timeStr = ElapsedTimeFormatter::format($elapsed);
 
         echo PHP_EOL;
         cli()->header('COMPLETE');
         cli()->header('--------');
         cli()->info("  Total time: {$timeStr}");
         echo PHP_EOL;
-    }
-
-    /**
-     * Format elapsed time.
-     */
-    private function formatElapsedTime(int|float $seconds): string
-    {
-        if ($seconds < 1) {
-            return sprintf('%dms', (int) ($seconds * 1000));
-        }
-
-        if ($seconds < 60) {
-            return sprintf('%.1fs', $seconds);
-        }
-
-        $minutes = floor($seconds / 60);
-        $remainingSeconds = $seconds % 60;
-
-        if ($minutes < 60) {
-            return sprintf('%dm %ds', $minutes, (int) $remainingSeconds);
-        }
-
-        $hours = floor($minutes / 60);
-        $remainingMinutes = $minutes % 60;
-
-        return sprintf('%dh %dm', $hours, $remainingMinutes);
     }
 }

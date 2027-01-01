@@ -12,8 +12,8 @@ final class RecoveryFrontierEvidence
     /** @return array{first:int,last:int,expires_at:string}|null */
     public function interval(Connection $connection, object $bundle, int $position, bool $sealed): ?array
     {
-        $partition = intdiv($position - 1, 20000) * 20000 + 1;
-        $windows = RecoveryFrontierWindows::overlapping($connection, $bundle, $partition, $partition + 19999, $sealed)
+        $partition = RecoveryFrontierAllowance::partitionStart($position);
+        $windows = RecoveryFrontierWindows::overlapping($connection, $bundle, $partition, $partition + RecoveryFrontierAllowance::PARTITION_SIZE - 1, $sealed)
             ->orderBy('requested_first')->orderBy('requested_last')->limit(1001)->get();
         if ($windows->count() > 1000) {
             return null;
@@ -21,7 +21,7 @@ final class RecoveryFrontierEvidence
         $components = [];
         foreach ($windows as $window) {
             $first = max($partition, (int) $window->requested_first);
-            $last = min($partition + 19999, (int) $window->requested_last);
+            $last = min($partition + RecoveryFrontierAllowance::PARTITION_SIZE - 1, (int) $window->requested_last);
             $index = count($components) - 1;
             if ($index >= 0 && $first <= $components[$index]['last'] + 1) {
                 $components[$index]['last'] = max($last, $components[$index]['last']);
@@ -89,8 +89,8 @@ final class RecoveryFrontierEvidence
             if ($start > $end) {
                 continue;
             }
-            $threshold = $side === 'left' ? Carbon::parse($envelope['first_postdate'], 'UTC')->subMinutes(120)->format('Y-m-d H:i:s')
-                : Carbon::parse($envelope['last_postdate'], 'UTC')->addMinutes(120)->format('Y-m-d H:i:s');
+            $threshold = $side === 'left' ? Carbon::parse($envelope['first_postdate'], 'UTC')->subMinutes(RecoveryFrontierRequirement::WITNESS_MARGIN_MINUTES)->format('Y-m-d H:i:s')
+                : Carbon::parse($envelope['last_postdate'], 'UTC')->addMinutes(RecoveryFrontierRequirement::WITNESS_MARGIN_MINUTES)->format('Y-m-d H:i:s');
             $witness = RecoveryFrontiers::witnesses($connection, $scope)->whereBetween('article_number', [$start, $end])
                 ->where('postdate', $side === 'left' ? '<=' : '>=', $threshold)->exists();
             if ($witness) {

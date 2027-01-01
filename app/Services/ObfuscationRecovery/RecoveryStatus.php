@@ -139,7 +139,7 @@ final class RecoveryStatus
         return DB::table('obfuscation_recovery_bundles')->whereIn('groups_id', $groups)->where('state', '!=', 'coalesced')->where('id', '>', $after)
             ->orderBy('id')->limit(100)->get()->map(static function (object $bundle) use ($config): array {
                 $purpose = $bundle->kind === 'gap' ? 'gap' : 'construction';
-                $limit = $purpose === 'gap' ? 67108864 : ($bundle->profile === RecoveryAlgorithm::Rar->value ? $config->rarCandidateBytes : $config->mediaCandidateBytes);
+                $limit = $purpose === 'gap' ? RecoveryBudget::GAP_BYTE_LIMIT : ($bundle->profile === RecoveryAlgorithm::Rar->value ? $config->rarCandidateBytes : $config->mediaCandidateBytes);
                 $spent = app(RecoveryBudget::class)->spent($bundle->owner_digest, $purpose);
                 $enrichmentSpent = app(RecoveryBudget::class)->spent($bundle->owner_digest, 'enrichment');
 

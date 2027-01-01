@@ -7,7 +7,6 @@ namespace App\Services;
 use App\Exceptions\BookProviderException;
 use App\Services\ProviderGateway\ProviderGateway;
 use App\Support\BookIsbn;
-use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Support\Facades\Cache;
@@ -168,7 +167,7 @@ class OpenLibraryService
             }
         }
 
-        $publishDate = $this->normalizePublishDate($book['publish_date'] ?? null);
+        $publishDate = GoogleBooksService::normalizePublishDate($book['publish_date'] ?? null);
         $coverUrl = '';
         if (is_array($book['covers'] ?? null) && isset($book['covers'][0])) {
             $coverUrl = 'https://covers.openlibrary.org/b/id/'.(int) $book['covers'][0].'-L.jpg';
@@ -239,23 +238,5 @@ class OpenLibraryService
             'coverurl' => $coverUrl,
             'cover' => $coverUrl !== '' ? 1 : 0,
         ];
-    }
-
-    private function normalizePublishDate(mixed $date): ?string
-    {
-        if (! is_string($date) || trim($date) === '') {
-            return null;
-        }
-
-        // Carbon reads a bare year such as 2008 as a time of day, so store it as January 1.
-        if (preg_match('/^\d{4}$/', trim($date)) === 1) {
-            return trim($date).'-01-01';
-        }
-
-        try {
-            return Carbon::parse($date)->format('Y-m-d');
-        } catch (\Exception) {
-            return null;
-        }
     }
 }

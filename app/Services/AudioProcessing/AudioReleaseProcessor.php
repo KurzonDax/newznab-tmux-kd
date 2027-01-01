@@ -94,13 +94,20 @@ final class AudioReleaseProcessor
         }
 
         if ($source->kind === AudioSourceKind::Archive && $this->archiveAttemptReachedCap($release)) {
-            return $this->finish(
+            $result = $this->finish(
                 $release,
                 false,
                 $tagsRecorded,
                 ProcessingOutcome::NoUsefulArtifacts,
                 'The audio archive crash guard reached its attempt cap.',
             );
+            $maximum = ReleaseClaimant::maxPpTimeoutCount();
+            Log::warning(
+                'Release '.$release->id.' reached the audio archive crash guard '
+                .'('.$maximum.'/'.$maximum.') and was settled before archive fetching.'
+            );
+
+            return $result;
         }
 
         // Tag-based renaming can mutate the release during the probe callback.
@@ -245,7 +252,7 @@ final class AudioReleaseProcessor
     {
         $maximum = ReleaseClaimant::maxPpTimeoutCount();
 
-        $reachedCap = DB::transaction(function () use ($release, $maximum): bool {
+        return DB::transaction(function () use ($release, $maximum): bool {
             $query = Release::query()->whereKey($release->id);
             if (DB::getDriverName() !== 'sqlite') {
                 $query->lockForUpdate();
@@ -255,10 +262,6 @@ final class AudioReleaseProcessor
             $newCount = $currentCount + 1;
 
             if ($newCount >= $maximum) {
-                Release::query()->whereKey($release->id)->update(array_merge([
-                    'haspreview' => 0,
-                    'passwordstatus' => ReleaseBrowseService::PASSWD_NONE,
-                ], ReleaseClaimant::settlementValues()));
                 $release->pp_timeout_count = 0;
 
                 return true;
@@ -269,15 +272,6 @@ final class AudioReleaseProcessor
 
             return false;
         }, 3);
-
-        if ($reachedCap) {
-            Log::warning(
-                'Release '.$release->id.' reached the audio archive crash guard '
-                .'('.$maximum.'/'.$maximum.') and was settled before archive fetching.'
-            );
-        }
-
-        return $reachedCap;
     }
 
     /**

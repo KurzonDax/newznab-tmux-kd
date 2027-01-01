@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Services\IGDB\Exceptions\IgdbHttpException;
 use App\Services\IGDB\Models\Company;
 use App\Services\IGDB\Models\Game;
+use App\Services\IGDB\QueryBuilder;
 use App\Services\ProviderGateway\ShortCircuitConnectionException;
 use App\Services\ProviderGateway\ShortCircuitReason;
 use Illuminate\Support\Carbon;
@@ -266,30 +267,16 @@ class IGDBService
      */
     protected function searchExact(string $title, ?array $platformIds = null, ?string $platformHint = null): ?Game
     {
-        try {
-            $query = Game::where('name', $title)
+        return $this->bestOfQuery(
+            fn (): QueryBuilder => Game::where('name', $title)
                 ->with($this->getGameRelations())
                 ->orderByDesc('aggregated_rating_count')
-                ->limit(10);
-
-            if ($platformIds !== null) {
-                $query->whereIn('platforms', $platformIds);
-            }
-
-            $results = $query->get();
-
-            if (empty($results)) {
-                return null;
-            }
-
-            return $this->findBestMatch($results, $title, $platformHint);
-        } catch (\Exception $e) {
-            // Refused by the gateway's budget, or IGDB failed or rejected the query: no answer.
-            $this->unanswered = true;
-            Log::warning('IGDBService: Exact search error', ['error' => $e->getMessage()]);
-
-            return null;
-        }
+                ->limit(10),
+            'Exact',
+            $title,
+            $platformIds,
+            $platformHint,
+        );
     }
 
     /**
@@ -298,11 +285,29 @@ class IGDBService
      */
     protected function searchFuzzy(string $title, ?array $platformIds = null, ?string $platformHint = null): ?Game
     {
-        try {
-            $query = Game::search($title)
+        return $this->bestOfQuery(
+            fn (): QueryBuilder => Game::search($title)
                 ->where('game_type', 0) // Main game only (not DLC, expansion, etc.)
                 ->with($this->getGameRelations())
-                ->limit(10);
+                ->limit(10),
+            'Fuzzy',
+            $title,
+            $platformIds,
+            $platformHint,
+        );
+    }
+
+    /**
+     * Run a strategy's query, narrowed to $platformIds when given, and pick the best match.
+     * A query that fails or is refused marks the search unanswered.
+     *
+     * @param  \Closure(): QueryBuilder<Game>  $query
+     * @param  array<int, int>|null  $platformIds
+     */
+    private function bestOfQuery(\Closure $query, string $strategy, string $title, ?array $platformIds, ?string $platformHint): ?Game
+    {
+        try {
+            $query = $query();
 
             if ($platformIds !== null) {
                 $query->whereIn('platforms', $platformIds);
@@ -318,7 +323,7 @@ class IGDBService
         } catch (\Exception $e) {
             // Refused by the gateway's budget, or IGDB failed or rejected the query: no answer.
             $this->unanswered = true;
-            Log::warning('IGDBService: Fuzzy search error', ['error' => $e->getMessage()]);
+            Log::warning("IGDBService: {$strategy} search error", ['error' => $e->getMessage()]);
 
             return null;
         }
@@ -380,7 +385,7 @@ class IGDBService
 
         foreach ($results as $game) {
             $normalizedName = $this->normalizeForMatch($game->name);
-            $score = $this->computeSimilarity($normalizedQuery, $normalizedName);
+            $score = GamesTitleParser::computeSimilarity($normalizedQuery, $normalizedName);
 
             // Boost score for games with more ratings (more popular/verified)
             if (isset($game->aggregated_rating_count) && $game->aggregated_rating_count > 10) {
@@ -400,7 +405,7 @@ class IGDBService
             // Check alternative names if available
             if (isset($game->alternative_names)) {
                 foreach ($game->alternative_names as $altName) {
-                    $altScore = $this->computeSimilarity($normalizedQuery, $this->normalizeForMatch($altName['name'] ?? ''));
+                    $altScore = GamesTitleParser::computeSimilarity($normalizedQuery, $this->normalizeForMatch($altName['name'] ?? ''));
                     if ($altScore > $score) {
                         $score = $altScore;
                     }
@@ -480,8 +485,8 @@ class IGDBService
                 $involvedCompanies = $involvedCompanies->toArray();
             }
             foreach ($involvedCompanies as $company) {
-                $isPublisher = is_array($company) ? ($company['publisher'] ?? false) : ($company->publisher ?? false);
-                $isDeveloper = is_array($company) ? ($company['developer'] ?? false) : ($company->developer ?? false);
+                $isPublisher = $this->nodeValue($company, 'publisher') ?? false;
+                $isDeveloper = $this->nodeValue($company, 'developer') ?? false;
 
                 if ($isPublisher === true && ($companyData = $this->involvedCompany($company)) !== null) {
                     $publishers[] = $companyData['name'];
@@ -553,7 +558,7 @@ class IGDBService
                 $gameGenres = $gameGenres->toArray();
             }
             foreach ($gameGenres as $genre) {
-                $genres[] = is_array($genre) ? ($genre['name'] ?? '') : ($genre->name ?? '');
+                $genres[] = $this->nodeValue($genre, 'name') ?? '';
             }
         }
 
@@ -564,7 +569,7 @@ class IGDBService
                 $gameThemes = $gameThemes->toArray();
             }
             foreach ($gameThemes as $theme) {
-                $genres[] = is_array($theme) ? ($theme['name'] ?? '') : ($theme->name ?? '');
+                $genres[] = $this->nodeValue($theme, 'name') ?? '';
             }
         }
 
@@ -590,7 +595,7 @@ class IGDBService
         }
 
         foreach ($involvedCompanies as $company) {
-            $isMatch = is_array($company) ? ($company[$flag] ?? false) : ($company->{$flag} ?? false);
+            $isMatch = $this->nodeValue($company, $flag) ?? false;
             if ($isMatch !== true) {
                 continue;
             }
@@ -709,9 +714,9 @@ class IGDBService
         $fallback = ['id' => null, 'name' => ''];
 
         foreach ((array) ($game->platforms ?? []) as $platform) {
-            $name = is_array($platform) ? (string) ($platform['name'] ?? '') : (string) ($platform->name ?? '');
-            $abbreviation = is_array($platform) ? (string) ($platform['abbreviation'] ?? '') : (string) ($platform->abbreviation ?? '');
-            $id = is_array($platform) ? ($platform['id'] ?? null) : ($platform->id ?? null);
+            $name = (string) ($this->nodeValue($platform, 'name') ?? '');
+            $abbreviation = (string) ($this->nodeValue($platform, 'abbreviation') ?? '');
+            $id = $this->nodeValue($platform, 'id');
             $id = is_numeric($id) ? (int) $id : null;
 
             if ($fallback['name'] === '' && $name !== '') {
@@ -736,8 +741,8 @@ class IGDBService
         }
 
         foreach ((array) ($game->platforms ?? []) as $platform) {
-            $name = is_array($platform) ? (string) ($platform['name'] ?? '') : (string) ($platform->name ?? '');
-            $abbreviation = is_array($platform) ? (string) ($platform['abbreviation'] ?? '') : (string) ($platform->abbreviation ?? '');
+            $name = (string) ($this->nodeValue($platform, 'name') ?? '');
+            $abbreviation = (string) ($this->nodeValue($platform, 'abbreviation') ?? '');
 
             foreach ([$name, $abbreviation] as $candidate) {
                 if ($candidate === '') {
@@ -832,7 +837,7 @@ class IGDBService
                 $videos = $videos->toArray();
             }
             foreach ($videos as $video) {
-                $videoId = is_array($video) ? ($video['video_id'] ?? null) : ($video->video_id ?? null);
+                $videoId = $this->nodeValue($video, 'video_id');
                 if ($videoId) {
                     return 'https://www.youtube.com/watch?v='.$videoId;
                 }
@@ -1026,29 +1031,6 @@ class IGDBService
         $t = trim(preg_replace('/\s{2,}/', ' ', $t));
 
         return $t;
-    }
-
-    /**
-     * Compute similarity between two strings.
-     */
-    protected function computeSimilarity(string $a, string $b): float
-    {
-        if ($a === $b) {
-            return 100.0;
-        }
-        $percent = 0.0;
-        similar_text($a, $b, $percent);
-
-        $levScore = 0.0;
-        $len = max(strlen($a), strlen($b));
-        if ($len > 0) {
-            $dist = levenshtein($a, $b);
-            if ($dist >= 0) {
-                $levScore = (1 - ($dist / $len)) * 100.0;
-            }
-        }
-
-        return max($percent, $levScore);
     }
 
     /**

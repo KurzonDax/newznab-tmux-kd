@@ -35,7 +35,7 @@ final class MediaTools
     public function ffmpeg(): FFMpeg
     {
         return $this->ffmpeg ??= FFMpeg::create([
-            'timeout' => $this->timeoutSeconds > 0 ? $this->timeoutSeconds : 60,
+            'timeout' => $this->timeoutSeconds(),
         ]);
     }
 
@@ -61,7 +61,7 @@ final class MediaTools
     {
         if ($this->wvunpackPath === null) {
             $process = new Process(['sh', '-c', 'command -v wvunpack']);
-            $process->setTimeout($this->timeoutSeconds > 0 ? $this->timeoutSeconds : 60);
+            $process->setTimeout($this->timeoutSeconds());
             $process->run();
 
             $path = trim($process->getOutput());

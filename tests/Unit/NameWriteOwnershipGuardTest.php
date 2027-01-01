@@ -44,7 +44,7 @@ class NameWriteOwnershipGuardTest extends TestCase
         'app/Services/Releases/ReleaseBrowseService.php' => [2, 'search queries'],
         'app/Services/Releases/ReleaseSearchService.php' => [11, 'search queries'],
         'app/Services/Releases/WebSearchIndex.php' => [1, 'a search query'],
-        'app/Services/Search/Drivers/ManticoreSearchDriver.php' => [6, 'search queries'],
+        'app/Services/Search/Drivers/ManticoreSearchDriver.php' => [2, 'search queries'],
         'app/Services/Search/Support/ManticoreIndexRegistry.php' => [2, 'index schema'],
         'app/Console/Commands/DeleteReleases.php' => [1, 'a search query'],
         'app/Console/Commands/UpdateReleasesIndexSchema.php' => [2, 'index schema and documents'],

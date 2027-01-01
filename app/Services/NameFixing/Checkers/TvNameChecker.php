@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\NameFixing\Checkers;
 
-use App\Services\NameFixing\Data\NameFixResult;
 use App\Services\NameFixing\Patterns\TvPatterns;
 
 /**
@@ -48,58 +47,5 @@ class TvNameChecker extends AbstractNameChecker
         ];
 
         return $methodMap[$patternName] ?? $this->patternNameToMethod($patternName);
-    }
-
-    /**
-     * {@inheritdoc}
-     *
-     * Override to provide more specific TV checking with pattern priority.
-     */
-    public function check(object $release, string $textstring): ?NameFixResult
-    {
-        // Try streaming patterns first (most specific)
-        foreach (TvPatterns::getStreamingPatterns() as $patternName => $pattern) {
-            if (preg_match($pattern, $textstring, $matches)) {
-                return NameFixResult::fromMatch(
-                    newName: $matches[0],
-                    method: $this->formatMethod($patternName),
-                    checkerName: $this->getName(),
-                    confidence: 0.95,
-                );
-            }
-        }
-
-        // Then try standard patterns
-        foreach (TvPatterns::getStandardPatterns() as $patternName => $pattern) {
-            if (preg_match($pattern, $textstring, $matches)) {
-                return NameFixResult::fromMatch(
-                    newName: $matches[0],
-                    method: $this->formatMethod($patternName),
-                    checkerName: $this->getName(),
-                    confidence: 0.85,
-                );
-            }
-        }
-
-        // Finally try special format patterns
-        $specialPatterns = [
-            'DAILY_SHOW' => TvPatterns::DAILY_SHOW,
-            'SPORTS' => TvPatterns::SPORTS,
-            'COMPLETE_SEASON' => TvPatterns::COMPLETE_SEASON,
-            'ANIME' => TvPatterns::ANIME,
-        ];
-
-        foreach ($specialPatterns as $patternName => $pattern) {
-            if (preg_match($pattern, $textstring, $matches)) {
-                return NameFixResult::fromMatch(
-                    newName: $matches[0],
-                    method: $this->formatMethod($patternName),
-                    checkerName: $this->getName(),
-                    confidence: 0.80,
-                );
-            }
-        }
-
-        return null;
     }
 }

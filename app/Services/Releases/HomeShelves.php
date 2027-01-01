@@ -234,8 +234,8 @@ final class HomeShelves
         $groups = [];
         foreach ($releases as $release) {
             $tag = $tags->get((int) $release->id);
-            $performer = $tag === null ? '' : (self::text($tag->album_performer) ?? self::text($tag->performer) ?? '');
-            $album = $tag === null ? '' : (self::text($tag->album) ?? '');
+            $performer = $tag === null ? '' : (AudioReleaseDetails::text($tag->album_performer) ?? AudioReleaseDetails::text($tag->performer) ?? '');
+            $album = $tag === null ? '' : (AudioReleaseDetails::text($tag->album) ?? '');
             $key = $album === '' ? 'release:'.$release->id : 'album:'.$performer."\0".$album;
             $groups[$key] ??= ['performer' => $performer, 'album' => $album, 'releases' => []];
             $groups[$key]['releases'][] = $release;
@@ -339,16 +339,9 @@ final class HomeShelves
     private function followed(BrowseRoot $root, User $user, array $exclusions, ?int $lastVisit): Builder
     {
         $key = $root === BrowseRoot::Movies ? 'imdbid' : 'videos_id';
-        $membership = DB::getDriverName() === 'sqlite'
-            ? "INSTR('|' || f.categories || '|', '|' || %s || '|') > 0"
-            : "LOCATE(CONCAT('|', %s, '|'), CONCAT('|', f.categories, '|')) > 0";
         $releases = fn (): Builder => $this->visible('r')->whereColumn('r.'.$key, 'f.'.$key)->where('r.category_band', $root->categoryId())
             ->whereNotIn('r.categories_id', $exclusions)
-            ->where(static function (Builder $list) use ($membership, $root): void {
-                // the follow's list: none stored, or the root's own id, means every category of the root (ReleaseBrowserQuery)
-                $list->whereNull('f.categories')->orWhereIn('f.categories', ['', 'NULL'])
-                    ->orWhereRaw(sprintf($membership, '?'), [$root->categoryId()])->orWhereRaw(sprintf($membership, 'r.categories_id'));
-            });
+            ->where(static fn (Builder $list): Builder => ReleaseBrowserQuery::whereInFollowCategories($list, 'f', 'r.categories_id', $root->categoryId()));
         $query = DB::table(($root === BrowseRoot::Movies ? 'user_movies' : 'user_series').' as f')->where('f.users_id', $user->id)
             ->selectSub($releases()->select('r.adddate')->orderByDesc('r.adddate')->orderByDesc('r.id')->limit(1), 'newest');
 
@@ -541,11 +534,5 @@ final class HomeShelves
     private static function year(mixed $year): string
     {
         return preg_match('/^\d{4}$/', (string) $year) === 1 ? (string) $year : '';
-    }
-
-    /** A tag value as written, or null when it is missing or empty. */
-    private static function text(mixed $value): ?string
-    {
-        return $value === null || trim((string) $value) === '' ? null : (string) $value;
     }
 }

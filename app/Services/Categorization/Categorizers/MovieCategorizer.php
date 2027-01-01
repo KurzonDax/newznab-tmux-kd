@@ -236,7 +236,7 @@ class MovieCategorizer extends AbstractCategorizer
 
     protected function checkWebDL(string $name): ?CategorizationResult
     {
-        if (preg_match('/web[._ -]dl|web-?rip/i', $name)) {
+        if (preg_match(self::WEB_DL_REGEX, $name)) {
             return $this->matched(Category::MOVIE_WEBDL, 0.85, 'webdl');
         }
 
@@ -249,7 +249,7 @@ class MovieCategorizer extends AbstractCategorizer
             return $this->matched(Category::MOVIE_HD, 0.85, 'hd');
         }
 
-        if (! $catWebDL && preg_match('/web[._ -]dl|web-?rip/i', $name)) {
+        if (! $catWebDL && preg_match(self::WEB_DL_REGEX, $name)) {
             return $this->matched(Category::MOVIE_HD, 0.8, 'hd_webdl_fallback');
         }
 

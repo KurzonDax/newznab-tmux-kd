@@ -218,40 +218,21 @@ class CategorizationPipeline
 
         $organic = $result->bestResult;
 
-        if ($organic->categoryId === Category::BOOKS_MAGAZINES &&
-            $organic->confidence >= 0.9 &&
-            ! $result->context->hasAdultPublicationMarker()) {
+        $escape = match (true) {
+            $organic->categoryId === Category::BOOKS_MAGAZINES &&
+                $organic->confidence >= 0.9 &&
+                ! $result->context->hasAdultPublicationMarker() => 'magazine_forced_root_escape',
+            $this->forcedRootPcEscape &&
+                Category::rootCategoryFor($organic->categoryId) === Category::PC_ROOT &&
+                $organic->confidence >= 0.85 => 'pc_forced_root_escape',
+            default => null,
+        };
+
+        if ($escape !== null) {
             $result->bestResult = new CategorizationResult(
                 $organic->categoryId,
                 $organic->confidence,
-                'magazine_forced_root_escape',
-                [
-                    'root_category_id' => $rootCategoryId,
-                    'organic_category_id' => $organic->categoryId,
-                    'organic_match' => $organic->matchedBy,
-                ],
-            );
-
-            if ($result->debug) {
-                $result->allResults['GroupForcedRootEscape'] = [
-                    'category_id' => $result->bestResult->categoryId,
-                    'confidence' => $result->bestResult->confidence,
-                    'matched_by' => $result->bestResult->matchedBy,
-                    'bypassed_root_category_id' => $rootCategoryId,
-                    'organic_matched_by' => $organic->matchedBy,
-                ];
-            }
-
-            return;
-        }
-
-        if ($this->forcedRootPcEscape &&
-            Category::rootCategoryFor($organic->categoryId) === Category::PC_ROOT &&
-            $organic->confidence >= 0.85) {
-            $result->bestResult = new CategorizationResult(
-                $organic->categoryId,
-                $organic->confidence,
-                'pc_forced_root_escape',
+                $escape,
                 [
                     'root_category_id' => $rootCategoryId,
                     'organic_category_id' => $organic->categoryId,

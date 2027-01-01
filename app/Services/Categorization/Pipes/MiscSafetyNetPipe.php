@@ -37,13 +37,7 @@ class MiscSafetyNetPipe extends AbstractCategorizationPipe
                 ]
             );
 
-            if ($passable->debug) {
-                $passable->allResults[$this->getName()] = [
-                    'category_id' => $result->categoryId,
-                    'confidence' => $result->confidence,
-                    'matched_by' => $result->matchedBy,
-                ];
-            }
+            $passable->recordDebugResult($result, $this->getName());
 
             $passable->bestResult = $result;
             $passable->lockToMisc();

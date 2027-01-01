@@ -221,7 +221,7 @@ final class RecoveryMaterialization
             $projections[bin2hex((new RecoveryIdentity)->binaryProjection($publication->identity, $file->role->value, $file->identity))] = $file;
         }
         foreach ($binaries as $binary) {
-            $file = $projections[DB::getDriverName() === 'sqlite' ? $binary->binaryhash : bin2hex($binary->binaryhash)] ?? null;
+            $file = $projections[RecoveryCbpVerifier::binaryHash($binary)] ?? null;
             if ($file === null || $binary->name !== '"'.$file->displayName.'" yEnc' || (int) $binary->totalparts !== $file->totalParts) {
                 throw new RuntimeException('recovery_binary_projection_conflict');
             }
@@ -250,6 +250,18 @@ final class RecoveryMaterialization
 
     private function pendingRelease(object $publication): void
     {
+        if (self::lockPendingRelease($publication) === null) {
+            throw new RecoveryAdmissionPending;
+        }
+    }
+
+    /**
+     * Locks the publication's pending release, or returns null while an NZB claim holds it.
+     *
+     * @throws RuntimeException When the release no longer matches the publication.
+     */
+    public static function lockPendingRelease(object $publication): ?Release
+    {
         $release = Release::query()->whereKey($publication->releases_id)->where('guid', $publication->guid)->lockForUpdate()->first();
         if ($release === null || $release->collectionhash !== $publication->collection_projection
             || (int) $release->nzbstatus !== NzbService::NZB_NONE || $publication->initialization_state !== 'pending') {
@@ -257,9 +269,8 @@ final class RecoveryMaterialization
         }
         $available = Release::query()->whereKey($release->id);
         NzbCreationCandidateQuery::applyClaimWindow($available, 'releases');
-        if (! $available->exists()) {
-            throw new RecoveryAdmissionPending;
-        }
+
+        return $available->exists() ? $release : null;
     }
 
     private function quarantine(RecoveryWorkClaim $claim, string $reason): string

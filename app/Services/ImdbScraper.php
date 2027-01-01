@@ -74,10 +74,11 @@ class ImdbScraper
 
         $prefix = substr($slug, 0, 1);
         $cacheKey = 'imdb_search_typed_'.md5($slug);
-        if (Cache::has($cacheKey)) {
+        $cached = Cache::get($cacheKey);
+        if ($cached !== null) {
             $this->lastSearchAvailable = true;
 
-            return Cache::get($cacheKey);
+            return $cached;
         }
 
         $url = 'https://v2.sg.media-imdb.com/suggestion/'.urlencode($prefix).'/'.urlencode($slug).'.json';

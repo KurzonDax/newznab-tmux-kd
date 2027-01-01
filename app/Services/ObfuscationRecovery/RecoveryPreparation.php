@@ -154,7 +154,7 @@ final class RecoveryPreparation
             $digest = (new RecoveryIdentity)->digest($rows->map(static fn (object $run): string => $run->scope_digest.$run->membership_digest)->all());
             $dirty = DB::table('obfuscation_recovery_dirty')->where('source_epoch', $bundle->source_epoch)->where('groups_id', $bundle->groups_id)
                 ->where('capture_generation', $bundle->capture_generation)->where('profile', $bundle->profile)
-                ->where('first_ms', '<=', (int) $bundle->end_ms + 30000)->where('last_ms', '>=', max(0, (int) $bundle->start_ms - 30000));
+                ->where('first_ms', '<=', (int) $bundle->end_ms + RecoveryFormation::MEDIA_BUNDLE_GAP_MS)->where('last_ms', '>=', max(0, (int) $bundle->start_ms - RecoveryFormation::MEDIA_BUNDLE_GAP_MS));
             if ($bundle->profile === RecoveryAlgorithm::Rar->value) {
                 $dirty->where('partition_value', $bundle->key_digest);
             }

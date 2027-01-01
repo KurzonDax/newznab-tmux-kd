@@ -456,6 +456,74 @@ SH;
         ];
     }
 
+    public function test_each_enabled_optional_tool_gets_its_own_window_role_and_command(): void
+    {
+        $this->seedMonitoringSettings([
+            'htop' => '1', 'nmon' => '1', 'vnstat' => '1', 'tcptrack' => '1', 'bwmng' => '1', 'mytop' => '1',
+        ]);
+        $nextPaneId = 1;
+        $windows = [];
+
+        Process::fake(function (PendingProcess $process) use (&$nextPaneId, &$windows) {
+            $command = $process->command;
+            if (! is_array($command)) {
+                return Process::result();
+            }
+            $target = in_array('-t', $command, true) ? $command[array_search('-t', $command, true) + 1] : null;
+
+            if (in_array('which', $command, true)) {
+                return Process::result('/usr/bin/'.end($command));
+            }
+            if (in_array('has-session', $command, true)) {
+                return Process::result('', '', 1);
+            }
+            if (in_array('new-window', $command, true)) {
+                $pane = '%'.$nextPaneId++;
+                $windows[$pane] = ['target' => $target, 'name' => $command[array_search('-n', $command, true) + 1]];
+
+                return Process::result($pane."\n");
+            }
+            if (in_array('new-session', $command, true) || in_array('split-window', $command, true)) {
+                return Process::result('%'.$nextPaneId++."\n");
+            }
+            if (isset($windows[$target])) {
+                if (in_array('set-option', $command, true)) {
+                    $windows[$target]['role'] = end($command);
+                } elseif (in_array('select-pane', $command, true)) {
+                    $windows[$target]['title'] = end($command);
+                } elseif (in_array('respawn-pane', $command, true)) {
+                    $windows[$target]['command'] = end($command);
+                }
+            }
+
+            return Process::result();
+        });
+
+        $layoutBuilder = new TmuxLayoutBuilder(new TmuxSessionManager('test-session'));
+        $this->assertTrue($layoutBuilder->buildLayout(0), (string) $layoutBuilder->lastError());
+
+        $optional = array_values(array_filter(
+            $windows,
+            static fn (array $window): bool => (int) substr((string) $window['target'], strlen('test-session:')) >= 5,
+        ));
+        $expected = [
+            ['test-session:5', 'htop', 'htop', 'htop'],
+            ['test-session:6', 'nmon', 'nmon', 'nmon -t'],
+            ['test-session:7', 'vnstat', 'vnstat', "watch -n10 'vnstat'"],
+            ['test-session:8', 'tcptrack', 'tcptrack', 'tcptrack'],
+            ['test-session:9', 'bwm-ng', 'bandwidth_monitor', 'bwm-ng'],
+            ['test-session:10', 'mytop', 'mytop', 'mytop -u'],
+        ];
+        $this->assertCount(count($expected), $optional);
+        foreach ($expected as $i => [$target, $tool, $role, $command]) {
+            $this->assertSame($target, $optional[$i]['target']);
+            $this->assertStringEndsWith(' '.$tool, $optional[$i]['name']);
+            $this->assertSame($optional[$i]['name'], $optional[$i]['title'] ?? null);
+            $this->assertSame($role, $optional[$i]['role'] ?? null);
+            $this->assertSame($command, $optional[$i]['command'] ?? null);
+        }
+    }
+
     #[DataProvider('monitoringArgumentProvider')]
     public function test_monitoring_panes_filter_the_legacy_sentinel_and_escape_real_arguments(
         ?string $vnstatArgs,

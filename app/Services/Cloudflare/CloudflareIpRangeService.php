@@ -77,7 +77,7 @@ class CloudflareIpRangeService
             return $proxies;
         }
 
-        if ((bool) config('trustedproxy.cloudflare.fallback_to_remote_addr', true)) {
+        if ((bool) config('trustedproxy.cloudflare.fallback_to_remote_addr')) {
             return ['REMOTE_ADDR'];
         }
 
@@ -101,7 +101,7 @@ class CloudflareIpRangeService
      */
     public function cloudflareTrustedProxies(): array
     {
-        if (! (bool) config('trustedproxy.cloudflare.enabled', true)) {
+        if (! (bool) config('trustedproxy.cloudflare.enabled')) {
             return [];
         }
 
@@ -111,7 +111,7 @@ class CloudflareIpRangeService
     public function manifestPath(): string
     {
         return $this->resolveManifestPath(
-            (string) config('trustedproxy.cloudflare.storage_path', storage_path('app/cloudflare/trusted-proxies.json'))
+            (string) config('trustedproxy.cloudflare.storage_path')
         );
     }
 
@@ -205,12 +205,12 @@ class CloudflareIpRangeService
         }
 
         $response = Http::accept('text/plain')
-            ->connectTimeout((int) config('trustedproxy.cloudflare.connect_timeout', 5))
+            ->connectTimeout((int) config('trustedproxy.cloudflare.connect_timeout'))
             ->retry(
-                (int) config('trustedproxy.cloudflare.retry_times', 2),
-                (int) config('trustedproxy.cloudflare.retry_sleep_ms', 250),
+                (int) config('trustedproxy.cloudflare.retry_times'),
+                (int) config('trustedproxy.cloudflare.retry_sleep_ms'),
             )
-            ->timeout((int) config('trustedproxy.cloudflare.timeout', 10))
+            ->timeout((int) config('trustedproxy.cloudflare.timeout'))
             ->get($url);
 
         if (! $response->successful()) {

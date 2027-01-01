@@ -9,7 +9,6 @@ use App\Facades\Search;
 use App\Models\AnidbInfo;
 use App\Models\Category;
 use App\Models\Release;
-use App\Models\Settings;
 use App\Models\UsenetGroup;
 use App\Services\Search\DTO\ReleaseSearchQuery;
 use App\Services\Search\DTO\SearchCursor;
@@ -27,18 +26,14 @@ use Illuminate\Support\Facades\Log;
  */
 class ReleaseSearchService
 {
-    private const CACHE_VERSION_KEY = 'releases:cache_version';
-
     private const SEARCH_INDEX_BUFFER_PAGES = 10;
 
     private const SEARCH_INDEX_MIN_CANDIDATES = 250;
 
     private const SEARCH_INDEX_MAX_CANDIDATES = 2000;
 
-    // RAR/ZIP Password indicator.
-    public const PASSWD_NONE = 0;
-
-    public const PASSWD_RAR = 1;
+    /** The browse service, which owns the password and ordering rules search shares. */
+    private ?ReleaseBrowseService $browse = null;
 
     /**
      * Function for searching on the site (by subject, searchname or advanced).
@@ -117,7 +112,7 @@ class ReleaseSearchService
                 'min_date' => $minDateCriteria,
                 'max_date' => $maxDateCriteria,
                 'groups_id' => $groupId,
-                'password_allow_rar' => $this->passwordAllowRar(),
+                'password_allow_rar' => $this->browse()->passwordAllowRar(),
                 'sort_field' => $this->browseOrderToIndexSortField((string) $orderBy[0]),
                 'sort_dir' => $orderBy[1] ?? 'desc',
                 'try_fuzzy' => true,
@@ -133,19 +128,15 @@ class ReleaseSearchService
                 $idList = implode(',', $ids);
                 $baseSql = $this->buildSearchBaseSql(sprintf('WHERE r.id IN (%s)', $idList));
                 $sql = sprintf('SELECT * FROM (%s) r ORDER BY FIELD(r.id, %s)', $baseSql, $idList);
-                $cacheKey = md5($this->getCacheVersion().$sql);
-                $cachedReleases = Cache::get($cacheKey);
-                if ($cachedReleases !== null) {
-                    return $this->withPreviewData($cachedReleases);
-                }
+                $cacheKey = md5(ReleaseBrowseService::cacheVersion().$sql);
+                $releases = Cache::remember($cacheKey, now()->addMinutes(config('nntmux.cache_expiry_medium')), static function () use ($sql, $filtered) {
+                    $releases = Release::fromQuery($sql);
+                    if ($releases->isNotEmpty()) {
+                        $releases[0]->_totalrows = (int) $filtered['total'];
+                    }
 
-                $releases = Release::fromQuery($sql);
-                if ($releases->isNotEmpty()) {
-                    $releases[0]->_totalrows = (int) $filtered['total'];
-                }
-
-                $expiresAt = now()->addMinutes(config('nntmux.cache_expiry_medium'));
-                Cache::put($cacheKey, $releases, $expiresAt);
+                    return $releases;
+                });
 
                 return $this->withPreviewData($releases);
             }
@@ -197,26 +188,19 @@ class ReleaseSearchService
             $offset
         );
 
-        // Check cache
-        $cacheKey = md5($this->getCacheVersion().$sql);
-        $releases = Cache::get($cacheKey);
-        if ($releases !== null) {
-            return $this->withPreviewData($releases);
-        }
+        $cacheKey = md5(ReleaseBrowseService::cacheVersion().$sql);
+        $releases = Cache::remember($cacheKey, now()->addMinutes(config('nntmux.cache_expiry_medium')), function () use ($sql, $baseSql, $offset) {
+            $releases = Release::fromQuery($sql);
 
-        // Execute query
-        $releases = Release::fromQuery($sql);
+            // Add total count for pagination
+            if ($releases->isNotEmpty()) {
+                $releases[0]->_totalrows = $this->getPagerCount($baseSql);
+            } elseif ($offset > 0) {
+                $releases = new WebReleaseSearchResults(total: $this->getPagerCount($baseSql));
+            }
 
-        // Add total count for pagination
-        if ($releases->isNotEmpty()) {
-            $releases[0]->_totalrows = $this->getPagerCount($baseSql);
-        } elseif ($offset > 0) {
-            $releases = new WebReleaseSearchResults(total: $this->getPagerCount($baseSql));
-        }
-
-        // Cache results
-        $expiresAt = now()->addMinutes(config('nntmux.cache_expiry_medium'));
-        Cache::put($cacheKey, $releases, $expiresAt);
+            return $releases;
+        });
 
         return $this->withPreviewData($releases);
     }
@@ -290,46 +274,21 @@ class ReleaseSearchService
             $idList = implode(',', $ids);
             $whereSql = 'WHERE r.id IN ('.$idList.')';
 
-            $sql = sprintf(
-                "SELECT r.id, r.searchname, r.display_name, r.completion, r.guid, r.postdate, r.categories_id, r.size, r.totalpart, r.fromname, r.passwordstatus, r.grabs, r.comments, r.adddate,
-                    cp.title AS parent_category, c.title AS sub_category,
-                    CONCAT(cp.title, ' > ', c.title) AS category_name,
-                    g.name AS group_name,
-                    m.imdbid, m.tmdbid, m.traktid,
-                    v.tvdb, v.trakt, v.tvrage, v.tvmaze, v.imdb, v.tmdb,
-                    tve.firstaired, tve.title, tve.series, tve.episode
-            FROM releases r
-            INNER JOIN categories c ON c.id = r.categories_id
-            INNER JOIN root_categories cp ON cp.id = c.root_categories_id
-            LEFT JOIN usenet_groups g ON g.id = r.groups_id
-            LEFT JOIN videos v ON r.videos_id = v.id AND r.videos_id > 0
-            LEFT JOIN tv_episodes tve ON r.tv_episodes_id = tve.id AND r.tv_episodes_id > 0
-            LEFT JOIN movieinfo m ON m.id = r.movieinfo_id AND r.movieinfo_id > 0
-            %s
-            ORDER BY r.%s %s",
-                $whereSql,
-                $orderField,
-                $orderDir
-            );
+            $sql = self::apiReleaseSql($whereSql, $orderField, $orderDir);
 
-            $cacheKey = md5($this->getCacheVersion().$sql);
-            $cachedReleases = Cache::get($cacheKey);
-            if ($cachedReleases !== null) {
-                return $cachedReleases;
-            }
+            $cacheKey = md5(ReleaseBrowseService::cacheVersion().$sql);
 
-            $releases = Release::fromQuery($sql);
+            return Cache::remember($cacheKey, now()->addMinutes(config('nntmux.cache_expiry_medium')), static function () use ($sql, $filtered, $searchPage) {
+                $releases = Release::fromQuery($sql);
 
-            if ($releases->isNotEmpty()) {
-                $releases[0]->_totalrows = $filtered['total'];
-                $releases[0]->_search_last_sort = $searchPage->lastSortValues;
-                $releases[0]->_search_has_more = $searchPage->hasMore;
-            }
+                if ($releases->isNotEmpty()) {
+                    $releases[0]->_totalrows = $filtered['total'];
+                    $releases[0]->_search_last_sort = $searchPage->lastSortValues;
+                    $releases[0]->_search_has_more = $searchPage->hasMore;
+                }
 
-            $expiresAt = now()->addMinutes(config('nntmux.cache_expiry_medium'));
-            Cache::put($cacheKey, $releases, $expiresAt);
-
-            return $releases;
+                return $releases;
+            });
         }
 
         return $this->apiSearchLegacyMysql($searchName, $groupName, $offset, $limit, $maxAge, $excludedCats, $cat, $minSize, $orderBy);
@@ -371,9 +330,27 @@ class ReleaseSearchService
             }
         }
 
+        $whereSql = $this->apiWhereSql($groupName, $maxAge, $excludedCats, $cat, $minSize, ids: $searchResult);
+
+        return $this->apiReleasePage($whereSql, $orderField, $orderDir, $limit, $offset);
+    }
+
+    /**
+     * The WHERE clause of an API search's SQL: the password setting, then `$match`, the age, group,
+     * category and excluded-category filters, the release ids and the minimum size.
+     *
+     * @param  array<int|string, mixed>  $cat
+     * @param  array<int, int>  $excludedCats
+     * @param  array<int|string, mixed>  $ids
+     */
+    private function apiWhereSql(mixed $groupName, int $maxAge, array $excludedCats, array $cat, int $minSize, ?string $match = null, array $ids = []): string
+    {
         $conditions = [
-            sprintf('r.passwordstatus %s', $this->showPasswords()),
+            sprintf('r.passwordstatus %s', $this->browse()->showPasswords()),
         ];
+        if ($match !== null) {
+            $conditions[] = $match;
+        }
 
         if ($maxAge > 0) {
             $conditions[] = sprintf('r.postdate > (NOW() - INTERVAL %d DAY)', $maxAge);
@@ -386,8 +363,7 @@ class ReleaseSearchService
             }
         }
 
-        $catQuery = Category::getCategorySearch($cat);
-        $catQuery = preg_replace('/^(WHERE|AND)\s+/i', '', trim((string) $catQuery));
+        $catQuery = $this->buildCategoryCondition($cat);
         if (! empty($catQuery) && $catQuery !== '1=1') {
             $conditions[] = $catQuery;
         }
@@ -396,17 +372,21 @@ class ReleaseSearchService
             $conditions[] = sprintf('r.categories_id NOT IN (%s)', implode(',', array_map(static fn ($id): int => (int) $id, $excludedCats)));
         }
 
-        if ($searchResult !== []) {
-            $conditions[] = sprintf('r.id IN (%s)', implode(',', array_map(static fn ($id): int => (int) $id, $searchResult)));
+        if ($ids !== []) {
+            $conditions[] = sprintf('r.id IN (%s)', implode(',', array_map(static fn ($id): int => (int) $id, $ids)));
         }
 
         if ($minSize > 0) {
             $conditions[] = sprintf('r.size >= %d', $minSize);
         }
 
-        $whereSql = 'WHERE '.implode(' AND ', $conditions);
+        return 'WHERE '.implode(' AND ', $conditions);
+    }
 
-        $sql = sprintf(
+    /** An API search's release rows (the v1 and v2 row columns) under `$whereSql`, in the given order. */
+    private static function apiReleaseSql(string $whereSql, string $orderField, string $orderDir): string
+    {
+        return sprintf(
             "SELECT r.id, r.searchname, r.display_name, r.completion, r.guid, r.postdate, r.categories_id, r.size, r.totalpart, r.fromname, r.passwordstatus, r.grabs, r.comments, r.adddate,
                     cp.title AS parent_category, c.title AS sub_category,
                     CONCAT(cp.title, ' > ', c.title) AS category_name,
@@ -422,16 +402,23 @@ class ReleaseSearchService
             LEFT JOIN tv_episodes tve ON r.tv_episodes_id = tve.id AND r.tv_episodes_id > 0
             LEFT JOIN movieinfo m ON m.id = r.movieinfo_id AND r.movieinfo_id > 0
             %s
-            ORDER BY r.%s %s
-            LIMIT %d OFFSET %d",
+            ORDER BY r.%s %s",
             $whereSql,
             $orderField,
-            $orderDir,
-            $limit,
-            $offset
+            $orderDir
         );
+    }
 
-        $cacheKey = md5($this->getCacheVersion().$sql);
+    /**
+     * One page of an API search's release rows under `$whereSql`, the first carrying the total
+     * count as `_totalrows`; cached under the browse cache version.
+     */
+    private function apiReleasePage(string $whereSql, string $orderField, string $orderDir, int $limit, int $offset): mixed
+    {
+        $sql = self::apiReleaseSql($whereSql, $orderField, $orderDir).sprintf('
+            LIMIT %d OFFSET %d', $limit, $offset);
+
+        $cacheKey = md5(ReleaseBrowseService::cacheVersion().$sql);
         $cachedReleases = Cache::get($cacheKey);
         if ($cachedReleases !== null) {
             return $cachedReleases;
@@ -469,21 +456,13 @@ class ReleaseSearchService
             }
         }
 
-        $categoryIdsRaw = Category::getCategorySearch($cat, null, true);
-        $categoryIds = null;
-        if (is_array($categoryIdsRaw)) {
-            $categoryIds = array_map(static fn ($id): int => (int) $id, $categoryIdsRaw);
-        } elseif (is_int($categoryIdsRaw) || (is_string($categoryIdsRaw) && ctype_digit((string) $categoryIdsRaw))) {
-            $categoryIds = [(int) $categoryIdsRaw];
-        }
-
         return [
-            'category_ids' => $categoryIds,
+            'category_ids' => self::searchCategoryIds($cat),
             'excluded_category_ids' => $excludedCats,
             'min_size' => $minSize,
             'max_age_days' => $maxAge,
             'groups_id' => $groupId,
-            'password_allow_rar' => $this->passwordAllowRar(),
+            'password_allow_rar' => $this->browse()->passwordAllowRar(),
             'sort_field' => $this->browseOrderToIndexSortField($orderField),
             'sort_dir' => $orderDir,
         ];
@@ -549,7 +528,7 @@ class ReleaseSearchService
             return collect();
         }
 
-        $bookIds = Search::searchSecondary(SecondarySearchIndex::Books, $q, 2000)['id'];
+        $bookIds = Search::searchSecondary(SecondarySearchIndex::Books, $q, self::SEARCH_INDEX_MAX_CANDIDATES)['id'];
 
         return $this->apiSearchByMetadataForeignKey($bookIds, 'bookinfo_id', $groupName, $offset, $limit, $maxAge, $excludedCats, $cat, $minSize, $orderBy);
     }
@@ -593,81 +572,9 @@ class ReleaseSearchService
             return collect();
         }
 
-        $conditions = [
-            sprintf('r.passwordstatus %s', $this->showPasswords()),
-            count($matches) === 1 ? $matches[0] : '('.implode(' OR ', $matches).')',
-        ];
+        $whereSql = $this->apiWhereSql($groupName, $maxAge, $excludedCats, $cat, $minSize, count($matches) === 1 ? $matches[0] : '('.implode(' OR ', $matches).')');
 
-        if ($maxAge > 0) {
-            $conditions[] = sprintf('r.postdate > (NOW() - INTERVAL %d DAY)', $maxAge);
-        }
-
-        if ((int) $groupName !== -1) {
-            $groupId = UsenetGroup::getIDByName($groupName);
-            if ($groupId) {
-                $conditions[] = sprintf('r.groups_id = %d', $groupId);
-            }
-        }
-
-        $catQuery = Category::getCategorySearch($cat);
-        $catQuery = preg_replace('/^(WHERE|AND)\s+/i', '', trim((string) $catQuery));
-        if (! empty($catQuery) && $catQuery !== '1=1') {
-            $conditions[] = $catQuery;
-        }
-
-        if ($excludedCats !== []) {
-            $conditions[] = sprintf('r.categories_id NOT IN (%s)', implode(',', array_map(static fn ($id): int => (int) $id, $excludedCats)));
-        }
-
-        if ($minSize > 0) {
-            $conditions[] = sprintf('r.size >= %d', $minSize);
-        }
-
-        $whereSql = 'WHERE '.implode(' AND ', $conditions);
-
-        $sql = sprintf(
-            "SELECT r.id, r.searchname, r.display_name, r.completion, r.guid, r.postdate, r.categories_id, r.size, r.totalpart, r.fromname, r.passwordstatus, r.grabs, r.comments, r.adddate,
-                    cp.title AS parent_category, c.title AS sub_category,
-                    CONCAT(cp.title, ' > ', c.title) AS category_name,
-                    g.name AS group_name,
-                    m.imdbid, m.tmdbid, m.traktid,
-                    v.tvdb, v.trakt, v.tvrage, v.tvmaze, v.imdb, v.tmdb,
-                    tve.firstaired, tve.title, tve.series, tve.episode
-            FROM releases r
-            INNER JOIN categories c ON c.id = r.categories_id
-            INNER JOIN root_categories cp ON cp.id = c.root_categories_id
-            LEFT JOIN usenet_groups g ON g.id = r.groups_id
-            LEFT JOIN videos v ON r.videos_id = v.id AND r.videos_id > 0
-            LEFT JOIN tv_episodes tve ON r.tv_episodes_id = tve.id AND r.tv_episodes_id > 0
-            LEFT JOIN movieinfo m ON m.id = r.movieinfo_id AND r.movieinfo_id > 0
-            %s
-            ORDER BY r.%s %s
-            LIMIT %d OFFSET %d",
-            $whereSql,
-            $orderField,
-            $orderDir,
-            $limit,
-            $offset
-        );
-
-        $cacheKey = md5($this->getCacheVersion().$sql);
-        $cachedReleases = Cache::get($cacheKey);
-        if ($cachedReleases !== null) {
-            return $cachedReleases;
-        }
-
-        $releases = Release::fromQuery($sql);
-
-        if ($releases->isNotEmpty()) {
-            $countSql = sprintf('SELECT COUNT(*) as count FROM releases r %s', $whereSql);
-            $countResult = Release::fromQuery($countSql);
-            $releases[0]->_totalrows = $countResult[0]->count ?? 0;
-        }
-
-        $expiresAt = now()->addMinutes(config('nntmux.cache_expiry_medium'));
-        Cache::put($cacheKey, $releases, $expiresAt);
-
-        return $releases;
+        return $this->apiReleasePage($whereSql, $orderField, $orderDir, $limit, $offset);
     }
 
     /**
@@ -687,7 +594,7 @@ class ReleaseSearchService
         $cacheKey = null;
         $searchLimit = $this->determineSearchCandidateLimit($offset, $limit);
         if ($shouldCache) {
-            $cacheKey = md5($this->getCacheVersion().'tvSearch:v2:'.$rawCacheKey);
+            $cacheKey = md5(ReleaseBrowseService::cacheVersion().'tvSearch:v2:'.$rawCacheKey);
             $cached = Cache::get($cacheKey);
             if ($cached !== null) {
                 return $cached;
@@ -695,7 +602,7 @@ class ReleaseSearchService
         }
 
         $conditions = [
-            sprintf('r.passwordstatus %s', $this->showPasswords()),
+            sprintf('r.passwordstatus %s', $this->browse()->showPasswords()),
         ];
 
         $videoJoinCondition = '';
@@ -704,30 +611,7 @@ class ReleaseSearchService
         $needsDatabaseLookup = false;
 
         // OPTIMIZATION: Try to find releases using search index external IDs first
-        $externalIds = [];
-        if (! empty($siteIdArr)) {
-            foreach ($siteIdArr as $column => $id) {
-                $hasValue = $column === 'imdb'
-                    ? ($id !== null && $id !== '' && imdb_id_is_valid((string) $id))
-                    : ($id > 0);
-
-                if ($hasValue && $column !== 'id') {
-                    // Map column names to search index field names
-                    $fieldName = match ($column) {
-                        'tvdb' => 'tvdb',
-                        'trakt' => 'traktid', // Note: in releases index we use traktid
-                        'tvmaze' => 'tvmaze',
-                        'tvrage' => 'tvrage',
-                        'imdb' => 'imdbid',
-                        'tmdb' => 'tmdbid',
-                        default => null,
-                    };
-                    if ($fieldName) {
-                        $externalIds[$fieldName] = $column === 'imdb' ? (string) $id : (int) $id;
-                    }
-                }
-            }
-        }
+        $externalIds = self::tvExternalIds($siteIdArr);
 
         // Try to get releases directly from search index using external IDs
         $searchResult = [];
@@ -908,8 +792,7 @@ class ReleaseSearchService
 
         $applySqlCategorySizeExcluded = $needsDatabaseLookup || empty($searchResult) || ! Search::isAvailable();
 
-        $catQuery = Category::getCategorySearch($cat, 'tv');
-        $catQuery = preg_replace('/^(WHERE|AND)\s+/i', '', trim($catQuery));
+        $catQuery = $this->buildCategoryCondition($cat, 'tv');
         if ($applySqlCategorySizeExcluded) {
             if (! empty($catQuery) && $catQuery !== '1=1') {
                 $conditions[] = $catQuery;
@@ -1003,27 +886,7 @@ class ReleaseSearchService
         $hasStrictTvSelector = $this->hasTvLookupIdentifiers($siteIdArr);
 
         // OPTIMIZATION: Try to find releases using search index external IDs first
-        $externalIds = [];
-        foreach ($siteIdArr as $column => $Id) {
-            $hasValue = $column === 'imdb'
-                ? ($Id !== null && $Id !== '' && imdb_id_is_valid((string) $Id))
-                : ($Id > 0);
-
-            if ($hasValue && $column !== 'id') {
-                $fieldName = match ($column) {
-                    'tvdb' => 'tvdb',
-                    'trakt' => 'traktid',
-                    'tvmaze' => 'tvmaze',
-                    'tvrage' => 'tvrage',
-                    'imdb' => 'imdbid',
-                    'tmdb' => 'tmdbid',
-                    default => null,
-                };
-                if ($fieldName) {
-                    $externalIds[$fieldName] = $column === 'imdb' ? (string) $Id : (int) $Id;
-                }
-            }
-        }
+        $externalIds = self::tvExternalIds($siteIdArr);
 
         // Try to get releases directly from search index using external IDs
         $indexSearchResult = [];
@@ -1113,7 +976,7 @@ class ReleaseSearchService
         $catSearchSql = $skipSqlReleaseFilters ? '' : Category::getCategorySearch($cat, 'tv');
         $whereSql = sprintf(
             'WHERE r.passwordstatus %s %s %s %s %s %s %s',
-            $this->showPasswords(),
+            $this->browse()->showPasswords(),
             $showSql,
             (! empty($searchResult) ? 'AND r.id IN ('.implode(',', array_map('intval', $searchResult)).')' : ''),
             $catSearchSql,
@@ -1136,28 +999,25 @@ class ReleaseSearchService
             $whereSql
         );
         $sql = sprintf('%s ORDER BY r.%s %s LIMIT %d OFFSET %d', $baseSql, $orderField, $orderDir, $limit, $offset);
-        $cacheKey = md5($this->getCacheVersion().'apiTvSearch:v2:'.$sql);
-        $releases = Cache::get($cacheKey);
-        if ($releases !== null) {
-            return $releases;
-        }
-        $releases = Release::fromQuery($sql);
-        if ($hasStrictTvSelector && $releases->isEmpty()) {
-            $this->logStrictExternalLookupMiss('apiTvSearch release lookup', $siteIdArr, [
-                'series' => $series,
-                'episode' => $episode,
-                'airDate' => $airDate,
-            ]);
-        }
-        if ($releases->isNotEmpty()) {
-            $releases[0]->_totalrows = $this->getPagerCount(
-                preg_replace('#LEFT(\s+OUTER)?\s+JOIN\s+(?!tv_episodes)\s+.*ON.*=.*\n#i', ' ', $baseSql)
-            );
-        }
-        $expiresAt = now()->addMinutes(config('nntmux.cache_expiry_medium'));
-        Cache::put($cacheKey, $releases, $expiresAt);
+        $cacheKey = md5(ReleaseBrowseService::cacheVersion().'apiTvSearch:v2:'.$sql);
 
-        return $releases;
+        return Cache::remember($cacheKey, now()->addMinutes(config('nntmux.cache_expiry_medium')), function () use ($sql, $baseSql, $hasStrictTvSelector, $siteIdArr, $series, $episode, $airDate) {
+            $releases = Release::fromQuery($sql);
+            if ($hasStrictTvSelector && $releases->isEmpty()) {
+                $this->logStrictExternalLookupMiss('apiTvSearch release lookup', $siteIdArr, [
+                    'series' => $series,
+                    'episode' => $episode,
+                    'airDate' => $airDate,
+                ]);
+            }
+            if ($releases->isNotEmpty()) {
+                $releases[0]->_totalrows = $this->getPagerCount(
+                    preg_replace('#LEFT(\s+OUTER)?\s+JOIN\s+(?!tv_episodes)\s+.*ON.*=.*\n#i', ' ', $baseSql)
+                );
+            }
+
+            return $releases;
+        });
     }
 
     /**
@@ -1207,7 +1067,7 @@ class ReleaseSearchService
         $whereSql = sprintf(
             'WHERE r.passwordstatus %s
 			%s %s %s %s %s %s',
-            $this->showPasswords(),
+            $this->browse()->showPasswords(),
             ($aniDbID > -1 ? sprintf(' AND r.anidbid = %d ', $aniDbID) : ''),
             $anidbIdFilter,
             (! empty($searchResult) ? 'AND r.id IN ('.implode(',', $searchResult).')' : ''),
@@ -1238,19 +1098,16 @@ class ReleaseSearchService
             $limit,
             $offset
         );
-        $cacheKey = md5($this->getCacheVersion().$sql);
-        $releases = Cache::get($cacheKey);
-        if ($releases !== null) {
-            return $releases;
-        }
-        $releases = Release::fromQuery($sql);
-        if ($releases->isNotEmpty()) {
-            $releases[0]->_totalrows = $this->getPagerCount($baseSql);
-        }
-        $expiresAt = now()->addMinutes(config('nntmux.cache_expiry_medium'));
-        Cache::put($cacheKey, $releases, $expiresAt);
+        $cacheKey = md5(ReleaseBrowseService::cacheVersion().$sql);
 
-        return $releases;
+        return Cache::remember($cacheKey, now()->addMinutes(config('nntmux.cache_expiry_medium')), function () use ($sql, $baseSql) {
+            $releases = Release::fromQuery($sql);
+            if ($releases->isNotEmpty()) {
+                $releases[0]->_totalrows = $this->getPagerCount($baseSql);
+            }
+
+            return $releases;
+        });
     }
 
     /**
@@ -1325,7 +1182,7 @@ class ReleaseSearchService
         // Note: we don't have MOVIE_ROOT constant that marks a parent category,
         // so we'll rely on the category search logic instead
         $conditions = [
-            sprintf('r.passwordstatus %s', $this->showPasswords()),
+            sprintf('r.passwordstatus %s', $this->browse()->showPasswords()),
         ];
 
         if (! empty($searchResult)) {
@@ -1355,8 +1212,7 @@ class ReleaseSearchService
                 $conditions[] = sprintf('r.categories_id NOT IN (%s)', implode(',', array_map('intval', $excludedCategories)));
             }
 
-            $catQuery = Category::getCategorySearch($cat, 'movies');
-            $catQuery = preg_replace('/^(WHERE|AND)\s+/i', '', trim($catQuery));
+            $catQuery = $this->buildCategoryCondition($cat, 'movies');
             if (! empty($catQuery) && $catQuery !== '1=1') {
                 $conditions[] = $catQuery;
             }
@@ -1396,32 +1252,29 @@ class ReleaseSearchService
 
         $sql = sprintf('%s ORDER BY r.%s %s LIMIT %d OFFSET %d', $baseSql, $orderField, $orderDir, $limit, $offset);
         $cacheKey = md5('moviesSearch:v2:'.$sql.serialize(func_get_args()));
-        if (($releases = Cache::get($cacheKey)) !== null) {
+
+        return Cache::remember($cacheKey, now()->addMinutes(config('nntmux.cache_expiry_medium')), function () use ($sql, $hasExternalIds, $externalIds, $name, $needsMovieJoin, $joinSql, $whereSql) {
+            $releases = Release::fromQuery($sql);
+
+            if ($hasExternalIds && $releases->isEmpty()) {
+                $this->logStrictExternalLookupMiss('moviesSearch release lookup', $externalIds, [
+                    'name' => $name,
+                ]);
+            }
+
+            if ($releases->isNotEmpty()) {
+                // Optimize: Execute count query using same WHERE clause
+                $countSql = sprintf(
+                    'SELECT COUNT(*) as count FROM releases r %s %s',
+                    $needsMovieJoin ? $joinSql : '',
+                    $whereSql
+                );
+                $countResult = DB::selectOne($countSql);
+                $releases[0]->_totalrows = $countResult->count ?? 0;
+            }
+
             return $releases;
-        }
-
-        $releases = Release::fromQuery($sql);
-
-        if ($hasExternalIds && $releases->isEmpty()) {
-            $this->logStrictExternalLookupMiss('moviesSearch release lookup', $externalIds, [
-                'name' => $name,
-            ]);
-        }
-
-        if ($releases->isNotEmpty()) {
-            // Optimize: Execute count query using same WHERE clause
-            $countSql = sprintf(
-                'SELECT COUNT(*) as count FROM releases r %s %s',
-                $needsMovieJoin ? $joinSql : '',
-                $whereSql
-            );
-            $countResult = DB::selectOne($countSql);
-            $releases[0]->_totalrows = $countResult->count ?? 0;
-        }
-
-        Cache::put($cacheKey, $releases, now()->addMinutes(config('nntmux.cache_expiry_medium')));
-
-        return $releases;
+        });
     }
 
     /**
@@ -1686,13 +1539,7 @@ class ReleaseSearchService
             return [];
         }
 
-        $categoryIdsRaw = Category::getCategorySearch($cat, $categorySearchType, true);
-        $categoryIds = null;
-        if (is_array($categoryIdsRaw)) {
-            $categoryIds = array_map(static fn ($id): int => (int) $id, $categoryIdsRaw);
-        } elseif (is_int($categoryIdsRaw) || (is_string($categoryIdsRaw) && ctype_digit((string) $categoryIdsRaw))) {
-            $categoryIds = [(int) $categoryIdsRaw];
-        }
+        $categoryIds = self::searchCategoryIds($cat, $categorySearchType);
 
         $maxMatches = (int) config('search.drivers.manticore.max_matches', 10000);
         $intersectLimit = min(max(count($unique), 1), max(1000, $maxMatches));
@@ -1704,7 +1551,7 @@ class ReleaseSearchService
             'excluded_category_ids' => array_map(static fn ($id): int => (int) $id, $excludedCategories),
             'min_size' => $minSize,
             'max_age_days' => $maxAge,
-            'password_allow_rar' => $this->passwordAllowRar(),
+            'password_allow_rar' => $this->browse()->passwordAllowRar(),
             'sort_field' => 'postdate_ts',
             'sort_dir' => 'desc',
             'try_fuzzy' => false,
@@ -1773,6 +1620,41 @@ class ReleaseSearchService
     }
 
     /**
+     * The search-index external ids of a TV search's site ids: each set id (a valid IMDb id, any
+     * other above 0) under its index field name; the videos id is not one.
+     *
+     * @param  array<string, mixed>  $siteIdArr
+     * @return array<string, int|string>
+     */
+    private static function tvExternalIds(array $siteIdArr): array
+    {
+        $externalIds = [];
+        foreach ($siteIdArr as $column => $id) {
+            $hasValue = $column === 'imdb'
+                ? ($id !== null && $id !== '' && imdb_id_is_valid((string) $id))
+                : ($id > 0);
+
+            if ($hasValue && $column !== 'id') {
+                // Map column names to search index field names
+                $fieldName = match ($column) {
+                    'tvdb' => 'tvdb',
+                    'trakt' => 'traktid', // Note: in releases index we use traktid
+                    'tvmaze' => 'tvmaze',
+                    'tvrage' => 'tvrage',
+                    'imdb' => 'imdbid',
+                    'tmdb' => 'tmdbid',
+                    default => null,
+                };
+                if ($fieldName) {
+                    $externalIds[$fieldName] = $column === 'imdb' ? (string) $id : (int) $id;
+                }
+            }
+        }
+
+        return $externalIds;
+    }
+
+    /**
      * @param  array<string, mixed>  $siteIdArr
      */
     private function hasTvLookupIdentifiers(array $siteIdArr): bool
@@ -1827,7 +1709,7 @@ class ReleaseSearchService
         ?int $excludedMovieinfoId = null
     ): string {
         $conditions = [
-            sprintf('r.passwordstatus %s', $this->showPasswords()),
+            sprintf('r.passwordstatus %s', $this->browse()->showPasswords()),
             sprintf('r.id IN (%s)', implode(',', array_map('intval', $searchResult))),
         ];
 
@@ -1958,6 +1840,26 @@ class ReleaseSearchService
     }
 
     /**
+     * The category ids a search-index query filters on: Category::getCategorySearch()'s ids (a
+     * root expanded to its sub-categories), or null for no category filter.
+     *
+     * @param  array<int|string, mixed>  $cat
+     * @return array<int>|null
+     */
+    private static function searchCategoryIds(array $cat, ?string $searchType = null): ?array
+    {
+        $categoryIdsRaw = Category::getCategorySearch($cat, $searchType, true);
+        $categoryIds = null;
+        if (is_array($categoryIdsRaw)) {
+            $categoryIds = array_map(static fn ($id): int => (int) $id, $categoryIdsRaw);
+        } elseif (is_int($categoryIdsRaw) || (is_string($categoryIdsRaw) && ctype_digit((string) $categoryIdsRaw))) {
+            $categoryIds = [(int) $categoryIdsRaw];
+        }
+
+        return $categoryIds;
+    }
+
+    /**
      * Resolve leaf category IDs for search/browse filters (expands root categories).
      *
      * @param  array<int|string, mixed>  $cat
@@ -1966,17 +1868,7 @@ class ReleaseSearchService
      */
     private function resolveSearchCategoryIds(array $cat, array $excludedCats): ?array
     {
-        $categoryIdsRaw = Category::getCategorySearch($cat, null, true);
-
-        $categoryIds = null;
-        if (is_array($categoryIdsRaw)) {
-            $categoryIds = array_values(array_filter(
-                array_map(static fn ($id): int => (int) $id, $categoryIdsRaw),
-                static fn (int $id): bool => $id > 0
-            ));
-        } elseif (is_int($categoryIdsRaw) || (is_string($categoryIdsRaw) && ctype_digit((string) $categoryIdsRaw))) {
-            $categoryIds = [(int) $categoryIdsRaw];
-        }
+        $categoryIds = self::searchCategoryIds($cat);
 
         if (! is_array($categoryIds) || $categoryIds === []) {
             return $categoryIds;
@@ -1992,13 +1884,14 @@ class ReleaseSearchService
     }
 
     /**
-     * Build category condition for web search (basic and advanced).
+     * Build category condition for web search (basic and advanced) and the API searches.
      *
      * @param  array<int|string, mixed>  $cat  Category IDs (list or associative)
+     * @param  string|null  $searchType  Category::getCategorySearch()'s search type ('tv', 'movies')
      */
-    private function buildCategoryCondition(array $cat): string
+    private function buildCategoryCondition(array $cat, ?string $searchType = null): string
     {
-        $catSearch = Category::getCategorySearch($cat);
+        $catSearch = Category::getCategorySearch($cat, $searchType);
         // Remove WHERE and AND from the beginning as we're building it into a larger WHERE clause
         $catSearch = preg_replace('/^(WHERE|AND)\s+/i', '', trim((string) $catSearch));
 
@@ -2057,48 +1950,20 @@ class ReleaseSearchService
         );
     }
 
-    /**
-     * Get the passworded releases clause.
-     */
-    public function showPasswords(): string
+    private function browse(): ReleaseBrowseService
     {
-        $show = (int) Settings::settingValue('showpasswordedrelease');
-        $setting = $show;
-
-        return match ($setting) {
-            1 => '<= '.self::PASSWD_RAR,
-            default => '<= '.self::PASSWD_NONE,
-        };
+        return $this->browse ??= new ReleaseBrowseService;
     }
 
     /**
-     * When true, search/browse includes RAR-passworded releases (passwordstatus <= 1).
-     */
-    private function passwordAllowRar(): bool
-    {
-        return (int) Settings::settingValue('showpasswordedrelease') === 1;
-    }
-
-    /**
-     * Use to order releases on site.
+     * Use to order releases on site (ReleaseBrowseService::getBrowseOrder()).
      *
      * @param  array<string, mixed>  $orderBy
      * @return array<string, mixed>
      */
     public function getBrowseOrder(array|string $orderBy): array
     {
-        $orderArr = explode('_', ($orderBy === '' ? 'posted_desc' : $orderBy));
-        $orderField = match ($orderArr[0]) {
-            'cat' => 'categories_id',
-            'name' => 'searchname',
-            'size' => 'size',
-            'files' => 'totalpart',
-            'stats' => 'grabs',
-            'added' => 'adddate',
-            default => 'postdate',
-        };
-
-        return [$orderField, isset($orderArr[1]) && preg_match('/^(asc|desc)$/i', $orderArr[1]) ? $orderArr[1] : 'desc']; // @phpstan-ignore return.type
+        return (new ReleaseBrowseService)->getBrowseOrder($orderBy);
     }
 
     private function browseOrderToIndexSortField(string $orderField): string
@@ -2113,11 +1978,6 @@ class ReleaseSearchService
             'grabs' => 'grabs',
             default => 'postdate_ts',
         };
-    }
-
-    private function getCacheVersion(): int
-    {
-        return (int) Cache::get(self::CACHE_VERSION_KEY, 1);
     }
 
     /**

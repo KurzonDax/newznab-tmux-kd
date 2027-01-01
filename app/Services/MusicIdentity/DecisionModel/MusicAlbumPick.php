@@ -53,7 +53,7 @@ final readonly class MusicAlbumPick
         $releaseId = (int) $release->id;
         $subject = MusicAlbumCheckSubject::fromDecision(
             $decision,
-            (int) config('music-identity.candidate_attempt_limit', 5),
+            (int) config('music-identity.candidate_attempt_limit'),
             $releaseId,
             (string) $release->searchname,
             MusicAlbumCheck::fileNamesOf($releaseId),

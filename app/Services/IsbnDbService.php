@@ -8,7 +8,6 @@ use App\Exceptions\BookProviderException;
 use App\Services\ProviderGateway\ProviderGateway;
 use App\Services\ProviderGateway\ProviderOutcome;
 use App\Support\BookIsbn;
-use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Support\Facades\Cache;
@@ -259,31 +258,13 @@ class IsbnDbService
             'url' => '',
             'salesrank' => '',
             'publisher' => (string) ($book['publisher'] ?? ''),
-            'publishdate' => $this->normalizePublishDate($book['date_published'] ?? null),
+            'publishdate' => GoogleBooksService::normalizePublishDate($book['date_published'] ?? null),
             'pages' => isset($book['pages']) && is_numeric($book['pages']) ? (string) ((int) $book['pages']) : '',
             'overview' => strip_tags($overview),
             'genre' => implode(', ', $subjects),
             'coverurl' => $coverUrl,
             'cover' => $coverUrl !== '' ? 1 : 0,
         ];
-    }
-
-    private function normalizePublishDate(mixed $date): ?string
-    {
-        if (! is_string($date) || trim($date) === '') {
-            return null;
-        }
-
-        // Carbon reads a bare year such as 2008 as a time of day, so store it as January 1.
-        if (preg_match('/^\d{4}$/', trim($date)) === 1) {
-            return trim($date).'-01-01';
-        }
-
-        try {
-            return Carbon::parse($date)->format('Y-m-d');
-        } catch (\Exception) {
-            return null;
-        }
     }
 
     private function logRateLimitHeaders(ResponseInterface $response): void

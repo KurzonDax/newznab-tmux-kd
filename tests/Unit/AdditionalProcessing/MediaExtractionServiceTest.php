@@ -91,6 +91,10 @@ class MediaExtractionServiceTest extends TestCase
         $config = $this->makeConfig(['processMediaInfo' => true]);
         $file = $this->tmpPath.'truncated.mp4';
         file_put_contents($file, 'truncated media');
+        $mediaInfo = Mockery::mock(MediaInfo::class);
+        $mediaInfo->shouldReceive('getInfo')->once()->with($file, true)->andReturn(new MediaInfoContainer);
+        $tools = new MediaTools;
+        (new \ReflectionProperty(MediaTools::class, 'mediaInfo'))->setValue($tools, $mediaInfo);
         $service = new MediaExtractionService(
             $config,
             Mockery::mock(ReleaseImageService::class),
@@ -98,12 +102,8 @@ class MediaExtractionServiceTest extends TestCase
                 ->shouldNotReceive('addFromXml')
                 ->getMock(),
             new VideoFrameExtractor($config),
+            mediaTools: $tools,
         );
-        $mediaInfo = Mockery::mock(MediaInfo::class);
-        $mediaInfo->shouldReceive('getInfo')->once()->with($file, true)->andReturn(new MediaInfoContainer);
-        $tools = new MediaTools;
-        (new \ReflectionProperty(MediaTools::class, 'mediaInfo'))->setValue($tools, $mediaInfo);
-        (new \ReflectionProperty(MediaExtractionService::class, 'mediaTools'))->setValue($service, $tools);
 
         $this->assertFalse($service->getMediaInfo($file, 42));
     }
@@ -125,18 +125,18 @@ class MediaExtractionServiceTest extends TestCase
         $writer->shouldReceive('capture')->once()->with(42, $container, $context)->andReturn(new MediaInfoProbe);
         $releaseExtra = Mockery::mock(ReleaseExtraService::class);
         $releaseExtra->shouldReceive('addFromXml')->once()->with(42, $container);
+        $mediaInfo = Mockery::mock(MediaInfo::class);
+        $mediaInfo->shouldReceive('getInfo')->once()->with($file, true)->andReturn($container);
+        $tools = new MediaTools;
+        (new \ReflectionProperty(MediaTools::class, 'mediaInfo'))->setValue($tools, $mediaInfo);
         $service = new MediaExtractionService(
             $config,
             Mockery::mock(ReleaseImageService::class),
             $releaseExtra,
             new VideoFrameExtractor($config),
             mediaInfoSnapshots: $writer,
+            mediaTools: $tools,
         );
-        $mediaInfo = Mockery::mock(MediaInfo::class);
-        $mediaInfo->shouldReceive('getInfo')->once()->with($file, true)->andReturn($container);
-        $tools = new MediaTools;
-        (new \ReflectionProperty(MediaTools::class, 'mediaInfo'))->setValue($tools, $mediaInfo);
-        (new \ReflectionProperty(MediaExtractionService::class, 'mediaTools'))->setValue($service, $tools);
 
         $this->assertFalse(
             $service->getMediaInfo($file, 42, $context),

@@ -12,6 +12,8 @@ use RuntimeException;
 
 final class RecoveryWire
 {
+    public const int OVERVIEW_RESERVATION_BYTES = 33554432;
+
     /** @var resource|null */
     private $socket = null;
 
@@ -64,7 +66,7 @@ final class RecoveryWire
         int $reservedBytes, int $closeAllowance, bool $declarationOnly = false, bool $anchorOnly = false): RecoveryTransfer
     {
         if ($this->used || $reservedBytes > 2097152 || $closeAllowance < 32768 || $closeAllowance >= $reservedBytes
-            || ($prefixOnly && ($maximumDecoded > 16384 || $reservedBytes > 196608))) {
+            || ($prefixOnly && ($maximumDecoded > RecoveryFilePlan::PREFIX_BYTES || $reservedBytes > 196608))) {
             throw new InvalidArgumentException('invalid_transport_allowance');
         }
         $this->used = true;
@@ -133,7 +135,7 @@ final class RecoveryWire
         $this->used = true;
         $start = self::clock();
         $this->deadline = $start + $this->requestTimeout;
-        $this->maximumPlaintext = 33554432 - 65536;
+        $this->maximumPlaintext = self::OVERVIEW_RESERVATION_BYTES - 65536;
         $headers = $seen = [];
         $window = null;
         $outcome = 'success';

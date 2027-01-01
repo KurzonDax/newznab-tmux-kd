@@ -61,7 +61,7 @@ class LocalDbProvider extends AbstractTvProvider
                 // Found a matching show in local DB
                 if (($showInfo['episode'] ?? null) === 'all') {
                     $this->setVideoIdFound($videoId, $release->id, 0);
-                    $this->setVideoNotFound(parent::NO_MATCH_FOUND, $release->id);
+                    $this->setVideoNotFound(TvEpisodeRevisitService::NO_MATCH_FOUND, $release->id);
                     $matchedCount++;
 
                     continue;

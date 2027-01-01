@@ -117,7 +117,7 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
         if ($lucene !== null) {
             $requests['recording_search'] = $this->descriptor('recording', [
                 'query' => $lucene,
-                'limit' => (int) ($queryValues['limit'] ?? config('music-identity.musicbrainz.search_limit', 25)),
+                'limit' => (int) ($queryValues['limit'] ?? config('music-identity.musicbrainz.search_limit')),
                 'offset' => (int) $queryValues['offset'],
                 'fmt' => 'json',
             ], exact: false, shape: 'recording_search');
@@ -194,7 +194,7 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
 
         $request = $this->descriptor('release', [
             'query' => $lucene,
-            'limit' => (int) ($queryValues['limit'] ?? config('music-identity.musicbrainz.search_limit', 25)),
+            'limit' => (int) ($queryValues['limit'] ?? config('music-identity.musicbrainz.search_limit')),
             'offset' => (int) $queryValues['offset'],
             'fmt' => 'json',
         ], exact: false, shape: 'release_search');
@@ -236,7 +236,7 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
         // The title is searched as terms: a phrase misses titles indexed with joined tokens ("1992–2002").
         $request = $this->descriptor('release-group', [
             'query' => sprintf('artist:"%s" AND releasegroup:(%s)', $this->escapeLucene($artist), $this->escapeLucene($title)),
-            'limit' => (int) ($query->limit ?? config('music-identity.musicbrainz.search_limit', 25)),
+            'limit' => (int) ($query->limit ?? config('music-identity.musicbrainz.search_limit')),
             'offset' => 0,
             'fmt' => 'json',
         ], exact: false, shape: 'release_group_search');
@@ -397,27 +397,18 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
             }
         }
 
-        $editionLimit = max(1, (int) config('music-identity.candidate_generation.hydrated_release_edition_limit', 8));
-        foreach (array_values(array_unique($recordingIdsToBrowse)) as $recordingId) {
-            $remainingEditions = $editionLimit - count($this->uniqueBy($releases, 'releaseId'));
-            if ($remainingEditions <= 0) {
-                break;
-            }
-            $browseResult = $this->browseReleases($endpoint, 'recording', $recordingId, $budget, $remainingEditions);
-            array_push($responseCacheKeys, ...$browseResult['responseCacheKeys']);
-            foreach ($browseResult['releases'] as $release) {
-                $this->collectRelease($release, $recordings, $releases, $releaseGroups);
-            }
-        }
-        foreach (array_values(array_unique($releaseGroupIdsToBrowse)) as $releaseGroupId) {
-            $remainingEditions = $editionLimit - count($this->uniqueBy($releases, 'releaseId'));
-            if ($remainingEditions <= 0) {
-                break;
-            }
-            $browseResult = $this->browseReleases($endpoint, 'release-group', $releaseGroupId, $budget, $remainingEditions);
-            array_push($responseCacheKeys, ...$browseResult['responseCacheKeys']);
-            foreach ($browseResult['releases'] as $release) {
-                $this->collectRelease($release, $recordings, $releases, $releaseGroups);
+        $editionLimit = max(1, (int) config('music-identity.candidate_generation.hydrated_release_edition_limit'));
+        foreach (['recording' => $recordingIdsToBrowse, 'release-group' => $releaseGroupIdsToBrowse] as $linkedEntity => $linkedIds) {
+            foreach (array_values(array_unique($linkedIds)) as $linkedId) {
+                $remainingEditions = $editionLimit - count($this->uniqueBy($releases, 'releaseId'));
+                if ($remainingEditions <= 0) {
+                    break 2;
+                }
+                $browseResult = $this->browseReleases($endpoint, $linkedEntity, $linkedId, $budget, $remainingEditions);
+                array_push($responseCacheKeys, ...$browseResult['responseCacheKeys']);
+                foreach ($browseResult['releases'] as $release) {
+                    $this->collectRelease($release, $recordings, $releases, $releaseGroups);
+                }
             }
         }
 
@@ -563,7 +554,7 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
         $responseCacheKeys = [];
         $limit = min(
             $maximumResults,
-            min(100, max(1, (int) config('music-identity.musicbrainz.browse_limit', 100))),
+            min(100, max(1, (int) config('music-identity.musicbrainz.browse_limit'))),
         );
 
         do {
@@ -702,7 +693,7 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
         }
 
         $this->assertCircuitClosed();
-        $concurrency = max(1, (int) config('music-identity.musicbrainz.max_concurrency', 4));
+        $concurrency = max(1, (int) config('music-identity.musicbrainz.max_concurrency'));
         foreach (array_chunk($uncached, $concurrency, preserve_keys: true) as $chunk) {
             $pooled = Http::pool(function (Pool $pool) use ($budget, $chunk, $endpoint): array {
                 $promises = [];
@@ -901,8 +892,8 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
         })
             ->acceptJson()
             ->withUserAgent($this->userAgent($endpoint))
-            ->connectTimeout(max(0.1, (float) config('music-identity.musicbrainz.connect_timeout_seconds', 2)))
-            ->timeout(max(0.1, (float) config('music-identity.musicbrainz.timeout_seconds', 8)));
+            ->connectTimeout(max(0.1, (float) config('music-identity.musicbrainz.connect_timeout_seconds')))
+            ->timeout(max(0.1, (float) config('music-identity.musicbrainz.timeout_seconds')));
     }
 
     /** The exception a failed request becomes; an open breaker reads as an open circuit. */
@@ -946,8 +937,8 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
     private function cache(string $endpoint, array $request, array $payload): void
     {
         $ttl = $request['exact']
-            ? (int) config('music-identity.musicbrainz.cache.exact_ttl_seconds', 604_800)
-            : (int) config('music-identity.musicbrainz.cache.search_ttl_seconds', 3_600);
+            ? (int) config('music-identity.musicbrainz.cache.exact_ttl_seconds')
+            : (int) config('music-identity.musicbrainz.cache.search_ttl_seconds');
         Cache::put($this->cacheKey($endpoint, $request), $payload, max(1, $ttl));
     }
 
@@ -960,7 +951,7 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
             'endpoint' => strtolower($endpoint),
             'exact' => $request['exact'],
             'path' => $request['path'],
-            'providerVersion' => (string) config('music-identity.musicbrainz.provider_version', 'ws2-v1'),
+            'providerVersion' => (string) config('music-identity.musicbrainz.provider_version'),
             'query' => $query,
             'shape' => $request['shape'],
         ];
@@ -1035,7 +1026,7 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
     private function budget(): MusicBrainzRequestBudget
     {
         return new MusicBrainzRequestBudget(
-            max(1, (int) config('music-identity.musicbrainz.request_budget', 12)),
+            max(1, (int) config('music-identity.musicbrainz.request_budget')),
         );
     }
 

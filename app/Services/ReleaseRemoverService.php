@@ -735,20 +735,7 @@ class ReleaseRemoverService
      */
     private function processPhpMatchedCandidates(string $candidateSql, callable $matcher, bool $includeFiles = false): void
     {
-        $lastId = 0;
-
-        do {
-            $candidates = DB::select(
-                'SELECT candidates.* FROM ('.$this->cleanSpaces($candidateSql).') candidates '.
-                'WHERE candidates.id > ? ORDER BY candidates.id ASC LIMIT '.self::BATCH_SIZE,
-                [$lastId]
-            );
-
-            if ($candidates === []) {
-                break;
-            }
-
-            $lastId = (int) end($candidates)->id;
+        $this->forEachCandidateBatch('candidates.*', $candidateSql, function (array $candidates) use ($candidateSql, $matcher, $includeFiles): int {
             $candidates = ReleaseDeletionProtection::filterCandidates(collect($candidates))->all();
             $matches = collect();
 
@@ -808,7 +795,34 @@ class ReleaseRemoverService
 
             $this->deletedCount += $removed;
 
-            if (count($candidates) === self::BATCH_SIZE) {
+            return count($candidates);
+        });
+    }
+
+    /**
+     * Walks the candidate query in id order, one batch at a time, pausing after each batch whose
+     * processed count is a full batch.
+     *
+     * @param  callable(list<object>): int  $process  returns how many candidates it kept from the batch
+     */
+    private function forEachCandidateBatch(string $columns, string $candidateSql, callable $process): void
+    {
+        $lastId = 0;
+
+        do {
+            $batch = DB::select(
+                'SELECT '.$columns.' FROM ('.$this->cleanSpaces($candidateSql).') candidates '.
+                'WHERE candidates.id > ? ORDER BY candidates.id ASC LIMIT '.self::BATCH_SIZE,
+                [$lastId]
+            );
+
+            if ($batch === []) {
+                break;
+            }
+
+            $lastId = (int) end($batch)->id;
+
+            if ($process($batch) === self::BATCH_SIZE) {
                 usleep(self::BATCH_PAUSE_US);
             }
         } while (true);
@@ -926,21 +940,8 @@ class ReleaseRemoverService
      */
     protected function deleteReleases(): bool
     {
-        $lastId = 0;
-
-        do {
-            $batch = DB::select(
-                'SELECT candidates.id, candidates.guid, candidates.searchname FROM ('.$this->cleanSpaces($this->query).') candidates '.
-                'WHERE candidates.id > ? ORDER BY candidates.id ASC LIMIT '.self::BATCH_SIZE,
-                [$lastId]
-            );
-
-            if ($batch === []) {
-                break;
-            }
-
+        $this->forEachCandidateBatch('candidates.id, candidates.guid, candidates.searchname', $this->query, function (array $batch): int {
             $batch = collect($batch)->unique('id')->values();
-            $lastId = (int) $batch->max('id');
             $selectedCount = $batch->count();
             $batch = ReleaseDeletionProtection::filterCandidates($batch);
             Log::channel('daily')->info('release_cleanup_selection', [
@@ -987,10 +988,8 @@ class ReleaseRemoverService
 
             $this->deletedCount += $removed;
 
-            if ($batch->count() === self::BATCH_SIZE) {
-                usleep(self::BATCH_PAUSE_US);
-            }
-        } while (true);
+            return $batch->count();
+        });
 
         return true;
     }

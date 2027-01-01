@@ -6,7 +6,6 @@ namespace App\Services\ObfuscationRecovery;
 
 use App\Enums\CollectionFileCheckStatus;
 use App\Models\Release;
-use App\Services\Nzb\NzbCreationCandidateQuery;
 use App\Services\Nzb\NzbService;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -50,14 +49,8 @@ final class RecoveryPublicationHandoff
             }
             $release = null;
             if ($publication->releases_id !== null) {
-                $release = Release::query()->whereKey($publication->releases_id)->where('guid', $publication->guid)->lockForUpdate()->first();
-                if ($release === null || $release->collectionhash !== $publication->collection_projection
-                    || (int) $release->nzbstatus !== NzbService::NZB_NONE || $publication->initialization_state !== 'pending') {
-                    throw new RuntimeException('recovery_publication_release_conflict');
-                }
-                $available = Release::query()->whereKey($release->id);
-                NzbCreationCandidateQuery::applyClaimWindow($available, 'releases');
-                if (! $available->exists()) {
+                $release = RecoveryMaterialization::lockPendingRelease($publication);
+                if ($release === null) {
                     return 'canonical_claim_pending';
                 }
                 $existing = app(NzbService::class)->nzbPath($release->guid);
@@ -213,7 +206,7 @@ final class RecoveryPublicationHandoff
             throw new RuntimeException('recovery_binary_count_mismatch');
         }
         foreach ($binaries as $binary) {
-            $entry = $expected[DB::getDriverName() === 'sqlite' ? $binary->binaryhash : bin2hex($binary->binaryhash)] ?? null;
+            $entry = $expected[RecoveryCbpVerifier::binaryHash($binary)] ?? null;
             if ($entry === null || $binary->name !== '"'.$entry[0]->displayName.'" yEnc'
                 || (int) $binary->totalparts !== $entry[0]->totalParts || (int) $binary->filenumber !== $entry[1]) {
                 throw new RuntimeException('recovery_binary_projection_conflict');

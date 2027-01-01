@@ -22,6 +22,68 @@ class PopulateAniListService
     private const API_URL = 'https://graphql.anilist.co';
 
     /**
+     * The AniList media fields both queries select; insertAniListInfo() reads them.
+     */
+    private const MEDIA_FIELDS = '
+                        id
+                        idMal
+                        title {
+                            romaji
+                            english
+                            native
+                        }
+                        type
+                        format
+                        status
+                        countryOfOrigin
+                        episodes
+                        duration
+                        source
+                        popularity
+                        favourites
+                        startDate {
+                            year
+                            month
+                            day
+                        }
+                        endDate {
+                            year
+                            month
+                            day
+                        }
+                        description
+                        averageScore
+                        hashtag
+                        coverImage {
+                            large
+                        }
+                        genres
+                        studios {
+                            nodes {
+                                name
+                            }
+                        }
+                        characters {
+                            nodes {
+                                name {
+                                    full
+                                }
+                            }
+                        }
+                        relations {
+                            edges {
+                                relationType
+                                node {
+                                    id
+                                    title {
+                                        romaji
+                                        english
+                                    }
+                                }
+                            }
+                        }';
+
+    /**
      * Whether to echo message output.
      */
     public bool $echooutput;
@@ -86,64 +148,7 @@ class PopulateAniListService
         $query = '
             query ($search: String, $perPage: Int) {
                 Page (perPage: $perPage) {
-                    media (search: $search, type: ANIME) {
-                        id
-                        idMal
-                        title {
-                            romaji
-                            english
-                            native
-                        }
-                        type
-                        format
-                        status
-                        countryOfOrigin
-                        episodes
-                        duration
-                        source
-                        popularity
-                        favourites
-                        startDate {
-                            year
-                            month
-                            day
-                        }
-                        endDate {
-                            year
-                            month
-                            day
-                        }
-                        description
-                        averageScore
-                        hashtag
-                        coverImage {
-                            large
-                        }
-                        genres
-                        studios {
-                            nodes {
-                                name
-                            }
-                        }
-                        characters {
-                            nodes {
-                                name {
-                                    full
-                                }
-                            }
-                        }
-                        relations {
-                            edges {
-                                relationType
-                                node {
-                                    id
-                                    title {
-                                        romaji
-                                        english
-                                    }
-                                }
-                            }
-                        }
+                    media (search: $search, type: ANIME) {'.self::MEDIA_FIELDS.'
                     }
                 }
             }
@@ -204,64 +209,7 @@ class PopulateAniListService
     {
         $query = '
             query ($id: Int) {
-                Media (id: $id, type: ANIME) {
-                    id
-                    idMal
-                    title {
-                        romaji
-                        english
-                        native
-                    }
-                    type
-                    format
-                    status
-                    countryOfOrigin
-                    episodes
-                    duration
-                    source
-                    popularity
-                    favourites
-                    startDate {
-                        year
-                        month
-                        day
-                    }
-                    endDate {
-                        year
-                        month
-                        day
-                    }
-                    description
-                    averageScore
-                    hashtag
-                    coverImage {
-                        large
-                    }
-                    genres
-                    studios {
-                        nodes {
-                            name
-                        }
-                    }
-                    characters {
-                        nodes {
-                            name {
-                                full
-                            }
-                        }
-                    }
-                    relations {
-                        edges {
-                            relationType
-                            node {
-                                id
-                                title {
-                                    romaji
-                                    english
-                                }
-                            }
-                        }
-                    }
+                Media (id: $id, type: ANIME) {'.self::MEDIA_FIELDS.'
                 }
             }
         ';
@@ -317,20 +265,14 @@ class PopulateAniListService
             }
 
             return false;
-        } catch (ClientException $e) {
-            if ($e->getResponse()->getStatusCode() === 429) {
+        } catch (GuzzleException $e) {
+            if ($e instanceof ClientException && $e->getResponse()->getStatusCode() === 429) {
                 $this->reportPause();
 
                 throw $this->pausedException();
             }
 
-            if ($this->echooutput) {
-                cli()->error('AniList API Request Failed: '.$e->getMessage());
-            }
-
-            return false;
-        } catch (ShortCircuitConnectException $e) {
-            if (app(ProviderGateway::class)->heldUntil('anilist') !== null) {
+            if ($e instanceof ShortCircuitConnectException && app(ProviderGateway::class)->heldUntil('anilist') !== null) {
                 if ($this->echooutput) {
                     cli()->warning('API calls paused due to 429 error. Resuming in '.(int) ceil(now()->diffInSeconds($this->pausedUntil())).' seconds...');
                 }
@@ -339,12 +281,6 @@ class PopulateAniListService
                 throw $this->pausedException();
             }
 
-            if ($this->echooutput) {
-                cli()->error('AniList API Request Failed: '.$e->getMessage());
-            }
-
-            return false;
-        } catch (GuzzleException $e) {
             if ($this->echooutput) {
                 cli()->error('AniList API Request Failed: '.$e->getMessage());
             }

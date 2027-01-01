@@ -6,6 +6,7 @@ namespace Tests\Unit\Services;
 
 use App\Services\BookService;
 use App\Services\NameFixing\Extractors\ObfuscatedSubjectExtractor;
+use App\Services\NameFixing\ReleaseUpdateService;
 use App\Support\Data\BookParseResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -242,6 +243,31 @@ class BookServiceTest extends TestCase
 
         $this->assertTrue($parsed->isMagazine);
         $this->assertStringStartsWith('MCN', $parsed->title);
+    }
+
+    /**
+     * @return iterable<string, array{string, string|false}>
+     */
+    public static function audiobookTitleProvider(): iterable
+    {
+        yield 'author and title' => ['Stephen King - The Shining MP3', 'Stephen King The Shining MP3'];
+        yield 'two-word title' => ['The.Shining.Unabridged.MP3', 'The Shining Unabridged MP3'];
+        yield 'single word with isbn' => ['Dune 978-0321125217', 'Dune'];
+        yield 'single word' => ['Dune', false];
+        yield 'junk' => ['Breaking.Bad.S05E16.720p.BluRay.x264', false];
+        yield 'part marker' => ['Part 2', false];
+    }
+
+    #[DataProvider('audiobookTitleProvider')]
+    public function test_parse_title_for_audiobooks(string $name, string|false $expected): void
+    {
+        $service = $this->makeService();
+        (new \ReflectionProperty(BookService::class, 'echooutput'))->setValue($service, false);
+        $updates = \Mockery::mock(ReleaseUpdateService::class);
+        $updates->shouldReceive('renameFromBookMetadata');
+        (new \ReflectionProperty(BookService::class, 'releaseUpdateService'))->setValue($service, $updates);
+
+        $this->assertSame($expected, $service->parseTitle($name, 1, 'audiobook'));
     }
 
     private function readableBookSearchName(BookService $service, string $name, BookParseResult $parsed): ?string

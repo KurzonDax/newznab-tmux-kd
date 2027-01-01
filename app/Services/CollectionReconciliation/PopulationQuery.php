@@ -154,7 +154,7 @@ final class PopulationQuery
         $rows = DB::table('collections')
             ->when(in_array(DB::getDriverName(), ['mysql', 'mariadb'], true), static fn ($query) => $query->forceIndex('collections_reconciliation_discovery'))
             ->where('groups_id', $group)->where('declaredfiles', $total)
-            ->whereBetween('date', [$date->subSeconds(1800)->toDateTimeString(), $date->addSeconds(1800)->toDateTimeString()])
+            ->whereBetween('date', [$date->subSeconds(PostingResolver::POSTING_TOLERANCE_SECONDS)->toDateTimeString(), $date->addSeconds(PostingResolver::POSTING_TOLERANCE_SECONDS)->toDateTimeString()])
             ->orderBy('date')->orderBy('id')->limit(self::LIMIT + 1)->get();
 
         return ['rows' => $rows->sortBy('id')->values(), 'complete' => $rows->count() <= self::LIMIT];

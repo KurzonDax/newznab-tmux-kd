@@ -240,7 +240,7 @@ class XxxCategorizer extends AbstractCategorizer
         }
 
         // Known UHD release groups
-        if (preg_match('/XXX.+2160p[\w\-.]+M[PO][V4]-(KTR|GUSH|FaiLED|SEXORS|hUSHhUSH|YAPG|WRB|NBQ|FETiSH)/i', $name)) {
+        if (preg_match('/XXX.+2160p[\w\-.]+M[PO][V4]-('.ReleaseContext::ADULT_RELEASE_GROUPS.')/i', $name)) {
             return $this->matched(Category::XXX_UHD, 0.95, 'uhd_group');
         }
 
@@ -371,7 +371,7 @@ class XxxCategorizer extends AbstractCategorizer
             return null;
         }
 
-        if (preg_match('/web[._ -]dl|web-?rip/i', $name) &&
+        if (preg_match(self::WEB_DL_REGEX, $name) &&
             (preg_match('/\b('.self::ADULT_KEYWORDS.')\b/i', $name) ||
              preg_match('/\b('.self::KNOWN_STUDIOS.')\b/i', $name) ||
              preg_match('/\b(XXX|Porn|Adult|JAV|Hentai)\b/i', $name))) {

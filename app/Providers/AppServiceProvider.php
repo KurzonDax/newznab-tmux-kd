@@ -138,7 +138,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(CandidateGenerator::class, MusicCandidateGenerator::class);
         $this->app->bind(MediaInfoSnapshotWriter::class, MediaInfoSnapshotService::class);
         $this->app->bind(IdentificationDecisionStore::class, static fn (): IdentificationDecisionStore => new IdentificationDecisionStore(
-            candidateAttemptLimit: (int) config('music-identity.candidate_attempt_limit', 5),
+            candidateAttemptLimit: (int) config('music-identity.candidate_attempt_limit'),
         ));
         $this->app->bind(MusicIdentityResolver::class, static fn (Application $app): MusicIdentityResolver => new MusicIdentityResolver(
             candidateGenerator: $app->make(CandidateGenerator::class),
@@ -147,10 +147,10 @@ class AppServiceProvider extends ServiceProvider
                 fingerprintDurationToleranceRatio: (float) config('music-identity.scoring.fingerprint_duration_tolerance_ratio', 0.1),
             ),
             algorithmVersion: MusicIdentityConfiguration::algorithmVersion(),
-            resolverVersion: (string) config('music-identity.resolver_version', 'resolver-v1'),
-            normalizerVersion: (string) config('music-identity.normalizer_version', 'normalizer-v1'),
-            scorerVersion: (string) config('music-identity.scorer_version', 'whole-release-v1'),
-            policyVersion: (string) config('music-identity.policy_version', 'shadow-v1'),
+            resolverVersion: MusicIdentityConfiguration::resolverVersion(),
+            normalizerVersion: MusicIdentityConfiguration::normalizerVersion(),
+            scorerVersion: MusicIdentityConfiguration::scorerVersion(),
+            policyVersion: MusicIdentityConfiguration::policyVersion(),
             minimumAlbumScore: (int) config('music-identity.scoring.minimum_album_score', 92),
             minimumRunnerUpMargin: (int) config('music-identity.scoring.minimum_runner_up_margin', 5),
             fingerprintCandidates: $app->make(AcousticFingerprintCandidates::class),

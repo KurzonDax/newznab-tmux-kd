@@ -19,15 +19,18 @@ use UnexpectedValueException;
 
 final class PendingReconciler
 {
+    /** Unresolved reasons that prove a file does not belong to the hypothesis' source. */
+    public const array DISPROVING_REASONS = ['unlisted_filename', 'contradictory_payload', 'different_poster', 'incompatible_inventory'];
+
     /** @param null|\Closure(): float $clock */
     public function __construct(private readonly PendingInventory $inventory, private readonly PostingEvidence $evidence, private readonly ?\Closure $clock = null) {}
 
     /** @return array{processed: int, stopped_early: bool} */
     public function run(?int $groupId, int $quietHours): array
     {
-        $limit = max(1, (int) config('collection-reconciliation.candidate_limit', 100));
+        $limit = max(1, (int) config('collection-reconciliation.candidate_limit'));
         $budget = new ReconciliationRunBudget($limit,
-            max(0.001, (float) config('collection-reconciliation.cycle_seconds', 30)), $this->clock);
+            max(0.001, (float) config('collection-reconciliation.cycle_seconds')), $this->clock);
         if (! Schema::hasTable('reconciliation_claims')) {
             return $budget->report();
         }
@@ -150,7 +153,7 @@ final class PendingReconciler
                 }
                 $disproved = [];
                 foreach ($files as $file) {
-                    if (in_array($candidate->unresolved[$file->fileId] ?? null, ['unlisted_filename', 'contradictory_payload', 'different_poster', 'incompatible_inventory'], true)) {
+                    if (in_array($candidate->unresolved[$file->fileId] ?? null, self::DISPROVING_REASONS, true)) {
                         $disproved[] = (int) $file->sourceId;
                     }
                 }
@@ -277,9 +280,10 @@ final class PendingReconciler
                 'isrenamed' => 0, 'is_trusted_name' => false, 'predb_id' => 0, 'nzbstatus' => 0,
                 'completion' => $decision->completion()]);
             $categorize?->attachDecisionToRelease($categorization, $releaseId);
+            $basePar2 = array_values(array_filter($decision->accepted, static fn (PostingFile $file): bool => $file->isBasePar2()))[0];
             $postingId = DB::table('reconciled_postings')->insertGetId(['release_id' => $releaseId,
                 'digest' => PendingInventory::digest($decision->accepted), 'state' => 'created',
-                'budget_id' => app(CollectionAdmission::class)->decisionId((int) array_values(array_filter($decision->accepted, static fn (PostingFile $file): bool => $file->isBasePar2()))[0]->sourceId, array_values(array_filter($decision->accepted, static fn (PostingFile $file): bool => $file->isBasePar2()))[0]->firstArticle()),
+                'budget_id' => app(CollectionAdmission::class)->decisionId((int) $basePar2->sourceId, $basePar2->firstArticle()),
                 'source_digest' => PendingInventory::digest($this->inventory->load(array_map('intval', $decision->sources()))),
                 'independent_videos' => $decision->independentVideos(), 'inventory' => PendingInventory::encode($decision->accepted),
                 'decision' => json_encode($decision, JSON_THROW_ON_ERROR), 'created_at' => now(), 'updated_at' => now()]);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Categorization;
 
-use App\Models\Category;
 use App\Models\Release;
 use App\Services\AdditionalProcessing\ReleaseSearchSyncCoordinator;
 use App\Services\Releases\ForcedRootPolicy;
@@ -92,9 +91,8 @@ final readonly class CategoryChange
     private function withinForcedRoot(int $releaseId, int $toCategoryId): bool
     {
         $groupId = Release::query()->whereKey($releaseId)->value('groups_id');
-        $forcedRoot = $groupId === null ? null : $this->forcedRootPolicy->selectForRelease((int) $groupId, $releaseId);
 
-        return $forcedRoot === null || Category::rootCategoryFor($toCategoryId) === $forcedRoot;
+        return $groupId === null || $this->forcedRootPolicy->allowsCategory((int) $groupId, $releaseId, $toCategoryId);
     }
 
     private function synchronize(int $releaseId): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Nzb;
 
 use App\Exceptions\NzbUploadException;
+use App\Services\NfoService;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
@@ -12,8 +13,6 @@ use Illuminate\Support\Str;
 
 final class NzbUploadStagingService
 {
-    private const MAX_NFO_SIZE = 65535;
-
     private NzbUploadManifestService $manifests;
 
     public function __construct(
@@ -164,7 +163,7 @@ final class NzbUploadStagingService
         if ($expectedExtension === 'nzb' && ! isValidNewznabNzb($content)) {
             throw new NzbUploadException('Invalid NZB payload', 400);
         }
-        if ($expectedExtension === 'nfo' && ($content === '' || strlen($content) > self::MAX_NFO_SIZE)) {
+        if ($expectedExtension === 'nfo' && ($content === '' || strlen($content) > NfoService::MAX_NFO_SIZE)) {
             throw new NzbUploadException('NFO upload must not be empty or exceed 65535 bytes', 400);
         }
 

@@ -102,11 +102,11 @@ final class RecoveryInventoryPolicy
 
     public static function parts(int $bytes): int
     {
-        if ($bytes < 1 || $bytes > 716800 * 100000) {
+        if ($bytes < 1 || $bytes > RecoveryFilePlan::CHUNK_BYTES * 100000) {
             throw new InvalidArgumentException('protected_file_size_cap');
         }
 
-        return intdiv($bytes - 1, 716800) + 1;
+        return intdiv($bytes - 1, RecoveryFilePlan::CHUNK_BYTES) + 1;
     }
 
     /** @return list<RecoveryProtectedFile> */
@@ -132,7 +132,7 @@ final class RecoveryInventoryPolicy
             $ids[bin2hex($file->id)] = true;
             $parts += self::parts($file->size);
         }
-        if ($parts > 500000) {
+        if ($parts > RecoveryPlan::PLANNED_PART_CAP) {
             throw new InvalidArgumentException('planned_part_count_cap');
         }
         usort($files, static fn (RecoveryProtectedFile $a, RecoveryProtectedFile $b): int => strcmp($a->id, $b->id));

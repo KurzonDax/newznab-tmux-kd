@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\ObfuscationRecovery;
 
+use Closure;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -22,27 +23,45 @@ final class RecoveryEvidence
         if ($receipt === null) {
             return;
         }
+        $this->handoff($claim, $receipt['attempt_id'], function () use ($messageId, $receipt): void {
+            $this->store($messageId, RecoveryArticle::fromMetadata($receipt['metadata'], $receipt['data']), $receipt['attempt_id']);
+        });
+    }
+
+    /**
+     * Runs $store inside the claim's ownership transaction. An InvalidArgumentException from $store flags the
+     * receipt's attempt as a handoff conflict, commits, and is rethrown; any other failure leaves the evidence pending.
+     *
+     * @param  Closure():void  $store
+     * @return bool False when the claim no longer owns its bundle.
+     */
+    public function handoff(RecoveryWorkClaim $claim, ?int $attemptId, Closure $store): bool
+    {
         try {
-            $conflict = DB::transaction(function () use ($claim, $messageId, $receipt): ?InvalidArgumentException {
+            $result = DB::transaction(function () use ($claim, $attemptId, $store): bool|InvalidArgumentException {
                 if ((new RecoveryOwnership)->locked($claim) === null) {
-                    return null;
+                    return false;
                 }
                 try {
-                    $this->store($messageId, RecoveryArticle::fromMetadata($receipt['metadata'], $receipt['data']), $receipt['attempt_id']);
+                    $store();
                 } catch (InvalidArgumentException $exception) {
-                    DB::table('obfuscation_recovery_attempts')->where('id', $receipt['attempt_id'])->update(['handoff_conflict' => true]);
+                    if ($attemptId !== null) {
+                        DB::table('obfuscation_recovery_attempts')->where('id', $attemptId)->update(['handoff_conflict' => true]);
+                    }
 
                     return $exception;
                 }
 
-                return null;
+                return true;
             }, 1);
         } catch (\Throwable $exception) {
             throw new \RuntimeException('transfer_evidence_pending', previous: $exception);
         }
-        if ($conflict !== null) {
-            throw $conflict;
+        if ($result instanceof InvalidArgumentException) {
+            throw $result;
         }
+
+        return $result;
     }
 
     public function reusable(object $bundle, string $messageId, ?string $kind = null): bool

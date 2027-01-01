@@ -254,13 +254,7 @@ final class GenericReleaseList
                     $subscription = DB::table($table.' as watched')->selectRaw('1')
                         ->where('watched.users_id', $userId)->whereColumn('watched.'.$key, 'releases.'.$key);
                     if (Schema::hasColumn($table, 'categories')) {
-                        $subscription->where(function (Builder $categories) use ($root): void {
-                            $membership = DB::getDriverName() === 'sqlite'
-                                ? "INSTR('|' || watched.categories || '|', '|' || releases.categories_id || '|') > 0"
-                                : "LOCATE(CONCAT('|', releases.categories_id, '|'), CONCAT('|', watched.categories, '|')) > 0";
-                            $categories->whereNull('watched.categories')->orWhere('watched.categories', '')->orWhere('watched.categories', 'NULL')
-                                ->orWhereRaw(str_replace('releases.categories_id', '?', $membership), [$root->categoryId()])->orWhereRaw($membership);
-                        });
+                        $subscription->where(static fn (Builder $categories): Builder => ReleaseBrowserQuery::whereInFollowCategories($categories, 'watched', 'releases.categories_id', $root->categoryId()));
                     }
                     $this->whereRoot($titles, (int) $root->categoryId())->whereExists($subscription);
                 });

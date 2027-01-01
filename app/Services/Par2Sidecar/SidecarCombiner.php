@@ -39,7 +39,7 @@ class SidecarCombiner
                     return null;
                 }
                 if (DB::table('payload_prefix_hashes')->where('releases_id', $targetId)->where('state', 'pending')
-                    ->whereNull('operation_id')->where('captured_at', '>', now()->subHours(72))->count() === 0) {
+                    ->whereNull('operation_id')->where('captured_at', '>', now()->subHours(SidecarWork::CAPTURE_WINDOW_HOURS))->count() === 0) {
                     return null;
                 }
                 $accounting = ['target' => $this->accounting($target), 'source' => $this->accounting($source),

@@ -86,25 +86,7 @@ final readonly class AudioFetchResult
 
     public function withCrcFailures(int $crcFailures): self
     {
-        return new self(
-            $this->path,
-            $this->extension,
-            $this->mediaInfo,
-            $this->declined,
-            $this->archivePassworded,
-            $this->reason,
-            $crcFailures,
-            $this->archiveMembers,
-            $this->sampledFilename,
-            $this->archiveManifestComplete,
-            $this->sourceFileComplete,
-            $this->mediaInfoSourceComplete,
-            $this->sourceStartsAtZero,
-            $this->wholeDurationReliable,
-            $this->onlyOneTrackProbed,
-            $this->decodedDurationSeconds,
-            $this->sidecarBodies,
-        );
+        return new self(...[...get_object_vars($this), 'crcFailures' => $crcFailures]);
     }
 
     /**
@@ -127,25 +109,13 @@ final readonly class AudioFetchResult
         ?bool $onlyOneTrackProbed,
         ?string $sampledFilename,
     ): self {
-        return new self(
-            $this->path,
-            $this->extension,
-            $this->mediaInfo,
-            $this->declined,
-            $this->archivePassworded,
-            $this->reason,
-            $this->crcFailures,
-            $archiveMembers,
-            $this->sampledFilename ?? $sampledFilename,
-            $archiveManifestComplete,
-            $this->sourceFileComplete,
-            $this->mediaInfoSourceComplete,
-            $this->sourceStartsAtZero,
-            $this->wholeDurationReliable,
-            $onlyOneTrackProbed,
-            $this->decodedDurationSeconds,
-            $this->sidecarBodies,
-        );
+        return new self(...[
+            ...get_object_vars($this),
+            'archiveMembers' => $archiveMembers,
+            'sampledFilename' => $this->sampledFilename ?? $sampledFilename,
+            'archiveManifestComplete' => $archiveManifestComplete,
+            'onlyOneTrackProbed' => $onlyOneTrackProbed,
+        ]);
     }
 
     public function succeeded(): bool

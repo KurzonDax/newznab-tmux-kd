@@ -46,7 +46,7 @@ class VideoDecodableLengthProbe
                 '-of',
                 'csv=p=0',
                 $path,
-            ], $config->timeoutSeconds > 0 ? $config->timeoutSeconds : 60);
+            ], $config->toolTimeoutSeconds());
         } catch (Throwable) {
             return null;
         }
@@ -75,11 +75,7 @@ class VideoDecodableLengthProbe
 
     private function ffprobeBinary(ProcessingConfiguration $config): string
     {
-        $ffmpegBinary = is_string($config->ffmpegPath) && $config->ffmpegPath !== ''
-            ? $config->ffmpegPath
-            : 'ffmpeg';
-
-        return preg_replace('/ffmpeg$/i', 'ffprobe', $ffmpegBinary) ?? 'ffprobe';
+        return preg_replace('/ffmpeg$/i', 'ffprobe', $config->ffmpegBinary()) ?? 'ffprobe';
     }
 
     /**

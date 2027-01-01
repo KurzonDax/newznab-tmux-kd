@@ -104,16 +104,8 @@ final class AudioReleaseList extends ShelfReleaseList
      */
     public function genreMenuWith(array $menu, array $ticked): array
     {
-        $missing = array_values(array_diff(array_filter($ticked, 'is_int'), array_keys($menu)));
-        if ($missing === []) {
-            return $menu;
-        }
-        $unknown = array_key_exists(AudioReleaseFilters::GENRE_UNKNOWN, $menu) ? [AudioReleaseFilters::GENRE_UNKNOWN => $menu[AudioReleaseFilters::GENRE_UNKNOWN]] : [];
-        unset($menu[AudioReleaseFilters::GENRE_UNKNOWN]);
-        $menu += DB::table('audio_genres')->whereIn('id', $missing)->pluck('name', 'id')->mapWithKeys(static fn (mixed $name, mixed $id): array => [(int) $id => (string) $name])->all();
-        uksort($menu, static fn (int|string $a, int|string $b): int => [mb_strtolower($menu[$a]), $a] <=> [mb_strtolower($menu[$b]), $b]);
-
-        return $menu + $unknown;
+        return self::withTickedGenres($menu, $ticked, AudioReleaseFilters::GENRE_UNKNOWN, static fn (array $missing): array => DB::table('audio_genres')->whereIn('id', $missing)
+            ->pluck('name', 'id')->mapWithKeys(static fn (mixed $name, mixed $id): array => [(int) $id => (string) $name])->all());
     }
 
     /**

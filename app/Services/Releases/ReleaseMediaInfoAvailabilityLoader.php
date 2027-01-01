@@ -15,13 +15,7 @@ final class ReleaseMediaInfoAvailabilityLoader
     /** @param iterable<int, object> $releases */
     public function load(iterable $releases): void
     {
-        $rowsByReleaseId = [];
-        foreach ($releases as $release) {
-            $releaseId = (int) ($release->id ?? 0);
-            if ($releaseId > 0) {
-                $rowsByReleaseId[$releaseId] = $release;
-            }
-        }
+        $rowsByReleaseId = self::rowsByReleaseId($releases);
 
         if ($rowsByReleaseId === []) {
             return;
@@ -86,6 +80,25 @@ final class ReleaseMediaInfoAvailabilityLoader
                 $release->media_info_summary = $summary === '' ? null : $summary;
             }
         }
+    }
+
+    /**
+     * The rows by release id, rows without an id left out (the shared loaders' page).
+     *
+     * @param  iterable<int, object>  $releases
+     * @return array<int, object>
+     */
+    public static function rowsByReleaseId(iterable $releases): array
+    {
+        $rowsByReleaseId = [];
+        foreach ($releases as $release) {
+            $releaseId = (int) ($release->id ?? 0);
+            if ($releaseId > 0) {
+                $rowsByReleaseId[$releaseId] = $release;
+            }
+        }
+
+        return $rowsByReleaseId;
     }
 
     /** @param list<int> $releaseIds */

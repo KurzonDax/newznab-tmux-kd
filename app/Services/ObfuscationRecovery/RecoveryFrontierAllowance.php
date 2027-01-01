@@ -8,6 +8,13 @@ use Illuminate\Support\Facades\DB;
 
 final class RecoveryFrontierAllowance
 {
+    public const int PARTITION_SIZE = 20000;
+
+    public static function partitionStart(int $position): int
+    {
+        return intdiv($position - 1, self::PARTITION_SIZE) * self::PARTITION_SIZE + 1;
+    }
+
     /** @param list<string> $members
      * @return array{requests:int,bytes:int}
      */
@@ -15,7 +22,7 @@ final class RecoveryFrontierAllowance
     {
         $grant = DB::table('obfuscation_recovery_frontier_allowances')->whereIn('owner_digest', $members)->first();
 
-        return $grant === null ? ['requests' => 2, 'bytes' => 67108864]
+        return $grant === null ? ['requests' => 2, 'bytes' => RecoveryBudget::GAP_BYTE_LIMIT]
             : ['requests' => 4, 'bytes' => min(134217728, (int) $grant->normal_bytes + 67108864)];
     }
 
@@ -43,10 +50,10 @@ final class RecoveryFrontierAllowance
             || $attempt->settled_at === null)) {
             return false;
         }
-        $partition = intdiv((int) $request->requested_first - 1, 20000) * 20000 + 1;
+        $partition = self::partitionStart((int) $request->requested_first);
         $requests = DB::table('obfuscation_recovery_frontier_requests')->where('source_epoch', $request->source_epoch)
             ->where('groups_id', $request->groups_id)->where('evidence_version', RecoveryFrontiers::VERSION)
-            ->whereBetween('requested_first', [$partition, $partition + 19999])->orderBy('requested_first')->orderBy('id')->limit(33)->get();
+            ->whereBetween('requested_first', [$partition, $partition + self::PARTITION_SIZE - 1])->orderBy('requested_first')->orderBy('id')->limit(33)->get();
         if ($requests->count() > 32) {
             return false;
         }
@@ -55,8 +62,8 @@ final class RecoveryFrontierAllowance
             $installation = DB::table('obfuscation_recovery_frontier_installs')->where('attempt_id', $attempt->id)->first();
             $matches = [];
             foreach ($requests as $fragment) {
-                if ((int) $fragment->requested_last > $partition + 19999
-                    || (int) $fragment->requested_last - (int) $fragment->requested_first >= 19999
+                if ((int) $fragment->requested_last > $partition + self::PARTITION_SIZE - 1
+                    || (int) $fragment->requested_last - (int) $fragment->requested_first >= self::PARTITION_SIZE - 1
                     || (int) $fragment->requested_last < (int) $fragment->requested_first
                     || ! in_array($identity->digest(['budget', $fragment->budget_owner]), $members, true)
                     || $fragment->outcome !== 'frontier_rebuilt' || $fragment->created_at > $attempt->created_at

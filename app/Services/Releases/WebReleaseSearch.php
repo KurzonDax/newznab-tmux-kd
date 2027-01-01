@@ -121,17 +121,17 @@ final class WebReleaseSearch
                 continue;
             }
             $entity = DB::table($source['table'].' as search_entity')->select($source['key']);
-            WebSearchText::apply($entity, $root === BrowseRoot::Audio ? ['search_entity.title', 'search_entity.artist'] : ['search_entity.title'], $text, ["COALESCE(NULLIF(TRIM(r.display_name), ''), r.searchname)"]);
+            WebSearchText::apply($entity, $root === BrowseRoot::Audio ? ['search_entity.title', 'search_entity.artist'] : ['search_entity.title'], $text, [ReleaseSort::NAME_COLUMN]);
             $entities[] = [$root, $source['releaseKey'], $entity];
         }
         if (Schema::hasTable('anidb_info') && Schema::hasTable('anidb_titles')) {
             $anime = DB::table('anidb_titles as search_entity')->select('anidbid')->whereIn('anidbid', DB::table('anidb_info')->select('anidbid'));
-            WebSearchText::apply($anime, ['search_entity.title'], $text, ["COALESCE(NULLIF(TRIM(r.display_name), ''), r.searchname)"]);
+            WebSearchText::apply($anime, ['search_entity.title'], $text, [ReleaseSort::NAME_COLUMN]);
             $entities[] = [BrowseRoot::Tv, 'anidbid', $anime];
         }
         $query->where(function (Builder $matches) use ($text, $entities): void {
             $matches->where(function (Builder $names) use ($text): void {
-                WebSearchText::apply($names, ["COALESCE(NULLIF(TRIM(r.display_name), ''), r.searchname)"], $text);
+                WebSearchText::apply($names, [ReleaseSort::NAME_COLUMN], $text);
             });
             foreach ($entities as [$root, $releaseKey, $entity]) {
                 $matches->orWhere(function (Builder $matched) use ($root, $releaseKey, $entity): void {

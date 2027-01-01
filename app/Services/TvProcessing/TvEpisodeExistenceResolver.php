@@ -29,12 +29,12 @@ final class TvEpisodeExistenceResolver
 {
     private const int LIST_CACHE_HOURS = 24;
 
-    /** The provider and its id column for each videos.source (AbstractTvProvider::SOURCE_*). */
+    /** The provider and its id column for each videos.source. */
     private const array SOURCE_PROVIDERS = [
-        1 => [TvdbProvider::class, 'tvdb'],
-        2 => [TvMazeProvider::class, 'tvmaze'],
-        3 => [TmdbProvider::class, 'tmdb'],
-        4 => [TraktProvider::class, 'trakt'],
+        AbstractTvProvider::SOURCE_TVDB => [TvdbProvider::class, 'tvdb'],
+        AbstractTvProvider::SOURCE_TVMAZE => [TvMazeProvider::class, 'tvmaze'],
+        AbstractTvProvider::SOURCE_TMDB => [TmdbProvider::class, 'tmdb'],
+        AbstractTvProvider::SOURCE_TRAKT => [TraktProvider::class, 'trakt'],
     ];
 
     /** @var array<string, true> Lists whose download was incomplete in this process. */

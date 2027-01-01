@@ -121,39 +121,12 @@ final class AppPatterns
     {
         return [
             'WITH_KEYGEN' => self::WITH_KEYGEN,
+            'ADOBE' => self::ADOBE,
+            'MICROSOFT' => self::MICROSOFT,
             'WINDOWS' => self::WINDOWS,
             'MACOS' => self::MACOS,
             'LINUX' => self::LINUX,
-            'ADOBE' => self::ADOBE,
-            'MICROSOFT' => self::MICROSOFT,
             'WITH_VERSION' => self::WITH_VERSION,
-        ];
-    }
-
-    /**
-     * Get platform-specific patterns.
-     *
-     * @return array<string, mixed>
-     */
-    public static function getPlatformPatterns(): array
-    {
-        return [
-            'WINDOWS' => self::WINDOWS,
-            'MACOS' => self::MACOS,
-            'LINUX' => self::LINUX,
-        ];
-    }
-
-    /**
-     * Get vendor-specific patterns.
-     *
-     * @return array<string, mixed>
-     */
-    public static function getVendorPatterns(): array
-    {
-        return [
-            'ADOBE' => self::ADOBE,
-            'MICROSOFT' => self::MICROSOFT,
         ];
     }
 }

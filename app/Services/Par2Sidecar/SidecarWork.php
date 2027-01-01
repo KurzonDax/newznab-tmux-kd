@@ -16,6 +16,8 @@ use Throwable;
 /** Bounded, indexed admission independent of all legacy rename flags. */
 final class SidecarWork
 {
+    public const int CAPTURE_WINDOW_HOURS = 72;
+
     public function __construct(private readonly NzbService $nzb, private readonly SidecarCombiner $combiner) {}
 
     public static function pendingCount(): int
@@ -54,7 +56,7 @@ final class SidecarWork
         }
         $limit = max(1, min(100, $limit));
         $expired = DB::table('payload_prefix_hashes')->where('state', 'pending')->whereNull('operation_id')
-            ->where('captured_at', '<=', now()->subHours(72))->orderBy('captured_at')->limit($limit)->pluck('id');
+            ->where('captured_at', '<=', now()->subHours(self::CAPTURE_WINDOW_HOURS))->orderBy('captured_at')->limit($limit)->pluck('id');
         DB::table('payload_prefix_hashes')->whereIn('id', $expired)->update(['state' => 'expired', 'reason' => 'capture_window_expired', 'evaluated_at' => now()]);
         $operations = self::due(DB::table('par2_sidecar_operations')->where('phase', '<>', 'done'))
             ->when($leftGuid !== null, fn (Builder $q) => $q->where('leftguid', $leftGuid))
@@ -64,7 +66,7 @@ final class SidecarWork
         }
         $pending = self::due(DB::table('payload_prefix_hashes')->where('state', 'pending')->whereNull('operation_id'))
             ->when($leftGuid !== null, fn (Builder $q) => $q->where('leftguid', $leftGuid))
-            ->where('captured_at', '>', now()->subHours(72))->orderBy('retry_at')->orderBy('id')->limit($limit)->get();
+            ->where('captured_at', '>', now()->subHours(self::CAPTURE_WINDOW_HOURS))->orderBy('retry_at')->orderBy('id')->limit($limit)->get();
         foreach ($pending as $row) {
             try {
                 $id = $this->select((int) $row->releases_id);
@@ -91,9 +93,9 @@ final class SidecarWork
             return null;
         }
         $payloads = DB::table('payload_prefix_hashes')->where('releases_id', $targetId)->where('state', 'pending')->whereNull('operation_id')
-            ->where('captured_at', '>', now()->subHours(72))->limit(1025)->get()->map($this->prefix(...))->all();
+            ->where('captured_at', '>', now()->subHours(self::CAPTURE_WINDOW_HOURS))->limit(1025)->get()->map($this->prefix(...))->all();
         $descriptors = DB::table('par2_file_descriptors')->whereIn('hash16k', array_column($payloads, 'prefix_hash'))
-            ->where('releases_id', '<>', $targetId)->orderBy('id')->limit(33)->get()->map(static fn (object $row): array => (array) $row)->all();
+            ->where('releases_id', '<>', $targetId)->orderBy('id')->limit(SidecarLinkResolver::CANDIDATE_LIMIT + 1)->get()->map(static fn (object $row): array => (array) $row)->all();
         $eligibility = $inventories = $xmls = [];
         foreach (array_unique([$targetId, ...array_column($descriptors, 'releases_id')]) as $releaseId) {
             $release = Release::query()->find($releaseId);

@@ -6,7 +6,7 @@ namespace App\Services\Categorization\Arbitration;
 
 use App\Services\DecisionModel\Questions\ChoiceQuestion;
 use App\Services\DecisionModel\Questions\NoulQuestion;
-use JsonException;
+use App\Support\JsonFile;
 use RuntimeException;
 
 /**
@@ -29,18 +29,7 @@ final readonly class CategoryCriteria
 
     public static function fromFile(string $path): self
     {
-        $contents = is_file($path) ? file_get_contents($path) : false;
-        if ($contents === false) {
-            throw new RuntimeException("The category criteria file [{$path}] cannot be read.");
-        }
-
-        try {
-            $criteria = json_decode($contents, true, 16, JSON_THROW_ON_ERROR);
-        } catch (JsonException $e) {
-            throw new RuntimeException("The category criteria file [{$path}] is not valid JSON.", previous: $e);
-        }
-
-        return self::fromArray($criteria);
+        return self::fromArray(JsonFile::decode($path, 'category criteria'));
     }
 
     public static function fromArray(mixed $criteria): self

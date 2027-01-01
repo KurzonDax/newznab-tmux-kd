@@ -93,17 +93,7 @@ final readonly class ResolveReleaseMusicIdentity
      */
     public function catchUpCovers(): int
     {
-        if (! $this->configuration->active()) {
-            return 0;
-        }
-
-        try {
-            return $this->covers->backfill();
-        } catch (\Throwable $exception) {
-            Log::warning('Album cover catch-up failed.', ['exception' => $exception]);
-
-            return 0;
-        }
+        return $this->catchUp('Album cover catch-up failed.', fn (): int => $this->covers->backfill());
     }
 
     /**
@@ -113,17 +103,7 @@ final readonly class ResolveReleaseMusicIdentity
      */
     public function catchUpRenames(): int
     {
-        if (! $this->configuration->active()) {
-            return 0;
-        }
-
-        try {
-            return $this->renames->catchUp();
-        } catch (\Throwable $exception) {
-            Log::warning('Music rename catch-up failed.', ['exception' => $exception]);
-
-            return 0;
-        }
+        return $this->catchUp('Music rename catch-up failed.', fn (): int => $this->renames->catchUp());
     }
 
     /**
@@ -132,14 +112,25 @@ final readonly class ResolveReleaseMusicIdentity
      */
     public function catchUpAlbumChecks(): int
     {
+        return $this->catchUp('Music album check catch-up failed.', fn (): int => $this->albumChecks->catchUp());
+    }
+
+    /**
+     * A catch-up step of the `mus` pass: nothing while music identity is inactive, and a failure is
+     * logged under the given message and counts as no work done.
+     *
+     * @param  \Closure(): int  $work
+     */
+    private function catchUp(string $failureMessage, \Closure $work): int
+    {
         if (! $this->configuration->active()) {
             return 0;
         }
 
         try {
-            return $this->albumChecks->catchUp();
+            return $work();
         } catch (\Throwable $exception) {
-            Log::warning('Music album check catch-up failed.', ['exception' => $exception]);
+            Log::warning($failureMessage, ['exception' => $exception]);
 
             return 0;
         }
@@ -320,10 +311,10 @@ final readonly class ResolveReleaseMusicIdentity
             candidates: [],
             runnerUpMargin: null,
             algorithmVersion: MusicIdentityConfiguration::algorithmVersion(),
-            resolverVersion: (string) config('music-identity.resolver_version', 'resolver-v1'),
-            normalizerVersion: (string) config('music-identity.normalizer_version', 'normalizer-v1'),
-            scorerVersion: (string) config('music-identity.scorer_version', 'whole-release-v1'),
-            policyVersion: (string) config('music-identity.policy_version', 'shadow-v1'),
+            resolverVersion: MusicIdentityConfiguration::resolverVersion(),
+            normalizerVersion: MusicIdentityConfiguration::normalizerVersion(),
+            scorerVersion: MusicIdentityConfiguration::scorerVersion(),
+            policyVersion: MusicIdentityConfiguration::policyVersion(),
             operationalError: $exception->getMessage(),
         );
     }

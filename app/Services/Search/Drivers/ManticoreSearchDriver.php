@@ -14,6 +14,7 @@ use App\Services\Search\ReleaseSearchIndexFailures;
 use App\Services\Search\Support\ManticoreClientFactory;
 use App\Services\Search\Support\ManticoreIndexRegistry;
 use App\Services\Search\Support\ReleaseIndexProjection;
+use App\Support\MovieSearchIndexDocument;
 use App\Support\ReleaseSearchIndexDocument;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -36,15 +37,7 @@ class ManticoreSearchDriver implements SearchDriverInterface
         'name',
         'fromname',
         'filename',
-        'media_movie_name',
-        'media_file_name',
-        'media_container_format',
-        'media_video_format',
-        'media_video_codec',
-        'media_audio_format',
-        'media_audio_channels',
-        'media_audio_language',
-        'media_subtitle_language',
+        ...self::RELEASE_MEDIA_INFO_TEXT_FIELDS,
     ];
 
     /** @var list<string> */
@@ -291,10 +284,7 @@ class ManticoreSearchDriver implements SearchDriverInterface
      */
     private function getFuzzyConfig(): array
     {
-        return $this->config['fuzzy'] ?? [
-            'enabled' => true,
-            'max_distance' => 2,
-        ];
+        return $this->config['fuzzy'] ?? config('search.drivers.manticore.fuzzy');
     }
 
     /**
@@ -362,7 +352,7 @@ class ManticoreSearchDriver implements SearchDriverInterface
 
         $indexName = $this->config['indexes']['releases'];
 
-        $attempts = max(1, (int) ($this->config['retry_attempts'] ?? config('search.drivers.manticore.retry_attempts', 3)));
+        $attempts = max(1, (int) ($this->config['retry_attempts'] ?? config('search.drivers.manticore.retry_attempts', 2)));
         $delayMs = max(0, (int) ($this->config['retry_delay_ms'] ?? config('search.drivers.manticore.retry_delay_ms', 100)));
 
         for ($attempt = 0; $attempt < $attempts; $attempt++) {
@@ -484,16 +474,8 @@ class ManticoreSearchDriver implements SearchDriverInterface
             $this->manticoreSearch->table($this->config['indexes']['predb'])
                 ->replaceDocument($document, $parameters['id']);
 
-        } catch (ResponseException $e) {
-            Log::error('ManticoreSearch insertPredb ResponseException: '.$e->getMessage(), [
-                'predb_id' => $parameters['id'],
-            ]);
-        } catch (RuntimeException $e) {
-            Log::error('ManticoreSearch insertPredb RuntimeException: '.$e->getMessage(), [
-                'predb_id' => $parameters['id'],
-            ]);
         } catch (\Throwable $e) {
-            Log::error('ManticoreSearch insertPredb unexpected error: '.$e->getMessage(), [
+            Log::error('ManticoreSearch insertPredb '.self::exceptionLabel($e, [ResponseException::class, RuntimeException::class], 'unexpected error').': '.$e->getMessage(), [
                 'predb_id' => $parameters['id'],
             ]);
         }
@@ -1152,11 +1134,8 @@ class ManticoreSearchDriver implements SearchDriverInterface
                 $this->manticoreSearch->table($index)->flush();
                 $this->manticoreSearch->table($index)->optimize();
                 Log::info("Successfully optimized index: {$index}");
-            } catch (ResponseException $e) {
-                Log::error('Failed to optimize index '.$index.': '.$e->getMessage());
-                $success = false;
             } catch (\Throwable $e) {
-                Log::error('Unexpected error optimizing index '.$index.': '.$e->getMessage());
+                Log::error(($e instanceof ResponseException ? 'Failed to optimize index ' : 'Unexpected error optimizing index ').$index.': '.$e->getMessage());
                 $success = false;
             }
         }
@@ -1182,23 +1161,7 @@ class ManticoreSearchDriver implements SearchDriverInterface
      */
     public function searchReleases(array|string $phrases, int $limit = 1000): array
     {
-        if (is_string($phrases)) {
-            // Simple string search - search in searchname field
-            $searchArray = ['searchname' => $phrases];
-        } else {
-            // Check if it's an associative array (has string keys like 'searchname')
-            $isAssociative = count(array_filter(array_keys($phrases), 'is_string')) > 0;
-
-            if ($isAssociative) {
-                // Already has field names as keys
-                $searchArray = $phrases;
-            } else {
-                // Indexed array - combine values and search in searchname
-                $searchArray = ['searchname' => implode(' ', $phrases)];
-            }
-        }
-
-        $result = $this->searchIndexes($this->getReleasesIndex(), '', [], $searchArray, $limit);
+        $result = $this->searchIndexes($this->getReleasesIndex(), '', [], $this->phrasesToSearchArray($phrases), $limit);
 
         return ! empty($result) ? ($result['id'] ?? []) : [];
     }
@@ -1275,18 +1238,7 @@ class ManticoreSearchDriver implements SearchDriverInterface
             return [];
         }
 
-        if (is_string($phrases)) {
-            $searchArray = ['searchname' => $phrases];
-        } else {
-            $isAssociative = count(array_filter(array_keys($phrases), 'is_string')) > 0;
-            if ($isAssociative) {
-                $searchArray = $phrases;
-            } else {
-                $searchArray = ['searchname' => implode(' ', $phrases)];
-            }
-        }
-
-        $result = $this->fuzzySearchIndexes($this->getReleasesIndex(), $searchArray, $limit);
+        $result = $this->fuzzySearchIndexes($this->getReleasesIndex(), $this->phrasesToSearchArray($phrases), $limit);
 
         return ! empty($result) ? ($result['id'] ?? []) : [];
     }
@@ -1400,14 +1352,8 @@ class ManticoreSearchDriver implements SearchDriverInterface
             ]);
 
             return [];
-        } catch (RuntimeException $e) {
-            Log::error('ManticoreSearch fuzzySearchIndexes RuntimeException: '.$e->getMessage(), [
-                'index' => $index,
-            ]);
-
-            return [];
         } catch (\Throwable $e) {
-            Log::error('ManticoreSearch fuzzySearchIndexes unexpected error: '.$e->getMessage(), [
+            Log::error('ManticoreSearch fuzzySearchIndexes '.self::exceptionLabel($e, [RuntimeException::class], 'unexpected error').': '.$e->getMessage(), [
                 'index' => $index,
             ]);
 
@@ -1701,10 +1647,7 @@ class ManticoreSearchDriver implements SearchDriverInterface
      */
     public function suggest(string $query, ?string $index = null): array
     {
-        $suggestConfig = $this->config['suggest'] ?? [
-            'enabled' => true,
-            'max_edits' => 4,
-        ];
+        $suggestConfig = $this->config['suggest'] ?? config('search.drivers.manticore.suggest');
 
         if (! ($suggestConfig['enabled'] ?? true)) {
             return [];
@@ -1722,7 +1665,7 @@ class ManticoreSearchDriver implements SearchDriverInterface
             return [];
         }
 
-        $index = $index ?? ($this->config['indexes']['releases'] ?? 'releases_rt');
+        $index = $index ?? $this->getReleasesIndex();
         $cacheKey = 'manticore:suggest:'.config('search.index_generation', '1').':'.md5($index.$query);
 
         $cached = Cache::get($cacheKey);
@@ -1868,28 +1811,11 @@ class ManticoreSearchDriver implements SearchDriverInterface
         }
 
         try {
-            $document = [
-                'imdbid' => (string) ($parameters['imdbid'] ?? ''),
-                'tmdbid' => (int) ($parameters['tmdbid'] ?? 0),
-                'traktid' => (int) ($parameters['traktid'] ?? 0),
-                'title' => (string) ($parameters['title'] ?? ''),
-                'year' => (string) ($parameters['year'] ?? ''),
-                'genre' => (string) ($parameters['genre'] ?? ''),
-                'actors' => (string) ($parameters['actors'] ?? ''),
-                'director' => (string) ($parameters['director'] ?? ''),
-                'rating' => (string) ($parameters['rating'] ?? ''),
-                'plot' => (string) ($parameters['plot'] ?? ''),
-            ];
-
             $this->manticoreSearch->table($this->getMoviesIndex())
-                ->replaceDocument($document, $parameters['id']);
+                ->replaceDocument(MovieSearchIndexDocument::fields($parameters), $parameters['id']);
 
-        } catch (ResponseException $e) {
-            Log::error('ManticoreSearch insertMovie ResponseException: '.$e->getMessage(), [
-                'movie_id' => $parameters['id'],
-            ]);
         } catch (\Throwable $e) {
-            Log::error('ManticoreSearch insertMovie unexpected error: '.$e->getMessage(), [
+            Log::error('ManticoreSearch insertMovie '.self::exceptionLabel($e, [ResponseException::class], 'unexpected error').': '.$e->getMessage(), [
                 'movie_id' => $parameters['id'],
             ]);
         }
@@ -1941,19 +1867,7 @@ class ManticoreSearchDriver implements SearchDriverInterface
                 continue;
             }
 
-            $documents[] = [
-                'id' => $movie['id'],
-                'imdbid' => (string) ($movie['imdbid'] ?? ''),
-                'tmdbid' => (int) ($movie['tmdbid'] ?? 0),
-                'traktid' => (int) ($movie['traktid'] ?? 0),
-                'title' => (string) ($movie['title'] ?? ''),
-                'year' => (string) ($movie['year'] ?? ''),
-                'genre' => (string) ($movie['genre'] ?? ''),
-                'actors' => (string) ($movie['actors'] ?? ''),
-                'director' => (string) ($movie['director'] ?? ''),
-                'rating' => (string) ($movie['rating'] ?? ''),
-                'plot' => (string) ($movie['plot'] ?? ''),
-            ];
+            $documents[] = ['id' => $movie['id'], ...MovieSearchIndexDocument::fields($movie)];
         }
 
         if (! empty($documents)) {
@@ -2429,6 +2343,23 @@ class ManticoreSearchDriver implements SearchDriverInterface
         }
     }
 
+    /**
+     * The word a collapsed catch ladder logs for $e: the short name of the first of $named it
+     * is an instance of, else $otherwise.
+     *
+     * @param  list<class-string<\Throwable>>  $named
+     */
+    private static function exceptionLabel(\Throwable $e, array $named, string $otherwise): string
+    {
+        foreach ($named as $class) {
+            if ($e instanceof $class) {
+                return class_basename($class);
+            }
+        }
+
+        return $otherwise;
+    }
+
     private function getSecondaryIndexName(SecondarySearchIndex $index): string
     {
         $configured = $this->config['indexes'][$index->value] ?? null;
@@ -2436,14 +2367,7 @@ class ManticoreSearchDriver implements SearchDriverInterface
             return $configured;
         }
 
-        return match ($index) {
-            SecondarySearchIndex::Music => 'music_rt',
-            SecondarySearchIndex::Books => 'books_rt',
-            SecondarySearchIndex::Games => 'games_rt',
-            SecondarySearchIndex::Console => 'console_rt',
-            SecondarySearchIndex::Steam => 'steam_rt',
-            SecondarySearchIndex::Anime => 'anime_rt',
-        };
+        return ManticoreIndexRegistry::defaultTableNames()[$index->value];
     }
 
     public function insertSecondary(SecondarySearchIndex $index, int $id, array $document): void
@@ -2456,13 +2380,8 @@ class ManticoreSearchDriver implements SearchDriverInterface
             $this->createIndexIfNotExists($this->getSecondaryIndexName($index));
             $this->manticoreSearch->table($this->getSecondaryIndexName($index))
                 ->replaceDocument($document, $id);
-        } catch (ResponseException $e) {
-            Log::error('ManticoreSearch insertSecondary ResponseException: '.$e->getMessage(), [
-                'secondary' => $index->value,
-                'id' => $id,
-            ]);
         } catch (\Throwable $e) {
-            Log::error('ManticoreSearch insertSecondary error: '.$e->getMessage(), [
+            Log::error('ManticoreSearch insertSecondary '.self::exceptionLabel($e, [ResponseException::class], 'error').': '.$e->getMessage(), [
                 'secondary' => $index->value,
                 'id' => $id,
             ]);

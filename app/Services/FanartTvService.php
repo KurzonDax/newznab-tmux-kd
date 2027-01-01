@@ -225,39 +225,13 @@ class FanartTvService
 
         $result = [];
 
-        // Get poster (sort by likes)
-        if (! empty($art['tvposter'])) {
-            /** @phpstan-ignore argument.templateType */
-            $best = collect($art['tvposter'])->sortByDesc('likes')->first();
-            if (! empty($best['url'])) {
-                $result['poster'] = $best['url'];
-            }
-        }
-
-        // Get banner (sort by likes)
-        if (! empty($art['tvbanner'])) {
-            /** @phpstan-ignore argument.templateType */
-            $best = collect($art['tvbanner'])->sortByDesc('likes')->first();
-            if (! empty($best['url'])) {
-                $result['banner'] = $best['url'];
-            }
-        }
-
-        // Get background (sort by likes)
-        if (! empty($art['showbackground'])) {
-            /** @phpstan-ignore argument.templateType */
-            $best = collect($art['showbackground'])->sortByDesc('likes')->first();
-            if (! empty($best['url'])) {
-                $result['background'] = $best['url'];
-            }
-        }
-
-        // Get HD clearlogo (sort by likes)
-        if (! empty($art['hdtvlogo'])) {
-            /** @phpstan-ignore argument.templateType */
-            $best = collect($art['hdtvlogo'])->sortByDesc('likes')->first();
-            if (! empty($best['url'])) {
-                $result['logo'] = $best['url'];
+        // Pick the most liked image of each kind
+        foreach (['tvposter' => 'poster', 'tvbanner' => 'banner', 'showbackground' => 'background', 'hdtvlogo' => 'logo'] as $source => $key) {
+            if (! empty($art[$source])) {
+                $url = $this->bestUrlByLikes($art[$source]);
+                if ($url !== null) {
+                    $result[$key] = $url;
+                }
             }
         }
 
@@ -284,10 +258,19 @@ class FanartTvService
             return null;
         }
 
-        /** @phpstan-ignore argument.templateType */
-        $best = collect($art['tvposter'])->sortByDesc('likes')->first();
+        return $this->bestUrlByLikes($art['tvposter']);
+    }
 
-        return $best['url'] ?? null;
+    /**
+     * The url of the most liked image, or null when that image has no url.
+     *
+     * @param  array<int|string, mixed>  $images
+     */
+    private function bestUrlByLikes(array $images): ?string
+    {
+        $best = collect($images)->sortByDesc('likes')->first();
+
+        return ! empty($best['url']) ? $best['url'] : null;
     }
 
     /**

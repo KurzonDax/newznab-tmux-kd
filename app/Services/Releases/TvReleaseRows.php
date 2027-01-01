@@ -73,7 +73,7 @@ final class TvReleaseRows
      * @param  list<int>  $ids
      * @return array<int, array{season: int, episode: ?int}>
      */
-    private function declarations(array $ids): array
+    public function declarations(array $ids): array
     {
         $declared = [];
         foreach (DB::table('release_tv_episodes')->whereIn('releases_id', $ids)->orderBy('releases_id')->orderBy('season')->orderByRaw('episode IS NOT NULL')->orderBy('episode')->get(['releases_id', 'season', 'episode']) as $row) {

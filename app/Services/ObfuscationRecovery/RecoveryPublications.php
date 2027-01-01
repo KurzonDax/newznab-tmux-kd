@@ -82,8 +82,8 @@ final class RecoveryPublications
                 return new RecoveryPublicationResult((int) $row->id, $row->identity, 'conflict');
             }
 
-            (new RecoveryReferences)->plan('publication', (int) $row->id, RecoveryPlan::fromArray(json_decode($row->sealed_plan, true, flags: JSON_THROW_ON_ERROR)));
             $retainedPlan = RecoveryPlan::fromArray(json_decode($row->sealed_plan, true, flags: JSON_THROW_ON_ERROR));
+            (new RecoveryReferences)->plan('publication', (int) $row->id, $retainedPlan);
             (new RecoveryReferences)->release('bundle', (string) $retainedPlan->bundleId);
             if ($claim !== null && $retainedPlan->bundleId !== $claim->bundleId
                 && in_array($row->state, ['published', 'absorbed', 'duplicate_policy_discarded'], true)) {
@@ -95,8 +95,7 @@ final class RecoveryPublications
 
             if ($claim !== null && $row->manifest_digest === $plan->manifestDigest
                 && in_array($row->state, ['registered', 'materializing', 'materialized', 'policy_blocked', 'reconciling', 'created'], true)) {
-                $oldPlan = RecoveryPlan::fromArray(json_decode($row->sealed_plan, true, flags: JSON_THROW_ON_ERROR));
-                if ($oldPlan->bundleId === $plan->bundleId && $oldPlan->revision < $plan->revision) {
+                if ($retainedPlan->bundleId === $plan->bundleId && $retainedPlan->revision < $plan->revision) {
                     DB::table('obfuscation_recovery_publications')->where('id', $row->id)->update([
                         'sealed_plan' => json_encode($plan->toArray(), JSON_THROW_ON_ERROR), 'canonical_revision' => $plan->revision, 'updated_at' => now(),
                     ]);

@@ -71,13 +71,9 @@ final class RecoveryDownload
         try {
             $reservation = $this->budget->reserveConstruction($claim, $slot, $messageId, $allowance['reservation']);
             if ($reservation === null) {
-                if (! $this->work->heartbeat($claim)) {
-                    return 'obsolete';
-                }
-                if (! $this->slots->canStart($slot, RecoveryConfig::fromSettings())) {
-                    $this->work->defer($claim);
-
-                    return 'capacity_pending';
+                $outcome = $this->work->unreservedOutcome($claim, $this->slots, $slot);
+                if ($outcome !== null) {
+                    return $outcome;
                 }
                 if (! RecoveryAdmission::allows((int) $bundle->groups_id, $algorithm)) {
                     $this->work->defer($claim);

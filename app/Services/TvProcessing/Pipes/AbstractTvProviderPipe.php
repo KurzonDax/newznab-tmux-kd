@@ -125,6 +125,91 @@ abstract class AbstractTvProviderPipe
     }
 
     /**
+     * Output full season match message.
+     */
+    protected function outputFullSeason(string $title): void
+    {
+        if (! $this->echoOutput) {
+            return;
+        }
+
+        cli()->primaryOver('    → ');
+        cli()->headerOver($this->truncateTitle($title));
+        cli()->primaryOver(' → ');
+        cli()->primary('Full Season matched');
+    }
+
+    /**
+     * Process episode matching for a video that already exists in local DB.
+     * This is used when the show was added from another source and doesn't have this provider's ID.
+     *
+     * @param  array<string, mixed>  $parsedInfo
+     */
+    protected function processEpisodeForExistingVideo(
+        TvProcessingPassable $passable,
+        AbstractTvProvider $provider,
+        int $videoId,
+        array $parsedInfo
+    ): TvProcessingResult {
+        $context = $passable->context;
+        $cleanName = $parsedInfo['cleanname'];
+
+        if (($parsedInfo['episode'] ?? null) === AbstractTvProvider::NO_EPISODE) {
+            return $this->bindWithoutEpisode($provider, $passable, $videoId);
+        }
+
+        $seriesNo = ! empty($parsedInfo['season']) ? preg_replace('/^S0*/i', '', (string) $parsedInfo['season']) : '';
+        $episodeNo = ! empty($parsedInfo['episode']) ? preg_replace('/^E0*/i', '', (string) $parsedInfo['episode']) : '';
+        $hasAirdate = ! empty($parsedInfo['airdate']);
+
+        if ($episodeNo === 'all') {
+            // Full season release
+            if (! $this->bindShowOnly($provider, $passable, $videoId)) {
+                return $this->episodeRequired($videoId);
+            }
+            $this->outputFullSeason($cleanName);
+
+            return TvProcessingResult::matched($videoId, 0, $this->getName(), ['full_season' => true]);
+        }
+
+        // Try to find episode in local DB
+        $episode = $provider->getBySeasonEp($videoId, $seriesNo, $episodeNo, $parsedInfo['airdate'] ?? '');
+
+        $episode = $this->resolveEpisodeByTitle($provider, $videoId, $parsedInfo, $episode);
+
+        if ($episode !== false && is_numeric($episode) && $episode > 0) {
+            $provider->setVideoIdFound($videoId, $context->releaseId, $episode);
+            $this->outputMatch(
+                $cleanName,
+                $seriesNo !== '' ? (int) $seriesNo : null,
+                $episodeNo !== '' ? (int) $episodeNo : null,
+                $hasAirdate ? $parsedInfo['airdate'] : null
+            );
+
+            return TvProcessingResult::matched($videoId, (int) $episode, $this->getName());
+        }
+
+        // Episode not found in local DB - mark video but episode not matched
+        $this->bindShowOnly($provider, $passable, $videoId);
+
+        if ($this->echoOutput) {
+            cli()->primaryOver('    → ');
+            cli()->alternateOver($this->truncateTitle($cleanName));
+            if ($hasAirdate) {
+                cli()->primaryOver(' | ');
+                cli()->warningOver($parsedInfo['airdate']);
+            }
+            cli()->primaryOver(' → ');
+            cli()->warning('Episode not in local DB');
+        }
+
+        return TvProcessingResult::notFound($this->getName(), [
+            'video_id' => $videoId,
+            'episode_not_found' => true,
+        ]);
+    }
+
+    /**
      * Last resort for a bound show whose season/episode (or airdate) lookup missed.
      *
      * Distributor renumbering gives releases a season/episode that can never exist in the

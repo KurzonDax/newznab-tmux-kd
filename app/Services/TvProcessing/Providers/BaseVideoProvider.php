@@ -65,7 +65,7 @@ abstract class BaseVideoProvider
     private const MATCH_NORMALIZED_TITLE = 3;
 
     // Video Type Identifiers
-    protected const TYPE_TV = 0; // Type of video is a TV Programme/Show
+    public const TYPE_TV = 0; // Type of video is a TV Programme/Show
 
     protected const TYPE_FILM = 1; // Type of video is a Film/Movie
 
@@ -794,20 +794,12 @@ abstract class BaseVideoProvider
     {
         $return = 0;
         if (! empty($title)) {
-            if ($source > 0) {
-                $query = Video::query()
-                    ->whereRaw("REPLACE(title, ?, '') = ?", ["'", $title])
-                    ->orWhereRaw("REPLACE(title,':','') = ?", $title)
-                    ->where('type', '=', $type)
-                    ->where('source', '=', $source)
-                    ->first();
-            } else {
-                $query = Video::query()
-                    ->whereRaw("REPLACE(title, ?, '') = ?", ["'", $title])
-                    ->orWhereRaw("REPLACE(title,':','') = ?", $title)
-                    ->where('type', '=', $type)
-                    ->first();
-            }
+            $query = Video::query()
+                ->whereRaw("REPLACE(title, ?, '') = ?", ["'", $title])
+                ->orWhereRaw("REPLACE(title,':','') = ?", $title)
+                ->where('type', '=', $type)
+                ->when($source > 0, fn ($q) => $q->where('source', '=', $source))
+                ->first();
             if (! empty($query)) {
                 $result = $query->toArray();
 

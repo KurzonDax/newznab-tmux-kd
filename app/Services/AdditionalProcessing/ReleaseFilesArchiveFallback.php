@@ -8,6 +8,8 @@ use App\Models\ReleaseFile;
 use App\Services\AdditionalProcessing\DTO\ArchiveCandidate;
 use App\Services\AdditionalProcessing\Enums\DownloadKind;
 use App\Services\AdditionalProcessing\State\ReleaseProcessingContext;
+use App\Services\NNTP\NNTPService;
+use Closure;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\File;
 
@@ -50,20 +52,7 @@ class ReleaseFilesArchiveFallback
             array_slice($imageFiles, 0, 3),
             $context,
             'extracted_',
-            function (string $tempPath, ReleaseProcessingContext $context): bool {
-                if (! $this->mediaService->isValidImage($tempPath)) {
-                    return false;
-                }
-
-                if (! $this->mediaService->getJPGSample($tempPath, $context->release->guid)) {
-                    return false;
-                }
-
-                $context->markFound('jpgSample');
-                $this->output->echoJpgSaved();
-
-                return true;
-            }
+            $this->saveJpgSample(...)
         );
     }
 
@@ -93,20 +82,7 @@ class ReleaseFilesArchiveFallback
             $imageFiles,
             'release_file_',
             static fn (ReleaseProcessingContext $context): bool => $context->foundJPGSample,
-            function (string $tempPath, ReleaseProcessingContext $context): bool {
-                if (! $this->mediaService->isValidImage($tempPath)) {
-                    return false;
-                }
-
-                if (! $this->mediaService->getJPGSample($tempPath, $context->release->guid)) {
-                    return false;
-                }
-
-                $context->markFound('jpgSample');
-                $this->output->echoJpgSaved();
-
-                return true;
-            }
+            $this->saveJpgSample(...)
         );
     }
 
@@ -132,15 +108,7 @@ class ReleaseFilesArchiveFallback
             $nfoFiles,
             'release_file_',
             static fn (ReleaseProcessingContext $context): bool => ! $context->releaseHasNoNFO,
-            function (string $tempPath, ReleaseProcessingContext $context) use ($nntp): bool {
-                if (! $this->releaseManager->processNfoFile($tempPath, $context, $nntp)) {
-                    return false;
-                }
-
-                $this->output->echoNfoFound();
-
-                return true;
-            }
+            $this->nfoHandler($nntp)
         );
     }
 
@@ -166,21 +134,45 @@ class ReleaseFilesArchiveFallback
                 array_slice($nfoFiles, 0, 3),
                 $context,
                 'downloaded_nfo_',
-                function (string $tempPath, ReleaseProcessingContext $context) use ($nntp): bool {
-                    if (! $this->releaseManager->processNfoFile($tempPath, $context, $nntp)) {
-                        return false;
-                    }
-
-                    $this->output->echoNfoFound();
-
-                    return true;
-                },
+                $this->nfoHandler($nntp),
             );
 
             if (! $context->releaseHasNoNFO) {
                 return;
             }
         }
+    }
+
+    private function saveJpgSample(string $tempPath, ReleaseProcessingContext $context): bool
+    {
+        if (! $this->mediaService->isValidImage($tempPath)) {
+            return false;
+        }
+
+        if (! $this->mediaService->getJPGSample($tempPath, $context->release->guid)) {
+            return false;
+        }
+
+        $context->markFound('jpgSample');
+        $this->output->echoJpgSaved();
+
+        return true;
+    }
+
+    /**
+     * @return Closure(string, ReleaseProcessingContext): bool
+     */
+    private function nfoHandler(NNTPService $nntp): Closure
+    {
+        return function (string $tempPath, ReleaseProcessingContext $context) use ($nntp): bool {
+            if (! $this->releaseManager->processNfoFile($tempPath, $context, $nntp)) {
+                return false;
+            }
+
+            $this->output->echoNfoFound();
+
+            return true;
+        };
     }
 
     /**

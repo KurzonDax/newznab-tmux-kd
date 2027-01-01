@@ -30,7 +30,7 @@ final class TvReleaseDetails
         abort_if($row === null, 404);
         $videosId = (int) $release->videos_id;
         $show = $videosId > 0 ? $this->shows->header($videosId, $exclusions) : null;
-        $declared = $this->firstDeclaration($id);
+        $declared = $this->rows->declarations([$id])[$id] ?? null;
         $episode = $show === null || $declared === null ? null : $this->episode($videosId, $declared['season'], $declared['episode']);
         $siblings = $show === null || $declared === null ? [] : $this->rows->load($this->shows->siblingReleaseIds($videosId, $id, $exclusions), false);
 
@@ -46,19 +46,6 @@ final class TvReleaseDetails
             'siblingKind' => $declared !== null && $declared['episode'] === null ? 'season pack' : 'episode',
             'facts' => ReleaseDetailsFacts::grid($release, $row, $category),
         ];
-    }
-
-    /**
-     * The first (season, episode) the release declares, in the order the TV rows use.
-     *
-     * @return array{season: int, episode: ?int}|null
-     */
-    private function firstDeclaration(int $releaseId): ?array
-    {
-        $row = DB::table('release_tv_episodes')->where('releases_id', $releaseId)
-            ->orderBy('season')->orderByRaw('episode IS NOT NULL')->orderBy('episode')->first(['season', 'episode']);
-
-        return $row === null ? null : ['season' => (int) $row->season, 'episode' => $row->episode === null ? null : (int) $row->episode];
     }
 
     /** @return array{title: string, aired: string} */

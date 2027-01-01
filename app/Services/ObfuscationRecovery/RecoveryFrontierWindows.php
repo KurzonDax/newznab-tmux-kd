@@ -19,12 +19,6 @@ final class RecoveryFrontierWindows
             $query->forceIndex('recovery_window_span');
         }
 
-        return $query->where(function (Builder $ranges) use ($first, $last): void {
-            for ($bucket = 0; $bucket < 16; $bucket++) {
-                $width = $bucket === 15 ? PHP_INT_MAX : 1 << (4 * ($bucket + 1));
-                $ranges->orWhere(fn (Builder $range) => $range->where('span_bucket', $bucket)
-                    ->whereBetween('requested_first', [max(1, $first - $width + 1), $last])->where('requested_last', '>=', $first));
-            }
-        });
+        return RecoveryFrontierConflicts::spanOverlapping($query, 'requested_first', 'requested_last', $first, $last);
     }
 }

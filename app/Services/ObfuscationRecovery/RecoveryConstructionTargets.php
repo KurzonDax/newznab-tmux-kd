@@ -9,10 +9,16 @@ use InvalidArgumentException;
 
 final class RecoveryConstructionTargets
 {
+    private const int ANCHOR_LIMIT = 64;
+
+    private const int TERMINAL_LIMIT = 32;
+
+    private const int TARGET_LIMIT = 1 + self::ANCHOR_LIMIT + self::TERMINAL_LIMIT;
+
     /** @param list<array{kind:string,file_id:?string,message_id:string}> $targets */
     public function register(RecoveryWorkClaim $claim, array $targets): void
     {
-        if (count($targets) > 97 || $claim->stage === RecoveryStage::Publish) {
+        if (count($targets) > self::TARGET_LIMIT || $claim->stage === RecoveryStage::Publish) {
             throw new InvalidArgumentException('invalid_construction_target_plan');
         }
         DB::transaction(function () use ($claim, $targets): void {
@@ -60,7 +66,7 @@ final class RecoveryConstructionTargets
                 throw new InvalidArgumentException('conflicting_target_association');
             }
             $byId[$id] = $target;
-            if (count($byId) > 97) {
+            if (count($byId) > self::TARGET_LIMIT) {
                 throw new InvalidArgumentException('bundle_target_limit');
             }
         }
@@ -87,7 +93,7 @@ final class RecoveryConstructionTargets
         if ($indexes !== 1) {
             throw new InvalidArgumentException('index_target_limit');
         }
-        if ($anchors > 64 || $terminals > 32 || count($files) > 32) {
+        if ($anchors > self::ANCHOR_LIMIT || $terminals > self::TERMINAL_LIMIT || count($files) > 32) {
             throw new InvalidArgumentException('bundle_target_limit');
         }
         ksort($byId, SORT_STRING);
@@ -110,7 +116,7 @@ final class RecoveryConstructionTargets
     public static function sufficient(string $kind, RecoveryArticle $article): bool
     {
         return $article->complete || $kind === 'terminal'
-            || ($kind === 'anchor' && ($article->part !== 1 || strlen($article->data) >= 16384));
+            || ($kind === 'anchor' && ($article->part !== 1 || strlen($article->data) >= RecoveryFilePlan::PREFIX_BYTES));
     }
 
     /** @return array{decoded:int,prefix:bool,reservation:int,close:int,declaration:bool} */
@@ -123,7 +129,7 @@ final class RecoveryConstructionTargets
             throw new InvalidArgumentException('unsupported_construction_target');
         }
 
-        return ['decoded' => 16384, 'prefix' => true,
+        return ['decoded' => RecoveryFilePlan::PREFIX_BYTES, 'prefix' => true,
             'reservation' => $algorithm === RecoveryAlgorithm::Media ? 131072 : 196608,
             'close' => $algorithm === RecoveryAlgorithm::Media ? 32768 : 65536, 'declaration' => $kind === 'terminal'];
     }

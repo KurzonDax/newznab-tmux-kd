@@ -38,9 +38,15 @@ final class MovieFilmSearch
         if ($text === '') {
             return ['films' => [], 'people' => []];
         }
-        $pattern = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $text).'%';
+        $pattern = self::likePattern($text);
 
         return ['films' => $this->films($text, $pattern, $exclusions), 'people' => mb_strlen($text) < 2 ? [] : $this->people($pattern, $exclusions)];
+    }
+
+    /** The pattern, for `LIKE ? ESCAPE '\'`, of a name that contains the text (the film and show searches). */
+    public static function likePattern(string $text): string
+    {
+        return '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $text).'%';
     }
 
     /**

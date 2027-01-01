@@ -170,7 +170,7 @@ class GdprExportService
             ->orWhere('username', $user->username)
             ->orderByDesc('created_at')
             ->get()
-            ->map(fn (UserActivity $activity): array => $this->modelToArray($activity))
+            ->map(fn (UserActivity $activity): array => $this->rowToArray($activity))
             ->all();
     }
 
@@ -188,7 +188,7 @@ class GdprExportService
             ->orWhere('username', $user->username)
             ->orderByDesc('created_at')
             ->get()
-            ->map(fn (Payment $payment): array => $this->modelToArray($payment))
+            ->map(fn (Payment $payment): array => $this->rowToArray($payment))
             ->all();
     }
 
@@ -228,13 +228,5 @@ class GdprExportService
         }
 
         return $data;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function modelToArray(object $model): array
-    {
-        return json_decode(json_encode($model, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
     }
 }

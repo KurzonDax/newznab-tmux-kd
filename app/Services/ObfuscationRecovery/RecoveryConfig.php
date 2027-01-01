@@ -76,7 +76,7 @@ final readonly class RecoveryConfig
             threads: max(1, min(60, $resolved['obfuscation_recovery_threads'])),
             mediaCandidateBytes: max(0, min(20, $resolved['obfuscation_recovery_media_candidate_mib'])) * 1048576,
             rarCandidateBytes: max(0, min(40, $resolved['obfuscation_recovery_rar_candidate_mib'])) * 1048576,
-            retentionHours: $resolved['obfuscation_recovery_retention_hours'] > 0 ? $resolved['obfuscation_recovery_retention_hours'] : 144,
+            retentionHours: $resolved['obfuscation_recovery_retention_hours'] > 0 ? $resolved['obfuscation_recovery_retention_hours'] : self::DEFAULTS['obfuscation_recovery_retention_hours'],
             enrichmentEnabled: in_array($values['obfuscation_recovery_enrichment_enabled'] ?? 1, [1, '1', true], true),
             enrichmentReleaseBytes: max(0, min(4, $resolved['obfuscation_recovery_enrichment_release_mib'])) * 1048576,
             configuredValues: $resolved,
@@ -94,5 +94,11 @@ final readonly class RecoveryConfig
                 ObfuscationRecoveryProfile::Rar => $this->rarCandidateBytes > 0,
                 default => false,
             };
+    }
+
+    /** Retention as every cutoff and expiry applies it, capped at 100 years; status reports the stored value. */
+    public function boundedRetentionHours(): int
+    {
+        return min($this->retentionHours, 876000);
     }
 }

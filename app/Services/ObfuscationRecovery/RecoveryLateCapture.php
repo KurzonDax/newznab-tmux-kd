@@ -28,11 +28,11 @@ final class RecoveryLateCapture
         foreach ($families as $family) {
             $context = $family['context'];
             $media = $context['profile'] === RecoveryAlgorithm::Media->value;
-            $gap = $media ? 30000 : 3000;
+            $gap = $media ? RecoveryFormation::MEDIA_BUNDLE_GAP_MS : RecoveryFormation::RUN_GAP_MS;
             $bundles = $connection->table('obfuscation_recovery_bundles')->where('groups_id', $context['groups_id'])
                 ->where('profile', $context['profile'])->where('source_epoch', $context['source_epoch'])
                 ->where('capture_generation', $context['capture_generation'])
-                ->whereBetween('start_ms', [max(0, $family['first'] - 21600000 - $gap), $family['last'] + $gap])
+                ->whereBetween('start_ms', [max(0, $family['first'] - RecoveryFormation::CANDIDATE_SPAN_CAP_MS - $gap), $family['last'] + $gap])
                 ->where('end_ms', '>=', max(0, $family['first'] - $gap))->limit(1001)->get();
             if ($bundles->count() > 1000) {
                 throw new InvalidArgumentException('capture_invalidation_cap');

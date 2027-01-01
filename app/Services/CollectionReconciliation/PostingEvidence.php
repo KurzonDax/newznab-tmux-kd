@@ -27,7 +27,7 @@ final class PostingEvidence
     /** @param list<PostingFile> $files */
     public function resolve(array $files, string $budgetId, float $deadline, bool $persist = true): PostingDecision
     {
-        if (count($files) > 1024 || count(array_unique(array_column($files, 'sourceId'))) > 256) {
+        if (count($files) > PostingResolver::MAX_POPULATION_FILES || count(array_unique(array_column($files, 'sourceId'))) > PopulationQuery::LIMIT) {
             return (new PostingResolver)->resolve($files, [], []);
         }
         $budget = new TrafficBudget($budgetId);
@@ -189,7 +189,7 @@ final class PostingEvidence
             $id = '<'.trim($segment['messageid'], '<>').'>';
             $head = SourceEnvelope::validate($this->fetch($id, true, $budget, $deadline, $persist), $file, $segment['number']);
             if ($head->poster !== $file->poster || $head->poster !== $base->poster
-                || abs($head->date - $file->date) > 1800 || abs($head->date - $base->date) > 1800) {
+                || abs($head->date - $file->date) > PostingResolver::POSTING_TOLERANCE_SECONDS || abs($head->date - $base->date) > PostingResolver::POSTING_TOLERANCE_SECONDS) {
                 throw new UnexpectedValueException('contradictory_source_envelope');
             }
             $raw = $this->fetch($id, false, $budget, $deadline, $persist);

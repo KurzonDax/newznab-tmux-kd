@@ -53,7 +53,7 @@ class LogViewerService
                 continue;
             }
 
-            $relativePath = $this->relativePath($absolutePath);
+            $relativePath = $this->normalizeRelativePath($file->getRelativePathname());
             $directory = dirname($relativePath);
             $size = (int) $file->getSize();
 
@@ -228,15 +228,6 @@ class LogViewerService
         }
 
         return new SplFileObject($log['absolute_path'], 'r');
-    }
-
-    private function relativePath(string $absolutePath): string
-    {
-        $prefix = $this->logsDirectory.DIRECTORY_SEPARATOR;
-
-        return $this->normalizeRelativePath(str_starts_with($absolutePath, $prefix)
-            ? substr($absolutePath, strlen($prefix))
-            : basename($absolutePath));
     }
 
     private function normalizeRelativePath(string $relativePath): string

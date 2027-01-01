@@ -35,6 +35,9 @@ class BookCategorizer extends AbstractCategorizer
     /** A month name with a year, with an optional day before or after the month: "September 28 2026", "11 August 2026", "Aug. 2026", "June-July 2026". */
     private const string MONTH_YEAR_REGEX = '/(?:\b\d{1,2}(?:st|nd|rd|th)?\s+)?\b(?:'.self::MONTHS.'|'.self::MONTH_ABBREVIATIONS.')\.?(?:\s*[-–\/]\s*(?:'.self::MONTHS.'))?\s+(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?(?:19|20)\d{2}\b/i';
 
+    /** Technical-book publishers that identify a technical book on their own. */
+    private const string TECHNICAL_PUBLISHERS = 'Apress|Addison[._ -]Wesley|Manning|No[._ -]Starch|O[\'’]?Reilly|Packt|Pragmatic|Wiley|Wrox';
+
     /** A season with a year: "Fall 2026". */
     private const string SEASON_YEAR_REGEX = '/\b(?:Spring|Summer|Fall|Autumn|Winter)\s+(?:19|20)\d{2}\b/i';
 
@@ -71,7 +74,7 @@ class BookCategorizer extends AbstractCategorizer
             return true;
         }
         // Skip video course/training releases that often include "tutorial" language.
-        if (preg_match('/\b(?:Udemy|Pluralsight|Lynda\.?com|Coursera|LinkedIn[._ -]?Learning|Skillshare|MasterClass|CBT[._ -]?Nuggets|Digital-?Tutors)\b/i', $name)) {
+        if ($this->hasVideoCourseMarkers($name)) {
             return true;
         }
         // Skip video media signatures.
@@ -91,7 +94,7 @@ class BookCategorizer extends AbstractCategorizer
             return true;
         }
         // Skip TV shows (season patterns)
-        if (preg_match('/[._ -]S\d{1,4}[._ -]?(E\d|Complete|Full|1080|720|480|2160|WEB|HDTV|BluRay)/i', $name)) {
+        if (preg_match(ReleaseContext::TV_SEASON_SKIP_REGEX, $name)) {
             return true;
         }
         // Skip movies (year + quality patterns)
@@ -143,8 +146,7 @@ class BookCategorizer extends AbstractCategorizer
             return null;
         }
 
-        $publishers = 'Apress|Addison[._ -]Wesley|Manning|No[._ -]Starch|O[\'’]?Reilly|Packt|Pragmatic|Wiley|Wrox';
-        if (preg_match('/\b('.$publishers.')\b/i', $name)) {
+        if (preg_match('/\b('.self::TECHNICAL_PUBLISHERS.')\b/i', $name)) {
             return $this->matched(Category::BOOKS_TECHNICAL, 0.9, 'technical_publisher');
         }
         $subjects = 'Programming|Python|JavaScript|Java|Database|Linux|DevOps|Machine[._ -]Learning|Data[._ -]Science';
@@ -247,7 +249,7 @@ class BookCategorizer extends AbstractCategorizer
     protected function hasBookCorroborator(string $name): bool
     {
         return preg_match('/\b(?:ISBN(?:-1[03])?|Edition|Ed\.|Author|Novel|Volume|Vol\.|Chapter|Press|Paperback|Hardcover|E-?book|Kindle|Kobo)\b/i', $name) === 1
-            || preg_match('/\b(?:Apress|Addison[._ -]Wesley|Manning|No[._ -]Starch|O[\'’]?Reilly|Packt|Pragmatic|Wiley|Wrox)\b/i', $name) === 1
+            || preg_match('/\b(?:'.self::TECHNICAL_PUBLISHERS.')\b/i', $name) === 1
             || preg_match('/\.(?:epub|mobi|azw\d?|fb2|djvu|lit|pdf)$/i', $name) === 1;
     }
 

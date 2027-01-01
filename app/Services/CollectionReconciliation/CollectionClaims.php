@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Log;
 
 final class CollectionClaims
 {
+    private const array DEFERRED_REASONS = ['budget_exhausted', 'cycle_yield', 'no_available_provider'];
+
     public function __construct(private readonly PendingInventory $inventory) {}
 
     /** @param list<int> $ids */
@@ -34,11 +36,11 @@ final class CollectionClaims
             $claims = DB::table('reconciliation_claims')->whereIn('collection_id', $ids)->orderBy('collection_id')->lockForUpdate()->get();
             foreach ($claims as $claim) {
                 $changed = $claim->revision !== $revision;
-                if (($claim->reason === 'deadline' && $claim->revision !== 'changed') || $claim->release_id !== null || (! $changed && strtotime($claim->deadline) <= now()->timestamp && ! in_array($claim->reason, ['budget_exhausted', 'cycle_yield', 'no_available_provider'], true))
+                if (($claim->reason === 'deadline' && $claim->revision !== 'changed') || $claim->release_id !== null || (! $changed && strtotime($claim->deadline) <= now()->timestamp && ! in_array($claim->reason, self::DEFERRED_REASONS, true))
                     || ($claim->owner !== null && strtotime($claim->lease_until ?? '') > now()->timestamp)
                     || (! $changed && $claim->retry_at !== null && strtotime($claim->retry_at) > now()->timestamp)
                     || (! $changed && (int) $claim->attempts >= 3)
-                    || (! in_array($claim->reason, ['pending', 'retry', 'budget_exhausted', 'cycle_yield', 'no_available_provider'], true) && $claim->revision === $revision)) {
+                    || (! in_array($claim->reason, ['pending', 'retry', ...self::DEFERRED_REASONS], true) && $claim->revision === $revision)) {
                     return null;
                 }
             }
@@ -46,7 +48,7 @@ final class CollectionClaims
                 return null;
             }
             foreach ($claims as $claim) {
-                if ($claim->revision !== $revision || in_array($claim->reason, ['budget_exhausted', 'cycle_yield', 'no_available_provider'], true)) {
+                if ($claim->revision !== $revision || in_array($claim->reason, self::DEFERRED_REASONS, true)) {
                     DB::table('reconciliation_claims')->where('collection_id', $claim->collection_id)->update([
                         'deadline' => now()->addSeconds((int) config('collection-reconciliation.decision_seconds')),
                         'attempts' => $claim->revision !== $revision ? 0 : (int) $claim->attempts,
@@ -77,7 +79,7 @@ final class CollectionClaims
     public function retry(string $owner, string $reason): void
     {
         foreach (DB::table('reconciliation_claims')->where('owner', $owner)->get() as $claim) {
-            $deferred = in_array($reason, ['budget_exhausted', 'cycle_yield', 'no_available_provider'], true);
+            $deferred = in_array($reason, self::DEFERRED_REASONS, true);
             $permanent = $reason === 'decision_budget_exhausted';
             $attempts = (int) $claim->attempts + (int) (! $deferred && ! $permanent);
             $exhausted = $attempts >= 3 || strtotime($claim->deadline) <= now()->timestamp;

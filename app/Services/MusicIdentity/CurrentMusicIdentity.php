@@ -68,7 +68,8 @@ final readonly class CurrentMusicIdentity
         return $this->musicBrainzReleaseGroupId === null ? null : [CoverArtKind::ReleaseGroup, $this->musicBrainzReleaseGroupId];
     }
 
-    private static function id(mixed $value): ?string
+    /** A MusicBrainz id column as read: blank-trimmed, null when empty. */
+    public static function id(mixed $value): ?string
     {
         $value = $value === null ? '' : trim((string) $value);
 

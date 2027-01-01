@@ -13,6 +13,8 @@ use InvalidArgumentException;
 
 final class RecoveryBudget
 {
+    public const int GAP_BYTE_LIMIT = 67108864;
+
     public function __construct(private readonly RecoveryIdentity $identity) {}
 
     /** @return Closure(bool):void */
@@ -164,7 +166,7 @@ final class RecoveryBudget
             if (! app(RecoverySlots::class)->canStart($slot, $config)) {
                 return null;
             }
-            $request = $frontier ? (new RecoveryFrontierAllowance)->logicalRequest($gap) : implode(':', ['gap', $gap->source_epoch, $gap->groups_id, $gap->capture_generation, $gap->requested_first, $gap->requested_last]);
+            $request = $frontier ? (new RecoveryFrontierAllowance)->logicalRequest($gap) : self::gapRequest($gap);
             if ($frontier) {
                 $work = DB::table('obfuscation_recovery_work')->where('id', $claim->id)->first();
                 if (! (new RecoveryFrontierDispatch)->prepare($bundle, $work, $claim)) {
@@ -172,7 +174,7 @@ final class RecoveryBudget
                 }
                 (new RecoveryFrontierAllowance)->grant($gap, $bundle);
             }
-            $reservation = $this->reserve($frontier ? $gap->budget_owner : $bundle->owner_digest, $claim->purpose, $request, 33554432, $frontier ? 134217728 : 67108864, true);
+            $reservation = $this->reserve($frontier ? $gap->budget_owner : $bundle->owner_digest, $claim->purpose, $request, RecoveryWire::OVERVIEW_RESERVATION_BYTES, $frontier ? 134217728 : self::GAP_BYTE_LIMIT, true);
             if ($reservation !== null) {
                 if ($frontier) {
                     DB::table('obfuscation_recovery_frontier_requests')->where('id', $gap->id)->update(['reserved_attempt_id' => $reservation->attemptId]);
@@ -188,6 +190,12 @@ final class RecoveryBudget
 
             return $reservation;
         }, 1);
+    }
+
+    /** The logical request key of a gap listing; its digest is stored on attempts, so the text must never change. */
+    public static function gapRequest(object $gap): string
+    {
+        return implode(':', ['gap', $gap->source_epoch, $gap->groups_id, $gap->capture_generation, (int) $gap->requested_first, (int) $gap->requested_last]);
     }
 
     public function frontierPending(RecoveryWorkClaim $claim): bool
@@ -210,7 +218,7 @@ final class RecoveryBudget
 
         return (clone $attempts)->whereNull('settled_at')->exists()
             || ($logical->count() < 2 && ! (clone $logical)->where('outcome', 'semantic_failure')->exists()
-                && $attempts->count() < $limits['requests'] && (int) $budgets->sum('debited_bytes') <= $limits['bytes'] - 33554432);
+                && $attempts->count() < $limits['requests'] && (int) $budgets->sum('debited_bytes') <= $limits['bytes'] - RecoveryWire::OVERVIEW_RESERVATION_BYTES);
     }
 
     public function reserveEnrichment(RecoveryWorkClaim $claim, RecoverySlot $slot): ?RecoveryReservation
@@ -245,11 +253,11 @@ final class RecoveryBudget
             $budgetIds = DB::table('obfuscation_recovery_budgets')->whereIn('owner_digest', $members)->where('purpose', 'enrichment')->pluck('id');
             $requests = DB::table('obfuscation_recovery_targets')->where('publication_id', $publication->id)->where('file_id', $target->file_id)->pluck('request_digest');
             $fileSpent = (int) DB::table('obfuscation_recovery_attempts')->whereIn('budget_id', $budgetIds)->whereIn('request_digest', $requests)->sum('debited_bytes');
-            $fileLimit = $plan->algorithm === RecoveryAlgorithm::Rar || $plan->multiMediaInventory() ? 2097152 : 4194304;
-            if ($fileSpent > $fileLimit - 2097152) {
+            $fileLimit = $plan->enrichmentFileByteLimit();
+            if ($fileSpent > $fileLimit - RecoveryEnrichmentDownload::RESERVATION_BYTES) {
                 return null;
             }
-            $reservation = $this->reserve($bundle->owner_digest, 'enrichment', $target->message_id, 2097152, $config->enrichmentReleaseBytes, true);
+            $reservation = $this->reserve($bundle->owner_digest, 'enrichment', $target->message_id, RecoveryEnrichmentDownload::RESERVATION_BYTES, $config->enrichmentReleaseBytes, true);
             if ($reservation !== null) {
                 DB::table('obfuscation_recovery_attempts')->where('id', $reservation->attemptId)->update([
                     'groups_id' => $bundle->groups_id, 'profile' => $bundle->profile,

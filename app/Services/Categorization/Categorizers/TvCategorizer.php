@@ -269,7 +269,7 @@ class TvCategorizer extends AbstractCategorizer
 
     protected function checkWebDL(string $name): ?CategorizationResult
     {
-        if (preg_match('/web[._ -]dl|web-?rip/i', $name)) {
+        if (preg_match(self::WEB_DL_REGEX, $name)) {
             return $this->matched(Category::TV_WEBDL, 0.85, 'webdl');
         }
 
@@ -299,7 +299,7 @@ class TvCategorizer extends AbstractCategorizer
         if (preg_match('/1080([ip])|720p|bluray/i', $name)) {
             return $this->matched(Category::TV_HD, 0.85, 'hd_resolution');
         }
-        if (! $catWebDL && preg_match('/web[._ -]dl|web-?rip/i', $name)) {
+        if (! $catWebDL && preg_match(self::WEB_DL_REGEX, $name)) {
             return $this->matched(Category::TV_HD, 0.8, 'hd_webdl_fallback');
         }
 

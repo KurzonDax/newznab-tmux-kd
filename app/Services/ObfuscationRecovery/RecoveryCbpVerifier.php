@@ -12,6 +12,12 @@ final class RecoveryCbpVerifier
 {
     public function __construct(private readonly RecoveryArtifacts $artifacts) {}
 
+    /** The binary's hash as hex: SQLite stores it that way, MariaDB stores the raw bytes. */
+    public static function binaryHash(object $binary): string
+    {
+        return DB::getDriverName() === 'sqlite' ? $binary->binaryhash : bin2hex($binary->binaryhash);
+    }
+
     public function verify(int $publicationId, RecoveryPlan $plan): int
     {
         $publication = DB::table('obfuscation_recovery_publications')->where('id', $publicationId)->first();
@@ -28,7 +34,7 @@ final class RecoveryCbpVerifier
         }
         $byHash = [];
         foreach ($binaries as $binary) {
-            $hash = DB::getDriverName() === 'sqlite' ? $binary->binaryhash : bin2hex($binary->binaryhash);
+            $hash = self::binaryHash($binary);
             if (isset($byHash[$hash])) {
                 throw new RuntimeException('recovery_binary_identity_mismatch');
             }

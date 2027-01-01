@@ -114,13 +114,17 @@ final class ManticoreIndexRegistry
     {
         // Manticore 28 omits defaults/no-op settings such as min_prefix_len=0
         // and exact_words from SHOW TABLE ... SETTINGS / SHOW CREATE TABLE.
-        $settings = ['min_infix_len' => 2, 'index_field_lengths' => 1];
+        $shown = static fn (array $settings): array => array_filter(
+            $settings,
+            static fn (int|string $value, string $name): bool => $name !== 'exact_words' && $value !== 0,
+            ARRAY_FILTER_USE_BOTH,
+        );
 
-        if ($logical === 'movies') {
-            $settings['min_prefix_len'] = 2;
-        }
-
-        return $settings;
+        // A table's own settings follow the shared full-text ones it changes or adds.
+        return array_replace(
+            $shown(self::fullTextSettings()),
+            $shown(self::definitions()[$logical ?? '']['settings'] ?? []),
+        );
     }
 
     /** @param array<string, string> $configuredIndexes */
