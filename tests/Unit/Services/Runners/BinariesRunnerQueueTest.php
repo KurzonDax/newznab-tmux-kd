@@ -7,6 +7,7 @@ namespace Tests\Unit\Services\Runners;
 use App\Services\Runners\BinariesRunner;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 
 class BinariesRunnerQueueTest extends TestCase
 {
@@ -116,14 +117,15 @@ class BinariesRunnerQueueTest extends TestCase
     public function a_seventh_get_range_field_names_the_provider(): void
     {
         $runner = new BinariesRunner;
+        $arguments = new ReflectionMethod($runner, 'buildDnrArguments');
 
-        $this->assertStringEndsWith(
-            "'articles:get-range' 'binaries' 'alt.binaries.alpha' '501' '510' '--provider=super'",
-            $runner->buildDnrCommandPublic('get_range  binaries  alt.binaries.alpha  501  510  5  super'),
+        $this->assertSame(
+            [PHP_BINARY, 'artisan', 'articles:get-range', 'binaries', 'alt.binaries.alpha', '501', '510', '--provider=super'],
+            $arguments->invoke($runner, 'get_range  binaries  alt.binaries.alpha  501  510  5  super'),
         );
-        $this->assertStringEndsWith(
-            "'articles:get-range' 'binaries' 'alt.binaries.alpha' '101' '110'",
-            $runner->buildDnrCommandPublic('get_range  binaries  alt.binaries.alpha  101  110  3'),
+        $this->assertSame(
+            [PHP_BINARY, 'artisan', 'articles:get-range', 'binaries', 'alt.binaries.alpha', '101', '110'],
+            $arguments->invoke($runner, 'get_range  binaries  alt.binaries.alpha  101  110  3'),
         );
     }
 }

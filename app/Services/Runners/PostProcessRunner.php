@@ -361,13 +361,12 @@ class PostProcessRunner extends BaseRunner
             return;
         }
 
-        $renamedFlag = ($renamedOnly ? 2 : 1);
         $bucketExpr = $this->guidBucketExpression();
         $queue = MovieProcessingCandidateQuery::query(
             lookupMode: $lookupMode,
             renamedOnly: $renamedOnly,
         )
-            ->selectRaw($bucketExpr.' AS id, ? AS renamed', [$renamedFlag])
+            ->selectRaw($bucketExpr.' AS id')
             ->distinct()
             ->limit(16)
             ->toBase()
@@ -402,7 +401,7 @@ class PostProcessRunner extends BaseRunner
         $maxProcesses = (int) Settings::settingValue('postthreadsnon');
 
         // Use pipelined TV processing for better efficiency
-        $this->runPostProcessTvPipeline($queue, $maxProcesses, 'tv postprocessing (pipelined)', $renamedOnly);
+        $this->runPostProcessTvPipeline($queue, $maxProcesses, 'tv postprocessing (pipelined)');
     }
 
     /**
@@ -411,7 +410,7 @@ class PostProcessRunner extends BaseRunner
      *
      * @param  list<object{id: string, renamed?: int}>  $releases
      */
-    private function runPostProcessTvPipeline(array $releases, int $maxProcesses, string $desc, bool $renamedOnly): void
+    private function runPostProcessTvPipeline(array $releases, int $maxProcesses, string $desc): void
     {
         if (empty($releases)) {
             $this->headerNone();

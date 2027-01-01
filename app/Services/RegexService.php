@@ -136,24 +136,6 @@ class RegexService
     }
 
     /**
-     * Get the count of regex in the DB.
-     *
-     * @param  string  $group_regex  Optional, keyword to find a group.
-     */
-    public function getCount(string $group_regex = ''): int
-    {
-        $query = DB::select(
-            sprintf(
-                'SELECT COUNT(id) AS count FROM %s %s',
-                $this->tableName,
-                $this->_groupQueryString($group_regex)
-            )
-        );
-
-        return (int) $query[0]->count;
-    }
-
-    /**
      * Delete a regex using its id.
      *
      * @throws \Throwable
@@ -168,7 +150,7 @@ class RegexService
     /**
      * Test at most the requested number of binaries in one group without changing them.
      *
-     * @return array{rows: list<array{binaryID: int, subject: string, match: bool, name: string, new_collection_hash: ?string, old_collection_hash: string}>, tested: int, matched: int}
+     * @return array{rows: list<array{binaryID: int, subject: string, match: bool, name: string}>, tested: int, matched: int}
      */
     public function testCollectionRegex(string $groupName, string $regex, int $limit): array
     {
@@ -183,7 +165,7 @@ class RegexService
                 ->where('c.groups_id', $groupID)
                 ->where('b.id', '>', $lastID)
                 ->orderBy('b.id')->limit($batchSize)
-                ->get(['b.id', 'b.name', 'b.totalparts', 'b.currentparts', 'b.binaryhash', 'c.fromname', 'c.collectionhash']);
+                ->get(['b.id', 'b.name', 'b.totalparts', 'b.currentparts', 'b.binaryhash']);
 
             foreach ($rows as $row) {
                 $matched = @preg_match($regex, $row->name, $hits) === 1;
@@ -195,14 +177,11 @@ class RegexService
                         $name .= $hit;
                     }
                 }
-                $files = preg_match('/[[(\s](\d{1,5})(\/|[\s_]of[\s_]|-)(\d{1,5})[])\s$:]/i', $row->name, $fileCount) ? $fileCount[3] : 0;
                 $data['rows'][] = [
                     'binaryID' => (int) $row->id,
                     'subject' => $row->name,
                     'match' => $matched,
                     'name' => $name,
-                    'new_collection_hash' => $matched ? sha1($name.$row->fromname.$groupID.$files) : null,
-                    'old_collection_hash' => bin2hex($row->collectionhash),
                 ];
                 $data['tested']++;
                 $data['matched'] += (int) $matched;
@@ -373,13 +352,5 @@ class RegexService
         }
 
         return $returnString;
-    }
-
-    /**
-     * Format part of a query.
-     */
-    protected function _groupQueryString(string $group_regex): string
-    {
-        return $group_regex ? ('WHERE group_regex LIKE '.escapeString('%'.$group_regex.'%')) : '';
     }
 }

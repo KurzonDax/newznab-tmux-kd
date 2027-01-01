@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
 use Tests\TestCase;
 
 final class RecoverySlotsTest extends TestCase
@@ -40,7 +41,7 @@ final class RecoverySlotsTest extends TestCase
         $slots = new RecoverySlots;
         $slot = $slots->acquire(RecoveryConfig::fromValues(['obfuscation_recovery_enabled' => 1]));
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Download, 'operator-owner', 1, 'index', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'operator-owner', 1, 'index', []);
         $claim = $work->claim(RecoveryStage::Download);
         $attempt = app(RecoveryBudget::class)->reserve('operator-owner', 'construction', 'unknown@local', 131072, 262144);
         DB::table('obfuscation_recovery_slots')->where('id', $slot->id)->update(['attempt_id' => $attempt->attemptId]);
@@ -71,7 +72,7 @@ final class RecoverySlotsTest extends TestCase
         $pool = new RecoverySlots;
         $config = RecoveryConfig::fromValues(['obfuscation_recovery_enabled' => 1, 'obfuscation_recovery_threads' => 1]);
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Download, 'previous-boot', 1, 'index', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'previous-boot', 1, 'index', []);
         $claim = $work->claim(RecoveryStage::Download);
         $slot = $pool->acquire($config);
         $current = RecoveryProcess::current();

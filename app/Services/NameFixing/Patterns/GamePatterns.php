@@ -74,66 +74,6 @@ final class GamePatterns
     public const REPACK = '/\w[\-\w.\',;& ]+[._ -](REPACK|RIP)[._ -](FitGirl|DODI|xatab|R\.G\.|Mechanics)[\-\w.\',;& ]+\w/i';
 
     // ========================================================================
-    // SCENE GROUP LIST
-    // ========================================================================
-
-    /**
-     * Known PC game scene groups.
-     */
-    public const SCENE_GROUPS = [
-        'CODEX',
-        'SKIDROW',
-        'RELOADED',
-        'CPY',
-        'EMPRESS',
-        'RAZOR1911',
-        'HOODLUM',
-        'DARKSiDERS',
-        'FLT',
-        'GOG',
-        'PROPHET',
-        'TiNYiSO',
-        'PLAZA',
-        'P2P',
-        'SiMPLEX',
-        'rG',
-        'ANOMALY',
-        'iNSOMNi',
-        'OneUp',
-        'STRANGE',
-        'SWAG',
-        'SKY',
-        'SUXXORS',
-        'DOGE',
-        'TENOKE',
-        'RUNE',
-    ];
-
-    /**
-     * Modern platforms.
-     */
-    public const PLATFORMS = [
-        'NSW' => 'Nintendo Switch',
-        'PS5' => 'PlayStation 5',
-        'PS4' => 'PlayStation 4',
-        'PS3' => 'PlayStation 3',
-        'PSP' => 'PlayStation Portable',
-        'PSV' => 'PlayStation Vita',
-        'XBSX' => 'Xbox Series X/S',
-        'XSX' => 'Xbox Series X',
-        'XBOX ONE' => 'Xbox One',
-        'XBOX360' => 'Xbox 360',
-        'Switch' => 'Nintendo Switch',
-        'WiiU' => 'Wii U',
-        'Wii' => 'Wii',
-        'NDS' => 'Nintendo DS',
-        '3DS' => 'Nintendo 3DS',
-        'PC' => 'PC',
-        'MAC' => 'macOS',
-        'LINUX' => 'Linux',
-    ];
-
-    // ========================================================================
     // PATTERN COLLECTIONS
     // ========================================================================
 

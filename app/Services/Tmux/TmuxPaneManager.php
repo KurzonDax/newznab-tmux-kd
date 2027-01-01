@@ -109,33 +109,6 @@ class TmuxPaneManager
     }
 
     /**
-     * Send keys to a pane
-     */
-    public function sendKeys(string $target, string $keys, bool $enter = true): bool
-    {
-        $result = Process::timeout(5)->run(
-            array_values(array_filter(
-                ['tmux', 'send-keys', '-t', $this->target($target), '--', $keys, $enter ? 'Enter' : null],
-                static fn (?string $argument): bool => $argument !== null,
-            ))
-        );
-
-        return $this->recordResult($result);
-    }
-
-    /**
-     * Kill a specific pane
-     */
-    public function killPane(string $target): bool
-    {
-        $result = Process::timeout(5)->run(
-            ['tmux', 'kill-pane', '-t', $this->target($target)]
-        );
-
-        return $this->recordResult($result);
-    }
-
-    /**
      * Set pane title
      */
     public function setPaneTitle(string $target, string $title): bool
@@ -145,30 +118,6 @@ class TmuxPaneManager
         );
 
         return $this->recordResult($result);
-    }
-
-    /**
-     * Get pane title
-     */
-    public function getPaneTitle(string $target): ?string
-    {
-        $result = Process::timeout(5)->run(
-            ['tmux', 'display-message', '-p', '-t', $this->target($target), '#{pane_title}']
-        );
-
-        return $result->successful() ? trim($result->output()) : null;
-    }
-
-    /**
-     * Capture pane content
-     */
-    public function capturePane(string $target, int $lines = 100): string
-    {
-        $result = Process::timeout(10)->run(
-            ['tmux', 'capture-pane', '-p', '-t', $this->target($target), '-S', "-{$lines}"]
-        );
-
-        return $result->successful() ? $result->output() : '';
     }
 
     public function setPaneRole(string $target, TmuxPaneRole $role): bool

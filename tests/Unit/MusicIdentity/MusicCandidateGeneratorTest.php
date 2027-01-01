@@ -25,7 +25,7 @@ use Tests\TestCase;
 final class MusicCandidateGeneratorTest extends TestCase
 {
     #[Test]
-    public function embedded_artist_mbid_and_disc_toc_are_queried_as_exact_identifiers(): void
+    public function embedded_artist_mbid_is_queried_as_an_exact_identifier(): void
     {
         config([
             'music-identity.candidate_generation.distinctive_track_evidence_limit' => 0,
@@ -45,7 +45,6 @@ final class MusicCandidateGeneratorTest extends TestCase
                 sourceOrdinal: 1,
                 rawFilename: 'disc.cue',
                 artistId: '66666666-6666-4666-8666-666666666666',
-                discToc: '1 12 183150 150 15750 31200',
             )],
         );
 
@@ -56,7 +55,6 @@ final class MusicCandidateGeneratorTest extends TestCase
             $gateway->recordingQueries,
         );
         $this->assertNotContains('66666666-6666-4666-8666-666666666666', array_column($normalizedQueries, 'artistId'));
-        $this->assertContains('1 12 183150 150 15750 31200', array_column($normalizedQueries, 'discToc'));
         $this->assertContains('66666666-6666-4666-8666-666666666666', array_map(
             static fn (CandidateIdentifiers $identifiers): ?string => $identifiers->normalized()['artistId'],
             $gateway->hydrationRequests,
@@ -298,7 +296,6 @@ final class MusicCandidateGeneratorTest extends TestCase
                 artistId: '66666666-6666-4666-8666-666666666666',
                 barcode: '724385522925',
                 catalogNumber: '7243 8 55229 2 5',
-                label: 'Parlophone',
             )],
             trackEvidenceListComplete: true,
         );
@@ -329,8 +326,7 @@ final class MusicCandidateGeneratorTest extends TestCase
         ));
         $this->assertTrue((bool) array_filter(
             $gateway->releaseQueries,
-            static fn (ReleaseQuery $query): bool => $query->normalized()['catalogNumber'] === '7243 8 55229 2 5'
-                && $query->normalized()['label'] === 'Parlophone',
+            static fn (ReleaseQuery $query): bool => $query->normalized()['catalogNumber'] === '7243 8 55229 2 5',
         ));
         $albumSearch = array_values(array_filter(
             $gateway->releaseQueries,
@@ -538,7 +534,7 @@ final class AmbiguousCandidateGatewayFake implements MusicBrainzGateway
             ];
         }
 
-        return new RecordingCandidates($recordings, 3);
+        return new RecordingCandidates($recordings);
     }
 
     public function releaseGroupCandidatesFor(ReleaseGroupQuery $query): ReleaseGroupCandidates
@@ -616,7 +612,7 @@ final class CandidateGeneratorGatewayFake implements MusicBrainzGateway
             'releaseGroupIds' => [self::RELEASE_GROUP_ID],
             'providerScore' => 100,
             'sources' => ['recording_search'],
-        ]], 1, ['musicbrainz:response:recording-search']);
+        ]], ['musicbrainz:response:recording-search']);
     }
 
     public function releaseGroup(string $releaseGroupId): ?array
@@ -683,7 +679,7 @@ final class CandidateGeneratorGatewayFake implements MusicBrainzGateway
             'artistCredit' => 'Radiohead',
             'providerScore' => 100,
             'sources' => ['release_search'],
-        ]], 1);
+        ]]);
     }
 }
 
@@ -864,7 +860,7 @@ final class ReleaseGroupConvergenceGatewayFake implements MusicBrainzGateway
             'releaseGroupIds' => [self::RELEASE_GROUP_ID],
             'providerScore' => 100,
             'sources' => ['recording_search'],
-        ]], 1);
+        ]]);
     }
 
     public function releaseGroupCandidatesFor(ReleaseGroupQuery $query): ReleaseGroupCandidates
@@ -917,7 +913,7 @@ final class EvidenceRankingGatewayFake implements MusicBrainzGateway
                 : 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
             'providerScore' => 100,
             'sources' => ['recording_search'],
-        ]], 1);
+        ]]);
     }
 
     public function releaseGroupCandidatesFor(ReleaseGroupQuery $query): ReleaseGroupCandidates

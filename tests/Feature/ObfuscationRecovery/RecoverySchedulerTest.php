@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
 use Tests\TestCase;
 
 final class RecoverySchedulerTest extends TestCase
@@ -124,7 +125,7 @@ final class RecoverySchedulerTest extends TestCase
         $this->assertNull($details['purpose']);
         $this->assertSame([], $details['payload']);
         $this->assertGreaterThanOrEqual(0, $details['seconds']);
-        $this->assertSame('idle', $scheduler->download());
+        $this->assertSame('idle', $scheduler->downloadDetailed()['outcome']);
     }
 
     public function test_commands_render_sentences_not_json(): void
@@ -150,7 +151,7 @@ final class RecoverySchedulerTest extends TestCase
         $this->createRecoverySchema();
         DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
         $work = app(RecoveryWork::class);
-        $id = $work->enqueue(RecoveryStage::Discover, 'observer-candidate', 1, 'prepare', []);
+        $id = RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'observer-candidate', 1, 'prepare', []);
         $bundleId = (int) DB::table('obfuscation_recovery_work')->where('id', $id)->value('bundle_id');
         $events = [];
         $report = app(RecoveryScheduler::class)->local(RecoveryStage::Discover, limit: 1, observe: function (string $event, array $data) use (&$events): void {
@@ -226,7 +227,7 @@ final class RecoverySchedulerTest extends TestCase
         $this->assertGreaterThanOrEqual(1, $planning['runs_refreshed']);
         $this->assertSame(1, $planning['bundles_refreshed']);
 
-        app(RecoveryWork::class)->enqueue(RecoveryStage::Publish, 'housekeeping-publish', 1, 'publish', []);
+        RecoveryWorkFixture::enqueue(app(RecoveryWork::class), RecoveryStage::Publish, 'housekeeping-publish', 1, 'publish', []);
         $events = [];
         app(RecoveryScheduler::class)->local(RecoveryStage::Publish, limit: 1, seconds: 1, observe: function (string $event, array $data) use (&$events): void {
             $events[$event][] = $data;

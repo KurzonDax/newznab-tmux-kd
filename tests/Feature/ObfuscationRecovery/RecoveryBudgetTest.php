@@ -19,6 +19,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
 use Tests\TestCase;
 
 final class RecoveryBudgetTest extends TestCase
@@ -99,7 +100,7 @@ final class RecoveryBudgetTest extends TestCase
         DB::table('settings')->where('name', 'obfuscation_recovery_media_candidate_mib')->update(['value' => 1]);
         DB::table('usenet_groups')->insert(['id' => 1, 'obfuscation_recovery_profile' => 'media']);
         $work = app(RecoveryWork::class);
-        $id = $work->enqueue(RecoveryStage::Download, 'resume-owner', 1, 'index', ['message_id' => 'index@local']);
+        $id = RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'resume-owner', 1, 'index', ['message_id' => 'index@local']);
         DB::table('obfuscation_recovery_bundles')->update(['groups_id' => 1, 'profile' => RecoveryAlgorithm::Media->value]);
         $claim = $work->claim(RecoveryStage::Download);
         (new RecoveryConstructionTargets)->register($claim, [['kind' => 'index', 'file_id' => null, 'message_id' => 'index@local']]);
@@ -126,7 +127,7 @@ final class RecoveryBudgetTest extends TestCase
         DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
         DB::table('usenet_groups')->insert(['id' => 1, 'obfuscation_recovery_profile' => 'both']);
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Download, 'owned-candidate', 1, 'index', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'owned-candidate', 1, 'index', []);
         DB::table('obfuscation_recovery_bundles')->update(['groups_id' => 1, 'profile' => RecoveryAlgorithm::Media->value]);
         $claim = $work->claim(RecoveryStage::Download);
         $pool = new RecoverySlots;
@@ -151,7 +152,7 @@ final class RecoveryBudgetTest extends TestCase
         $this->assertTrue($pool->release($slot));
         DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
         $slot = $pool->acquire(RecoveryConfig::fromSettings());
-        $work->invalidate('owned-candidate', 2);
+        RecoveryWorkFixture::invalidate('owned-candidate', 2);
         $this->assertNull($budget->reserveConstruction($claim, $slot, 'another@local', 131072));
         $this->assertSame(1, DB::table('obfuscation_recovery_attempts')->count());
         $this->assertTrue($pool->release($slot));
@@ -162,7 +163,7 @@ final class RecoveryBudgetTest extends TestCase
         DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
         DB::table('usenet_groups')->insert(['id' => 1, 'obfuscation_recovery_profile' => 'both']);
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Download, 'lowered-limit', 1, 'index', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'lowered-limit', 1, 'index', []);
         DB::table('obfuscation_recovery_bundles')->update(['groups_id' => 1, 'profile' => RecoveryAlgorithm::Media->value]);
         $claim = $work->claim(RecoveryStage::Download);
         (new RecoveryConstructionTargets)->register($claim, [['kind' => 'index', 'file_id' => null, 'message_id' => 'index@local']]);

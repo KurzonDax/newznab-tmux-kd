@@ -107,11 +107,9 @@ group position came from.
 
 ## Article operations walk the pool
 
-Body and STAT lookups by message-ID go through `NntpProviderPool`, in strict configuration
-order: provider 1 first, then each further enabled provider. Failover is **per article** — an
-article fails only once every enabled provider has failed it. STAT stops at the first provider
-that reports the article exists, because the caller only needs to know it is retrievable
-somewhere and a subsequent fetch walks the same pool anyway.
+Body fetches by message-ID go through `NntpProviderPool`, in strict configuration order:
+provider 1 first, then each further enabled provider. Failover is **per article** — an article
+fails only once every enabled provider has failed it.
 
 A provider that answers "I do not carry that article" (430/423) is healthy; only transport,
 auth and protocol failures count against it.

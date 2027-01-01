@@ -20,13 +20,6 @@ class MovieCategorizer extends AbstractCategorizer
 
     private const string DVD_DISC_TOKENS = 'dvd-?(?:5|9|r)';
 
-    protected int $priority = 25;
-
-    public function getName(): string
-    {
-        return 'Movie';
-    }
-
     public function shouldSkip(ReleaseContext $context): bool
     {
         // Skip if this looks like adult content

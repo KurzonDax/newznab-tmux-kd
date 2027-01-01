@@ -236,7 +236,7 @@ This is long-standing duplicated-predicate drift, exposed by the #166–#201 reo
 
 **Exclusion.** Every automatic/source/standard/full-text name query requires `predb_id=0` (`NameFixingQueryService.php:129-143,323-324,388-418`), while renamed-only metadata modes require `isrenamed=1`. The resulting `predb_id>0,isrenamed=0,is_trusted_name=0` is therefore treated as naming-terminal without receiving the state normally implied by a PreDB match.
 
-The state is automatically reachable: `attachPredbId` fires whenever a donor/PreDB title matches the current searchname case-insensitively while renaming is skipped (`NameFixingService.php:649-655,775-781,1404,1519`) — including from tmux-scheduled UID/hash/CRC levels and the standard sweep. `checkPre` itself is operator-only (`predb:check`; the tmux script that used to run it, `app/Services/Tmux/Scripts/postprocess_pre.php`, is orphaned — nothing invokes it). Contrast `attachSrrdbMatch()` (`ReleaseUpdateService.php:457-474`), which does set `isrenamed=1` and `is_trusted_name=1`.
+The state is automatically reachable: `attachPredbId` fires whenever a donor/PreDB title matches the current searchname case-insensitively while renaming is skipped (`NameFixingService.php:649-655,775-781,1404,1519`) — including from tmux-scheduled UID/hash/CRC levels and the standard sweep. `checkPre` itself is operator-only (`predb:check`; no tmux script runs it). Contrast `attachSrrdbMatch()` (`ReleaseUpdateService.php:457-474`), which does set `isrenamed=1` and `is_trusted_name=1`.
 
 This is a long-standing split-writer design gap. It can strand renamed-only metadata and prevents trusted donor propagation.
 

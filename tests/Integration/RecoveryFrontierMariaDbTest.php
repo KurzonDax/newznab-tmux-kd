@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ObfuscationRecovery\ChecksRetainedFrontierRebuild;
+use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
 use Tests\TestCase;
 
 final class RecoveryFrontierMariaDbTest extends TestCase
@@ -125,7 +126,7 @@ final class RecoveryFrontierMariaDbTest extends TestCase
     {
         DB::table('settings')->where('name', 'obfuscation_recovery_threads')->update(['value' => 1]);
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Download, 'old-worker', 1, 'index', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'old-worker', 1, 'index', []);
         $claim = $work->claim(RecoveryStage::Download);
         $slot = app(RecoverySlots::class)->acquire(RecoveryConfig::fromSettings());
         $reservation = app(RecoveryBudget::class)->reserve('old-worker', 'construction', 'old@fixture', 131072, 262144);

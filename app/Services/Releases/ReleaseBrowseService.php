@@ -84,20 +84,18 @@ class ReleaseBrowseService
      */
     public function getBrowseRangeForApi(mixed $page, mixed $cat, mixed $start, mixed $num, mixed $orderBy, int $maxAge = -1, array $excludedCats = [], int|string $groupName = -1, int $minSize = 0, ?string $searchTerm = null): mixed
     {
-        return $this->executeBrowseQuery('api', $page, $cat, $start, $num, $orderBy, $maxAge, $excludedCats, $groupName, $minSize, $searchTerm);
+        return $this->executeBrowseQuery($page, $cat, $start, $num, $orderBy, $maxAge, $excludedCats, $groupName, $minSize, $searchTerm);
     }
 
     /**
-     * Shared implementation for browse and API range queries.
-     * Builds different SELECT/JOIN clauses depending on the purpose.
+     * Implementation of the API range query.
      *
-     * @param  string  $purpose  'browse' for web views, 'api' for API responses
      * @param  string|null  $searchTerm  Optional search term to filter by (uses search index)
      * @param  array<int, int>  $excludedCats
      * @param  int  $minCompletion  Minimum stored completion percentage; 0 keeps every release
      * @return Collection|mixed
      */
-    private function executeBrowseQuery(string $purpose, mixed $page, mixed $cat, mixed $start, mixed $num, mixed $orderBy, int $maxAge = -1, array $excludedCats = [], int|string $groupName = -1, int $minSize = 0, ?string $searchTerm = null, int $minCompletion = 0): mixed
+    private function executeBrowseQuery(mixed $page, mixed $cat, mixed $start, mixed $num, mixed $orderBy, int $maxAge = -1, array $excludedCats = [], int|string $groupName = -1, int $minSize = 0, ?string $searchTerm = null, int $minCompletion = 0): mixed
     {
         $cacheVersion = $this->getCacheVersion();
         $minCompletion = ReleaseCompletion::normalizeThreshold($minCompletion);
@@ -106,7 +104,7 @@ class ReleaseBrowseService
 
         $orderBy = $this->getBrowseOrder($orderBy);
 
-        if ($searchTerm === null && $purpose === 'api' && Search::isAvailable()) {
+        if ($searchTerm === null && Search::isAvailable()) {
             $indexSort = $this->browseOrderToIndexSortField($orderBy[0]); // @phpstan-ignore offsetAccess.notFound
             if ($indexSort !== null) {
                 return $this->executeApiBrowseViaSearchIndex(
@@ -180,35 +178,8 @@ class ReleaseBrowseService
             }
         }
 
-        // Build SELECT and JOINs based on purpose
-        if ($purpose === 'api') {
-            // API needs category-specific fields for ApiTransformer
-            ['outerSelect' => $outerSelect, 'outerJoins' => $outerJoins, 'innerSelect' => $innerSelect] = self::apiSelect();
-        } else {
-            // Browse only needs columns used in browse/index.blade.php and search/index.blade.php
-            $outerSelect = "SELECT r.id, r.searchname, r.display_name, r.completion, r.guid, r.postdate, r.categories_id, r.size, r.totalpart, r.fromname, r.grabs, r.comments, r.adddate, r.videos_id, r.haspreview, r.jpgstatus, r.nfostatus, r.group_name,
-					CONCAT(cp.title, ' > ', c.title) AS category_name,
-					MAX(df.failed) AS failed_count,
-        COUNT(DISTINCT rr.id) AS total_report_count,
-				COUNT(DISTINCT CASE WHEN rr.status IN ('pending', 'reviewed', 'resolved') THEN rr.id ELSE NULL END) AS report_count,
-				GROUP_CONCAT(DISTINCT CASE WHEN rr.status IN ('pending', 'reviewed', 'resolved') THEN rr.reason ELSE NULL END SEPARATOR ', ') AS report_reasons,
-        GROUP_CONCAT(DISTINCT rr.reason SEPARATOR ', ') AS all_report_reasons,
-        SUBSTRING_INDEX(GROUP_CONCAT(rr.reason ORDER BY rr.created_at DESC SEPARATOR ','), ',', 1) AS latest_report_reason,
-        SUBSTRING_INDEX(GROUP_CONCAT(COALESCE(NULLIF(rr.description, ''), 'No additional report details were provided.') ORDER BY rr.created_at DESC SEPARATOR ' || '), ' || ', 1) AS latest_report_description,
-        COUNT(DISTINCT CASE WHEN rr.response IS NOT NULL AND rr.response != '' AND rr.response_is_public = 1 THEN rr.id ELSE NULL END) AS report_response_count,
-        MAX(CASE WHEN rr.response IS NOT NULL AND rr.response != '' AND rr.response_is_public = 1 THEN rr.responded_at ELSE NULL END) AS latest_report_response_at,
-				rn.releases_id AS nfoid,
-				re.releases_id AS reid,
-				m.imdbid";
-            $outerJoins = 'LEFT JOIN categories c ON c.id = r.categories_id
-				LEFT JOIN root_categories cp ON cp.id = c.root_categories_id
-				LEFT OUTER JOIN movieinfo m ON m.id = r.movieinfo_id
-			LEFT OUTER JOIN video_data re ON re.releases_id = r.id
-			LEFT OUTER JOIN release_nfos rn ON rn.releases_id = r.id
-      LEFT OUTER JOIN dnzb_failures df ON df.release_id = r.id
-      LEFT OUTER JOIN release_reports rr ON rr.releases_id = r.id';
-            $innerSelect = 'SELECT r.id, r.searchname, r.display_name, r.completion, r.guid, r.postdate, r.groups_id, r.categories_id, r.size, r.totalpart, r.fromname, r.passwordstatus, r.grabs, r.comments, r.adddate, r.videos_id, r.haspreview, r.jpgstatus, r.nfostatus, g.name AS group_name, r.movieinfo_id';
-        }
+        // API needs category-specific fields for ApiTransformer
+        ['outerSelect' => $outerSelect, 'outerJoins' => $outerJoins, 'innerSelect' => $innerSelect] = self::apiSelect();
 
         $qry = $outerSelect.sprintf(
             "

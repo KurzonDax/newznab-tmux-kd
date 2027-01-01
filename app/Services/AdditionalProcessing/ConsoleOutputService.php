@@ -21,13 +21,6 @@ class ConsoleOutputService
         }
     }
 
-    public function debug(string $message): void
-    {
-        if ($this->echoCLI && config('app.env') === 'local' && config('app.debug') === true) {
-            cli()->debug('DEBUG: '.$message);
-        }
-    }
-
     public function echoDescription(int $totalReleases): void
     {
         if ($totalReleases > 1 && $this->echoCLI) {
@@ -190,20 +183,10 @@ class ConsoleOutputService
         $this->echo($message, 'warning');
     }
 
-    public function echoReleaseDeleted(int $releaseId): void
-    {
-        $this->echo('Deleted broken release ID '.$releaseId, 'warningOver');
-    }
-
     public function endOutput(): void
     {
         if ($this->echoCLI) {
             echo PHP_EOL;
         }
-    }
-
-    public function isEnabled(): bool
-    {
-        return $this->echoCLI;
     }
 }

@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
 use Tests\TestCase;
 
 final class RecoveryWorkTest extends TestCase
@@ -41,7 +42,7 @@ final class RecoveryWorkTest extends TestCase
     public function test_disabled_commands_leave_work_pending_and_status_is_read_only_without_ordinary_cbp(): void
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Discover, 'off-owner', 1, 'prepare', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'off-owner', 1, 'prepare', []);
         $this->artisan('obfuscation:discover')->assertSuccessful();
         $this->artisan('obfuscation:publish')->assertSuccessful();
         $this->artisan('obfuscation:download')->assertSuccessful();
@@ -57,8 +58,8 @@ final class RecoveryWorkTest extends TestCase
     public function test_duplicate_scheduling_and_competing_claims_do_not_duplicate_work(): void
     {
         $work = app(RecoveryWork::class);
-        $id = $work->enqueue(RecoveryStage::Discover, 'bundle-a', 1, 'discover', []);
-        $this->assertSame($id, $work->enqueue(RecoveryStage::Discover, 'bundle-a', 1, 'discover', []));
+        $id = RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'bundle-a', 1, 'discover', []);
+        $this->assertSame($id, RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'bundle-a', 1, 'discover', []));
         $bundleId = (int) DB::table('obfuscation_recovery_work')->where('id', $id)->value('bundle_id');
         $this->assertSame($id, $work->enqueueForBundle(RecoveryStage::Discover, $bundleId, 1, 'discover', []));
         $claim = $work->claim(RecoveryStage::Discover);
@@ -74,14 +75,14 @@ final class RecoveryWorkTest extends TestCase
     public function test_expiry_stops_heartbeats_completion_and_new_claims(): void
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Discover, 'expiring', 1, 'discover', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'expiring', 1, 'discover', []);
         $claim = $work->claim(RecoveryStage::Discover);
         $this->assertNotNull($claim);
         DB::table('obfuscation_recovery_bundles')->where('id', $claim->bundleId)->update(['state' => 'expiry_pending']);
         $this->assertFalse($work->heartbeat($claim));
         $this->assertFalse($work->complete($claim));
         try {
-            $work->enqueue(RecoveryStage::Discover, 'expiring', 1, 'other', []);
+            RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'expiring', 1, 'other', []);
             $this->fail('Expired work was requeued.');
         } catch (\InvalidArgumentException $e) {
             $this->assertSame('inactive_work_owner', $e->getMessage());
@@ -93,7 +94,7 @@ final class RecoveryWorkTest extends TestCase
     public function test_source_epoch_and_capture_generation_changes_fence_owned_work(): void
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Discover, 'controlled', 1, 'discover', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'controlled', 1, 'discover', []);
         DB::table('obfuscation_recovery_bundles')->update(['groups_id' => 1, 'source_epoch' => 'epoch', 'capture_generation' => 1]);
         DB::table('obfuscation_recovery_controls')->insert([
             ['scope' => 'primary', 'fingerprint' => str_repeat('a', 64), 'epoch' => 'epoch', 'generation' => 1, 'updated_at' => now()],
@@ -113,7 +114,7 @@ final class RecoveryWorkTest extends TestCase
     public function test_expired_claims_require_proven_worker_death_and_fence_the_old_token(): void
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Discover, 'crashed-worker', 1, 'discover', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'crashed-worker', 1, 'discover', []);
         $old = $work->claim(RecoveryStage::Discover);
         DB::table('obfuscation_recovery_work')->where('id', $old->id)->update(['claim_expires_at' => now()->subSecond()]);
         $this->assertSame(0, $work->reclaimExpired());
@@ -132,13 +133,13 @@ final class RecoveryWorkTest extends TestCase
     public function test_obsolete_pending_capture_work_is_retired_before_current_work_is_claimed(): void
     {
         $work = app(RecoveryWork::class);
-        $stale = $work->enqueue(RecoveryStage::Download, 'old-capture', 1, 'index', []);
+        $stale = RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'old-capture', 1, 'index', []);
         DB::table('obfuscation_recovery_bundles')->update(['groups_id' => 1, 'source_epoch' => 'old', 'capture_generation' => 1]);
         DB::table('obfuscation_recovery_controls')->insert([
             ['scope' => 'primary', 'fingerprint' => str_repeat('a', 64), 'epoch' => 'new', 'generation' => 1, 'updated_at' => now()],
             ['scope' => 'group:1', 'fingerprint' => str_repeat('b', 64), 'epoch' => 'group', 'generation' => 2, 'updated_at' => now()],
         ]);
-        $current = $work->enqueue(RecoveryStage::Download, 'current-capture', 1, 'index', []);
+        $current = RecoveryWorkFixture::enqueue($work, RecoveryStage::Download, 'current-capture', 1, 'index', []);
         $this->assertSame($current, $work->claim(RecoveryStage::Download)?->id);
         $this->assertSame('obsolete', DB::table('obfuscation_recovery_work')->where('id', $stale)->value('status'));
         $this->assertSame(0, DB::table('obfuscation_recovery_attempts')->count());
@@ -149,7 +150,7 @@ final class RecoveryWorkTest extends TestCase
         $work = app(RecoveryWork::class);
         $claims = [];
         for ($i = 0; $i < 11; $i++) {
-            $work->enqueue(RecoveryStage::Discover, 'lost-'.$i, 1, 'discover', []);
+            RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'lost-'.$i, 1, 'discover', []);
             $claims[] = $work->claim(RecoveryStage::Discover);
         }
         DB::table('obfuscation_recovery_work')->update(['claim_expires_at' => now()->subSecond(), 'claim_owner_pid' => 99999999]);
@@ -164,7 +165,7 @@ final class RecoveryWorkTest extends TestCase
     public function test_download_completion_wakes_the_existing_local_revision_atomically(): void
     {
         $work = app(RecoveryWork::class);
-        $localId = $work->enqueue(RecoveryStage::Discover, 'waiting-owner', 1, 'discover', []);
+        $localId = RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'waiting-owner', 1, 'discover', []);
         $local = $work->claim(RecoveryStage::Discover);
         $work->defer($local, 60);
         $work->enqueueForBundle(RecoveryStage::Download, $local->bundleId, 1, 'index', ['message_id' => 'target@fixture']);
@@ -177,7 +178,7 @@ final class RecoveryWorkTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-09-13 15:00:00', 'UTC'));
         $work = app(RecoveryWork::class);
-        $id = $work->enqueue(RecoveryStage::Discover, 'handoff-age', 1, 'prepare', []);
+        $id = RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'handoff-age', 1, 'prepare', []);
         $bundle = (int) DB::table('obfuscation_recovery_work')->where('id', $id)->value('bundle_id');
         for ($i = 0; $i < 3; $i++) {
             $work->enqueueForBundle(RecoveryStage::Download, $bundle, 1, 'anchor', ['message_id' => $i.'@fixture']);
@@ -195,7 +196,7 @@ final class RecoveryWorkTest extends TestCase
     {
         $work = app(RecoveryWork::class);
         foreach ([[1, 'media', 'index', 8], [1, 'media', 'enrichment', 1], [1, 'rar', 'anchor', 1], [2, 'media', 'index', 1]] as $scope => [$group, $profile, $purpose, $count]) {
-            $seed = $work->enqueue(RecoveryStage::Discover, 'fair-'.$scope, 1, 'discover', []);
+            $seed = RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'fair-'.$scope, 1, 'discover', []);
             $bundle = (int) DB::table('obfuscation_recovery_work')->where('id', $seed)->value('bundle_id');
             DB::table('obfuscation_recovery_bundles')->where('id', $bundle)->update(['groups_id' => $group, 'profile' => $profile]);
             for ($i = 0; $i < $count; $i++) {
@@ -214,13 +215,13 @@ final class RecoveryWorkTest extends TestCase
     public function test_revision_change_fences_an_already_running_claim(): void
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Discover, 'bundle-a', 1, 'discover', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'bundle-a', 1, 'discover', []);
         $claim = $work->claim(RecoveryStage::Discover);
         $this->assertNotNull($claim);
-        $work->invalidate('bundle-a', 2);
+        RecoveryWorkFixture::invalidate('bundle-a', 2);
         $this->assertFalse($work->heartbeat($claim));
         $this->assertFalse($work->complete($claim));
-        $work->enqueue(RecoveryStage::Discover, 'bundle-a', 2, 'discover', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'bundle-a', 2, 'discover', []);
         $next = $work->claim(RecoveryStage::Discover);
         $this->assertNotNull($next);
         $this->assertSame(2, $next->revision);

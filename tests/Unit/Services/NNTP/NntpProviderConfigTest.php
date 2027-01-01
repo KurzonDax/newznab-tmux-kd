@@ -125,11 +125,6 @@ final class NntpProviderConfigTest extends TestCase
                 return 'BODY';
             }
 
-            public function statArticle(string $messageId): mixed
-            {
-                return true;
-            }
-
             public function doQuit(bool $force = false): mixed
             {
                 return true;

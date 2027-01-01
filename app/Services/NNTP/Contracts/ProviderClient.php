@@ -33,13 +33,6 @@ interface ProviderClient
     public function fetchArticleBody(string $messageId): mixed;
 
     /**
-     * Does this provider hold the article?
-     *
-     * @return mixed true (exists), false (answered, does not have it), or Error (could not ask).
-     */
-    public function statArticle(string $messageId): mixed;
-
-    /**
      * @return mixed true on success, Error on failure.
      */
     public function doQuit(bool $force = false): mixed;

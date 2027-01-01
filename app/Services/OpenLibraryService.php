@@ -83,16 +83,6 @@ class OpenLibraryService
     }
 
     /**
-     * @return array<string, mixed>|null
-     */
-    public function searchBook(string $query): ?array
-    {
-        $results = $this->searchBooks($query);
-
-        return $results[0] ?? null;
-    }
-
-    /**
      * @return array<int, array<string, mixed>>
      */
     public function searchBooks(string $query): array

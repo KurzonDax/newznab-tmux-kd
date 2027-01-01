@@ -33,8 +33,6 @@ class LocalDbProvider extends AbstractTvProvider
         }
 
         foreach ($res as $index => $release) {
-            $matched = false;
-
             // Parse release name to extract show info
             $showInfo = $this->parseInfo($release->searchname);
 
@@ -84,7 +82,6 @@ class LocalDbProvider extends AbstractTvProvider
                 if ($episodeId !== false && $episodeId > 0) {
                     // Complete match - both show and episode found
                     $this->setVideoIdFound($videoId, $release->id, $episodeId);
-                    $matched = true;
                     $matchedCount++;
 
                     if ($this->echooutput) {
@@ -105,7 +102,6 @@ class LocalDbProvider extends AbstractTvProvider
                 } else {
                     // Series matched but no specific episode located
                     $this->setVideoIdFound($videoId, $release->id, 0);
-                    $matched = true;
                     $seriesMatchedCount++;
 
                     if ($hasEpisodeNumbers || $hasAirdate) {
@@ -134,7 +130,7 @@ class LocalDbProvider extends AbstractTvProvider
                 }
             }
 
-            if (! $matched && $videoId === 0) {
+            if ($videoId === 0) {
                 $notFoundCount++;
                 if ($this->echooutput) {
                     cli()->primaryOver('    → ');

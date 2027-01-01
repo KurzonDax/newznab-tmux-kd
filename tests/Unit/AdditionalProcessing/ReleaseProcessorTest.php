@@ -91,7 +91,6 @@ class ReleaseProcessorTest extends TestCase
         $result = $processor->process($this->makeContext(), $this->mainTempPath);
 
         $this->assertSame(ProcessingOutcome::DeletedBrokenNzb, $result->outcome);
-        $this->assertTrue($result->outcome->isDeleted());
         $this->assertFalse($result->isSuccessful());
         $this->assertSame('NZB not found', $result->reason);
         $this->assertGreaterThan(0.0, $result->elapsedSeconds);
@@ -124,7 +123,6 @@ class ReleaseProcessorTest extends TestCase
         $result = $processor->process($this->makeContext(), $this->mainTempPath);
 
         $this->assertSame(ProcessingOutcome::StorageUnavailable, $result->outcome);
-        $this->assertFalse($result->outcome->isDeleted());
         $this->assertFalse($result->isSuccessful());
     }
 
@@ -296,7 +294,6 @@ class ReleaseProcessorTest extends TestCase
         $result = $processor->process($context, $this->mainTempPath);
 
         $this->assertSame(ProcessingOutcome::DeletedAfterTimeout, $result->outcome);
-        $this->assertTrue($result->outcome->isDeleted());
         $this->assertFalse($result->isSuccessful());
     }
 
@@ -999,8 +996,7 @@ class ReleaseProcessorTest extends TestCase
         $mediaService = Mockery::mock(MediaExtractionService::class);
         foreach ($videos as $name) {
             $mediaService->shouldReceive('processVideoFile')->once()
-                ->with($tmpPath.$name, $context, $tmpPath, Mockery::type(MediaInfoProbeContext::class))
-                ->andReturn([]);
+                ->with($tmpPath.$name, $context, $tmpPath, Mockery::type(MediaInfoProbeContext::class));
         }
 
         $config = $this->makeConfig(['maxNestedLevels' => 2]);
@@ -4125,13 +4121,8 @@ final class RecordingMediaExtractionCalls
         return true;
     }
 
-    /**
-     * @return array{sample: bool, video: bool, mediaInfo: bool}
-     */
-    public function recordProcessVideoFile(string $fileLocation): array
+    public function recordProcessVideoFile(string $fileLocation): void
     {
         $this->processVideoFiles[] = ['path' => $fileLocation, 'data' => (string) file_get_contents($fileLocation)];
-
-        return ['sample' => false, 'video' => false, 'mediaInfo' => false];
     }
 }

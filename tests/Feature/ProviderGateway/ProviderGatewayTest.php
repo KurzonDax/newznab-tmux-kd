@@ -270,7 +270,7 @@ final class ProviderGatewayTest extends TestCase
         $this->assertFalse(Cache::has('fixture_movie_1'));
         $this->assertSame(ProviderOutcome::Rejected, $rejected->outcome);
         $this->assertFalse(Cache::has('fixture_movie_2'));
-        $this->assertTrue($notFound->isNotFound());
+        $this->assertSame(ProviderOutcome::NotFound, $notFound->outcome);
         $this->assertFalse(Cache::get('fixture_movie_3'), 'a not-found answer is stored as false, the shape readers already know');
         $this->assertSame(['title' => 'Film'], $found->value);
         $this->assertSame(['title' => 'Film'], Cache::get('fixture_movie_4'));
@@ -282,8 +282,8 @@ final class ProviderGatewayTest extends TestCase
         // Entries written before the gateway read back the same way.
         Cache::put('fixture_legacy_false', false, 60);
         Cache::put('fixture_legacy_empty', [], 60);
-        $this->assertTrue($gateway->remember('fixture', 'fixture_legacy_false', 60, 60, fn (): ProviderResult => $this->fail('cached'))->isNotFound());
-        $this->assertTrue($gateway->remember('fixture', 'fixture_legacy_empty', 60, 60, fn (): ProviderResult => $this->fail('cached'))->isNotFound());
+        $this->assertSame(ProviderOutcome::NotFound, $gateway->remember('fixture', 'fixture_legacy_false', 60, 60, fn (): ProviderResult => $this->fail('cached'))->outcome);
+        $this->assertSame(ProviderOutcome::NotFound, $gateway->remember('fixture', 'fixture_legacy_empty', 60, 60, fn (): ProviderResult => $this->fail('cached'))->outcome);
     }
 
     #[Test]
@@ -351,7 +351,7 @@ final class ProviderGatewayTest extends TestCase
     public function call_counts_only_exceptions_as_failures(): void
     {
         foreach (range(1, 3) as $call) {
-            $this->assertTrue($this->gateway()->call('fixture', static fn (): bool => false)->isNotFound());
+            $this->assertSame(ProviderOutcome::NotFound, $this->gateway()->call('fixture', static fn (): bool => false)->outcome);
         }
         $this->assertFalse($this->gateway()->isOpen('fixture'));
 

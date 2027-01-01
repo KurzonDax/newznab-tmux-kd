@@ -98,20 +98,6 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
                 shape: 'disc',
             );
         }
-        if ($queryValues['discToc'] !== null) {
-            $requests['disc_toc_lookup'] = $this->descriptor(
-                'discid/-',
-                [
-                    'toc' => $queryValues['discToc'],
-                    'media-format' => 'all',
-                    'inc' => self::DISC_INCLUDES,
-                    'cdstubs' => 'no',
-                    'fmt' => 'json',
-                ],
-                exact: true,
-                shape: 'disc',
-            );
-        }
 
         $lucene = $this->luceneQuery($queryValues);
         if ($lucene !== null) {
@@ -130,7 +116,6 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
         $budget = $this->budget();
         $payloads = $this->fetchMany($endpoint, $requests, $budget);
         $recordings = [];
-        $providerTotal = 0;
 
         foreach ($payloads as $source => $payload) {
             if ($payload === []) {
@@ -154,7 +139,7 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
                 continue;
             }
 
-            if (in_array($source, ['disc_id_lookup', 'disc_toc_lookup'], true)) {
+            if ($source === 'disc_id_lookup') {
                 foreach ($this->normalizer->objects($payload, 'releases') as $release) {
                     array_push($recordings, ...$this->normalizer->recordingsFromRelease($release, $source));
                 }
@@ -162,7 +147,8 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
                 continue;
             }
 
-            $providerTotal = max($providerTotal, $this->normalizer->requiredCount($payload, 'count'));
+            // Shape check: cached payloads skip validatePayload(), so a missing count still throws.
+            $this->normalizer->requiredCount($payload, 'count');
             foreach ($this->normalizer->objects($payload, 'recordings') as $rawRecording) {
                 $recordings[] = $this->normalizer->recording($rawRecording, $source);
             }
@@ -170,11 +156,7 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
 
         $recordings = $this->mergeRecordings($recordings);
 
-        return new RecordingCandidates(
-            $recordings,
-            max($providerTotal, count($recordings)),
-            $this->responseCacheKeys($endpoint, $requests),
-        );
+        return new RecordingCandidates($recordings, $this->responseCacheKeys($endpoint, $requests));
     }
 
     public function releaseCandidatesFor(ReleaseQuery $query): ReleaseCandidates
@@ -203,17 +185,14 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
             return ReleaseCandidates::empty();
         }
 
-        $providerTotal = $this->normalizer->requiredCount($payload, 'count');
+        // Shape check: cached payloads skip validatePayload(), so a missing count still throws.
+        $this->normalizer->requiredCount($payload, 'count');
         $releases = array_map(
             fn (array $release): array => $this->normalizer->releaseCandidate($release, 'release_search'),
             $this->normalizer->objects($payload, 'releases'),
         );
 
-        return new ReleaseCandidates(
-            $releases,
-            max($providerTotal, count($releases)),
-            [$this->cacheKey($endpoint, $request)],
-        );
+        return new ReleaseCandidates($releases, [$this->cacheKey($endpoint, $request)]);
     }
 
     public function releaseGroupCandidatesFor(ReleaseGroupQuery $query): ReleaseGroupCandidates
@@ -456,7 +435,7 @@ final class HttpMusicBrainzGateway implements MusicBrainzGateway
         if ($query['year'] !== null) {
             $clauses[] = 'date:'.$query['year'];
         }
-        foreach (['barcode' => 'barcode', 'catalogNumber' => 'catno', 'label' => 'label'] as $key => $field) {
+        foreach (['barcode' => 'barcode', 'catalogNumber' => 'catno'] as $key => $field) {
             if ($query[$key] !== null) {
                 $clauses[] = sprintf('%s:"%s"', $field, $this->escapeLucene((string) $query[$key]));
             }

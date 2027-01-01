@@ -28,8 +28,6 @@ class Tmux
      */
     public \Closure|\PDO $pdo;
 
-    public mixed $tmux_session;
-
     /**
      * Tmux constructor.
      */
@@ -73,7 +71,6 @@ class Tmux
         // another provider's sockets as this one's -- backbones commonly share port 119/563.
         $needles = array_values(array_filter([
             $ip !== '' && $port !== '' ? $ip.':'.$port : null,
-            $ip !== '' ? $ip.':https' : null,
             $ip !== '' ? $ip : null,
         ]));
         $lines = preg_split('/\R/', $socketSnapshot ?? $this->getSocketSnapshot()) ?: [];
@@ -120,22 +117,6 @@ class Tmux
     /**
      * @return array<string, mixed>
      */
-    public function getListOfPanes(mixed $constants): array
-    {
-        $panes = ['zero' => '', 'one' => '', 'two' => ''];
-        $panes_win_1 = shell_exec("echo `tmux list-panes -t {$constants['tmux_session']}:0 -F '#{pane_title}'`");
-        $panes['zero'] = str_replace("\n", '', explode(' ', $panes_win_1));
-        $panes_win_2 = shell_exec("echo `tmux list-panes -t {$constants['tmux_session']}:1 -F '#{pane_title}'`");
-        $panes['one'] = str_replace("\n", '', explode(' ', $panes_win_2));
-        $panes_win_3 = shell_exec("echo `tmux list-panes -t {$constants['tmux_session']}:2 -F '#{pane_title}'`");
-        $panes['two'] = str_replace("\n", '', explode(' ', $panes_win_3));
-
-        return $panes;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
     public function getConstantSettings(): array
     {
         $settings = [
@@ -165,8 +146,6 @@ class Tmux
             'monitor_delay' => 'monitor',
             'binaries' => 'binaries_run',
             'backfill' => 'backfill',
-            'backfill_qty' => 'backfill_qty',
-            'nzbs' => 'nzbs',
             'post' => 'post',
             'releases' => 'releases_run',
             'fix_names' => 'fix_names',
@@ -190,9 +169,6 @@ class Tmux
             'post_timer_amazon' => 'post_timer_amazon',
             'post_non' => 'post_non',
             'post_timer_non' => 'post_timer_non',
-            'colors_start' => 'colors_start',
-            'colors_end' => 'colors_end',
-            'colors_exc' => 'colors_exc',
             'showquery' => 'show_query',
             'lookupbooks' => 'processbooks',
             'lookupgames' => 'processgames',
@@ -200,7 +176,6 @@ class Tmux
             'lookuptv' => 'processtvrage',
             'lookupanidb' => 'processanime',
             'lookupnfo' => 'processnfo',
-            'lookuppar2' => 'processpar2',
             'maxsizetopostprocess' => 'maxsize_pp',
             'minsizetopostprocess' => 'minsize_pp',
         ];
@@ -212,43 +187,6 @@ class Tmux
                 return [$settingsMap[$item->name] => Settings::convertValue($item->getRawOriginal('value'))];
             })
             ->toArray() + ['is_running' => (int) Settings::isEngineRunning()];
-    }
-
-    public function updateItem(mixed $setting, mixed $value): int
-    {
-        return Settings::query()->where('name', '=', $setting)->update(['value' => $value]);
-    }
-
-    public function microtime_float(): float
-    {
-        [$usec, $sec] = explode(' ', microtime());
-
-        return (float) $usec + (float) $sec;
-    }
-
-    /**
-     * @throws \Exception
-     */
-    public function get_color(mixed $colors_start, mixed $colors_end, mixed $colors_exc): int
-    {
-        // Handle null values with sensible defaults
-        $colors_start = $colors_start ?? 0;
-        $colors_end = $colors_end ?? 255;
-        $colors_exc = $colors_exc ?? '';
-
-        $exception = str_replace('.', '.', $colors_exc);
-        $exceptions = explode(',', $exception);
-        sort($exceptions);
-        $number = random_int($colors_start, $colors_end - \count($exceptions));
-        foreach ($exceptions as $exception) {
-            if ($number >= $exception) {
-                $number++;
-            } else {
-                break;
-            }
-        }
-
-        return $number;
     }
 
     public function relativeTime(mixed $_time): string
@@ -356,16 +294,6 @@ class Tmux
         cli()->info('Tmux scripts are not running!');
 
         return false;
-    }
-
-    /**
-     * @throws \RuntimeException
-     */
-    public function startRunning(): void
-    {
-        if (! $this->isRunning()) {
-            Settings::query()->where(['name' => 'running'])->update(['value' => 1]);
-        }
     }
 
     /**

@@ -39,7 +39,7 @@ class SourceEnvelopeTest extends TestCase
                 ['number' => 2, 'messageid' => 'second@example.invalid', 'bytes' => 100]]);
         $headers = "From: Synthetic Poster\r\nSubject: [01/05] - \"Example.par2\" yEnc (2/2) 100\r\n"
             ."Date: Thu, 01 Jan 2026 12:00:00 +0000\r\nMessage-ID: <second@example.invalid>\r\n";
-        $this->assertSame('<second@example.invalid>', SourceEnvelope::validate($headers, $file, 2)->messageId);
+        $this->assertSame('Synthetic Poster', SourceEnvelope::validate($headers, $file, 2)->poster);
         $this->expectException(UnexpectedValueException::class);
         SourceEnvelope::validate(str_replace('(2/2)', '(1/2)', $headers), $file, 2);
     }
@@ -80,7 +80,6 @@ class SourceEnvelopeTest extends TestCase
         $envelope = SourceEnvelope::validate($headers, $file);
 
         $this->assertSame('Synthetic Poster', $envelope->poster);
-        $this->assertSame('<part@example.invalid>', $envelope->messageId);
         $this->assertSame(1767268800, $envelope->date);
     }
 }

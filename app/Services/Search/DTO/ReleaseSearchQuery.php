@@ -113,8 +113,6 @@ final readonly class ReleaseSearchQuery
             'sort_field' => $this->sortField,
             'sort_dir' => $this->sortDirection,
             'try_fuzzy' => $this->tryFuzzy,
-            'cursor_sort' => $this->cursor?->sortValues,
-            'track_total' => $this->trackTotal,
             'include_documents' => $this->includeDocuments,
             'excluded_movieinfo_id' => $this->excludedMovieinfoId,
             'music_text' => $this->matchMusicText,

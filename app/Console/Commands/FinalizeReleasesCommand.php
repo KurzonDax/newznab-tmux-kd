@@ -25,7 +25,7 @@ class FinalizeReleasesCommand extends Command
             do {
                 $added = $processing->createNZBs(null);
             } while ($added >= $limit);
-            $processing->deleteCollections(null);
+            $processing->deleteCollections();
             $processing->deletedReleasesByGroup();
             $processing->deleteReleases();
             $processing->categorizeReleases(2);

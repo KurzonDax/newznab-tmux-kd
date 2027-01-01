@@ -134,7 +134,7 @@ class ArchiveExtractionServiceTest extends TestCase
             Mockery::mock(Par2Info::class)
         );
 
-        $this->assertSame('IMAGE-DATA', $service->extractSpecificFile('ARCHIVE', 'cover.jpg', sys_get_temp_dir().'/'));
+        $this->assertSame('IMAGE-DATA', $service->extractSpecificFiles('ARCHIVE', ['cover.jpg'], sys_get_temp_dir().'/')['cover.jpg'] ?? null);
     }
 
     #[Test]
@@ -160,7 +160,7 @@ class ArchiveExtractionServiceTest extends TestCase
             },
         );
 
-        $this->assertSame('EXTRACTED-BYTES', $service->extractSpecificFile('ARCHIVE', 'cover.jpg', $tmpPath));
+        $this->assertSame('EXTRACTED-BYTES', $service->extractSpecificFiles('ARCHIVE', ['cover.jpg'], $tmpPath)['cover.jpg'] ?? null);
         $this->assertCount(1, $commands);
         $this->assertStringContainsString('"'.$tmpPath.'archive_', $commands[0]);
         $this->assertSame([], glob($tmpPath.'archive_*') ?: []);

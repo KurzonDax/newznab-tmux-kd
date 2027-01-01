@@ -130,11 +130,6 @@ class TvEpisodeRevisitTest extends TestCase
                 return 'External';
             }
 
-            public function getStatusCode(): int
-            {
-                return 0;
-            }
-
             protected function process(TvProcessingPassable $passable): TvProcessingResult
             {
                 $this->reached = true;
@@ -485,7 +480,6 @@ class TvEpisodeRevisitTest extends TestCase
 
         $this->assertSame(3, $deadlockAttempts);
         $this->assertTrue($pipeline->processedRelease);
-        $this->assertSame(1, $pipeline->getStats()['processed']);
         Log::shouldHaveReceived('warning')
             ->once()
             ->withArgs(static fn (string $message, array $context): bool => str_contains($message, 'TV revisit finalization failed')

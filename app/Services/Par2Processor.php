@@ -23,7 +23,6 @@ use App\Services\Par2Sidecar\SidecarEvidence;
 use App\Services\Releases\ExecutableReleaseDiscardService;
 use dariusiii\rarinfo\Par2Info;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Service responsible for parsing PAR2 data and applying results to releases.

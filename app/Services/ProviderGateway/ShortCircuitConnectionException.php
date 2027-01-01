@@ -13,15 +13,10 @@ use Illuminate\Http\Client\ConnectionException;
 final class ShortCircuitConnectionException extends ConnectionException implements ShortCircuit
 {
     public function __construct(
-        private readonly string $provider,
+        string $provider,
         private readonly ShortCircuitReason $reason,
     ) {
         parent::__construct(sprintf('%s request not sent: %s.', $provider, $reason->value));
-    }
-
-    public function provider(): string
-    {
-        return $this->provider;
     }
 
     public function reason(): ShortCircuitReason

@@ -21,9 +21,6 @@ class RedisMonitorService
 
     private const YELLOW = "\033[1;33m";
 
-    /** @phpstan-ignore classConstant.unused */
-    private const BLUE = "\033[0;34m";
-
     private const MAGENTA = "\033[0;35m";
 
     private const CYAN = "\033[0;36m";
@@ -68,8 +65,6 @@ class RedisMonitorService
     protected int $termWidth;
 
     protected int $boxWidth;
-
-    protected bool $running = true;
 
     /**
      * Create a new RedisMonitorService instance.
@@ -154,12 +149,10 @@ class RedisMonitorService
 
         if (function_exists('pcntl_signal')) {
             pcntl_signal(SIGINT, function () use ($cleanup) {
-                $this->running = false;
                 $cleanup();
                 exit(0);
             });
             pcntl_signal(SIGTERM, function () use ($cleanup) {
-                $this->running = false;
                 $cleanup();
                 exit(0);
             });
@@ -168,7 +161,7 @@ class RedisMonitorService
         // Initial clear
         $this->clearScreen();
 
-        while ($this->running) {
+        while (true) {
             // Check if we should continue
             if ($shouldContinue !== null && ! $shouldContinue()) {
                 break;
@@ -198,7 +191,7 @@ class RedisMonitorService
 
             // Sleep in small increments to be responsive to signals
             $sleepTime = $this->refreshInterval;
-            while ($sleepTime > 0 && $this->running) {
+            while ($sleepTime > 0) {
                 sleep(1);
                 $sleepTime--;
 

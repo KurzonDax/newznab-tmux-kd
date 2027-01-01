@@ -33,7 +33,6 @@ final readonly class AdditionalWorkPlan
         public ?string $mediaInfoSourceFilename = null,
         public array $archiveCandidates = [],
         public array $unknownPayloadCandidates = [],
-        public int $bookFileCount = 0,
         public bool $bookFlood = false,
         public int $duplicateMessageIdCount = 0,
         public array $unsupportedReasons = [],

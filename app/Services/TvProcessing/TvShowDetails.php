@@ -35,15 +35,6 @@ final class TvShowDetails
     public const int STATUS_ENDED = 2;
 
     /**
-     * TMDB's sixteen TV genres, by name.
-     */
-    private const array TMDB_TV_GENRES = [
-        'Action & Adventure', 'Animation', 'Comedy', 'Crime', 'Documentary', 'Drama', 'Family',
-        'Kids', 'Mystery', 'News', 'Reality', 'Sci-Fi & Fantasy', 'Soap', 'Talk',
-        'War & Politics', 'Western',
-    ];
-
-    /**
      * TMDB genre names stored as other titles; every other name is stored unchanged.
      */
     private const array GENRE_MAP = [
@@ -63,21 +54,6 @@ final class TvShowDetails
     ];
 
     public function __construct(private readonly TmdbClient $tmdb, private readonly PeopleRows $people) {}
-
-    /**
-     * The genre titles TMDB's TV genres are stored as.
-     *
-     * @return list<string>
-     */
-    public static function tvGenreTitles(): array
-    {
-        $titles = [];
-        foreach (self::TMDB_TV_GENRES as $name) {
-            array_push($titles, ...self::genreTitles($name));
-        }
-
-        return array_values(array_unique($titles));
-    }
 
     public function refreshIfDue(int $videosId): void
     {

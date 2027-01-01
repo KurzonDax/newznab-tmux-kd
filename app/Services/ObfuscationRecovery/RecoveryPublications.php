@@ -140,10 +140,4 @@ final class RecoveryPublications
             ->whereNull('deleted_at')
             ->update(['deleted_at' => now(), 'state' => DB::raw("CASE WHEN state IN ('absorbed', 'duplicate_policy_discarded') THEN state ELSE 'tombstoned' END"), 'updated_at' => now()]);
     }
-
-    public function tombstone(int $publicationId): void
-    {
-        DB::table('obfuscation_recovery_publications')->where('id', $publicationId)
-            ->whereNull('deleted_at')->update(['deleted_at' => now(), 'state' => 'tombstoned', 'updated_at' => now()]);
-    }
 }

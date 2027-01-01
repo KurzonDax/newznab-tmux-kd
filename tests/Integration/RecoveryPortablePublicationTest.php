@@ -101,7 +101,7 @@ final class RecoveryPortablePublicationTest extends TestCase
             4000000000, 4000000000 + 2 * (count($headers) - 1), HeaderScanDirection::Head, 1);
         $parsed = (new HeaderParser($policy))->parse($headers, 'alt.binaries.fixture');
         $report = (new RecoveryCapture(RecoveryConfig::fromSettings(), $policy))->capture(new RecoveryCaptureBatch($headers, $parsed['headers']), $context);
-        $this->assertSame(125, $report->captured);
+        $this->assertSame(125, DB::table('obfuscation_recovery_headers')->count());
         $this->assertTrue($report->coverageComplete);
         $cacheRoot = $this->makeTempDirectory('combined-cache');
         $bindCache = function () use ($cacheRoot): void {
@@ -134,7 +134,7 @@ final class RecoveryPortablePublicationTest extends TestCase
                             posix_kill(getmypid(), SIGKILL);
                         }
                     });
-                    app(RecoveryScheduler::class)->download();
+                    app(RecoveryScheduler::class)->downloadDetailed();
                     exit(2);
                 }
                 pcntl_waitpid($pid, $status);
@@ -150,7 +150,7 @@ final class RecoveryPortablePublicationTest extends TestCase
                 DB::table('obfuscation_recovery_work')->where('status', 'claimed')->update([...$prior->columns('claim_owner_'), 'claim_expires_at' => now()->subSecond()]);
                 $crashed = true;
             } else {
-                $this->assertNotSame('worker_failure', app(RecoveryScheduler::class)->download());
+                $this->assertNotSame('worker_failure', app(RecoveryScheduler::class)->downloadDetailed()['outcome']);
             }
             $media = DB::table('obfuscation_recovery_bundles')->where('profile', RecoveryAlgorithm::Media->value)->where('state', 'ready')->first();
             if (! $late && $media !== null) {

@@ -18,9 +18,6 @@ final class PartHandler
     /** @var list<PartRow> Pending parts to insert */
     private array $parts = [];
 
-    /** @var list<int|string> Part numbers successfully inserted */
-    private array $insertedPartNumbers = [];
-
     /** @var list<int|string> Part numbers that failed to insert */
     private array $failedPartNumbers = [];
 
@@ -46,13 +43,9 @@ final class PartHandler
      */
     private bool $insertFailed = false;
 
-    /** @phpstan-ignore property.onlyWritten */
-    private bool $addToPartRepair;
-
-    public function __construct(int $chunkSize = 500, bool $addToPartRepair = true)
+    public function __construct(int $chunkSize = 500)
     {
         $this->chunkSize = max(1, $chunkSize);
-        $this->addToPartRepair = $addToPartRepair;
     }
 
     /**
@@ -61,20 +54,11 @@ final class PartHandler
     public function reset(): void
     {
         $this->parts = [];
-        $this->insertedPartNumbers = [];
         $this->failedPartNumbers = [];
         $this->touchedBinaryIds = [];
         $this->storedByBinary = [];
         $this->lastException = null;
         $this->insertFailed = false;
-    }
-
-    /**
-     * Set whether to add failed parts to repair queue.
-     */
-    public function setAddToPartRepair(bool $value): void
-    {
-        $this->addToPartRepair = $value;
     }
 
     /**
@@ -158,10 +142,6 @@ final class PartHandler
         }
 
         if ($insertedCount === \count($parts)) {
-            foreach ($parts as $part) {
-                $this->insertedPartNumbers[] = $part['number'];
-            }
-
             $this->parts = [];
 
             return true;
@@ -410,16 +390,6 @@ final class PartHandler
     public function getStoredByBinary(): array
     {
         return $this->storedByBinary;
-    }
-
-    /**
-     * Get numbers of successfully inserted parts.
-     *
-     * @return list<int|string>
-     */
-    public function getInsertedNumbers(): array
-    {
-        return $this->insertedPartNumbers;
     }
 
     /**

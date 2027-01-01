@@ -355,8 +355,7 @@ final readonly class MusicIdentityResolver
         $candidate = $evaluation->candidate;
         $signals = $candidate->signals;
         $hasValidatedRelease = $this->hasExactSignal($signals, CandidateSignalKind::EmbeddedReleaseId);
-        $hasExactDisc = $this->hasExactSignal($signals, CandidateSignalKind::DiscId)
-            || $this->hasExactSignal($signals, CandidateSignalKind::DiscToc);
+        $hasExactDisc = $this->hasExactSignal($signals, CandidateSignalKind::DiscId);
         $hasEditionEvidence = $hasValidatedRelease
             || $hasExactDisc
             || $this->hasExactSignal($signals, CandidateSignalKind::Barcode)

@@ -30,7 +30,6 @@ class AdditionalWorkPlannerTest extends TestCase
             jpgMessageIds: ['<jpg>'],
             archiveCandidates: [$archive],
             unknownPayloadCandidates: [$candidate],
-            bookFileCount: 4,
             bookFlood: true,
             duplicateMessageIdCount: 5,
             unsupportedReasons: ['book-flood'],
@@ -53,7 +52,6 @@ class AdditionalWorkPlannerTest extends TestCase
         $this->assertSame(['<jpg>'], $updated->jpgMessageIds);
         $this->assertSame([$archive], $updated->archiveCandidates);
         $this->assertSame([$candidate], $updated->unknownPayloadCandidates);
-        $this->assertSame(4, $updated->bookFileCount);
         $this->assertTrue($updated->bookFlood);
         $this->assertSame(5, $updated->duplicateMessageIdCount);
         $this->assertSame(['book-flood'], $updated->unsupportedReasons);
@@ -322,7 +320,6 @@ class AdditionalWorkPlannerTest extends TestCase
 
         $plan = $planner->plan($contents, 'alt.binaries.books');
 
-        $this->assertSame(81, $plan->bookFileCount);
         $this->assertTrue($plan->bookFlood);
         $this->assertSame(['book-flood', 'no-supported-candidates'], $plan->unsupportedReasons);
     }
@@ -340,6 +337,26 @@ class AdditionalWorkPlannerTest extends TestCase
 
             $this->assertSame([$messageId], $plan->jpgMessageIds, $filename.' should be selected');
         }
+    }
+
+    #[Test]
+    public function it_does_not_treat_sample_in_the_release_title_as_a_sample_file(): void
+    {
+        $planner = new AdditionalWorkPlanner($this->makeConfig([
+            'processMediaInfo' => true,
+            'processThumbnails' => true,
+            'segmentsToDownload' => 2,
+        ]));
+
+        $plan = $planner->plan([
+            [
+                'title' => 'The.Sample.2026.1080p.WEB-DL.mkv" yEnc (1/3)',
+                'segments' => ['main-1', 'main-2', 'main-3'],
+            ],
+        ], 'alt.binaries.movies');
+
+        $this->assertSame([], $plan->sampleMessageIds);
+        $this->assertSame(['main-1', 'main-2'], $plan->mediaInfoMessageIds);
     }
 
     #[Test]
@@ -374,7 +391,6 @@ class AdditionalWorkPlannerTest extends TestCase
             ],
             array_map(static fn (ArchiveCandidate $candidate): string => $candidate->title, $plan->archiveCandidates),
         );
-        $this->assertSame(1, $plan->bookFileCount);
     }
 
     #[Test]

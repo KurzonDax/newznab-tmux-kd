@@ -128,12 +128,8 @@ final class RecoveryPar2
         if ((strlen($checks) - 16) % 20 !== 0 || intdiv(strlen($checks) - 16, 20) !== $slices) {
             throw new InvalidArgumentException('invalid_par2_slice_inventory');
         }
-        $sliceChecks = [];
-        for ($index = 0; $index < $slices; $index++) {
-            $sliceChecks[] = ['md5' => substr($checks, 16 + $index * 20, 16), 'crc32' => substr($checks, 32 + $index * 20, 4)];
-        }
 
-        return new RecoveryProtectedFile($id, $filename, $size, $md5, $prefix, $sliceChecks);
+        return new RecoveryProtectedFile($id, $filename, $size, $md5, $prefix);
     }
 
     private function uint64(string $bytes): int

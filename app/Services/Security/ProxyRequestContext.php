@@ -19,26 +19,18 @@ final readonly class ProxyRequestContext
         public string $userAgent,
         public ?string $apiToken,
         public ?string $referer,
-        public bool $isDownload,
-        public bool $isSearch,
     ) {}
 
     /**
      * Build a context from the incoming request.
-     *
-     * The middleware already knows whether the request is a download or a
-     * search (it computes those to decide the existing UA fast path), so those
-     * flags are passed in rather than recomputed here.
      */
-    public static function fromRequest(Request $request, bool $isDownload, bool $isSearch): self
+    public static function fromRequest(Request $request): self
     {
         return new self(
             clientIp: (string) ($request->ip() ?? ''),
             userAgent: $request->userAgent() ?? '',
             apiToken: self::extractApiToken($request),
             referer: $request->headers->get('referer'),
-            isDownload: $isDownload,
-            isSearch: $isSearch,
         );
     }
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\AdditionalProcessing;
 
 use App\Enums\NzbParseFailure;
-use App\Services\AdditionalProcessing\Config\ProcessingConfiguration;
 use App\Services\CollectionReconciliation\PostingPublication;
 use App\Services\Nzb\NzbParserService;
 use App\Services\Nzb\NzbPassword;
@@ -15,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Service for parsing NZB file contents and extracting file metadata.
- * Handles NZB repair, file listing, and message ID extraction.
+ * Handles NZB repair and file listing.
  */
 class NzbContentParser
 {
@@ -177,105 +176,5 @@ class NzbContentParser
         }
 
         return $fixed;
-    }
-
-    /**
-     * Process NZB contents to extract message IDs for different file types.
-     *
-     * @param  list<array<string, mixed>>  $nzbContents
-     * @return array{
-     *     hasCompressedFile: bool,
-     *     sampleMessageIDs: list<string>,
-     *     jpgMessageIDs: list<string>,
-     *     mediaInfoMessageIDs: list<string>,
-     *     bookFileCount: int
-     * }
-     */
-    public function extractMessageIDs(
-        array $nzbContents,
-        string $groupName,
-        ProcessingConfiguration $config
-    ): array {
-        $result = [
-            'hasCompressedFile' => false,
-            'sampleMessageIDs' => [],
-            'jpgMessageIDs' => [],
-            'mediaInfoMessageIDs' => [],
-            'bookFileCount' => 0,
-        ];
-
-        foreach ($nzbContents as $file) {
-            try {
-                $title = $file['title'] ?? '';
-                $segments = $file['segments'] ?? [];
-
-                // Skip support/nfo files
-                if (preg_match('/(?:'.$config->supportFileRegex.'|nfo\\b|inf\\b|ofn\\b)($|[ ")]|-])(?!.{20,})/i', $title)) {
-                    continue;
-                }
-
-                // Compressed file detection
-                $isArchive = PostedFileClassifier::containsArchiveCandidate($title);
-                if (! $result['hasCompressedFile'] && $isArchive) {
-                    $result['hasCompressedFile'] = true;
-                }
-
-                // Look for a video sample (not an image)
-                if ($config->processThumbnails && empty($result['sampleMessageIDs']) && ! empty($segments)
-                    && PostedFileClassifier::isExplicitVideoSample($title, $config->videoFileRegex)
-                ) {
-                    $result['sampleMessageIDs'] = $this->extractSegments($segments, $config->segmentsToDownload);
-                }
-
-                // Look for a JPG picture (not a CD cover)
-                if ($config->processJPGSample && empty($result['jpgMessageIDs']) && ! empty($segments)
-                    && ! preg_match('/flac|lossless|mp3|music|inner-sanctum|sound/i', $groupName)
-                    && PostedFileClassifier::matchesTerminalExtension($title, '\.(?:jpe?g|png|webp)')
-                ) {
-                    $result['jpgMessageIDs'] = $this->extractSegments($segments, $config->segmentsToDownload);
-                }
-
-                // Look for the main video file for MediaInfo and preview extraction.
-                if ($config->processMediaInfo && empty($result['mediaInfoMessageIDs']) && ! empty($segments)
-                    && ! PostedFileClassifier::isExplicitVideoSample($title, $config->videoFileRegex)
-                    && PostedFileClassifier::matchesTerminalExtension($title, $config->videoFileRegex)
-                ) {
-                    $result['mediaInfoMessageIDs'] = $this->extractSegments($segments, $config->segmentsToDownload);
-                }
-
-                // Count book files
-                if (preg_match($config->ignoreBookRegex, $title)) {
-                    $result['bookFileCount']++;
-                }
-            } catch (\ErrorException $e) {
-                Log::debug($e->getMessage(), ['exception' => $e]);
-            }
-        }
-
-        return $result;
-    }
-
-    /**
-     * Extract segment message IDs up to a limit.
-     *
-     * @param  array<int|string, mixed>  $segments
-     * @return list<string>
-     */
-    private function extractSegments(array $segments, int $limit): array
-    {
-        $ids = [];
-        foreach (array_slice(array_values($segments), 0, max(0, $limit)) as $segment) {
-            $ids[] = (string) $segment;
-        }
-
-        return $ids;
-    }
-
-    /**
-     * Get the NZB path for a GUID.
-     */
-    public function getNzbPath(string $guid): string|false
-    {
-        return $this->nzb->nzbPath($guid);
     }
 }

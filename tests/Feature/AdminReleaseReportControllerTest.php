@@ -238,41 +238,11 @@ class AdminReleaseReportControllerTest extends TestCase
     }
 
     /**
-     * Test that ReleaseBrowseService includes resolved status in report query.
-     */
-    public function test_browse_service_includes_resolved_status(): void
-    {
-        $servicePath = app_path('Services/Releases/ReleaseBrowseService.php');
-
-        $this->assertFileExists($servicePath);
-
-        $content = file_get_contents($servicePath);
-
-        // Check that the active report count includes resolved status.
-        $this->assertStringContainsString("status IN ('pending', 'reviewed', 'resolved')", $content);
-    }
-
-    /**
      * Test that ReleaseSearchService includes resolved status in report query.
      */
     public function test_search_service_includes_resolved_status(): void
     {
         $servicePath = app_path('Services/Releases/ReleaseSearchService.php');
-
-        $this->assertFileExists($servicePath);
-
-        $content = file_get_contents($servicePath);
-
-        // Check that the active report count includes resolved status.
-        $this->assertStringContainsString("status IN ('pending', 'reviewed', 'resolved')", $content);
-    }
-
-    /**
-     * Test that ReleaseBrowseService includes resolved status in report query.
-     */
-    public function test_release_browse_service_includes_resolved_status(): void
-    {
-        $servicePath = app_path('Services/Releases/ReleaseBrowseService.php');
 
         $this->assertFileExists($servicePath);
 
@@ -373,8 +343,6 @@ class AdminReleaseReportControllerTest extends TestCase
         $this->assertStringContainsString('data-report-note', $detailsView);
         $this->assertStringContainsString('A staff response was posted.', $detailsView);
         $this->assertStringContainsString('total_report_count', $browseService);
-        $this->assertStringContainsString('latest_report_description', $browseService);
-        $this->assertStringContainsString('all_report_reasons', $browseService);
         $this->assertStringContainsString('report_response_count', $browseService);
         $this->assertStringContainsString('response_is_public = 1', $browseService);
     }

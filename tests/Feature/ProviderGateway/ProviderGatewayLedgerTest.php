@@ -68,11 +68,11 @@ final class ProviderGatewayLedgerTest extends TestCase
         Http::fake(['api.themoviedb.org/*' => Http::sequence()->push([], 503)->push(['id' => 123], 200)]);
         $client = new TmdbClient;
 
-        RecoveryCatalog::run(1, fn (): ?array => $client->getMovie(123));
+        RecoveryCatalog::run(1, fn (): ?array => $client->movie(123)->value);
         foreach (range(1, 3) as $failure) {
             app(ProviderGateway::class)->report('tmdb', ProviderOutcome::Unavailable);
         }
-        $this->assertNull(RecoveryCatalog::run(1, fn (): ?array => $client->getMovie(456)));
+        $this->assertNull(RecoveryCatalog::run(1, fn (): ?array => $client->movie(456)->value));
 
         $this->assertSame([
             ['api.themoviedb.org', 'http', 'http_failure', 503],

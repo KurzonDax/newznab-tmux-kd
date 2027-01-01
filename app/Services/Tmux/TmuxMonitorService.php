@@ -42,8 +42,6 @@ class TmuxMonitorService
 
     protected int $iterations = 1;
 
-    protected bool $shouldContinue = true;
-
     protected float $lastOperationalRefreshAt = 0.0;
 
     protected float $lastSlowRefreshAt = 0.0;
@@ -63,9 +61,6 @@ class TmuxMonitorService
         // A tmux restart after a fix starts every pane's failure history clean.
         $this->supervisor()->reset();
 
-        $this->runVar['paths']['misc'] = base_path().'/misc/';
-        $this->runVar['paths']['cli'] = base_path().'/cli/';
-
         $this->runVar['constants'] = $this->tmux->getConstantSettings();
         $this->runVar['settings'] = $this->tmux->getMonitorSettings();
         $this->runVar['connections'] = $this->tmux->getConnectionsInfo();
@@ -75,28 +70,10 @@ class TmuxMonitorService
 
         // Initialize counts
         $this->runVar['counts'] = [
-            'iterations' => 1,
             'now' => $this->defaultCountValues(),
             'start' => $this->defaultCountValues(),
             'diff' => $this->defaultDiffValues(),
             'percent' => $this->defaultPercentValues(),
-        ];
-
-        // Parse fix_crap setting into an array
-        $fixCrapSetting = $this->runVar['settings']['fix_crap'] ?? '';
-        $fixCrapTypes = ! empty($fixCrapSetting)
-            ? (is_array($fixCrapSetting) ? $fixCrapSetting : explode(',', $fixCrapSetting))
-            : [];
-        $fixCrapTypes = array_filter($fixCrapTypes);
-
-        $this->runVar['modsettings'] = [
-            'fix_crap' => $fixCrapTypes,
-            'fc' => [
-                'num' => 0,
-                'max' => count($fixCrapTypes),
-                'time' => 'full',
-                'firstrun' => true,
-            ],
         ];
 
         return $this->runVar;
@@ -113,24 +90,12 @@ class TmuxMonitorService
 
         return [
             'timer1' => $now,
-            'timer2' => $now,
             'timer3' => $now,
-            'timer4' => $now,
-            'timer5' => $now,
             'query' => [
                 'tmux_time' => 0,
-                'split_time' => 0,
                 'init_time' => 0,
-                'proc1_time' => 0,
                 'proc2_time' => 0,
-                'proc3_time' => 0,
-                'split1_time' => 0,
-                'init1_time' => 0,
-                'proc11_time' => 0,
-                'proc21_time' => 0,
-                'proc31_time' => 0,
                 'tpg_time' => 0,
-                'tpg1_time' => 0,
             ],
             'newOld' => [
                 'newestrelname' => '',
@@ -156,7 +121,6 @@ class TmuxMonitorService
         if ($this->refreshIsDue($this->lastOperationalRefreshAt, $monitorDelay, $now)) {
             $this->refreshOperationalStatistics();
             $this->lastOperationalRefreshAt = $now;
-            $this->runVar['timers']['timer2'] = (int) $now;
             $statisticsChanged = true;
         }
 
@@ -297,7 +261,6 @@ class TmuxMonitorService
      */
     protected function getProcessCounts(): void
     {
-        $timer = microtime(true);
         $this->runVar['counts']['now']['work'] = $this->runVar['counts']['now']['work'] ?? 0;
         $this->runVar['counts']['now']['work_available'] = $this->runVar['counts']['now']['work_available'] ?? 0;
 
@@ -636,28 +599,11 @@ class TmuxMonitorService
     }
 
     /**
-     * Update the monitor display
-     */
-    public function updateDisplay(): void
-    {
-        // This would output to terminal - implementation depends on TmuxOutput
-        // For now, we'll just log basic info
-        if ($this->iterations % 10 === 0) {
-            logger()->info('Tmux Monitor', [
-                'iteration' => $this->iterations,
-                'total_work' => $this->runVar['counts']['now']['total_work'] ?? 0,
-                'collections' => $this->runVar['counts']['now']['collections_table'] ?? 0,
-            ]);
-        }
-    }
-
-    /**
      * Increment iteration counter
      */
     public function incrementIteration(): void
     {
         $this->iterations++;
-        $this->runVar['counts']['iterations'] = $this->iterations;
     }
 
     /**
@@ -667,23 +613,7 @@ class TmuxMonitorService
     {
         $exitFlag = (int) Settings::settingValue('exit');
 
-        if ($exitFlag === 0) {
-            return true;
-        }
-
-        $this->shouldContinue = false;
-
-        return false;
-    }
-
-    /**
-     * Get current run variables
-     *
-     * @return array<string, mixed>
-     */
-    public function getRunVar(): array
-    {
-        return $this->runVar;
+        return $exitFlag === 0;
     }
 
     /**

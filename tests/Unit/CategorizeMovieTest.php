@@ -20,7 +20,6 @@ class CategorizeMovieTest extends TestCase
     {
         $context = new ReleaseContext(
             releaseName: 'Example.Feature.(1986).{tmdb-123456}.-.[DVD][AC3.2.0][XviD]-GROUP',
-            groupId: 0,
             groupName: 'alt.binaries.boneless',
             categorizeForeign: true,
             catWebDL: false,
@@ -39,7 +38,7 @@ class CategorizeMovieTest extends TestCase
     #[DataProvider('movieFormatNames')]
     public function test_standalone_format_tags_respect_movie_subcategory_precedence(string $name, int $expectedCategory): void
     {
-        $context = new ReleaseContext(releaseName: $name, groupId: 0, catWebDL: false);
+        $context = new ReleaseContext(releaseName: $name, catWebDL: false);
 
         $this->assertSame($expectedCategory, (new MovieCategorizer)->categorize($context)->categoryId);
 
@@ -98,7 +97,7 @@ class CategorizeMovieTest extends TestCase
     #[DataProvider('nonFormatNames')]
     public function test_format_substrings_are_not_movie_evidence(string $name): void
     {
-        $context = new ReleaseContext(releaseName: $name, groupId: 0);
+        $context = new ReleaseContext(releaseName: $name);
 
         $this->assertFalse((new MovieCategorizer)->categorize($context)->isSuccessful());
     }
@@ -117,7 +116,7 @@ class CategorizeMovieTest extends TestCase
     #[DataProvider('guardedFormatNames')]
     public function test_bracketed_formats_do_not_bypass_movie_pipe_skip_rules(string $name): void
     {
-        $context = new ReleaseContext(releaseName: $name, groupId: 0);
+        $context = new ReleaseContext(releaseName: $name);
 
         $this->assertTrue((new MovieCategorizer)->shouldSkip($context));
 
@@ -147,7 +146,6 @@ class CategorizeMovieTest extends TestCase
     {
         $context = new ReleaseContext(
             releaseName: 'Kingdom Of the Planet of the Apes (2024) English (1080p DS4K WEB-Rip Itunes x265 HEVC 10Bit DDP5.1 Esub - R3TiR3D).mkv',
-            groupId: 0,
         );
         $passable = new CategorizationPassable($context, debug: true);
 
@@ -162,7 +160,6 @@ class CategorizeMovieTest extends TestCase
     {
         $context = new ReleaseContext(
             releaseName: 'Example(2024)1080p.x264.mkv',
-            groupId: 0,
         );
         $passable = (new MoviePipe)->handle(
             new CategorizationPassable($context),
@@ -176,7 +173,6 @@ class CategorizeMovieTest extends TestCase
     {
         $context = new ReleaseContext(
             releaseName: 'Artist - Album (2023) [FLAC] [24bit 96kHz]',
-            groupId: 0,
         );
         $passable = (new MusicPipe)->handle(
             new CategorizationPassable($context),
@@ -188,7 +184,7 @@ class CategorizeMovieTest extends TestCase
 
     public function test_genuine_vbr_mp3_release_stays_in_mp3_category(): void
     {
-        $context = new ReleaseContext(releaseName: 'Artist - Album (2023) MP3 VBR WEB', groupId: 0);
+        $context = new ReleaseContext(releaseName: 'Artist - Album (2023) MP3 VBR WEB');
         $passable = (new MusicPipe)->handle(
             new CategorizationPassable($context),
             fn (CategorizationPassable $result): CategorizationPassable => $result,
@@ -199,7 +195,7 @@ class CategorizeMovieTest extends TestCase
 
     public function test_genuine_soundtrack_release_stays_in_other_music_category(): void
     {
-        $context = new ReleaseContext(releaseName: 'Movie Original Soundtrack (2024)', groupId: 0);
+        $context = new ReleaseContext(releaseName: 'Movie Original Soundtrack (2024)');
         $passable = (new MusicPipe)->handle(
             new CategorizationPassable($context),
             fn (CategorizationPassable $result): CategorizationPassable => $result,
@@ -233,7 +229,7 @@ class CategorizeMovieTest extends TestCase
     #[DataProvider('ambiguousNonMusicTokenProvider')]
     public function test_ambiguous_music_tokens_in_non_music_titles_do_not_categorize_as_music(string $releaseName): void
     {
-        $context = new ReleaseContext(releaseName: $releaseName, groupId: 0);
+        $context = new ReleaseContext(releaseName: $releaseName);
         $passable = (new MusicPipe)->handle(
             new CategorizationPassable($context),
             fn (CategorizationPassable $result): CategorizationPassable => $result,
@@ -256,7 +252,7 @@ class CategorizeMovieTest extends TestCase
     #[DataProvider('genuineEpYearProvider')]
     public function test_genuine_ep_year_tokens_stay_in_other_music(string $releaseName): void
     {
-        $context = new ReleaseContext(releaseName: $releaseName, groupId: 0);
+        $context = new ReleaseContext(releaseName: $releaseName);
         $passable = (new MusicPipe)->handle(
             new CategorizationPassable($context),
             fn (CategorizationPassable $result): CategorizationPassable => $result,
@@ -282,7 +278,7 @@ class CategorizeMovieTest extends TestCase
     {
         // Built the way CategorizationPipeline hands names to its pipes: cleaned, with the raw name kept.
         $cleanedName = (new ObfuscatedSubjectExtractor)->extract($releaseName) ?? $releaseName;
-        $context = new ReleaseContext(releaseName: $cleanedName, groupId: 0, preExtractionName: $releaseName);
+        $context = new ReleaseContext(releaseName: $cleanedName, preExtractionName: $releaseName);
         $passable = (new MusicPipe)->handle(
             new CategorizationPassable($context),
             fn (CategorizationPassable $result): CategorizationPassable => $result,
@@ -305,7 +301,7 @@ class CategorizeMovieTest extends TestCase
     #[DataProvider('genuineBitrateTaggedMp3Provider')]
     public function test_genuine_bitrate_tagged_music_stays_in_mp3_category(string $releaseName): void
     {
-        $context = new ReleaseContext(releaseName: $releaseName, groupId: 0);
+        $context = new ReleaseContext(releaseName: $releaseName);
         $passable = (new MusicPipe)->handle(
             new CategorizationPassable($context),
             fn (CategorizationPassable $result): CategorizationPassable => $result,

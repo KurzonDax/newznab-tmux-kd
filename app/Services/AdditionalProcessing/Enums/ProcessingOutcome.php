@@ -35,14 +35,6 @@ enum ProcessingOutcome: string
         };
     }
 
-    public function isDeleted(): bool
-    {
-        return match ($this) {
-            self::DeletedAfterTimeout, self::DeletedBrokenNzb, self::Discarded => true,
-            default => false,
-        };
-    }
-
     public function isEnvironmentalFailure(): bool
     {
         return match ($this) {

@@ -38,12 +38,8 @@ final class AdditionalCandidateQuery
 
     /**
      * Aliases of {@see ReleaseClaimant}'s, kept because callers across the
-     * codebase already reach for them here. Per-cycle concurrency is governed by
-     * the `postthreads` setting inside {@see PostProcessRunner::runPostProcess()},
-     * so no separate fan-out setting is needed.
+     * codebase already reach for them here.
      */
-    public const int BUCKET_LIMIT = ReleaseClaimant::BUCKET_LIMIT;
-
     public const string CLAIMED_AT_COLUMN = ReleaseClaimant::CLAIMED_AT_COLUMN;
 
     public const string CLAIM_TOKEN_COLUMN = ReleaseClaimant::CLAIM_TOKEN_COLUMN;
@@ -158,29 +154,6 @@ final class AdditionalCandidateQuery
     }
 
     /**
-     * Return up to {@see self::BUCKET_LIMIT} distinct GUID first-characters
-     * that have at least one release matching the candidate predicates.
-     *
-     * The fan-out is capped at 16 because `leftguid` is a single hex digit.
-     * Worker concurrency is then capped further by the `postthreads` setting
-     * in {@see PostProcessRunner::runPostProcess()}.
-     *
-     * @return array<int, string>
-     */
-    public static function bucketChars(?int $limit = null): array
-    {
-        $effectiveLimit = $limit !== null && $limit > 0
-            ? min($limit, self::BUCKET_LIMIT)
-            : self::BUCKET_LIMIT;
-
-        return array_slice(
-            array_column(self::availableBucketCounts(), 'bucket'),
-            0,
-            $effectiveLimit,
-        );
-    }
-
-    /**
      * Return available candidate counts keyed by GUID bucket.
      *
      * @return list<array{bucket: string, count: int}>
@@ -206,15 +179,6 @@ final class AdditionalCandidateQuery
     public static function backlogCounts(): array
     {
         return ReleaseClaimant::backlogCounts(static fn () => self::baseBuilder(includeClaimed: true));
-    }
-
-    /**
-     * True when there is at least one candidate release anywhere (any char).
-     * Used by the drain command to know when to stop looping.
-     */
-    public static function hasAnyCandidate(): bool
-    {
-        return self::baseBuilder()->limit(1)->exists();
     }
 
     /**

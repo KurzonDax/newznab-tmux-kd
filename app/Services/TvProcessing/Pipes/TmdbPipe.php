@@ -23,11 +23,6 @@ class TmdbPipe extends AbstractExternalTvProviderPipe
         return 'TMDB';
     }
 
-    public function getStatusCode(): int
-    {
-        return -2; // PROCESS_TMDB
-    }
-
     /**
      * Get or create the TMDB instance.
      */

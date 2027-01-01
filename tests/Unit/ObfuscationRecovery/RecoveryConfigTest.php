@@ -78,6 +78,5 @@ class RecoveryConfigTest extends TestCase
         $this->assertSame(20 * 1048576, $config->mediaCandidateBytes);
         $this->assertSame(40 * 1048576, $config->rarCandidateBytes);
         $this->assertSame(4 * 1048576, $config->enrichmentReleaseBytes);
-        $this->assertSame(200, $config->configuredValues['obfuscation_recovery_media_candidate_mib']);
     }
 }

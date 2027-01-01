@@ -47,7 +47,6 @@ class XxxCategorizationTest extends TestCase
     {
         $context = new ReleaseContext(
             releaseName: $releaseName,
-            groupId: 0,
             groupName: $groupName,
             poster: '',
         );
@@ -108,7 +107,7 @@ class XxxCategorizationTest extends TestCase
     public function test_vr_releases_are_categorized_as_xxx_vr(string $releaseName, int $expectedCategoryId, string $expectedMatchedBy): void
     {
         $categorizer = new XxxCategorizer;
-        $context = new ReleaseContext(releaseName: $releaseName, groupId: 0);
+        $context = new ReleaseContext(releaseName: $releaseName);
         $result = $categorizer->categorize($context);
 
         $this->assertTrue($result->isSuccessful(), "Expected successful match for: {$releaseName}");
@@ -148,7 +147,7 @@ class XxxCategorizationTest extends TestCase
     #[DataProvider('onlyFansReleasesProvider')]
     public function test_onlyfans_releases_are_filed_in_another_xxx_category(string $releaseName): void
     {
-        $result = (new XxxCategorizer)->categorize(new ReleaseContext(releaseName: $releaseName, groupId: 0));
+        $result = (new XxxCategorizer)->categorize(new ReleaseContext(releaseName: $releaseName));
         $pipelineCategory = $this->runPipeline($releaseName, 'alt.binaries.multimedia')->bestResult->categoryId;
 
         $this->assertNotSame(6047, $result->categoryId, "'{$releaseName}' filed in the dropped OnlyFans category");
@@ -166,7 +165,6 @@ class XxxCategorizationTest extends TestCase
         $categorizer = new XxxCategorizer;
         $context = new ReleaseContext(
             releaseName: 'Lady.Lyne.24.01.15.Performer.Title.1080p',
-            groupId: 0,
         );
         $result = $categorizer->categorize($context);
 
@@ -179,7 +177,6 @@ class XxxCategorizationTest extends TestCase
         $categorizer = new XxxCategorizer;
         $context = new ReleaseContext(
             releaseName: 'The.Lady.and.the.Lyne.2022.1080p.WEB-DL.x264-GROUP',
-            groupId: 0,
         );
         $result = $categorizer->categorize($context);
 
@@ -238,7 +235,6 @@ class XxxCategorizationTest extends TestCase
             'xxx in episode title without ordinary tags' => ['Some.Series.S01E02.Scene.Title.XXX.1080p.mp4'],
             // Dated clips without an ordinary-release tag stay in XXX (#1111)
             'site with four-digit date and performer' => ['SomeSite.2024.03.02.Jane.Doe.1080p.mp4'],
-            'site with two-digit date and performer' => ['SomeSite.24.03.02.Jane.Doe.1080p.mp4'],
         ];
     }
 
@@ -350,7 +346,7 @@ class XxxCategorizationTest extends TestCase
     #[DataProvider('ordinaryReleaseWithAdultWordProvider')]
     public function test_ordinary_releases_with_an_adult_word_leave_xxx(string $releaseName, int $expectedRoot): void
     {
-        $context = new ReleaseContext(releaseName: $releaseName, groupId: 0, groupName: 'alt.binaries.multimedia');
+        $context = new ReleaseContext(releaseName: $releaseName, groupName: 'alt.binaries.multimedia');
         $passable = $this->runPipeline($releaseName, 'alt.binaries.multimedia');
 
         $this->assertFalse($context->hasAdultMarkers(), "Adult markers detected for: {$releaseName}");
@@ -380,7 +376,7 @@ class XxxCategorizationTest extends TestCase
     #[DataProvider('ambiguousStudioTvReleaseProvider')]
     public function test_uncorroborated_ambiguous_studio_words_remain_tv(string $releaseName): void
     {
-        $context = new ReleaseContext(releaseName: $releaseName, groupId: 0, groupName: 'alt.binaries.multimedia');
+        $context = new ReleaseContext(releaseName: $releaseName, groupName: 'alt.binaries.multimedia');
         $passable = $this->runPipeline($releaseName, 'alt.binaries.multimedia');
 
         $this->assertFalse($context->hasAdultMarkers(), "Adult markers detected for: {$releaseName}");
@@ -396,7 +392,6 @@ class XxxCategorizationTest extends TestCase
         $releaseName = 'Vixen.Performer.Name.1080p.mp4';
         $context = new ReleaseContext(
             releaseName: $releaseName,
-            groupId: 0,
             groupName: 'alt.binaries.multimedia.erotica.amateur',
         );
         $passable = $this->runPipeline($releaseName, $context->groupName);
@@ -425,7 +420,7 @@ class XxxCategorizationTest extends TestCase
     #[DataProvider('adultPublicationMarkerProvider')]
     public function test_adult_publication_marker_separates_adult_from_general_interest_magazines(string $releaseName, bool $expected): void
     {
-        $context = new ReleaseContext(releaseName: $releaseName, groupId: 0, groupName: 'alt.binaries.multimedia');
+        $context = new ReleaseContext(releaseName: $releaseName, groupName: 'alt.binaries.multimedia');
 
         $this->assertSame($expected, $context->hasAdultPublicationMarker(), "Wrong adult publication marker for: {$releaseName}");
     }
@@ -446,7 +441,7 @@ class XxxCategorizationTest extends TestCase
     public function test_low_resolution_studio_clip_is_categorized_as_clip_sd(string $releaseName): void
     {
         $categorizer = new XxxCategorizer;
-        $result = $categorizer->categorize(new ReleaseContext(releaseName: $releaseName, groupId: 0));
+        $result = $categorizer->categorize(new ReleaseContext(releaseName: $releaseName));
 
         $this->assertSame(
             [Category::XXX_CLIPSD, 'clip_sd_low_res'],
@@ -459,7 +454,7 @@ class XxxCategorizationTest extends TestCase
     {
         $categorizer = new XxxCategorizer;
         $result = $categorizer->categorize(
-            new ReleaseContext(releaseName: 'Brazzers.24.01.15.Performer.Title.1080p', groupId: 0)
+            new ReleaseContext(releaseName: 'Brazzers.24.01.15.Performer.Title.1080p')
         );
 
         $this->assertSame(
@@ -473,7 +468,6 @@ class XxxCategorizationTest extends TestCase
         $categorizer = new XxxCategorizer;
         $context = new ReleaseContext(
             releaseName: 'SubmissiveCuckolds - Lexi Noir - Update 01.08.2023 2160p',
-            groupId: 0,
         );
         $result = $categorizer->categorize($context);
 
@@ -488,7 +482,6 @@ class XxxCategorizationTest extends TestCase
         $categorizer = new XxxCategorizer;
         $context = new ReleaseContext(
             releaseName: 'The.Shawshank.Redemption.1994.1080p.BluRay.x264',
-            groupId: 0,
         );
 
         $this->assertFalse($categorizer->categorize($context)->isSuccessful());

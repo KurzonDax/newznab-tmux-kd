@@ -534,21 +534,6 @@ class FileNameCleaner
     }
 
     /**
-     * Identify the short scene-group abbreviation names targeted by the one-time repair.
-     */
-    public function isAbbreviationStub(string $name): bool
-    {
-        $profile = $this->informationProfile($name);
-
-        return $profile['plausible']
-            && $profile['group_suffix']
-            && ! $profile['year']
-            && ! $profile['quality_source']
-            && ! $profile['tv']
-            && $profile['tokens'] <= 3;
-    }
-
-    /**
      * @return array{plausible: bool, group_suffix: bool, year: bool, quality_source: bool, tv: bool, tokens: int}
      */
     private function informationProfile(string $name): array
@@ -717,26 +702,6 @@ class FileNameCleaner
         $clean = preg_replace('/[\.\-_](sample|proof|subs?)$/i', '', $clean);
 
         return trim($clean, " \t\n\r\0\x0B.-_");
-    }
-
-    /**
-     * Normalize quality indicators in filenames.
-     */
-    public function normalizeQualityIndicators(string $fileName): string
-    {
-        $qualityMap = [
-            '/\.4k$/i' => '.2160p',
-            '/\.fullhd$/i' => '.1080p',
-            '/\.hd$/i' => '.720p',
-            '/\.int$/i' => '.INTERNAL',
-            '/\.internal$/i' => '.INTERNAL',
-        ];
-
-        foreach ($qualityMap as $pattern => $replacement) {
-            $fileName = preg_replace($pattern, $replacement, $fileName);
-        }
-
-        return $fileName;
     }
 
     /**

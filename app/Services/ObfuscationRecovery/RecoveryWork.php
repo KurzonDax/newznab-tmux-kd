@@ -13,24 +13,6 @@ final class RecoveryWork
 {
     public function __construct(private readonly RecoveryIdentity $identity) {}
 
-    /** @param array<string, mixed> $payload */
-    public function enqueue(RecoveryStage $stage, string $owner, int $revision, string $purpose, array $payload): int
-    {
-        if ($revision < 1 || strlen($purpose) > 40) {
-            throw new InvalidArgumentException('invalid_work_revision');
-        }
-        $digest = $this->identity->digest(['work-owner', $owner]);
-
-        return DB::transaction(function () use ($stage, $digest, $revision, $purpose, $payload): int {
-            DB::table('obfuscation_recovery_bundles')->upsert([[
-                'owner_digest' => $digest, 'revision' => $revision, 'created_at' => now(), 'updated_at' => now(),
-            ]], ['owner_digest'], ['updated_at']);
-            $bundleId = (int) DB::table('obfuscation_recovery_bundles')->where('owner_digest', $digest)->value('id');
-
-            return $this->enqueueForBundle($stage, $bundleId, $revision, $purpose, $payload);
-        }, 1);
-    }
-
     /** @param array<string,mixed> $payload */
     public function enqueueForBundle(RecoveryStage $stage, int $bundleId, int $revision, string $purpose, array $payload): int
     {
@@ -213,23 +195,6 @@ final class RecoveryWork
 
             return $this->owned($claim)->update(($result === null ? [] : ['result' => $result]) + ['status' => 'pending', 'due_at' => now()->addSeconds($seconds),
                 'claim_token' => null, 'claim_expires_at' => null, 'updated_at' => now()]) === 1;
-        }, 1);
-    }
-
-    public function invalidate(string $owner, int $revision): void
-    {
-        DB::transaction(function () use ($owner, $revision): void {
-            $bundle = DB::table('obfuscation_recovery_bundles')
-                ->where('owner_digest', $this->identity->digest(['work-owner', $owner]))->lockForUpdate()->first();
-            if ($bundle === null || $revision <= (int) $bundle->revision) {
-                return;
-            }
-            DB::table('obfuscation_recovery_bundles')->where('id', $bundle->id)->update([
-                'revision' => $revision, 'sealed_plan' => null, 'manifest_verified_at' => null, 'snapshot_digest' => null,
-                'state' => 'collecting', 'updated_at' => now(),
-            ]);
-            DB::table('obfuscation_recovery_work')->where('bundle_id', $bundle->id)->where('revision', '<', $revision)
-                ->update(['status' => 'obsolete', 'claim_token' => null, 'claim_expires_at' => null, 'updated_at' => now()]);
         }, 1);
     }
 

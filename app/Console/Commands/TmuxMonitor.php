@@ -149,8 +149,8 @@ class TmuxMonitor extends Command
 
         // Always run IRC scraper
         $this->runIRCScraper($runVar);
-        $this->taskRunner->runPaneTask('recovery_local', [], $runVar);
-        $this->taskRunner->runPaneTask('recovery_download', [], $runVar);
+        $this->taskRunner->runPaneTask('recovery_local', $runVar);
+        $this->taskRunner->runPaneTask('recovery_download', $runVar);
 
         // Run main tasks based on sequential mode
         if ($sequential === 1) {
@@ -216,13 +216,13 @@ class TmuxMonitor extends Command
     private function runPostProcessingTasks(array $runVar): void
     {
         // Run utility tasks (window 1)
-        $this->taskRunner->runPaneTask('fixnames', [], $runVar);
-        $this->taskRunner->runPaneTask('removecrap', [], $runVar);
+        $this->taskRunner->runPaneTask('fixnames', $runVar);
+        $this->taskRunner->runPaneTask('removecrap', $runVar);
 
         // Run post-processing tasks (window 2)
-        $this->taskRunner->runPaneTask('ppadditional', [], $runVar);
-        $this->taskRunner->runPaneTask('tv', [], $runVar);
-        $this->taskRunner->runPaneTask('movies', [], $runVar);
-        $this->taskRunner->runPaneTask('amazon', [], $runVar);
+        $this->taskRunner->runPaneTask('ppadditional', $runVar);
+        $this->taskRunner->runPaneTask('tv', $runVar);
+        $this->taskRunner->runPaneTask('movies', $runVar);
+        $this->taskRunner->runPaneTask('amazon', $runVar);
     }
 }

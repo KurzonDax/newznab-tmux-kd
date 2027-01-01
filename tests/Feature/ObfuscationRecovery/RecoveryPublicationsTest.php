@@ -13,6 +13,7 @@ use App\Services\ObfuscationRecovery\RecoveryManifest;
 use App\Services\ObfuscationRecovery\RecoveryPlan;
 use App\Services\ObfuscationRecovery\RecoveryPublications;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\TestCase;
@@ -51,7 +52,7 @@ final class RecoveryPublicationsTest extends TestCase
         $again = $store->register($this->plan());
         $this->assertSame('existing', $again->outcome);
         $this->assertSame($first->id, $again->id);
-        $store->tombstone($first->id);
+        $this->tombstone($first->id);
         $deleted = $store->register($this->plan());
         $this->assertSame('tombstoned', $deleted->outcome);
         $this->assertSame($first->id, $deleted->id);
@@ -74,7 +75,7 @@ final class RecoveryPublicationsTest extends TestCase
         $store = app(RecoveryPublications::class);
         $old = $this->scopedPlan($artifacts, 'old.group', 'old-epoch');
         $publication = $store->register($old);
-        $store->tombstone($publication->id);
+        $this->tombstone($publication->id);
         $this->travel(31)->days();
         $report = (new RecoveryEvidenceRetention($artifacts))->step();
         $this->assertSame(1, $report['owners']);
@@ -120,5 +121,11 @@ final class RecoveryPublicationsTest extends TestCase
             new RecoveryFilePlan($fileId, RecoveryFileRole::Media, 2250400, 4, 'feature.mkv', 'mkv'),
             new RecoveryFilePlan('Index@example.invalid', RecoveryFileRole::Index, 300, 1, 'recovery.par2', 'par2'),
         ], str_repeat('c', 64));
+    }
+
+    private function tombstone(int $publicationId): void
+    {
+        DB::table('obfuscation_recovery_publications')->where('id', $publicationId)
+            ->whereNull('deleted_at')->update(['deleted_at' => now(), 'state' => 'tombstoned', 'updated_at' => now()]);
     }
 }

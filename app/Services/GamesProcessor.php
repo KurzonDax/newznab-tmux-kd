@@ -8,14 +8,10 @@ use App\Models\Settings;
 
 class GamesProcessor
 {
-    /** @phpstan-ignore property.onlyWritten */
-    private bool $echooutput;
-
     private GamesService $gamesService;
 
-    public function __construct(bool $echooutput, ?GamesService $gamesService = null)
+    public function __construct(?GamesService $gamesService = null)
     {
-        $this->echooutput = $echooutput;
         $this->gamesService = $gamesService ?? new GamesService;
     }
 

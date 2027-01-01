@@ -11,16 +11,11 @@ use Psr\Http\Message\RequestInterface;
 final class ShortCircuitConnectException extends ConnectException implements ShortCircuit
 {
     public function __construct(
-        private readonly string $provider,
+        string $provider,
         private readonly ShortCircuitReason $reason,
         RequestInterface $request,
     ) {
         parent::__construct(sprintf('%s request not sent: %s.', $provider, $reason->value), $request);
-    }
-
-    public function provider(): string
-    {
-        return $this->provider;
     }
 
     public function reason(): ShortCircuitReason

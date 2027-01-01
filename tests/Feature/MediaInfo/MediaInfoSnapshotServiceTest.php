@@ -97,9 +97,6 @@ class MediaInfoSnapshotServiceTest extends TestCase
                 'musicbrainz_recording_id' => '019542bc-99c8-4ad2-851a-313bbc2f380d',
             ],
         ], $selected->container);
-        self::assertSame(MediaInfoSourceKind::AdditionalProcessing->value, $selected->provenance['source_kind']);
-        self::assertSame(MediaInfoSourceCompleteness::Partial->value, $selected->provenance['source_completeness']);
-        self::assertSame('2026-09-06T14:30:00+00:00', $selected->provenance['captured_at']);
 
         self::assertCount(7, $selected->streams);
         self::assertSame(['video', 'video', 'audio', 'audio', 'subtitle', 'subtitle', 'subtitle'], array_column($selected->streams, 'type'));
@@ -233,7 +230,6 @@ class MediaInfoSnapshotServiceTest extends TestCase
         self::assertNotNull($selected);
         self::assertSame('<b>Visible as text</b>', $selected->container['embedded_title']);
         self::assertArrayNotHasKey('diagnostic_raw', $selected->container);
-        self::assertArrayNotHasKey('diagnostic_raw', $selected->provenance);
     }
 
     public function test_curated_strings_are_bounded_without_losing_the_snapshot(): void

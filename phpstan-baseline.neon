@@ -139,12 +139,6 @@ parameters:
 			path: app/Facades/Search.php
 
 		-
-			message: '#^Class App\\Facades\\TvProcessing has PHPDoc tag @method for method getStats\(\) return type with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Facades/TvProcessing.php
-
-		-
 			message: '#^Class App\\Facades\\TvProcessing has PHPDoc tag @method for method processRelease\(\) return type with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -385,43 +379,13 @@ parameters:
 			path: app/Services/Binaries/BinariesService.php
 
 		-
-			message: '#^Method App\\Services\\Categorization\\CategorizationService\:\:batchCategorize\(\) should return array\<string, mixed\> but returns list\<array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/Categorization/CategorizationService.php
-
-		-
-			message: '#^PHPDoc tag @return with type list\<array\<string, mixed\>\> is incompatible with native type App\\Services\\Categorization\\CategorizationPipeline\.$#'
-			identifier: return.phpDocType
-			count: 1
-			path: app/Services/Categorization/CategorizationService.php
-
-		-
-			message: '#^Unable to resolve the template type TValue in call to function collect$#'
-			identifier: argument.templateType
-			count: 1
-			path: app/Services/FanartTvService.php
-
-		-
 			message: '#^Method App\\Services\\GenreService\:\:loadGenres\(\) should return array\<string, mixed\> but returns array\<int, string\>\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Services/GenreService.php
 
 		-
-			message: '#^PHPDoc tag @return with type array\<int, string\> is incompatible with native type Illuminate\\Database\\Eloquent\\Collection\.$#'
-			identifier: return.phpDocType
-			count: 1
-			path: app/Services/GenreService.php
-
-		-
 			message: '#^Class App\\Services\\IGDB\\DataNode implements generic interface ArrayAccess but does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/IGDB/DataNode.php
-
-		-
-			message: '#^Class App\\Services\\IGDB\\DataNode implements generic interface Illuminate\\Contracts\\Support\\Arrayable but does not specify its types\: TKey, TValue$#'
 			identifier: missingType.generics
 			count: 1
 			path: app/Services/IGDB/DataNode.php
@@ -547,48 +511,6 @@ parameters:
 			path: app/Services/LogViewerService.php
 
 		-
-			message: '#^Method App\\Services\\NfoService\:\:extractAllMediaIds\(\) should return array\<string, mixed\> but returns list\<array\<string, string\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/NfoService.php
-
-		-
-			message: '#^Method App\\Services\\NfoService\:\:extractGenre\(\) should return array\<string, mixed\> but returns list\<string\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/NfoService.php
-
-		-
-			message: '#^Method App\\Services\\NfoService\:\:extractLanguage\(\) should return array\<string, mixed\> but returns list\<string\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/NfoService.php
-
-		-
-			message: '#^Method App\\Services\\NfoService\:\:extractUrls\(\) should return array\<string, mixed\> but returns array\<int\<0, max\>, string\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/NfoService.php
-
-		-
-			message: '#^Method App\\Services\\NfoService\:\:parseNfoMetadata\(\) should return list\<array\<string, string\>\> but returns array\{urls\: array\<string, mixed\>, group\: string\|null, release_date\: string\|null, codec_info\: array\{video\?\: string, audio\?\: string, resolution\?\: string\}, file_size\: int\|null, media_ids\: array\<string, mixed\>, show_id\: array\{showid\: string, site\: string\}\|false, language\: array\<string, mixed\>, \.\.\.\}\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/NfoService.php
-
-		-
-			message: '#^PHPDoc tag @return with type array\<int\<0, max\>, string\> is incompatible with native type string\|null\.$#'
-			identifier: return.phpDocType
-			count: 1
-			path: app/Services/NfoService.php
-
-		-
-			message: '#^PHPDoc tag @return with type list\<string\> is incompatible with native type int\|null\.$#'
-			identifier: return.phpDocType
-			count: 1
-			path: app/Services/NfoService.php
-
-		-
 			message: '#^Call to function is_int\(\) with string\|null will always evaluate to false\.$#'
 			identifier: function.impossibleType
 			count: 2
@@ -653,12 +575,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 2
 			path: app/Services/SiteStatusService.php
-
-		-
-			message: '#^Method App\\Services\\SteamService\:\:getDLCList\(\) should return array\<string, mixed\> but returns list\<array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/SteamService.php
 
 		-
 			message: '#^PHPDoc tag @return with type array is incompatible with native type Illuminate\\Support\\Collection\.$#'

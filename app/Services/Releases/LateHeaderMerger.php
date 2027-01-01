@@ -246,10 +246,10 @@ final class LateHeaderMerger
                     continue;
                 }
                 $matched = true;
-                $existing = $newFiles[$line->fileIndex] ?? new RecoveredFile($line->fileIndex, $line->nzbSubject(), []);
+                $existing = $newFiles[$line->fileIndex] ?? new RecoveredFile($line->nzbSubject(), []);
                 $segments = $existing->segments;
                 $segments[$line->segmentNumber] ??= new RecoveredSegment($line->messageId, $line->bytes);
-                $newFiles[$line->fileIndex] = new RecoveredFile($existing->fileIndex, $existing->subject, $segments);
+                $newFiles[$line->fileIndex] = new RecoveredFile($existing->subject, $segments);
             }
         }
 

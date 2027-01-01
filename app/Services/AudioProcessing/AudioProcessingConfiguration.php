@@ -64,8 +64,6 @@ final readonly class AudioProcessingConfiguration
 
     public string $tmpUnrarPath;
 
-    public string|false $mediaInfoPath;
-
     public bool $renameMusicMediaInfo;
 
     public function __construct()
@@ -91,7 +89,6 @@ final readonly class AudioProcessingConfiguration
         $this->maxSizeBytes = AdditionalCandidateQuery::maxSizeBytes();
         $this->savePath = config('nntmux_settings.covers_path').'/audiosample/';
         $this->tmpUnrarPath = (string) config('nntmux.tmp_unrar_path');
-        $this->mediaInfoPath = config('nntmux_settings.mediainfo_path') ?: false;
         $this->renameMusicMediaInfo = (bool) config('nntmux.rename_music_mediainfo');
     }
 }

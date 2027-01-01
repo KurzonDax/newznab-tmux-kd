@@ -46,7 +46,6 @@ class Client
             throw new IgdbHttpException(
                 message: 'IGDB request failed with status '.$response->status(),
                 statusCode: $response->status(),
-                responseBody: $response->body(),
             );
         }
 
@@ -95,13 +94,12 @@ class Client
             throw new IgdbHttpException(
                 message: 'Unable to authenticate with Twitch for IGDB access.',
                 statusCode: $response->status(),
-                responseBody: $response->body(),
             );
         }
 
         $token = (string) $response->json('access_token', '');
         if ($token === '') {
-            throw new IgdbHttpException('Twitch authentication response did not include an access token.', 0, $response->body());
+            throw new IgdbHttpException('Twitch authentication response did not include an access token.', 0);
         }
 
         $expiresIn = max(60, ((int) $response->json('expires_in', 3600)) - 60);

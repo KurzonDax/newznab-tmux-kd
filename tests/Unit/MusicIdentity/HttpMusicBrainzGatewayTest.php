@@ -67,14 +67,11 @@ final class HttpMusicBrainzGatewayTest extends TestCase
             year: 1997,
             barcode: '724385522925',
             catalogNumber: '7243 8 55229 2 5',
-            label: 'Parlophone',
             fuzzy: true,
         ));
 
         $this->assertCount(1, $recordings->recordings);
-        $this->assertSame(774, $recordings->providerTotal);
         $this->assertCount(1, $releases->releases);
-        $this->assertSame(42, $releases->providerTotal);
         $this->assertSame('11111111-1111-4111-8111-111111111111', $releases->releases[0]['releaseId']);
         $this->assertSame(98, $releases->releases[0]['providerScore']);
 
@@ -96,7 +93,6 @@ final class HttpMusicBrainzGatewayTest extends TestCase
         $this->assertStringContainsString('date:1997', $queries['release']);
         $this->assertStringContainsString('barcode:"724385522925"', $queries['release']);
         $this->assertStringContainsString('catno:"7243 8 55229 2 5"', $queries['release']);
-        $this->assertStringContainsString('label:"Parlophone"', $queries['release']);
     }
 
     public function test_a_fuzzy_recording_query_over_twenty_fuzzy_words_is_sent_without_fuzzy_marks(): void
@@ -178,7 +174,6 @@ final class HttpMusicBrainzGatewayTest extends TestCase
             year: 1997,
             barcode: '724385522925',
             catalogNumber: '7243 8 55229 2 5',
-            label: 'Parlophone',
             fuzzy: true,
         ));
 
@@ -194,8 +189,7 @@ final class HttpMusicBrainzGatewayTest extends TestCase
             .' AND arid:"66666666\\-6666\\-4666\\-8666\\-666666666666"'
             .' AND date:1997'
             .' AND barcode:"724385522925"'
-            .' AND catno:"7243 8 55229 2 5"'
-            .' AND label:"Parlophone"',
+            .' AND catno:"7243 8 55229 2 5"',
             $query,
         );
     }
@@ -530,25 +524,6 @@ final class HttpMusicBrainzGatewayTest extends TestCase
         $this->assertSame(['disc_id_lookup'], $result->recordings[0]['sources']);
     }
 
-    public function test_disc_toc_results_use_the_toc_lookup_endpoint(): void
-    {
-        Http::fake(['*' => Http::response($this->fixture('discid-lookup.json'))]);
-
-        $result = $this->gateway()->candidatesFor(new RecordingQuery(
-            discToc: '1 12 183150 150 15750 31200',
-        ));
-
-        $this->assertCount(2, $result->recordings);
-        $this->assertSame(['disc_toc_lookup'], $result->recordings[0]['sources']);
-        Http::assertSent(function (Request $request): bool {
-            $query = $this->queryParameters($request);
-
-            return str_contains($request->url(), '/discid/-')
-                && $query['toc'] === '1 12 183150 150 15750 31200'
-                && $query['media-format'] === 'all';
-        });
-    }
-
     public function test_a_disc_id_lookup_asks_only_for_includes_the_discid_resource_accepts(): void
     {
         Http::fake(['*' => Http::response($this->fixture('discid-lookup.json'))]);
@@ -563,25 +538,6 @@ final class HttpMusicBrainzGatewayTest extends TestCase
                 && $query['inc'] === self::DISC_INCLUDES
                 && $query['cdstubs'] === 'no'
                 && $query['fmt'] === 'json';
-        });
-    }
-
-    public function test_a_disc_toc_lookup_asks_only_for_includes_the_discid_resource_accepts(): void
-    {
-        Http::fake(['*' => Http::response($this->fixture('discid-lookup.json'))]);
-
-        $this->gateway()->candidatesFor(new RecordingQuery(discToc: '1 12 183150 150 15750 31200'));
-
-        Http::assertSentCount(1);
-        Http::assertSent(function (Request $request): bool {
-            $query = $this->queryParameters($request);
-
-            return str_contains($request->url(), '/discid/-?')
-                && $query['inc'] === self::DISC_INCLUDES
-                && $query['cdstubs'] === 'no'
-                && $query['fmt'] === 'json'
-                && $query['toc'] === '1 12 183150 150 15750 31200'
-                && $query['media-format'] === 'all';
         });
     }
 

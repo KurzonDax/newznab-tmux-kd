@@ -105,7 +105,6 @@ class CategorizePcGameTest extends TestCase
         foreach ($samples as $name) {
             $context = new ReleaseContext(
                 releaseName: $name,
-                groupId: 0,
                 groupName: '',
                 poster: ''
             );
@@ -128,7 +127,6 @@ class CategorizePcGameTest extends TestCase
         foreach ($samples as $name) {
             $context = new ReleaseContext(
                 releaseName: $name,
-                groupId: 0,
                 groupName: '',
                 poster: ''
             );
@@ -153,7 +151,6 @@ class CategorizePcGameTest extends TestCase
         foreach ($negatives as $name) {
             $context = new ReleaseContext(
                 releaseName: $name,
-                groupId: 0,
                 groupName: '',
                 poster: ''
             );
@@ -168,7 +165,6 @@ class CategorizePcGameTest extends TestCase
     {
         $context = new ReleaseContext(
             releaseName: $name,
-            groupId: 0,
             groupName: '',
             poster: ''
         );
@@ -226,7 +222,6 @@ class CategorizePcGameTest extends TestCase
     {
         $context = new ReleaseContext(
             releaseName: $name,
-            groupId: 0,
             groupName: '',
             poster: ''
         );

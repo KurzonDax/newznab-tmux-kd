@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Models\Release;
 use App\Models\Settings;
 use App\Services\TvProcessing\Providers\LocalDbProvider;
 use App\Services\TvProcessing\Providers\TmdbProvider;
@@ -27,15 +26,6 @@ class TvProcessor
      * @var array<int, array{name: string, factory: callable, status: int}>
      */
     private array $providers;
-
-    /**
-     * @var array<string, mixed>
-     */
-    private array $stats = [
-        'mode' => self::MODE_PIPELINE,
-        'totalDuration' => 0.0,
-        'providers' => [],
-    ];
 
     public function __construct(bool $echooutput)
     {
@@ -68,22 +58,11 @@ class TvProcessor
     }
 
     /**
-     * Retrieve statistics from the most recent run.
-     *
-     * @return array<string, mixed>
-     */
-    public function getStats(): array
-    {
-        return $this->stats;
-    }
-
-    /**
      * Process releases through providers in parallel (all providers process all releases).
      * This is faster but uses more API calls. Compatible with Forking class.
      */
     private function processParallel(string $groupID, string $guidChar, int $processTV): void
     {
-        $this->resetStats(self::MODE_PARALLEL);
         $this->displayModeHeader(self::MODE_PARALLEL, $guidChar);
         [$totalTime, $processedAny] = $this->runProviders(self::MODE_PARALLEL, $groupID, $guidChar, $processTV);
 
@@ -98,28 +77,11 @@ class TvProcessor
      */
     private function processPipeline(string $groupID, string $guidChar, int $processTV): void
     {
-        $this->resetStats(self::MODE_PIPELINE);
         $this->displayModeHeader(self::MODE_PIPELINE, $guidChar);
         [, $processedAny] = $this->runProviders(self::MODE_PIPELINE, $groupID, $guidChar, $processTV);
 
         if ($processedAny) {
             $this->displaySummary();
-        }
-    }
-
-    private function resetStats(string $mode): void
-    {
-        $this->stats = [
-            'mode' => $mode,
-            'totalDuration' => 0.0,
-            'providers' => [],
-        ];
-
-        foreach ($this->providers as $provider) {
-            $this->stats['providers'][$provider['name']] = [
-                'status' => 'pending',
-                'duration' => 0.0,
-            ];
         }
     }
 
@@ -135,24 +97,15 @@ class TvProcessor
         $processedAny = false;
 
         foreach ($this->providers as $index => $provider) {
-            $pendingWork = $this->getPendingWorkForProvider($provider, $groupID, $guidChar, $processTV);
-            if ($pendingWork === null) {
+            $total = $this->pendingTotalForProvider($provider, $groupID, $guidChar, $processTV);
+            if ($total === 0) {
                 $this->displayProviderSkip($provider['name'], $index + 1, $providerCount);
-                $this->stats['providers'][$provider['name']] = [
-                    'status' => 'skipped',
-                    'duration' => 0.0,
-                ];
 
                 continue;
             }
 
             $this->displayProviderHeader($provider['name'], $index + 1, $providerCount);
-            $this->displayProviderPreview(
-                $provider['name'],
-                $pendingWork['release'],
-                $pendingWork['total'],
-                $provider['status'] ?? 0
-            );
+            $this->displayProviderPreview($provider['name'], $total);
 
             /** @var object $processor */
             $processor = ($provider['factory'])();
@@ -164,11 +117,6 @@ class TvProcessor
             $processor->processSite($groupID, $guidChar, $processTV);
             $elapsedTime = microtime(true) - $startTime;
             $processedAny = true;
-            $this->stats['providers'][$provider['name']] = [
-                'status' => 'processed',
-                'duration' => $elapsedTime,
-            ];
-            $this->stats['totalDuration'] += $elapsedTime;
 
             if ($mode === self::MODE_PARALLEL) {
                 $totalTime += $elapsedTime;
@@ -197,51 +145,18 @@ class TvProcessor
     }
 
     /**
-     * Determine whether a provider has pending work and return a preview release.
+     * Count the releases a provider has pending.
      *
      * @param  array<string, mixed>  $provider
-     * @return array{release: Release, total: int}|null
      */
-    private function getPendingWorkForProvider(array $provider, string $groupID, string $guidChar, int $processTV): ?array
+    private function pendingTotalForProvider(array $provider, string $groupID, string $guidChar, int $processTV): int
     {
-        $status = $provider['status'] ?? 0;
-
-        $baseQuery = TvProcessingCandidateQuery::providerStage(
-            $status,
+        return TvProcessingCandidateQuery::providerStage(
+            $provider['status'] ?? 0,
             $groupID,
             $guidChar,
             $processTV,
-        )
-            ->select([
-                'id',
-                'guid',
-                'leftguid',
-                'groups_id',
-                'searchname',
-                'size',
-                'categories_id',
-                'videos_id',
-                'tv_episodes_id',
-                'postdate',
-            ]);
-
-        $total = (clone $baseQuery)->count();
-        if ($total === 0) {
-            return null;
-        }
-
-        $release = (clone $baseQuery)
-            ->orderByDesc('postdate')
-            ->first();
-
-        if ($release === null) {
-            return null;
-        }
-
-        return [
-            'release' => $release,
-            'total' => $total,
-        ];
+        )->count();
     }
 
     private function displayModeHeader(string $mode, string $guidChar = ''): void
@@ -278,9 +193,9 @@ class TvProcessor
     }
 
     /**
-     * Display details about the next release the provider will work on.
+     * Display how many releases the provider will work on.
      */
-    private function displayProviderPreview(string $providerName, Release $release, int $total, int $status): void
+    private function displayProviderPreview(string $providerName, int $total): void
     {
         if (! $this->echooutput) {
             return;

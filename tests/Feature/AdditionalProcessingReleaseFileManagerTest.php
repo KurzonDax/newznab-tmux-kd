@@ -243,7 +243,7 @@ class AdditionalProcessingReleaseFileManagerTest extends TestCase
                     && $preId === 0
                     && $descriptiveTitleCandidate;
             })
-            ->andReturn(NameUpdateResult::renamed('x'));
+            ->andReturn(NameUpdateResult::renamed());
 
         $manager = new ReleaseFileManager(
             $this->makeConfig(),
@@ -666,7 +666,7 @@ class AdditionalProcessingReleaseFileManagerTest extends TestCase
         $this->assertSame(ProcessingOutcome::Passworded, $result->outcome);
         $this->assertSame(ReleaseBrowseService::PASSWD_RAR, (int) $release->passwordstatus);
         $this->assertSame(0, (int) $release->haspreview);
-        $this->assertFalse(AdditionalCandidateQuery::hasAnyCandidate());
+        $this->assertFalse(AdditionalCandidateQuery::baseBuilder()->exists());
     }
 
     public function test_an_encrypted_zip_the_nzb_password_opens_is_not_passworded(): void
@@ -1164,7 +1164,7 @@ class AdditionalProcessingReleaseFileManagerTest extends TestCase
         $this->assertSame(PasswordInspectionMode::pendingReleaseStatus(), (int) $release->passwordstatus);
         $this->assertNull($release->additional_pp_claimed_at);
         $this->assertNull($release->additional_pp_claim_token);
-        $this->assertTrue(AdditionalCandidateQuery::hasAnyCandidate());
+        $this->assertTrue(AdditionalCandidateQuery::baseBuilder()->exists());
     }
 
     public function test_release_exception_at_the_cap_is_settled_without_deleting_the_release_or_nzb(): void
@@ -1193,7 +1193,7 @@ class AdditionalProcessingReleaseFileManagerTest extends TestCase
         $this->assertNull($release->additional_pp_claimed_at);
         $this->assertNull($release->additional_pp_claim_token);
         $this->assertFileExists($nzbPath);
-        $this->assertFalse(AdditionalCandidateQuery::hasAnyCandidate());
+        $this->assertFalse(AdditionalCandidateQuery::baseBuilder()->exists());
     }
 
     public function test_release_exception_does_not_clear_a_newer_workers_claim(): void

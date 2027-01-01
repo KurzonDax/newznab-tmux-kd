@@ -892,32 +892,6 @@ class ArchiveExtractionService
     }
 
     /**
-     * Get archive info handler.
-     */
-    public function getArchiveInfo(): ArchiveInfo
-    {
-        return $this->archiveInfo;
-    }
-
-    /**
-     * Extract a specific file from archive data by filename.
-     *
-     * @param  string  $compressedData  The raw archive data
-     * @param  string  $filename  The filename to extract (exact match)
-     * @param  string  $tmpPath  Temporary directory path
-     * @param  string|null  $password  The archive password from the release's NZB
-     * @return string|null The extracted file content, or null if extraction failed
-     */
-    public function extractSpecificFile(
-        string $compressedData,
-        string $filename,
-        string $tmpPath,
-        ?string $password = null,
-    ): ?string {
-        return $this->extractSpecificFiles($compressedData, [$filename], $tmpPath, $password)[$filename] ?? null;
-    }
-
-    /**
      * Extract one exact archive entry directly from an on-disk archive.
      *
      * The ArchiveInfo fallback still materializes one extracted file in memory;

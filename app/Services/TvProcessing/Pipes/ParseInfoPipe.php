@@ -24,11 +24,6 @@ class ParseInfoPipe extends AbstractTvProviderPipe
         return 'ParseInfo';
     }
 
-    public function getStatusCode(): int
-    {
-        return 0;
-    }
-
     /**
      * Get or create the LocalDB instance for parsing.
      */

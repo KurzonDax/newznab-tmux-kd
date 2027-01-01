@@ -62,7 +62,7 @@ class ProcessReleasesCommand extends Command
         $this->releaseProcessingService->formReleases($groupID);
 
         if (! $this->option('orchestrated')) {
-            $this->releaseProcessingService->deleteCollections($groupID);
+            $this->releaseProcessingService->deleteCollections();
         }
     }
 

@@ -69,7 +69,6 @@ final class CategorizeAnimeTest extends TestCase
 
         $context = new ReleaseContext(
             releaseName: $name,
-            groupId: 0,
             groupName: $groupName,
             poster: $poster,
         );
@@ -86,7 +85,6 @@ final class CategorizeAnimeTest extends TestCase
 
         $context = new ReleaseContext(
             releaseName: 'some.random.release.name',
-            groupId: 0,
             groupName: 'alt.binaries.multimedia.anime.highspeed',
             poster: '',
         );

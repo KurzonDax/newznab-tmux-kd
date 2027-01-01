@@ -14,11 +14,12 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * A short-lived, row-level lease shared by both recovery engines.
+ * A short-lived, row-level lease shared by every recovery writer.
  *
- * Repair and header re-scan use the same column because neither may work a release while the
- * other does. The stale boundary deliberately matches additional processing: a crashed pass
- * eventually stops shielding the release from future recovery and destructive sweeps.
+ * NZB import, reconciliation, late-header merging, sidecar combining and obfuscation recovery
+ * use the same column because none may work a release while another does. The stale
+ * boundary deliberately matches additional processing: a crashed pass eventually stops
+ * shielding the release from future recovery and destructive sweeps.
  */
 final class RecoveryLease
 {

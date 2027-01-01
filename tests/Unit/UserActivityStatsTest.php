@@ -111,10 +111,6 @@ final class UserActivityStatsTest extends TestCase
         $hourly = $service->getApiHitsPerHour(2);
         $this->assertSame([4, 2], array_column($hourly, 'count'));
 
-        $daily = $service->getApiHitsPerDay(7);
-        $this->assertSame(7, $daily[0]['count']);
-        $this->assertSame(6, $daily[6]['count']);
-
         $perMinute = $service->getApiHitsPerMinute(60);
         $this->assertSame(2, $perMinute[59]['count']);
 

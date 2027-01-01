@@ -33,8 +33,6 @@ use Illuminate\Support\Facades\Log;
  */
 class ConsoleService
 {
-    public const int CONS_UPROC = 0; // Release has not been processed.
-
     public const int CONS_NTFND = -2;
 
     /** A stored game is asked about again on its next release once this many hours have passed. */

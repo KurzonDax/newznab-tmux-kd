@@ -18,13 +18,6 @@ class MiscCategorizer extends AbstractCategorizer
 {
     use DetectsHashedNames;
 
-    protected int $priority = 1; // Highest priority - run first to catch hashes
-
-    public function getName(): string
-    {
-        return 'Misc';
-    }
-
     public function categorize(ReleaseContext $context): CategorizationResult
     {
         $name = $context->releaseName;

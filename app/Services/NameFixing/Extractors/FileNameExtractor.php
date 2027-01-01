@@ -32,7 +32,6 @@ class FileNameExtractor
      */
     public function extractFromFile(string $filename): ?NameFixResult
     {
-        $result = [];
         $cleanedFilename = $this->cleaner->cleanForTitleMatch($filename);
 
         // Try each pattern in order of specificity
@@ -50,11 +49,6 @@ class FileNameExtractor
         // Scene TV release with group suffix
         if (preg_match('/^(.+?(x264|x265|HEVC|XviD|H\.?264|H\.?265)\-[A-Za-z0-9]+)\\\\/i', $filename, $result)) {
             return NameFixResult::fromMatch($result[1], 'Scene release with group', 'File');
-        }
-
-        // TVP group format
-        if (preg_match('/^(.+?(x264|XviD)\-TVP)\\\\/i', $filename, $result)) {
-            return NameFixResult::fromMatch($result[1], 'TVP', 'File');
         }
 
         // Generic TV - SxxExx format with quality/source info
@@ -129,11 +123,6 @@ class FileNameExtractor
         // RAR file contents - look for release name in RAR path
         if (preg_match('/^([A-Za-z0-9][\w.\-]+(?:[\.\-_ ][\w.\-]+)+)[\\\\\\/](?:CD\d|Disc\d|DVD\d|Subs?)?[\\\\\\/]?.+\.(rar|r\d{2,3}|zip|7z)$/i', $filename, $result)) {
             return NameFixResult::fromMatch($result[1], 'RAR archive path', 'File');
-        }
-
-        // Scene release in RAR
-        if (preg_match('/^([A-Za-z0-9][\w.\-]+\-[A-Za-z0-9]+)[\\\\\\/].+\.(rar|r\d{2,3})$/i', $filename, $result)) {
-            return NameFixResult::fromMatch($result[1], 'Scene RAR release', 'File');
         }
 
         // XXX Imagesets

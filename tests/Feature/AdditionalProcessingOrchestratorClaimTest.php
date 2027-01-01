@@ -101,7 +101,7 @@ class AdditionalProcessingOrchestratorClaimTest extends TestCase
         $this->assertSame([1], $result->claimedIds);
         $this->assertSame(0, $result->successfulCount());
         $this->assertSame(1, $result->unsuccessfulCount());
-        $this->assertTrue($result->hasOutcome(ProcessingOutcome::Failed));
+        $this->assertArrayHasKey(ProcessingOutcome::Failed->value, $result->outcomeCounts());
         $this->assertGreaterThan(0.0, $result->elapsedSeconds);
         $this->assertGreaterThan(0.0, $result->averageReleaseSeconds());
         $this->assertGreaterThan(0.0, $result->releasesPerSecond());
@@ -187,11 +187,11 @@ class AdditionalProcessingOrchestratorClaimTest extends TestCase
         $release = Release::query()->findOrFail(1);
 
         $this->assertSame(1, $processor->processCalls);
-        $this->assertTrue($result->hasOutcome(ProcessingOutcome::Failed));
+        $this->assertArrayHasKey(ProcessingOutcome::Failed->value, $result->outcomeCounts());
         $this->assertSame(1, (int) $release->pp_timeout_count);
         $this->assertSame(0, (int) $release->haspreview);
         $this->assertSame(0, (int) $release->passwordstatus);
-        $this->assertFalse(AdditionalCandidateQuery::hasAnyCandidate());
+        $this->assertFalse(AdditionalCandidateQuery::baseBuilder()->exists());
     }
 
     public function test_storage_unavailability_aborts_the_batch_and_releases_remaining_claims(): void
@@ -217,7 +217,7 @@ class AdditionalProcessingOrchestratorClaimTest extends TestCase
 
         $this->assertSame([1, 2], $result->claimedIds);
         $this->assertSame(1, $result->attemptedCount());
-        $this->assertTrue($result->hasOutcome(ProcessingOutcome::StorageUnavailable));
+        $this->assertArrayHasKey(ProcessingOutcome::StorageUnavailable->value, $result->outcomeCounts());
         $this->assertSame(1, $processor->processCalls);
         $this->assertSame([0, 0], DB::table('releases')->orderBy('id')->pluck('pp_timeout_count')->all());
         $this->assertSame([null, null], DB::table('releases')->orderBy('id')->pluck('additional_pp_claimed_at')->all());

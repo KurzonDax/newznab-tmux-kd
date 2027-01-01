@@ -27,7 +27,7 @@ final class SrrdbLookupService
         ?SrrdbRequestBudget $budget = null,
         ?DonorMatchSelector $sizeMatcher = null,
     ) {
-        $this->budget = $budget ?? new SrrdbRequestBudget((int) config('nntmux_srrdb.max_requests_per_cycle'), 0);
+        $this->budget = $budget ?? new SrrdbRequestBudget((int) config('nntmux_srrdb.max_requests_per_cycle'));
         $this->sizeMatcher = $sizeMatcher ?? new DonorMatchSelector;
     }
 

@@ -33,37 +33,6 @@ final class RecoveryFormation
         yield from $this->runs($rows, 'key_digest', false);
     }
 
-    /** @param iterable<array<string,mixed>> $runs Ordered by start timestamp.
-     * @return Generator<int, list<array<string,mixed>>>
-     */
-    public function mediaBundles(iterable $runs): Generator
-    {
-        $bundle = [];
-        $end = $previousStart = null;
-        foreach ($runs as $run) {
-            if ($previousStart !== null && $run['start_ms'] < $previousStart) {
-                throw new InvalidArgumentException('unsorted_recovery_runs');
-            }
-            if ($bundle !== [] && $run['start_ms'] > $end + self::MEDIA_BUNDLE_GAP_MS) {
-                yield $bundle;
-                $bundle = [];
-                $end = null;
-            }
-            $bundle[] = $run;
-            if (count($bundle) > 256) {
-                throw new InvalidArgumentException('candidate_count_cap');
-            }
-            $end = max($end ?? 0, $run['end_ms']);
-            if ($end - $bundle[0]['start_ms'] > self::CANDIDATE_SPAN_CAP_MS) {
-                throw new InvalidArgumentException('candidate_span_cap');
-            }
-            $previousStart = $run['start_ms'];
-        }
-        if ($bundle !== []) {
-            yield $bundle;
-        }
-    }
-
     /** @param iterable<object> $rows
      * @return Generator<int, array<string,mixed>>
      */

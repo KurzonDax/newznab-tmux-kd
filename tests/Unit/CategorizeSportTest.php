@@ -50,7 +50,6 @@ class CategorizeSportTest extends TestCase
 
         $context = new ReleaseContext(
             releaseName: $unwrapped ?? '',
-            groupId: 0,
             groupName: '',
             poster: ''
         );
@@ -67,7 +66,6 @@ class CategorizeSportTest extends TestCase
 
         $context = new ReleaseContext(
             releaseName: 'EPL.2026.Tottenham.vs.Brighton.18.04.720pEN60fps.Fubo',
-            groupId: 0,
             groupName: '',
             poster: ''
         );

@@ -136,12 +136,6 @@ final class MediaInfoSnapshotService implements MediaInfoSnapshotWriter
                 'channel_layout' => $track->channel_layout,
                 'sample_rate_hz' => $this->nullableInt($track->sample_rate_hz),
             ])->all(),
-            provenance: [
-                'captured_at' => Carbon::parse((string) $probe->captured_at)->toIso8601String(),
-                'source_kind' => $probe->source_kind,
-                'source_completeness' => $probe->source_completeness,
-                'schema_version' => (int) $probe->schema_version,
-            ],
         );
     }
 

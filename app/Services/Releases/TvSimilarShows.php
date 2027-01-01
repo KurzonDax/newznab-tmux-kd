@@ -16,8 +16,6 @@ use Illuminate\Support\Facades\DB;
  */
 final class TvSimilarShows
 {
-    public const LIMIT = SimilarTitles::LIMIT;
-
     public function __construct(private readonly TvShowWall $wall) {}
 
     /**

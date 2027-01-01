@@ -185,36 +185,6 @@ class IGDBService
     }
 
     /**
-     * Get complete game details from a Game object.
-     *
-     * @return array<string, mixed>
-     *                              title: string,
-     *                              asin: string,
-     *                              review: string,
-     *                              coverurl: string,
-     *                              releasedate: string,
-     *                              esrb: ?string,
-     *                              url: string,
-     *                              backdropurl: string,
-     *                              trailer: string,
-     *                              publisher: string,
-     *                              developer: string,
-     *                              genres: array,
-     *                              }|false
-     * @return array<string, mixed>
-     */
-    public function getGameDetails(Game $game): array|false
-    {
-        if (empty($game->name)) {
-            return false;
-        }
-
-        $genreName = '';
-
-        return $this->buildGameData($game, $genreName);
-    }
-
-    /**
      * Search IGDB using multiple strategies for better match rates.
      *
      * @phpstan-impure It asks IGDB and records whether every strategy got an answer.

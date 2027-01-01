@@ -62,7 +62,7 @@ final class RecoveryCatalogTest extends TestCase
             Cache::put('tmdb_movie_fixture', ['id' => 123], 60);
             Cache::get('tmdb_movie_fixture');
 
-            return $client->getMovie(123);
+            return $client->movie(123)->value;
         });
         $this->assertSame(123, $result['id']);
         $requests = DB::table('obfuscation_recovery_catalog')->where('kind', 'http')->orderBy('id')->get();
@@ -74,7 +74,7 @@ final class RecoveryCatalogTest extends TestCase
             RecoveryCatalog::run(1, fn () => throw new \RuntimeException('fixture_failure'));
         } catch (\RuntimeException) {
         }
-        $this->assertSame(456, $client->getMovie(456)['id']);
+        $this->assertSame(456, $client->movie(456)->value['id']);
         $this->assertSame(3, DB::table('obfuscation_recovery_catalog')->count());
         $this->travel(31)->days();
         $this->assertSame(3, RecoveryCatalog::compact());

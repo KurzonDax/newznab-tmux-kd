@@ -70,7 +70,7 @@ final class AcousticFingerprintResolutionTest extends TestCase
     #[Test]
     public function an_acoustic_match_with_no_musicbrainz_link_adds_no_candidate(): void
     {
-        $matcher = new ScriptedFingerprintMatcher(['fp-1' => [new AcousticFingerprintMatch('0a1b2c3d-0000-4000-8000-000000000002', 0.91, [])]]);
+        $matcher = new ScriptedFingerprintMatcher(['fp-1' => [new AcousticFingerprintMatch(0.91, [])]]);
         $gateway = new AlbumHydratingGateway([]);
 
         $decision = $this->resolver([], $matcher, $gateway)->resolve($this->evidence(fingerprinted: 1));
@@ -328,7 +328,7 @@ final class AcousticFingerprintResolutionTest extends TestCase
     /** @param list<AcousticRecording> $recordings */
     private function match(array $recordings): AcousticFingerprintMatch
     {
-        return new AcousticFingerprintMatch('0a1b2c3d-0000-4000-8000-000000000001', 0.962, $recordings);
+        return new AcousticFingerprintMatch(0.962, $recordings);
     }
 
     private function recordingOn(int $track, string $releaseId, string $releaseGroupId): AcousticRecording

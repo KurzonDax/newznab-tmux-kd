@@ -9,7 +9,6 @@ use App\Data\Api\ReleaseData;
 use App\Models\Release;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Carbon;
 
 final class ApiV2Presenter
 {
@@ -55,18 +54,5 @@ final class ApiV2Presenter
             url('/details').'/',
             url('/getnzb')
         ));
-    }
-
-    /** @return array<string, mixed> */
-    public function usage(User $user, object $statistics): array
-    {
-        return [
-            'apiCurrent' => (int) ($statistics->api_count ?? 0),
-            'apiMax' => $user->role->apirequests,
-            'grabCurrent' => (int) ($statistics->grab_count ?? 0),
-            'grabMax' => $user->role->downloadrequests,
-            'apiOldestTime' => $statistics->api_time ? Carbon::parse($statistics->api_time)->toRfc2822String() : '',
-            'grabOldestTime' => $statistics->grab_time ? Carbon::parse($statistics->grab_time)->toRfc2822String() : '',
-        ];
     }
 }

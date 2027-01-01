@@ -25,7 +25,6 @@ final class RecoveryStorage
         $this->collections->reset();
         $this->binaries->reset();
         $this->parts->reset();
-        $this->parts->setAddToPartRepair(false);
 
         return DB::transaction(function () use ($claim, $publicationId, $batch): int {
             $bundle = (new RecoveryOwnership)->locked($claim);

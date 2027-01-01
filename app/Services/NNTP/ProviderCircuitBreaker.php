@@ -78,9 +78,4 @@ final class ProviderCircuitBreaker
             $this->openedAt[$provider->name] = ($this->clock)();
         }
     }
-
-    public function consecutiveFailures(NntpProvider $provider): int
-    {
-        return $this->consecutiveFailures[$provider->name] ?? 0;
-    }
 }

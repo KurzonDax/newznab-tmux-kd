@@ -204,7 +204,7 @@ final class ExternalTvProviderPipeCallsTest extends TestCase
         $pipe = (new $pipeClass)->setEchoOutput(false);
         (new \ReflectionProperty($pipeClass, $property))->setValue($pipe, $provider);
 
-        $passable = new TvProcessingPassable(new TvReleaseContext(self::RELEASE_ID, 'Sterling.Point.S02E03', 1, 5000), debug: true);
+        $passable = new TvProcessingPassable(new TvReleaseContext(self::RELEASE_ID, 'Sterling.Point.S02E03'), debug: true);
         $passable->setParsedInfo(['name' => 'Sterling Point', 'cleanname' => 'Sterling Point', ...$parsedInfo]);
 
         $pipe->handle($passable, static fn (TvProcessingPassable $handled): TvProcessingPassable => $handled);

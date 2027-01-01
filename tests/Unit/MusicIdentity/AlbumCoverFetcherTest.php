@@ -202,20 +202,20 @@ final class AlbumCoverFetcherTest extends TestCase
     {
         Http::fake();
 
-        app(AlbumCoverFetcher::class)->fetchFor(new CurrentMusicIdentity(1, 1, IdentificationStatus::AcceptedRecording, null, self::GROUP));
-        app(AlbumCoverFetcher::class)->fetchFor(new CurrentMusicIdentity(2, 2, IdentificationStatus::Unresolved, null, null));
+        app(AlbumCoverFetcher::class)->fetchFor(new CurrentMusicIdentity(1, IdentificationStatus::AcceptedRecording, null, self::GROUP));
+        app(AlbumCoverFetcher::class)->fetchFor(new CurrentMusicIdentity(2, IdentificationStatus::Unresolved, null, null));
 
         Http::assertNothingSent();
     }
 
     private function edition(string $releaseId): CurrentMusicIdentity
     {
-        return new CurrentMusicIdentity(1, 1, IdentificationStatus::AcceptedEdition, $releaseId, self::GROUP);
+        return new CurrentMusicIdentity(1, IdentificationStatus::AcceptedEdition, $releaseId, self::GROUP);
     }
 
     private function group(string $groupId): CurrentMusicIdentity
     {
-        return new CurrentMusicIdentity(1, 1, IdentificationStatus::AcceptedReleaseGroup, null, $groupId);
+        return new CurrentMusicIdentity(1, IdentificationStatus::AcceptedReleaseGroup, null, $groupId);
     }
 
     private function assertLookup(string $kind, string $musicBrainzId, string $outcome, ?string $image): void

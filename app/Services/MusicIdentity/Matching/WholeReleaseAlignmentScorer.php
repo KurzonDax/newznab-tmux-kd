@@ -119,7 +119,6 @@ final readonly class WholeReleaseAlignmentScorer
             candidate: $candidate,
             score: $score,
             features: $features,
-            contributions: $contributions,
             contradictions: $contradictions,
             alignment: $alignment,
             alignedIdentity: $alignedIdentity,
@@ -177,7 +176,7 @@ final readonly class WholeReleaseAlignmentScorer
             }
             $best = max($best, match ($signal->kind) {
                 CandidateSignalKind::EmbeddedReleaseId => 28,
-                CandidateSignalKind::DiscId, CandidateSignalKind::DiscToc => 27,
+                CandidateSignalKind::DiscId => 27,
                 CandidateSignalKind::EmbeddedReleaseGroupId => 24,
                 CandidateSignalKind::Barcode, CandidateSignalKind::CatalogNumber => 18,
                 CandidateSignalKind::EmbeddedReleaseTrackId => 12,

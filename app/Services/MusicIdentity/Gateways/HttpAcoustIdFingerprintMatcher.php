@@ -38,9 +38,6 @@ final readonly class HttpAcoustIdFingerprintMatcher implements AcousticFingerpri
      */
     private const array CONFIGURATION_ERROR_CODES = [4, 12, 17];
 
-    // @phpstan-ignore constructor.unusedParameter (Its callers still pass the pacer; the provider gateway now paces every AcoustID request.)
-    public function __construct(AcoustIdRequestPacer $pacer) {}
-
     public function available(): bool
     {
         return $this->clientKey() !== null;
@@ -204,7 +201,6 @@ final readonly class HttpAcoustIdFingerprintMatcher implements AcousticFingerpri
             }
 
             $matches[] = new AcousticFingerprintMatch(
-                trackId: $result['id'],
                 score: (float) $result['score'],
                 recordings: array_map(fn (mixed $recording): AcousticRecording => $this->recording($recording), $this->list($result, 'recordings')),
             );

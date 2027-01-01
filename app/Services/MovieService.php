@@ -28,7 +28,6 @@ use App\Services\ProviderGateway\ProviderGateway;
 use App\Services\ProviderGateway\ProviderOutcome;
 use App\Services\ProviderGateway\ProviderResult;
 use App\Services\Releases\ForcedRootPolicy;
-use App\Services\Releases\ReleaseBrowseService;
 use App\Services\Search\MovieSearchIndexSync;
 use App\Services\TvProcessing\Providers\TraktProvider;
 use App\Services\TvProcessing\TvProcessingPipeline;
@@ -39,7 +38,6 @@ use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -72,10 +70,6 @@ class MovieService
 
     protected string $currentYear = '';
 
-    protected string $currentRelID = '';
-
-    protected string $showPasswords;
-
     protected ReleaseImageService $releaseImage;
 
     public FanartTvService $fanart;
@@ -83,8 +77,6 @@ class MovieService
     public ?string $fanartapikey;
 
     public ?string $omdbapikey;
-
-    public bool $imdburl;
 
     public int $movieqty;
 
@@ -120,14 +112,7 @@ class MovieService
             $this->omdbApi = new RecoveryOmdbClient($this->omdbapikey);
         }
 
-        $cacheDir = storage_path('framework/cache/imdb_cache');
-        if (! File::isDirectory($cacheDir)) {
-            File::makeDirectory($cacheDir, 0777, false, true);
-        }
-
-        $this->imdburl = (int) Settings::settingValue('imdburl') !== 0;
         $this->movieqty = (int) Settings::settingValueOr('maximdbprocessed', 100);
-        $this->showPasswords = app(ReleaseBrowseService::class)->showPasswords();
 
         $this->echooutput = config('nntmux.echocli');
         $this->imgSavePath = storage_path('covers/movies/');
@@ -221,19 +206,6 @@ class MovieService
         }
 
         return ! empty($value) ? $value : '';
-    }
-
-    /**
-     * Get array of column keys, for inserting / updating.
-     *
-     * @return array<int, string>
-     */
-    public function getColumnKeys(): array
-    {
-        return [
-            'actors', 'backdrop', 'cover', 'director', 'genre', 'imdbid', 'language',
-            'plot', 'rating', 'rtrating', 'tagline', 'title', 'tmdbid', 'traktid', 'trailer', 'type', 'year',
-        ];
     }
 
     /**
@@ -356,8 +328,8 @@ class MovieService
 
         $mov = [];
 
-        $mov['cover'] = $mov['backdrop'] = $mov['banner'] = 0;
-        $mov['type'] = $mov['director'] = $mov['actors'] = $mov['language'] = '';
+        $mov['cover'] = $mov['backdrop'] = 0;
+        $mov['director'] = $mov['actors'] = $mov['language'] = '';
 
         $mov['imdbid'] = $imdbId;
         $mov['tmdbid'] = (! isset($tmdb['tmdbid']) || $tmdb['tmdbid'] === '') ? 0 : $tmdb['tmdbid'];
@@ -389,16 +361,6 @@ class MovieService
             } catch (\Throwable $e) {
                 Log::warning('Error saving '.$label.' backdrop for '.$imdbId.': '.$e->getMessage());
                 $mov['backdrop'] = 0;
-            }
-        }
-
-        // Banner
-        if (! empty($fanart['banner'])) {
-            try {
-                $mov['banner'] = $this->saveRemoteAsset($imdbId.'-banner', $fanart['banner']);
-            } catch (\Throwable $e) {
-                Log::warning('Error saving FanartTV banner for '.$imdbId.': '.$e->getMessage());
-                $mov['banner'] = 0;
             }
         }
 
@@ -452,7 +414,6 @@ class MovieService
             'title' => $mov['title'],
             'tmdbid' => $mov['tmdbid'],
             'traktid' => $mov['traktid'],
-            'type' => html_entity_decode(ucwords(preg_replace('/[._]/', ' ', $mov['type'])), ENT_QUOTES, 'UTF-8'),
             'year' => $mov['year'],
             'vote_count' => is_array($tmdb) ? ($tmdb['vote_count'] ?? null) : null,
             'content_rating_us' => is_array($tmdb) ? ($tmdb['content_rating_us'] ?? '') : '',
@@ -1132,7 +1093,6 @@ class MovieService
                     continue;
                 }
 
-                $this->currentRelID = (string) $arr['id'];
                 $movieName = $this->formatMovieName();
 
                 if ($this->echooutput) {
@@ -1618,8 +1578,6 @@ class MovieService
             $year = $hits['year'];
         } elseif (preg_match('/([^\w]{2,})?(?P<name>[\w .:-]+?)'.$followingList.'/i', $releaseName, $hits)) {
             $name = $hits['name'];
-        } elseif (preg_match('/^(?P<name>[\w .:-]+?)'.$followingList.'/i', $releaseName, $hits)) {
-            $name = $hits['name'];
         } elseif (strlen($releaseName) <= 100 && ! preg_match('/\.(rar|zip|avi|mkv|mp4)$/i', $releaseName)) {
             $name = $releaseName;
         }
@@ -1649,43 +1607,6 @@ class MovieService
         Cache::put($cacheKey, false, now()->addHours(24));
 
         return false;
-    }
-
-    /**
-     * Get IMDB genres.
-     *
-     * @return array<int, string>
-     */
-    public function getGenres(): array
-    {
-        return [
-            'Action',
-            'Adventure',
-            'Animation',
-            'Biography',
-            'Comedy',
-            'Crime',
-            'Documentary',
-            'Drama',
-            'Family',
-            'Fantasy',
-            'Film-Noir',
-            'Game-Show',
-            'History',
-            'Horror',
-            'Music',
-            'Musical',
-            'Mystery',
-            'News',
-            'Reality-TV',
-            'Romance',
-            'Sci-Fi',
-            'Sport',
-            'Talk-Show',
-            'Thriller',
-            'War',
-            'Western',
-        ];
     }
 
     protected function hasCover(string $imdbId): bool

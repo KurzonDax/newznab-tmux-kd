@@ -64,7 +64,6 @@ class BinariesStorageInternalsTest extends TestCase
         $handler = new PartHandler(100);
         $this->assertTrue($handler->addPart(1, $this->parsedHeader(201, 1)));
         $this->assertTrue($handler->flush());
-        $this->assertSame([201], $handler->getInsertedNumbers());
         $this->assertSame([], $handler->getFailedNumbers());
 
         $this->assertTrue($handler->addPart(1, $this->parsedHeader(201, 1)));
@@ -102,7 +101,6 @@ class BinariesStorageInternalsTest extends TestCase
         $this->assertFalse($handler->flush());
         $this->assertSame(1, $inserts);
         $this->assertSame([221, 222, 223, 224, 225], $handler->getFailedNumbers());
-        $this->assertSame([], $handler->getInsertedNumbers());
         $this->assertSame(0, DB::table('parts')->count());
 
         $handler->reset();
@@ -140,9 +138,9 @@ class BinariesStorageInternalsTest extends TestCase
         $first = $this->parsedHeader(251, 1, 'Aggregate.Release', 100);
         $second = $this->parsedHeader(252, 2, 'Aggregate.Release', 50);
 
-        $binaryId = $handler->getOrCreateBinary($first, 1, 1, 0);
+        $binaryId = $handler->getOrCreateBinaries([['header' => $first, 'collection_id' => 1, 'file_number' => 0]])[0] ?? null;
         $this->assertNotNull($binaryId);
-        $this->assertSame($binaryId, $handler->getOrCreateBinary($second, 1, 1, 0));
+        $this->assertSame($binaryId, $handler->getOrCreateBinaries([['header' => $second, 'collection_id' => 1, 'file_number' => 0]])[0] ?? null);
         DB::table('parts')->insert([
             ['binaries_id' => $binaryId, 'number' => 251, 'messageid' => '<251@example>', 'partnumber' => 1, 'size' => 100],
             ['binaries_id' => $binaryId, 'number' => 252, 'messageid' => '<252@example>', 'partnumber' => 2, 'size' => 50],
@@ -414,8 +412,8 @@ class BinariesStorageInternalsTest extends TestCase
 
         $handler = new BinaryHandler;
         $header = $this->parsedHeader(601, 1, 'Same.Subject', 100);
-        $firstId = $handler->getOrCreateBinary($header, 10, 1, 0);
-        $secondId = $handler->getOrCreateBinary($header, 20, 1, 0);
+        $firstId = $handler->getOrCreateBinaries([['header' => $header, 'collection_id' => 10, 'file_number' => 0]])[0] ?? null;
+        $secondId = $handler->getOrCreateBinaries([['header' => $header, 'collection_id' => 20, 'file_number' => 0]])[0] ?? null;
 
         $this->assertNotNull($firstId);
         $this->assertNotNull($secondId);

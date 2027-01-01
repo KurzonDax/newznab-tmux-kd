@@ -10,8 +10,6 @@ use App\Services\Categorization\ReleaseContext;
 
 class BookCategorizer extends AbstractCategorizer
 {
-    protected int $priority = 45;
-
     private const string MONTHS = 'January|February|March|April|May|June|July|August|September|October|November|December';
 
     private const string MONTH_ABBREVIATIONS = 'Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec';
@@ -40,11 +38,6 @@ class BookCategorizer extends AbstractCategorizer
 
     /** A season with a year: "Fall 2026". */
     private const string SEASON_YEAR_REGEX = '/\b(?:Spring|Summer|Fall|Autumn|Winter)\s+(?:19|20)\d{2}\b/i';
-
-    public function getName(): string
-    {
-        return 'Book';
-    }
 
     public function shouldSkip(ReleaseContext $context): bool
     {

@@ -357,10 +357,8 @@ class SevenZipObfuscatedSetTest extends TestCase
             return true;
         });
         $media = Mockery::mock(MediaExtractionService::class);
-        $media->shouldReceive('processVideoFile')->andReturnUsing(function (string $path, ReleaseProcessingContext $context, string $tmpPath, ?MediaInfoProbeContext $probe): array {
+        $media->shouldReceive('processVideoFile')->andReturnUsing(function (string $path, ReleaseProcessingContext $context, string $tmpPath, ?MediaInfoProbeContext $probe): void {
             $this->videos[] = ['path' => $path, 'bytes' => (string) file_get_contents($path), 'context' => $probe];
-
-            return ['sample' => false, 'video' => false, 'mediaInfo' => true];
         });
         $output = Mockery::mock(ConsoleOutputService::class);
         $output->shouldIgnoreMissing();

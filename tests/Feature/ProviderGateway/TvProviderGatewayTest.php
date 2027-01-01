@@ -70,7 +70,7 @@ final class TvProviderGatewayTest extends TestCase
         $client = new TmdbClient;
 
         $client->getTvShow(1);
-        $client->getMovie(1);
+        $client->movie(1);
         $client->getTvShow(2);
 
         $this->assertCount(3, $sentAt);

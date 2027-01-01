@@ -14,12 +14,7 @@ class TvReleaseContext
     public function __construct(
         public readonly int $releaseId,
         public readonly string $searchName,
-        public readonly int $groupsId,
-        public readonly int $categoriesId,
         public readonly int $videosId = 0,
-        public readonly int $tvEpisodesId = 0,
-        public readonly ?string $guid = null,
-        public readonly ?string $leftGuid = null,
     ) {}
 
     /**
@@ -39,20 +34,7 @@ class TvReleaseContext
         return new self(
             releaseId: (int) ($data['id'] ?? 0),
             searchName: (string) ($data['searchname'] ?? ''),
-            groupsId: (int) ($data['groups_id'] ?? 0),
-            categoriesId: (int) ($data['categories_id'] ?? 0),
             videosId: (int) ($data['videos_id'] ?? 0),
-            tvEpisodesId: (int) ($data['tv_episodes_id'] ?? 0),
-            guid: $data['guid'] ?? null,
-            leftGuid: $data['leftguid'] ?? null,
         );
-    }
-
-    /**
-     * Check if the release name matches a pattern.
-     */
-    public function matchesPattern(string $pattern): bool
-    {
-        return (bool) preg_match($pattern, (string) $this->searchName);
     }
 }

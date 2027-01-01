@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
 
 final class ReleaseBrowserQuery
 {
-    public function __construct(private readonly ReleaseBrowseService $releases, private readonly ReleaseBrowserMetadata $metadata) {}
+    public function __construct(private readonly ReleaseBrowseService $releases) {}
 
     public function matchingQuery(ReleaseBrowserState $state, User $user): Builder
     {
@@ -58,7 +58,6 @@ final class ReleaseBrowserQuery
                 }
             });
         }
-        $this->metadata->join($query, $state->root);
 
         return $query;
     }

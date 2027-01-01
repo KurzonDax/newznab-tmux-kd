@@ -10,13 +10,6 @@ use App\Services\Categorization\ReleaseContext;
 
 class GroupNameCategorizer extends AbstractCategorizer
 {
-    protected int $priority = 5;
-
-    public function getName(): string
-    {
-        return 'GroupName';
-    }
-
     public function categorize(ReleaseContext $context): CategorizationResult
     {
         $groupName = $context->groupName;

@@ -39,14 +39,6 @@ final class ReleaseMediaInfoAvailabilityLoader
                 }
             }
         }
-        $needsAudioTagQuery = collect($rowsByReleaseId)->contains(
-            static fn (object $release): bool => $release instanceof Model
-                ? ! array_key_exists('has_media_info', $release->getAttributes())
-                : ! property_exists($release, 'has_media_info'),
-        );
-        if ($needsAudioTagQuery && Schema::hasTable('release_audio_tags')) {
-            $queries[] = $this->sourceQuery('release_audio_tags', array_keys($rowsByReleaseId));
-        }
 
         $available = [];
         if ($queries !== []) {
@@ -152,21 +144,6 @@ final class ReleaseMediaInfoAvailabilityLoader
                 $values,
                 ['subslanguage'],
                 ['subsid'],
-            )),
-            'release_audio_tags' => $query->where(fn (Builder $values): Builder => $this->whereAnyFilled(
-                $values,
-                [
-                    'album',
-                    'performer',
-                    'album_performer',
-                    'genre',
-                    'recorded_date',
-                    'track_name',
-                    'musicbrainz_album_id',
-                    'musicbrainz_track_id',
-                    'audio_format',
-                ],
-                ['track_position', 'track_position_total'],
             )),
             default => $query,
         };

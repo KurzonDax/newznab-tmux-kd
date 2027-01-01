@@ -10,7 +10,6 @@ use App\Services\MusicIdentity\Support\MusicIdentityValueNormalizer;
  * @phpstan-type NormalizedRecordingQuery array{
  *     artist: string|null,
  *     discId: string|null,
- *     discToc: string|null,
  *     durationMs: int|null,
  *     durationToleranceMs: int,
  *     isrc: string|null,
@@ -30,7 +29,6 @@ final readonly class RecordingQuery
         public ?string $recordingId = null,
         public ?string $isrc = null,
         public ?string $discId = null,
-        public ?string $discToc = null,
         public ?string $title = null,
         public ?string $artist = null,
         public ?string $releaseTitle = null,
@@ -49,7 +47,6 @@ final readonly class RecordingQuery
         return [
             'artist' => MusicIdentityValueNormalizer::text($this->artist),
             'discId' => MusicIdentityValueNormalizer::text($this->discId),
-            'discToc' => MusicIdentityValueNormalizer::text($this->discToc),
             'durationMs' => $this->durationMs === null ? null : max(0, $this->durationMs),
             'durationToleranceMs' => max(0, $this->durationToleranceMs),
             'isrc' => MusicIdentityValueNormalizer::identifier($this->isrc, uppercase: true),

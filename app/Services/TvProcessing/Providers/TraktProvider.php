@@ -21,8 +21,6 @@ class TraktProvider extends AbstractTvProvider
 {
     public TraktService $client;
 
-    public int $time;
-
     /**
      * The URL to grab the TV fanart.
      */
@@ -63,12 +61,10 @@ class TraktProvider extends AbstractTvProvider
         $this->tagFreeLookup = null;
 
         if ($res instanceof \Traversable) {
-            $processed = 0;
             $matched = 0;
             $skipped = 0;
 
             foreach ($res as $row) {
-                $processed++;
                 $traktid = false;
                 $this->posterUrl = $this->fanartUrl = $this->localizedTZ = '';
 
@@ -138,9 +134,6 @@ class TraktProvider extends AbstractTvProvider
                     }
 
                     if ((int) $videoId > 0 && (int) $traktid > 0) {
-                        // Now that we have valid video and trakt ids, try to get the poster
-                        // $this->getPoster($videoId, $traktid);
-
                         $seasonNo = preg_replace('/^S0*/i', '', (string) $release['season']);
                         $episodeNo = preg_replace('/^E0*/i', '', (string) $release['episode']);
 
@@ -277,18 +270,13 @@ class TraktProvider extends AbstractTvProvider
             return false;
         }
 
-        // If we have a video ID, get all available external IDs for fallback
-        if ($videoId > 0) {
-            $ids = $this->getAllSiteIdsFromVideoID($videoId, ['trakt', 'tmdb', 'tvdb', 'imdb']);
-            // Ensure the provided siteId is used as the Trakt ID if available
-            if ((int) $siteId > 0) {
-                $ids['trakt'] = (int) $siteId;
-            }
-            $response = $this->client->getEpisodeSummaryWithFallback($ids, $series, $episode);
-        } else {
-            // Legacy behavior: just use the provided site ID as Trakt ID
-            $response = $this->client->getEpisodeSummary($siteId, $series, $episode);
+        // Get all available external IDs for fallback
+        $ids = $this->getAllSiteIdsFromVideoID($videoId, ['trakt', 'tmdb', 'tvdb', 'imdb']);
+        // Ensure the provided siteId is used as the Trakt ID if available
+        if ((int) $siteId > 0) {
+            $ids['trakt'] = (int) $siteId;
         }
+        $response = $this->client->getEpisodeSummaryWithFallback($ids, $series, $episode);
 
         if (\is_array($response)) {
             if ($this->checkRequiredAttr($response, 'traktE')) {
@@ -298,8 +286,6 @@ class TraktProvider extends AbstractTvProvider
 
         return $return;
     }
-
-    public function getMovieInfo(): void {}
 
     /**
      * Retrieve poster image for TV episode from site using its API.

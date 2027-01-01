@@ -127,7 +127,7 @@ final class FetchTvBannersCommandTest extends TestCase
         $providerProperty = new ReflectionProperty(TvdbPipe::class, 'tvdb');
         $providerProperty->setValue($pipe, $provider);
 
-        $passable = new TvProcessingPassable(new TvReleaseContext(99, 'New.Match.S01-GROUP', 1, 5000));
+        $passable = new TvProcessingPassable(new TvReleaseContext(99, 'New.Match.S01-GROUP'));
         $passable->setParsedInfo([
             'name' => 'New Match',
             'cleanname' => 'New Match',

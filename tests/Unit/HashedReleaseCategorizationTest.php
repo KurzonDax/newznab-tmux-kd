@@ -61,7 +61,6 @@ class HashedReleaseCategorizationTest extends TestCase
     ): CategorizationPassable {
         $context = new ReleaseContext(
             releaseName: $releaseName,
-            groupId: 0,
             groupName: $groupName,
             poster: '',
             routeObfuscatedNames: $routeObfuscatedNames,
@@ -239,7 +238,7 @@ class HashedReleaseCategorizationTest extends TestCase
     public function test_misc_categorizer_detects_hashed_names(string $name, string $expectedMatchedBy): void
     {
         $categorizer = new MiscCategorizer;
-        $context = new ReleaseContext(releaseName: $name, groupId: 0);
+        $context = new ReleaseContext(releaseName: $name);
         $result = $categorizer->categorize($context);
 
         $this->assertTrue($result->isSuccessful(), "Expected successful match for: $name");
@@ -251,7 +250,7 @@ class HashedReleaseCategorizationTest extends TestCase
     public function test_misc_categorizer_detects_gibberish_names(string $name, string $expectedMatchedBy): void
     {
         $categorizer = new MiscCategorizer;
-        $context = new ReleaseContext(releaseName: $name, groupId: 0);
+        $context = new ReleaseContext(releaseName: $name);
         $result = $categorizer->categorize($context);
 
         $this->assertTrue($result->isSuccessful(), "Expected successful match for: $name");
@@ -263,7 +262,7 @@ class HashedReleaseCategorizationTest extends TestCase
     public function test_misc_categorizer_does_not_hash_readable_software_names(string $name): void
     {
         $categorizer = new MiscCategorizer;
-        $context = new ReleaseContext(releaseName: $name, groupId: 0);
+        $context = new ReleaseContext(releaseName: $name);
         $result = $categorizer->categorize($context);
 
         $this->assertFalse($result->isSuccessful(), "Readable software name '$name' should not be matched by misc hash heuristics");
@@ -452,7 +451,7 @@ class HashedReleaseCategorizationTest extends TestCase
 
     public function test_should_stop_processing_returns_true_when_locked(): void
     {
-        $context = new ReleaseContext(releaseName: 'test', groupId: 0);
+        $context = new ReleaseContext(releaseName: 'test');
         $passable = new CategorizationPassable($context);
 
         $this->assertFalse($passable->shouldStopProcessing());
@@ -466,7 +465,6 @@ class HashedReleaseCategorizationTest extends TestCase
     {
         $context = new ReleaseContext(
             releaseName: 'd41d8cd98f00b204e9800998ecf8427e',
-            groupId: 0,
             groupName: 'alt.binaries.movies',
         );
 
@@ -535,7 +533,6 @@ class HashedReleaseCategorizationTest extends TestCase
     {
         $context = new ReleaseContext(
             releaseName: 'Some.Movie.2024.1080p.BluRay.x264-GROUP',
-            groupId: 0,
             groupName: '',
         );
         $passable = new CategorizationPassable($context, debug: true);

@@ -21,7 +21,6 @@ final readonly class ReleaseCandidates
      */
     public function __construct(
         public array $releases,
-        public int $providerTotal = 0,
         public array $responseCacheKeys = [],
     ) {}
 

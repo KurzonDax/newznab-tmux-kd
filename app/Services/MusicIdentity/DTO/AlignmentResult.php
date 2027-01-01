@@ -6,9 +6,7 @@ namespace App\Services\MusicIdentity\DTO;
 
 final readonly class AlignmentResult
 {
-    /** @param list<array{evidenceIndex: int, releaseTrackIndex: int, titleAgreement: float, artistCreditAgreement: float, artistCreditCompared: bool, durationAgreement: float, durationCompared: bool, perDiscPositionAgreement: float}> $matches */
     public function __construct(
-        public array $matches,
         public int $observedCount,
         public int $candidateCount,
         public float $titleAgreement,
@@ -27,6 +25,6 @@ final readonly class AlignmentResult
 
     public static function empty(int $observedCount = 0, int $candidateCount = 0): self
     {
-        return new self([], $observedCount, $candidateCount, 0.0, 0.0, 0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, $observedCount, $candidateCount);
+        return new self($observedCount, $candidateCount, 0.0, 0.0, 0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, $observedCount, $candidateCount);
     }
 }

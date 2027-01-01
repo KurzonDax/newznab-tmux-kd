@@ -346,56 +346,31 @@ class MediaExtractionService
 
     /**
      * Process a video file for sample, video clip, and media info.
-     *
-     * @return array<string, mixed>
      */
     public function processVideoFile(
         string $fileLocation,
         ReleaseProcessingContext $context,
         string $tmpPath,
         ?MediaInfoProbeContext $probeContext = null,
-    ): array {
-        $result = [
-            'sample' => false,
-            'video' => false,
-            'mediaInfo' => false,
-        ];
-
+    ): void {
         if (! $context->foundSample) {
-            $result['sample'] = $this->getSample($fileLocation, $tmpPath, $context->release->guid);
-            if ($result['sample']) {
+            if ($this->getSample($fileLocation, $tmpPath, $context->release->guid)) {
                 $context->foundSample = true;
             }
         }
 
         // Only get video if sampleMessageIDs count is less than 2
         if (! $context->foundVideo && count($context->sampleMessageIDs) < 2) {
-            $result['video'] = $this->getVideo($fileLocation, $tmpPath, $context->release->guid, (int) $context->release->categories_id);
-            if ($result['video']) {
+            if ($this->getVideo($fileLocation, $tmpPath, $context->release->guid, (int) $context->release->categories_id)) {
                 $context->foundVideo = true;
             }
         }
 
         if (! $context->foundMediaInfo) {
-            $result['mediaInfo'] = $this->getMediaInfo($fileLocation, $context->release->id, $probeContext);
-            if ($result['mediaInfo']) {
+            if ($this->getMediaInfo($fileLocation, $context->release->id, $probeContext)) {
                 $context->foundMediaInfo = true;
             }
         }
-
-        return $result;
-    }
-
-    /**
-     * Check if data appears to be a JPEG image.
-     */
-    public function isJpegData(string $filePath): bool
-    {
-        if (! File::isFile($filePath)) {
-            return false;
-        }
-
-        return exif_imagetype($filePath) === IMAGETYPE_JPEG;
     }
 
     /**

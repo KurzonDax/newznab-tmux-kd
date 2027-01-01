@@ -48,7 +48,6 @@ final class ReleaseTrackSequenceAlignerTest extends TestCase
         $alignment = (new ReleaseTrackSequenceAligner)->align($evidence, $release);
 
         $this->assertSame(1.0, $alignment->observedCoverage);
-        $this->assertSame(2, count($alignment->matches));
         $this->assertSame(4, $alignment->unmatchedCandidate);
         $this->assertSame(1.0, $alignment->perDiscPositionAgreement);
     }

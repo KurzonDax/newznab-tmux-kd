@@ -85,11 +85,6 @@ final readonly class RecoveryPlan
         return array_sum(array_map(static fn (RecoveryFilePlan $file): int => $file->decodedBytes, $this->files));
     }
 
-    public function declaredFiles(): int
-    {
-        return 0;
-    }
-
     public function orderingMode(): string
     {
         return 'header_ordinal_yenc_offsets';

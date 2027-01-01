@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
 use Tests\TestCase;
 
 final class RecoveryRetentionTest extends TestCase
@@ -236,7 +237,7 @@ final class RecoveryRetentionTest extends TestCase
     public function test_drain_stops_after_one_try_when_every_candidate_is_waiting(): void
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Discover, 'expiry-owner', 1, 'discover', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'expiry-owner', 1, 'discover', []);
         $claim = $work->claim(RecoveryStage::Discover);
         $this->header(1, $claim->bundleId, 145);
         $report = (new RecoveryRetention)->drain(RecoveryConfig::fromValues([]));
@@ -328,7 +329,7 @@ final class RecoveryRetentionTest extends TestCase
     public function test_live_claim_can_close_but_cannot_renew_or_publish_after_expiry(): void
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Discover, 'expiry-owner', 1, 'discover', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'expiry-owner', 1, 'discover', []);
         $claim = $work->claim(RecoveryStage::Discover);
         $this->header(1, $claim->bundleId, 145);
         $purger = new RecoveryRetention;
@@ -348,7 +349,7 @@ final class RecoveryRetentionTest extends TestCase
     public function test_only_verified_durable_plans_survive_expiry_of_staging(): void
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Publish, 'ready-owner', 1, 'publish', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Publish, 'ready-owner', 1, 'publish', []);
         $bundle = DB::table('obfuscation_recovery_bundles')->first();
         DB::table('obfuscation_recovery_bundles')->where('id', $bundle->id)->update([
             'state' => 'ready', 'sealed_plan' => '{}', 'manifest_verified_at' => now(),
@@ -370,7 +371,7 @@ final class RecoveryRetentionTest extends TestCase
     public function test_unlinked_raw_rows_expire_their_discovered_candidate_before_raw_deletion(string $profile): void
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Discover, 'unlinked-owner', 1, 'discover', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'unlinked-owner', 1, 'discover', []);
         DB::table('obfuscation_recovery_bundles')->update(['groups_id' => 1, 'profile' => $profile,
             'source_epoch' => 'epoch', 'capture_generation' => 1, 'key_digest' => str_repeat('a', 64), 'start_ms' => 1001, 'end_ms' => 1001]);
         DB::table('obfuscation_recovery_controls')->insert([
@@ -402,7 +403,7 @@ final class RecoveryRetentionTest extends TestCase
         $work = app(RecoveryWork::class);
         $owners = [];
         foreach (['a', 'b'] as $i => $key) {
-            $id = $work->enqueue(RecoveryStage::Discover, 'rar-'.$key, 1, 'prepare', []);
+            $id = RecoveryWorkFixture::enqueue($work, RecoveryStage::Discover, 'rar-'.$key, 1, 'prepare', []);
             $owners[] = (int) DB::table('obfuscation_recovery_work')->where('id', $id)->value('bundle_id');
             $this->header($i + 1, null, $i === 0 ? 145 : 1);
             DB::table('obfuscation_recovery_headers')->where('id', $i + 1)->update([

@@ -70,27 +70,4 @@ final class ApiQueryParameters
             ? (int) $request->input('offset')
             : 0;
     }
-
-    public function minimumSize(Request $request): int
-    {
-        return $request->has('minsize') && $request->input('minsize') > 0
-            ? (int) $request->input('minsize')
-            : 0;
-    }
-
-    public function maximumAge(Request $request): int
-    {
-        return (int) $request->input('maxage', -1);
-    }
-
-    public function sort(Request $request): string
-    {
-        return strtolower(trim((string) $request->input('sort', 'posted_desc')));
-    }
-
-    public function hasValidSort(Request $request): bool
-    {
-        return ! $request->has('sort')
-            || preg_match('/^(cat|name|size|files|stats|posted)_(asc|desc)$/', $this->sort($request)) === 1;
-    }
 }

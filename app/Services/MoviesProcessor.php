@@ -9,14 +9,6 @@ use GuzzleHttp\Exception\GuzzleException;
 
 class MoviesProcessor
 {
-    /** @phpstan-ignore property.onlyWritten */
-    private bool $echooutput;
-
-    public function __construct(bool $echooutput)
-    {
-        $this->echooutput = $echooutput;
-    }
-
     /**
      * @param  int|string|null  $processMovies  0/1/2 or '' to read from settings
      *

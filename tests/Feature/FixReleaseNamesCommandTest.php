@@ -79,11 +79,7 @@ class FixReleaseNamesCommandTest extends TestCase
 
         $this->assertSame(0, $exitCode);
 
-        $arguments = [$time, true, 2, true, true];
-        if ($method === 'fixNamesWithPar2') {
-            $arguments[] = $nntp;
-        }
-        $fixer->shouldHaveReceived($method, $arguments)->once();
+        $fixer->shouldHaveReceived($method, [$time, true, 2, true, true])->once();
 
         if (in_array($level, ['7', '8'], true)) {
             $nntp->shouldHaveReceived('doConnect')->once();

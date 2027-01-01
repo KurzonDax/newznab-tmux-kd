@@ -101,7 +101,6 @@ class CategorizeFullSeasonTest extends TestCase
     {
         return new ReleaseContext(
             releaseName: $name,
-            groupId: 0,
             catWebDL: true,
         );
     }

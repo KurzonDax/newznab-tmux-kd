@@ -245,7 +245,7 @@ class ReleaseFilesArchiveFallbackTest extends TestCase
         $context = $this->makeContext();
         $context->nzbPassword = 'secret';
         $context->releaseHasNoNFO = true;
-        $this->assertTrue($context->rememberDownloadedArchive('release.part01.rar', 'ARCHIVE', $files));
+        $this->assertTrue($context->rememberDownloadedArchive('ARCHIVE', $files));
 
         $fallback->processNfoFromDownloadedArchives($context);
 
@@ -263,7 +263,6 @@ class ReleaseFilesArchiveFallbackTest extends TestCase
         $archive = Mockery::mock(ArchiveExtractionService::class);
         $archive->shouldReceive('sortFilesWithNfoPriority')->once()->with($files)->andReturn($files);
         $archive->shouldReceive('isNfoFile')->twice()->andReturn(true);
-        $archive->shouldNotReceive('extractSpecificFile');
         $archive->shouldReceive('extractSpecificFiles')
             ->once()
             ->with('ARCHIVE', ['first.nfo', 'second.nfo'], Mockery::type('string'), null)
@@ -299,7 +298,7 @@ class ReleaseFilesArchiveFallbackTest extends TestCase
 
         $context = $this->makeContext();
         $context->releaseHasNoNFO = true;
-        $this->assertTrue($context->rememberDownloadedArchive('release.part01.rar', 'ARCHIVE', $files));
+        $this->assertTrue($context->rememberDownloadedArchive('ARCHIVE', $files));
 
         $fallback->processNfoFromDownloadedArchives($context);
 
@@ -312,9 +311,9 @@ class ReleaseFilesArchiveFallbackTest extends TestCase
         $context = $this->makeContext();
         $files = [['name' => 'release.nfo', 'size' => 10]];
 
-        $this->assertTrue($context->rememberDownloadedArchive('first.rar', 'FIRST', $files));
-        $this->assertTrue($context->rememberDownloadedArchive('second.rar', 'SECOND', $files));
-        $this->assertFalse($context->rememberDownloadedArchive('third.rar', 'THIRD', $files));
+        $this->assertTrue($context->rememberDownloadedArchive('FIRST', $files));
+        $this->assertTrue($context->rememberDownloadedArchive('SECOND', $files));
+        $this->assertFalse($context->rememberDownloadedArchive('THIRD', $files));
         $this->assertCount(2, $context->downloadedArchives);
 
         $context->releaseDownloadedArchives();

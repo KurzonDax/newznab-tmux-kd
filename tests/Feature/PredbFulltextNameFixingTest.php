@@ -41,7 +41,7 @@ class PredbFulltextNameFixingTest extends TestCase
             ]);
 
         $updates = $this->createMock(ReleaseUpdateService::class);
-        $updates->expects($this->once())->method('attachPredbId')->with(42, 7)->willReturn(NameUpdateResult::renamed('x'));
+        $updates->expects($this->once())->method('attachPredbId')->with(42, 7)->willReturn(NameUpdateResult::renamed());
         $service = new NameFixingService(
             updateService: $updates,
             queries: new NameFixingQueryService($database)

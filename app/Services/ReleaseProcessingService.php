@@ -22,7 +22,6 @@ use App\Services\Categorization\CategoryChangeKind;
 use App\Services\CollectionReconciliation\CollectionAdmission;
 use App\Services\CollectionReconciliation\CollectionOwnership;
 use App\Services\CollectionReconciliation\PendingReconciler;
-use App\Services\NNTP\NNTPService;
 use App\Services\Nzb\NzbCreationCandidateQuery;
 use App\Services\Nzb\NzbService;
 use App\Services\ObfuscationRecovery\RecoveryCollectionOwnership;
@@ -43,7 +42,6 @@ use App\Services\Releases\ReleaseFormationGroupQuery;
 use App\Services\Releases\ReleaseManagementService;
 use App\Support\Data\NzbCreationResult;
 use App\Support\Data\ProcessReleasesSettings;
-use App\Support\Data\ReleaseCreationResult;
 use App\Support\Data\ReleaseDeleteStats;
 use App\Support\DatabaseClock;
 use App\Support\ElapsedTimeFormatter;
@@ -111,8 +109,6 @@ final class ReleaseProcessingService
 
     private readonly CollectionCleanupService $collectionCleanupService;
 
-    private readonly ?PostProcessService $postProcessService;
-
     private readonly BinariesConfig $binariesConfig;
 
     private readonly ExecutableReleaseDiscardService $executableDiscard;
@@ -126,7 +122,6 @@ final class ReleaseProcessingService
         ?ReleaseImageService $releaseImage = null,
         ?ReleaseCreationService $releaseCreationService = null,
         ?CollectionCleanupService $collectionCleanupService = null,
-        ?PostProcessService $postProcessService = null,
         ?BinariesConfig $binariesConfig = null,
         ?ExecutableReleaseDiscardService $executableDiscard = null,
         ?LateHeaderMerger $lateHeaderMerger = null,
@@ -150,7 +145,6 @@ final class ReleaseProcessingService
                 app(CollectionCompletionMeasurer::class),
                 app(ReleaseDuplicateAbsorber::class),
             );
-        $this->postProcessService = $postProcessService;
         $this->binariesConfig = $binariesConfig ?? BinariesConfig::fromSettings();
         $this->lateHeaderMerger = $lateHeaderMerger ?? app(LateHeaderMerger::class);
 
@@ -393,43 +387,11 @@ final class ReleaseProcessingService
     }
 
     /**
-     * Get the current completion percentage setting.
-     */
-    public function getCompletion(): int
-    {
-        return $this->settings->completion;
-    }
-
-    /**
      * Get the release creation limit.
      */
     public function getReleaseCreationLimit(): int
     {
         return $this->settings->releaseCreationLimit;
-    }
-
-    /**
-     * Get the collection delay time in hours.
-     */
-    public function getCollectionDelayTime(): int
-    {
-        return $this->settings->collectionDelayTime;
-    }
-
-    /**
-     * Get the cross-post detection time window in hours.
-     */
-    public function getCrossPostTime(): int
-    {
-        return $this->settings->crossPostTime;
-    }
-
-    /**
-     * Check if CLI echo is enabled.
-     */
-    public function isEchoCLI(): bool
-    {
-        return $this->echoCLI;
     }
 
     /**
@@ -440,58 +402,6 @@ final class ReleaseProcessingService
         $this->echoCLI = $echo;
 
         return $this;
-    }
-
-    /**
-     * Main method for creating releases/NZB files from collections.
-     *
-     * @param  int  $categorize  Categorization type (1=name, 2=searchname)
-     * @param  int  $postProcess  Whether to run post-processing (1=yes)
-     * @param  string  $groupName  Optional group name to filter processing
-     * @param  NNTPService  $nntp  NNTP connection for post-processing
-     * @return int Total number of releases added
-     *
-     * @throws Throwable
-     */
-    public function processReleases(
-        int $categorize,
-        int $postProcess,
-        string $groupName,
-        NNTPService $nntp
-    ): int {
-        $this->echoCLI = (bool) config('nntmux.echocli');
-        $overallStartTime = now()->toImmutable();
-
-        $this->outputBanner();
-        if (! $this->validateNzbPath()) {
-            return 0;
-        }
-
-        $groupID = $this->resolveGroupId($groupName);
-        $normalizedGroupId = $this->normalizeGroupId($groupID);
-
-        if ($this->echoCLI && $groupName !== '') {
-            $this->outputInfo("Processing group: {$groupName}");
-        }
-
-        $totals = $this->formReleases($normalizedGroupId);
-        $this->categorizeReleases($categorize, $normalizedGroupId);
-        $this->postProcessReleases($postProcess, $nntp);
-        $this->deleteCollections($normalizedGroupId);
-
-        // Phase 3: Cleanup
-        $this->outputHeader('Phase 3: Cleanup');
-        $this->deleteReleases();
-
-        $this->outputFinalSummary(
-            $totals['releases'],
-            $totals['nzbs'],
-            $totals['dupes'],
-            $totals['iterations'],
-            $overallStartTime
-        );
-
-        return $totals['releases'];
     }
 
     /**
@@ -557,8 +467,6 @@ final class ReleaseProcessingService
         $this->processStuckCollections($normalizedGroupId ?? 0);
         $this->reconcileIncompleteCollections($normalizedGroupId);
 
-        $count = $this->countCompleteCollections($normalizedGroupId);
-        $this->outputStat('Complete collections found', $count);
         $this->outputElapsedTime($startTime);
     }
 
@@ -939,22 +847,6 @@ final class ReleaseProcessingService
     }
 
     /**
-     * Create releases from complete collections.
-     *
-     * @throws Throwable
-     */
-    public function createReleases(int|string|null $groupID): ReleaseCreationResult
-    {
-        $result = $this->releaseCreationService->createReleases(
-            $groupID,
-            $this->settings->releaseCreationLimit,
-            $this->echoCLI
-        );
-
-        return ReleaseCreationResult::from($result);
-    }
-
-    /**
      * Create NZB files from releases that don't have them yet.
      *
      * @param  list<int>|null  $releaseIds
@@ -1219,28 +1111,11 @@ final class ReleaseProcessingService
     }
 
     /**
-     * Run post-processing on releases.
-     *
-     * @throws \Exception
-     */
-    public function postProcessReleases(int $postProcess, NNTPService $nntp): void
-    {
-        if ($postProcess !== 1) {
-            return;
-        }
-
-        $this->outputSubHeader('Post-Processing Releases');
-
-        $service = $this->postProcessService ?? new PostProcessService;
-        $service->processAll($nntp);
-    }
-
-    /**
      * Delete finished and orphaned collections.
      *
      * @throws Throwable
      */
-    public function deleteCollections(int|string|null $groupID): void
+    public function deleteCollections(): void
     {
         $this->collectionCleanupService->deleteFinishedAndOrphans($this->echoCLI);
     }
@@ -1311,44 +1186,6 @@ final class ReleaseProcessingService
     // ========================================================================
     // Private Helper Methods
     // ========================================================================
-
-    private function validateNzbPath(): bool
-    {
-        $nzbPath = config('nntmux_settings.path_to_nzbs');
-
-        if (! file_exists($nzbPath)) {
-            if ($this->echoCLI) {
-                cli()->error("Bad or missing NZB directory - {$nzbPath}");
-            }
-
-            return false;
-        }
-
-        return true;
-    }
-
-    private function resolveGroupId(string $groupName): string
-    {
-        if ($groupName === '') {
-            return '';
-        }
-
-        $groupInfo = UsenetGroup::getByName($groupName);
-
-        return $groupInfo !== null ? (string) $groupInfo['id'] : '';
-    }
-
-    private function countCompleteCollections(?int $groupId): int
-    {
-        $query = Collection::query()->tap(static fn ($query) => RecoveryCollectionOwnership::exclude($query))->tap(static fn ($query) => CollectionOwnership::exclude($query))
-            ->where('filecheck', CollectionFileCheckStatus::CompleteParts->value);
-
-        if ($groupId !== null) {
-            $query->where('groups_id', $groupId);
-        }
-
-        return $query->count('id');
-    }
 
     /** @param list<int>|null $collectionIds */
     private function hasSizedCollections(int $groupId, ?array $collectionIds = null): bool
@@ -1749,28 +1586,6 @@ final class ReleaseProcessingService
     // Output Helper Methods
     // ========================================================================
 
-    private function outputBanner(): void
-    {
-        if (! $this->echoCLI) {
-            return;
-        }
-
-        echo PHP_EOL;
-        cli()->header('NNTmux Release Processing');
-        cli()->info('Started: '.now()->format('Y-m-d H:i:s'));
-    }
-
-    private function outputHeader(string $title): void
-    {
-        if (! $this->echoCLI) {
-            return;
-        }
-
-        echo PHP_EOL;
-        cli()->header(strtoupper($title));
-        cli()->header(str_repeat('-', strlen($title)));
-    }
-
     private function outputSubHeader(string $title): void
     {
         if (! $this->echoCLI) {
@@ -1778,16 +1593,6 @@ final class ReleaseProcessingService
         }
 
         cli()->notice("  {$title}");
-    }
-
-    /** @phpstan-ignore method.unused */
-    private function outputSuccess(string $message): void
-    {
-        if (! $this->echoCLI) {
-            return;
-        }
-
-        cli()->primary("    {$message}");
     }
 
     private function outputInfo(string $message): void
@@ -1832,32 +1637,6 @@ final class ReleaseProcessingService
         if ($current >= $total) {
             echo PHP_EOL;
         }
-    }
-
-    private function outputFinalSummary(
-        int $releasesAdded,
-        int $nzbsCreated,
-        int $dupes,
-        int $iterations,
-        DateTimeInterface $startTime
-    ): void {
-        if (! $this->echoCLI) {
-            return;
-        }
-
-        $elapsed = now()->diffInSeconds($startTime, true);
-
-        echo PHP_EOL;
-        cli()->header('SUMMARY');
-        cli()->header('-------');
-        cli()->primary('  Releases added: '.number_format($releasesAdded));
-        cli()->primary('  NZBs created: '.number_format($nzbsCreated));
-        if ($dupes > 0) {
-            cli()->warning('  Duplicates skipped: '.number_format($dupes));
-        }
-        cli()->info('  Processing cycles: '.number_format($iterations));
-        cli()->info('  Total time: '.ElapsedTimeFormatter::format($elapsed));
-        echo PHP_EOL;
     }
 
     /**

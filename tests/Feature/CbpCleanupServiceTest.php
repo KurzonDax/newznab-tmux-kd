@@ -558,7 +558,7 @@ class CbpCleanupServiceTest extends TestCase
         $release = Release::query()->findOrFail(1);
         $release->setRelation('category', (object) ['title' => 'Misc', 'parent' => (object) ['title' => 'Other']]);
 
-        $written = app(NzbService::class)->writeNzbForReleaseId($release);
+        $written = app(NzbService::class)->createNzbForRelease($release)->success;
 
         $this->assertTrue($written);
         $this->assertSame(0, DB::table('parts')->count());

@@ -396,7 +396,6 @@ final class CategoryArbiterGateTest extends TestCase
     ): CategorizationPassable {
         $passable = new CategorizationPassable(new ReleaseContext(
             releaseName: $name,
-            groupId: 0,
             preExtractionName: $preExtractionName,
         ));
 

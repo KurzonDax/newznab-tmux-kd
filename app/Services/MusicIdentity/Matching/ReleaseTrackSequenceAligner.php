@@ -105,7 +105,6 @@ final readonly class ReleaseTrackSequenceAligner
         $perDiscPositionAgreement = $matchCount === 0 ? 0.0 : array_sum(array_column($matches, 'perDiscPositionAgreement')) / $matchCount;
 
         return new AlignmentResult(
-            matches: $matches,
             observedCount: $observedCount,
             candidateCount: $candidateCount,
             titleAgreement: round($titleAgreement, 4),

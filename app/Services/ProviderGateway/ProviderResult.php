@@ -54,11 +54,6 @@ final readonly class ProviderResult
         return $this->outcome === ProviderOutcome::Found;
     }
 
-    public function isNotFound(): bool
-    {
-        return $this->outcome === ProviderOutcome::NotFound;
-    }
-
     public function isUnavailable(): bool
     {
         return $this->outcome === ProviderOutcome::Unavailable;

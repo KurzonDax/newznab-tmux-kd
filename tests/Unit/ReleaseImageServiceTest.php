@@ -162,7 +162,6 @@ class ReleaseImageServiceTest extends TestCase
 
         $this->assertSame(storage_path('covers/preview/'), $service->imgSavePath);
         $this->assertSame(storage_path('covers/sample/'), $service->jpgSavePath);
-        $this->assertSame(storage_path('covers/movies/'), $service->movieImgSavePath);
     }
 
     public function test_jpeg_output_remains_available_as_a_rollback_setting(): void

@@ -142,8 +142,6 @@ class ReleaseProcessor
             if ($recovery !== null) {
                 return app(RecoveryProcessing::class)->run($recovery, $context, $this->mediaService);
             }
-            $releaseNameChanged = false;
-            $releaseNeededNfo = false;
             $nzbResult = $metrics->measure(
                 ProcessingStage::NzbParsing,
                 fn (): array => $this->nzbParser->parseNzb($release->guid),
@@ -2371,7 +2369,7 @@ class ReleaseProcessor
             && is_array($result['files'])
             && $this->containsNfoCandidate($result['files'])
         ) {
-            $context->rememberDownloadedArchive($archiveTitle, $compressedData, $result['files']);
+            $context->rememberDownloadedArchive($compressedData, $result['files']);
         }
 
         if (! $context->foundJPGSample && $this->config->processJPGSample) {

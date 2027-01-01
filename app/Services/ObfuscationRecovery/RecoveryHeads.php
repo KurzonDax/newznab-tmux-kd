@@ -20,7 +20,7 @@ final class RecoveryHeads
         }
         $publication = (new RecoveryIdentityPolicy)->publication($releaseId);
         if ($publication === null || $publication->state !== 'published' || $publication->deleted_at !== null) {
-            return new RecoveryHeadResult($fileId, 'publication_unavailable', new RecoveryCachedPrefix('', false, []));
+            return new RecoveryHeadResult($fileId, 'publication_unavailable', new RecoveryCachedPrefix('', false));
         }
         $plan = RecoveryPlan::fromArray(json_decode($publication->sealed_plan, true, flags: JSON_THROW_ON_ERROR));
         $file = null;

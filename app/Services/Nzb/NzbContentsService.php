@@ -364,12 +364,4 @@ class NzbContentsService
     {
         $this->echoOutput = $echo;
     }
-
-    /**
-     * Get echo output setting.
-     */
-    public function getEchoOutput(): bool
-    {
-        return $this->echoOutput;
-    }
 }

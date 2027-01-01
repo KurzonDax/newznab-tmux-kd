@@ -66,7 +66,6 @@ final class HeaderParserTest extends TestCase
 
         $this->assertSame(['500'], $result['received'], 'Only numeric article numbers count as received.');
         $this->assertSame(3, $result['rejected']);
-        $this->assertSame(3, $parser->getRejectedCount());
         $this->assertCount(1, $result['headers']);
         $this->assertSame(0, $result['notYEnc'], 'A shifted header is rejected outright, not counted as non-yEnc.');
     }
@@ -80,7 +79,6 @@ final class HeaderParserTest extends TestCase
         $result = $parser->parse([['Number' => '900', 'Subject' => 'Some.Release (1/2) yEnc']], 'alt.test');
 
         $this->assertSame(0, $result['rejected']);
-        $this->assertSame(0, $parser->getRejectedCount());
     }
 
     public function test_it_returns_an_empty_summary_when_no_article_number_is_valid(): void

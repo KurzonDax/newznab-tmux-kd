@@ -133,30 +133,6 @@ final class HeaderParser
     }
 
     /**
-     * Get count of non-yEnc headers filtered.
-     */
-    public function getNotYEncCount(): int
-    {
-        return $this->notYEnc;
-    }
-
-    /**
-     * Get count of blacklisted headers.
-     */
-    public function getBlacklistedCount(): int
-    {
-        return $this->blacklisted;
-    }
-
-    /**
-     * Get count of headers dropped because they carried no usable article number.
-     */
-    public function getRejectedCount(): int
-    {
-        return $this->rejected;
-    }
-
-    /**
      * Extract highest and lowest article info from headers.
      *
      * `newestArticleDate` is the newest parseable `Date` among the valid headers, or null. It is

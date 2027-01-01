@@ -13,8 +13,6 @@ use App\Services\Categorization\ReleaseContext;
  */
 class PcCategorizer extends AbstractCategorizer
 {
-    protected int $priority = 30;
-
     // Common PC game release groups (matched at end of release name only)
     protected const PC_GROUPS = '0x0007|ALiAS|ANOMALY|BACKLASH|BAT|BLASTCiTY|CHRONOS|CODEX|CONSPIRACY|CPY|CROSSFiRE|DARKS(?:iDERS|IDERS)|DELiGHT|DEViANCE|DINOByTES|DOGE|DODI|DVN|ELAMIGOS|EMPRESS|ENiGMA|FANiSO|FAS(?:DOX|iSO)|FCKDRM|FITGIRL|FLT|FLTDOX|GGS|GOG(?:-?GAMES)?|GOLDBERG|HATRED|HI2U|HOODLUM|I_KnoW|iNLAWS|iNTERNAL|JAGUAR|KACZKRULL|KAOS|KaOsKrew|LAZARUS|LiGHTFORCE|MEPHISTO|OUTLAWS|PARADOX|PHOENIX|PLAZA|POSTMORTEM|PROPHET|PROVOKED|RADIUM|RAZOR(?:1911|DOX)|RELOADED|REVOLUTiON|RUNE|SAFARi|SCRUBS|SiLENTGATE|SiMPLEX|SKIDROW|SPLiNTERCELL|STEAMPUNKS|SUXXORS|TENOKE|TiNYiSO|UNLEASHED|VENGEANCE|ViTALiTY|VENOM|VACE|ZEKE|P2P';
 
@@ -34,11 +32,6 @@ class PcCategorizer extends AbstractCategorizer
 
     // Audio container/codec names; a bit depth or vN preset next to one describes audio, not software
     protected const AUDIO_FORMAT_TOKENS = 'FLAC|WAVPACK|WV|APE|ALAC|TAK|TTA|WAV|AIFF|DSD(?:64|128|256)?|DSF|PCM|MP3|AAC|OGG|OPUS|M4A|Lossless';
-
-    public function getName(): string
-    {
-        return 'PC';
-    }
 
     public function shouldSkip(ReleaseContext $context): bool
     {

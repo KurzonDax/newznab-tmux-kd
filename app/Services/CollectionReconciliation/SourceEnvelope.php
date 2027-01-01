@@ -8,7 +8,7 @@ use UnexpectedValueException;
 
 final readonly class SourceEnvelope
 {
-    public function __construct(public string $poster, public int $date, public string $messageId) {}
+    public function __construct(public string $poster, public int $date) {}
 
     public static function validate(string $headers, PostingFile $file, int $partNumber = 1): self
     {
@@ -55,6 +55,6 @@ final readonly class SourceEnvelope
             throw new UnexpectedValueException('contradictory_source_envelope');
         }
 
-        return new self($poster, $date, $fields['message-id']);
+        return new self($poster, $date);
     }
 }

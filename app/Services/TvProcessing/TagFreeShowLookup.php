@@ -79,12 +79,7 @@ final class TagFreeShowLookup
         $passable = new TvProcessingPassable(new TvReleaseContext(
             releaseId: $context->releaseId,
             searchName: $context->searchName,
-            groupsId: $context->groupsId,
-            categoriesId: $context->categoriesId,
             videosId: 0,
-            tvEpisodesId: $context->tvEpisodesId,
-            guid: $context->guid,
-            leftGuid: $context->leftGuid,
         ), $debug);
         $passable->setParsedInfo($tagFreeParse);
         $passable->requireEpisode();

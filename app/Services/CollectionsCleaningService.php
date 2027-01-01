@@ -59,10 +59,6 @@ class CollectionsCleaningService
      */
     public string $e0;
 
-    public string $e1;
-
-    public string $e2;
-
     /**
      * Current group name being processed
      */
@@ -89,8 +85,6 @@ class CollectionsCleaningService
     {
         // Cache commonly used extension patterns for performance
         $this->e0 = self::REGEX_FILE_EXTENSIONS;
-        $this->e1 = self::REGEX_FILE_EXTENSIONS.self::REGEX_END;
-        $this->e2 = self::REGEX_FILE_EXTENSIONS.self::REGEX_SUBJECT_SIZE.self::REGEX_END;
 
         $this->_regexes = new RegexService('collection_regexes');
     }

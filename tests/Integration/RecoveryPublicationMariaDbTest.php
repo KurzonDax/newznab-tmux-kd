@@ -51,6 +51,7 @@ use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ObfuscationRecovery\CreatesRecoveryCbpSchema;
 use Tests\Support\ObfuscationRecovery\CreatesRecoveryReleaseSchema;
 use Tests\Support\ObfuscationRecovery\InteractsWithRecoveryNntpServer;
+use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
 use Tests\TestCase;
 
 final class RecoveryPublicationMariaDbTest extends TestCase
@@ -213,7 +214,7 @@ final class RecoveryPublicationMariaDbTest extends TestCase
             array_map(RecoverySegment::fromRecord(...), array_slice($rows, 0, 2))));
         $guid = DB::table('obfuscation_recovery_publications')->value('guid');
         $work = app(RecoveryWork::class);
-        $work->invalidate('publication-fixture', 2);
+        RecoveryWorkFixture::invalidate('publication-fixture', 2);
         $next = new RecoveryPlan($plan->algorithm, $plan->bundleId, 2, $plan->group, $plan->sourceEpoch, $plan->setId,
             $plan->files, $plan->manifestDigest, $plan->manifestBytes);
         DB::table('obfuscation_recovery_bundles')->where('id', $plan->bundleId)->update([
@@ -263,7 +264,7 @@ final class RecoveryPublicationMariaDbTest extends TestCase
             DB::table('usenet_groups')->where('id', 2)->update(['minfilestoformrelease' => 10]);
         }
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Publish, 'equivalent-fixture', 1, 'publish', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Publish, 'equivalent-fixture', 1, 'publish', []);
         $claim = $work->claim(RecoveryStage::Publish);
         $nextRows = array_map(static function (array $row): array {
             return [...$row, 'group' => 'alt.second', 'group_id' => 2, 'source_epoch' => 'second-epoch',
@@ -803,7 +804,7 @@ final class RecoveryPublicationMariaDbTest extends TestCase
     private function fixture(?int $advertisedBytes = null): array
     {
         $work = app(RecoveryWork::class);
-        $work->enqueue(RecoveryStage::Publish, 'publication-fixture', 1, 'publish', []);
+        RecoveryWorkFixture::enqueue($work, RecoveryStage::Publish, 'publication-fixture', 1, 'publish', []);
         $claim = $work->claim(RecoveryStage::Publish);
         $files = [new RecoveryFilePlan(str_repeat('a', 32), RecoveryFileRole::Media, 2250400, 4, 'fixture.mkv', 'mkv'),
             new RecoveryFilePlan('index@fixture.invalid', RecoveryFileRole::Index, 100, 1, 'recovery.par2', 'par2')];

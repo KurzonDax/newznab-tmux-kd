@@ -28,7 +28,6 @@ use App\Services\Nzb\NzbContentsService;
 use App\Services\Nzb\NzbCreationCandidateQuery;
 use App\Services\Nzb\NzbService;
 use App\Services\ObfuscationRecovery\RecoveryArchiveInspection;
-use App\Services\ObfuscationRecovery\RecoveryArtifact;
 use App\Services\ObfuscationRecovery\RecoveryArtifacts;
 use App\Services\ObfuscationRecovery\RecoveryBootstrap;
 use App\Services\ObfuscationRecovery\RecoveryBudget;
@@ -46,9 +45,11 @@ use App\Services\ObfuscationRecovery\RecoveryDirty;
 use App\Services\ObfuscationRecovery\RecoveryEvidence;
 use App\Services\ObfuscationRecovery\RecoveryFileRole;
 use App\Services\ObfuscationRecovery\RecoveryFrontierRebuild;
+use App\Services\ObfuscationRecovery\RecoveryHeadIndex;
 use App\Services\ObfuscationRecovery\RecoveryHeads;
 use App\Services\ObfuscationRecovery\RecoveryIdentity;
 use App\Services\ObfuscationRecovery\RecoveryIdentityPolicy;
+use App\Services\ObfuscationRecovery\RecoveryInspection;
 use App\Services\ObfuscationRecovery\RecoveryManifest;
 use App\Services\ObfuscationRecovery\RecoveryMaterialization;
 use App\Services\ObfuscationRecovery\RecoveryNaming;
@@ -157,7 +158,6 @@ final class RecoveryPreparationTest extends TestCase
         $plan = RecoveryPlan::fromArray(json_decode($ready->sealed_plan, true));
         $this->assertSame(2, $plan->plannedFiles());
         $this->assertSame(5, $plan->plannedParts());
-        $this->assertSame(0, $plan->declaredFiles());
         $this->assertSame(2, DB::table('obfuscation_recovery_files')->count());
         $this->assertSame(0, DB::table('obfuscation_recovery_attempts')->count());
         $this->assertNotNull($work->claim(RecoveryStage::Publish));
@@ -221,10 +221,11 @@ final class RecoveryPreparationTest extends TestCase
                 return;
             }
             $this->assertEquals($before, DB::table('obfuscation_recovery_bundles')->where('id', $bundle->id)->first());
-            $duplicate = (new RecoveryCapture(RecoveryConfig::fromSettings(), $policy))->capture(new RecoveryCaptureBatch($headers, $parsed['headers']),
+            $headerCount = DB::table('obfuscation_recovery_headers')->count();
+            (new RecoveryCapture(RecoveryConfig::fromSettings(), $policy))->capture(new RecoveryCaptureBatch($headers, $parsed['headers']),
                 new RecoveryScanContext(1, 'alt.binaries.fixture', $before->source_epoch, (int) $before->capture_generation,
                     (int) $headers[0]['Number'], (int) $headers[0]['Number'], HeaderScanDirection::Head, (string) Str::uuid()));
-            $this->assertSame(0, $duplicate->captured);
+            $this->assertSame($headerCount, DB::table('obfuscation_recovery_headers')->count());
             $this->assertEquals($before, DB::table('obfuscation_recovery_bundles')->where('id', $bundle->id)->first());
             while (app(RecoveryRunRefresh::class)->step() !== null) {
             }
@@ -382,11 +383,18 @@ final class RecoveryPreparationTest extends TestCase
         if ($rar) {
             $published = DB::table('obfuscation_recovery_publications')->where('id', $publication->id)->first();
             $sealed = RecoveryPlan::fromArray(json_decode($published->sealed_plan, true));
-            $reader = new RecoveryCachedReader(new RecoveryManifest($artifacts), $cache);
+            $reader = new RecoveryCachedReader($cache);
+            $records = (new RecoveryHeadIndex(new RecoveryManifest($artifacts)))->forPublication($published);
             foreach ($sealed->files as $file) {
                 if ($file->role === RecoveryFileRole::RarVolume) {
-                    $head = $reader->read(new RecoveryArtifact($sealed->manifestDigest, $sealed->manifestBytes), $file);
-                    $this->assertSame('partial_archive_listing', app(RecoveryArchiveInspection::class)->inspect($published, $file, $head));
+                    $head = $reader->readRecords($records[$file->identity], $file);
+                    $inspection = RecoveryInspection::acquire($published);
+                    $this->assertNotNull($inspection);
+                    try {
+                        $this->assertSame('partial_archive_listing', app(RecoveryArchiveInspection::class)->inspect($published, $file, $head, $inspection));
+                    } finally {
+                        $inspection->release();
+                    }
                 }
             }
             $observations = DB::table('obfuscation_recovery_files')->whereNotNull('contained_observations')->pluck('contained_observations');
@@ -892,9 +900,9 @@ final class RecoveryPreparationTest extends TestCase
         $publication = DB::table('obfuscation_recovery_publications')->first();
         $this->assertSame('published', $publication->state);
         $release = Release::query()->first();
-        $this->assertTrue(RecoveryReleaseGate::pending((int) $release->id));
+        $this->assertTrue($this->recoveryPending((int) $release->id));
         $this->assertSame('complete', app(RecoveryBootstrap::class)->run((int) $publication->id));
-        $this->assertFalse(RecoveryReleaseGate::pending((int) $release->id));
+        $this->assertFalse($this->recoveryPending((int) $release->id));
         $this->assertSame($count === 7 ? 'Synthetic Show S01 Episodes 01-04,06-08 - 7 files - 1080p' : 'Synthetic Show S01 Episodes 01-32 - 32 files - 1080p', $release->fresh()->searchname);
         $this->assertFalse((bool) $release->fresh()->is_trusted_name);
         $this->assertSame($count, DB::table('release_files')->count());
@@ -953,7 +961,7 @@ final class RecoveryPreparationTest extends TestCase
         $this->assertSame(ProcessingOutcome::RecoveryEvidencePending, $result->outcome);
         $this->assertNotNull($result->nextAttemptAt);
         $this->assertSame(0, DB::table('obfuscation_recovery_attempts')->count());
-        $this->assertTrue(RecoveryReleaseGate::pending((int) $release->id));
+        $this->assertTrue($this->recoveryPending((int) $release->id));
         $nntp->shouldNotReceive('getMessagesByMessageID');
         $nfo = app(NfoService::class);
         $contents = app(NzbContentsService::class);
@@ -975,11 +983,11 @@ final class RecoveryPreparationTest extends TestCase
         $this->assertSame('par2_naming_disabled', DB::table('obfuscation_recovery_publications')->value('identity_outcome'));
         $this->assertSame($count, DB::table('release_files')->count());
         $this->assertSame($count, DB::table('par_hashes')->count());
-        $this->assertFalse(RecoveryReleaseGate::pending((int) $release->id));
+        $this->assertFalse($this->recoveryPending((int) $release->id));
         DB::table('obfuscation_recovery_evidence')->where('message_id_digest', hash('sha256', $publication->index_message_id))->delete();
         DB::table('obfuscation_recovery_publications')->where('id', $publication->id)->update(['initialization_state' => 'pending']);
         $this->assertSame('cached_index_unavailable', app(RecoveryBootstrap::class)->run((int) $publication->id));
-        $this->assertFalse(RecoveryReleaseGate::pending((int) $release->id));
+        $this->assertFalse($this->recoveryPending((int) $release->id));
         $this->assertSame(0, DB::table('obfuscation_recovery_attempts')->count());
 
     }
@@ -1048,8 +1056,14 @@ final class RecoveryPreparationTest extends TestCase
         $file = array_values(array_filter($plan->files, fn ($file): bool => $file->role === RecoveryFileRole::RarVolume))[0];
         $one = SyntheticPosting::rar([1024], 'First.Movie.mkv')['volumes'][0];
         $two = SyntheticPosting::rar([1024], 'Second.Movie.mkv')['volumes'][0];
-        $prefix = new RecoveryCachedPrefix(substr($one, 0, -7).substr($two, 20), false, []);
-        $this->assertSame('partial_archive_listing', app(RecoveryArchiveInspection::class)->inspect($publication, $file, $prefix));
+        $prefix = new RecoveryCachedPrefix(substr($one, 0, -7).substr($two, 20), false);
+        $inspection = RecoveryInspection::acquire($publication);
+        $this->assertNotNull($inspection);
+        try {
+            $this->assertSame('partial_archive_listing', app(RecoveryArchiveInspection::class)->inspect($publication, $file, $prefix, $inspection));
+        } finally {
+            $inspection->release();
+        }
         $current = DB::table('obfuscation_recovery_publications')->first();
         $this->assertTrue((bool) $current->multi_media_inventory);
         $this->assertSame('contained_files', $current->identity_scope);
@@ -1238,5 +1252,10 @@ final class RecoveryPreparationTest extends TestCase
         $this->assertSame(1, DB::table('obfuscation_recovery_bundles')->count());
 
         return [$artifacts, $cache, DB::table('obfuscation_recovery_bundles')->first()];
+    }
+
+    private function recoveryPending(int $releaseId): bool
+    {
+        return ! DB::table('releases')->where('id', $releaseId)->whereRaw(RecoveryReleaseGate::availableSql('releases.id'))->exists();
     }
 }

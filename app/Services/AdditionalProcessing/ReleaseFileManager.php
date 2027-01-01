@@ -219,14 +219,6 @@ class ReleaseFileManager
     }
 
     /**
-     * Update search indexes after adding file info.
-     */
-    public function updateSearchIndex(int $releaseId): void
-    {
-        $this->searchSyncCoordinator->request($releaseId);
-    }
-
-    /**
      * Rename NZBSPLIT-wrapped releases directly from parsed NZB titles.
      *
      * @param  list<array<string, mixed>>  $nzbContents
@@ -791,9 +783,6 @@ class ReleaseFileManager
         // Alternative NFO filenames
         $nfoPatterns = [
             '/^(?:file[_-]?id|readme|release|info(?:rmation)?|about|notes?)\.(?:txt|diz)$/i',
-            '/^00-[a-z0-9_-]+\.nfo$/i',           // Scene: 00-group.nfo
-            '/^0+-[a-z0-9_-]+\.nfo$/i',           // Scene variations
-            '/^[a-z0-9_-]+-[a-z0-9_.-]+\.nfo$/i', // Scene: group-release.nfo
             '/info\.txt$/i',                      // info.txt (common alternative)
         ];
 
@@ -947,7 +936,7 @@ class ReleaseFileManager
     /**
      * @param  list<string>  $fileNames
      */
-    private function tryRenameFromRarFileNames(array $fileNames, ReleaseProcessingContext $context): ?bool
+    private function tryRenameFromRarFileNames(array $fileNames, ReleaseProcessingContext $context): bool
     {
         $extractedName = null;
         foreach ($fileNames as $fileName) {
@@ -980,7 +969,7 @@ class ReleaseFileManager
         }
 
         if (! $this->descriptiveTitleRenameEnabled) {
-            return $extractedName === null ? null : false;
+            return false;
         }
 
         foreach ($this->filePrioritizer->prioritizeForMatching($fileNames) as $fileName) {
@@ -1022,7 +1011,7 @@ class ReleaseFileManager
             return true;
         }
 
-        return $extractedName === null ? null : false;
+        return false;
     }
 
     /**

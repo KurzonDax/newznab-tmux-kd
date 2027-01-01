@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\AnidbTitle;
-use App\Models\Category;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -99,66 +98,6 @@ class AnidbService
     }
 
     /**
-     * Deletes an AniDB title and associated info.
-     *
-     * @throws \Throwable
-     */
-    public function deleteTitle(int $anidbID): void
-    {
-        DB::transaction(function () use ($anidbID) {
-            DB::delete(
-                sprintf(
-                    '
-				DELETE at, ai
-				FROM anidb_titles AS at
-				LEFT OUTER JOIN anidb_info ai USING (anidbid)
-				WHERE anidbid = %d',
-                    $anidbID
-                )
-            );
-        }, 3);
-    }
-
-    /**
-     * Retrieves a list of Anime titles, optionally filtered by starting character and title.
-     *
-     * @return array<string, mixed>
-     */
-    public function getAnimeList(string $letter = '', string $animeTitle = ''): array
-    {
-        $rsql = $tsql = '';
-
-        if ($letter !== '') {
-            if ($letter === '0-9') {
-                $letter = '[0-9]';
-            }
-            $rsql .= sprintf('AND at.title REGEXP %s', escapeString('^'.$letter));
-        }
-
-        if ($animeTitle !== '') {
-            $tsql .= sprintf('AND at.title LIKE %s', escapeString('%'.$animeTitle.'%'));
-        }
-
-        return DB::select(
-            sprintf(
-                '
-				SELECT at.anidbid, at.title,
-					ai.type, ai.categories, ai.rating, ai.startdate, ai.enddate
-				FROM anidb_titles at
-				LEFT JOIN anidb_info ai USING (anidbid)
-				STRAIGHT_JOIN releases r ON at.anidbid = r.anidbid
-				WHERE at.anidbid > 0 %s %s
-				AND r.categories_id = %d
-				GROUP BY at.anidbid
-				ORDER BY at.title ASC',
-                $rsql,
-                $tsql,
-                Category::TV_ANIME
-            )
-        );
-    }
-
-    /**
      * Retrieves a range of Anime titles for site display.
      */
     public function getAnimeRange(string $animeTitle = ''): LengthAwarePaginator // @phpstan-ignore missingType.generics
@@ -216,79 +155,6 @@ class AnidbService
             )
         );
 
-        $result = $animeInfo[0] ?? false;
-
-        if ($result) {
-            // Get English title separately
-            $englishTitle = DB::selectOne(
-                sprintf(
-                    '
-					SELECT title
-					FROM anidb_titles
-					WHERE anidbid = %d AND lang = "en"
-					LIMIT 1',
-                    $anidbID
-                )
-            );
-
-            // Get native title (prefer ja, then x-jat, then any non-English title)
-            $nativeTitle = DB::selectOne(
-                sprintf(
-                    '
-					SELECT title, lang
-					FROM anidb_titles
-					WHERE anidbid = %d AND lang NOT IN ("en")
-					ORDER BY CASE
-						WHEN lang = "ja" THEN 1
-						WHEN lang = "x-jat" THEN 2
-						ELSE 3
-					END
-					LIMIT 1',
-                    $anidbID
-                )
-            );
-
-            // Get romaji title separately
-            $romajiTitle = DB::selectOne(
-                sprintf(
-                    '
-					SELECT title, lang
-					FROM anidb_titles
-					WHERE anidbid = %d AND lang = "x-jat"
-					LIMIT 1',
-                    $anidbID
-                )
-            );
-
-            // If we found a native title, use it; otherwise use romaji as original
-            $originalTitle = $nativeTitle;
-            if (! $originalTitle && $romajiTitle) {
-                $originalTitle = $romajiTitle;
-            }
-
-            // Add titles to result
-            if ($englishTitle && isset($englishTitle->title)) {
-                $result->english_title = $englishTitle->title;
-            } else {
-                $result->english_title = null;
-            }
-
-            if ($originalTitle && isset($originalTitle->title)) {
-                $result->original_title = $originalTitle->title;
-                $result->original_lang = $originalTitle->lang;
-            } else {
-                $result->original_title = null;
-                $result->original_lang = null;
-            }
-
-            // Add romaji title separately (even if it's also the original)
-            if ($romajiTitle && isset($romajiTitle->title)) {
-                $result->romaji_title = $romajiTitle->title;
-            } else {
-                $result->romaji_title = null;
-            }
-        }
-
-        return $result;
+        return $animeInfo[0] ?? false;
     }
 }

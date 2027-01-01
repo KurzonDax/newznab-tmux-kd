@@ -68,7 +68,6 @@ class ReleaseContext
 
     public function __construct(
         public readonly string $releaseName,
-        public readonly int|string $groupId,
         public readonly string $groupName = '',
         public readonly string $poster = '',
         public readonly bool $categorizeForeign = true,
@@ -82,22 +81,6 @@ class ReleaseContext
     }
 
     /**
-     * Get the release name in lowercase for case-insensitive matching.
-     */
-    public function getLowerReleaseName(): string
-    {
-        return strtolower($this->releaseName);
-    }
-
-    /**
-     * Check if the release name matches a pattern.
-     */
-    public function matchesPattern(string $pattern): bool
-    {
-        return (bool) preg_match($pattern, $this->releaseName);
-    }
-
-    /**
      * Check if a pattern matches the release name either as cleaned or as it
      * stood before the obfuscated-subject extractor ran.
      */
@@ -105,22 +88,6 @@ class ReleaseContext
     {
         return preg_match($pattern, $this->preExtractionName) === 1
             || preg_match($pattern, $this->releaseName) === 1;
-    }
-
-    /**
-     * Check if the release name contains a substring (case-insensitive).
-     */
-    public function containsString(string $needle): bool
-    {
-        return stripos($this->releaseName, $needle) !== false;
-    }
-
-    /**
-     * Check if the group name matches a pattern.
-     */
-    public function groupMatchesPattern(string $pattern): bool
-    {
-        return (bool) preg_match($pattern, $this->groupName);
     }
 
     /**

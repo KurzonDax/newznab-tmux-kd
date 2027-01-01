@@ -127,24 +127,6 @@ class Genre extends Model
     }
 
     /**
-     * Get count of filtered genres.
-     */
-    public static function getFilteredCount(string $type = '', bool $activeOnly = false): int
-    {
-        if ($activeOnly) {
-            return self::getActiveGenres($type)->count();
-        }
-
-        $query = self::query();
-
-        if (! empty($type)) {
-            $query->ofType($type);
-        }
-
-        return $query->count();
-    }
-
-    /**
      * Get genres that are actively used in musicinfo, consoleinfo, or gamesinfo.
      */
     private static function getActiveGenres(string $type = ''): Collection // @phpstan-ignore missingType.generics

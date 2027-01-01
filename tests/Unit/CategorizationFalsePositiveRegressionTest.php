@@ -36,7 +36,7 @@ class CategorizationFalsePositiveRegressionTest extends TestCase
     #[DataProvider('episodeTokenBoundaries')]
     public function test_season_episode_tokens_require_delimiter_boundaries(string $name, bool $expected): void
     {
-        $this->assertSame($expected, (new ReleaseContext($name, 0))->hasSeasonEpisodeToken());
+        $this->assertSame($expected, (new ReleaseContext($name))->hasSeasonEpisodeToken());
     }
 
     /**
@@ -94,7 +94,7 @@ class CategorizationFalsePositiveRegressionTest extends TestCase
     #[DataProvider('musicSkipNames')]
     public function test_music_skips_episode_tokens_and_season_packs(string $name, bool $expected): void
     {
-        $this->assertSame($expected, (new MusicCategorizer)->shouldSkip(new ReleaseContext($name, 0)));
+        $this->assertSame($expected, (new MusicCategorizer)->shouldSkip(new ReleaseContext($name)));
     }
 
     /**
@@ -112,7 +112,7 @@ class CategorizationFalsePositiveRegressionTest extends TestCase
     #[DataProvider('episodicArtistTitleVideoNames')]
     public function test_direct_music_categorization_gives_episodic_artist_title_videos_no_match(string $name): void
     {
-        $result = (new MusicCategorizer)->categorize(new ReleaseContext($name, 0));
+        $result = (new MusicCategorizer)->categorize(new ReleaseContext($name));
 
         $this->assertSame([Category::OTHER_MISC, 'no_match'], [$result->categoryId, $result->matchedBy]);
     }
@@ -131,7 +131,7 @@ class CategorizationFalsePositiveRegressionTest extends TestCase
     #[DataProvider('artistTitleVideoNames')]
     public function test_direct_music_categorization_gives_artist_title_videos_no_match(string $name): void
     {
-        $result = (new MusicCategorizer)->categorize(new ReleaseContext($name, 0));
+        $result = (new MusicCategorizer)->categorize(new ReleaseContext($name));
 
         $this->assertSame([Category::OTHER_MISC, 'no_match'], [$result->categoryId, $result->matchedBy]);
     }
@@ -160,7 +160,7 @@ class CategorizationFalsePositiveRegressionTest extends TestCase
         // Shape the context exactly as CategorizationPipeline::categorize() does.
         $raw = (new NzbSplitUnwrapper)->unwrap($name) ?? $name;
         $cleaned = (new ObfuscatedSubjectExtractor)->extract($raw) ?? $raw;
-        $context = new ReleaseContext($cleaned, 0, categorizeForeign: $categorizeForeign, preExtractionName: $raw);
+        $context = new ReleaseContext($cleaned, categorizeForeign: $categorizeForeign, preExtractionName: $raw);
 
         $result = (new MusicCategorizer)->categorize($context);
 
@@ -201,7 +201,7 @@ class CategorizationFalsePositiveRegressionTest extends TestCase
         // Shape the context exactly as CategorizationPipeline::categorize() does.
         $raw = (new NzbSplitUnwrapper)->unwrap($name) ?? $name;
         $cleaned = (new ObfuscatedSubjectExtractor)->extract($raw) ?? $raw;
-        $context = new ReleaseContext($cleaned, 0, categorizeForeign: true, preExtractionName: $raw);
+        $context = new ReleaseContext($cleaned, categorizeForeign: true, preExtractionName: $raw);
 
         $result = (new MusicCategorizer)->categorize($context);
 
@@ -252,7 +252,7 @@ class CategorizationFalsePositiveRegressionTest extends TestCase
         int $expectedCategory,
         string $expectedMatchedBy,
     ): void {
-        $result = (new MusicCategorizer)->categorize(new ReleaseContext($name, 0));
+        $result = (new MusicCategorizer)->categorize(new ReleaseContext($name));
 
         $this->assertSame([$expectedCategory, $expectedMatchedBy], [$result->categoryId, $result->matchedBy]);
     }
@@ -302,7 +302,6 @@ class CategorizationFalsePositiveRegressionTest extends TestCase
 
         $context = new ReleaseContext(
             releaseName: $releaseName,
-            groupId: 0,
             groupName: $groupName,
             catWebDL: $catWebDL,
             categorizeForeign: $categorizeForeign,
