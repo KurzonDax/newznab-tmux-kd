@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\TrustedDevice;
 use App\Services\Auth\WebLoginSessionPolicy;
 use App\Support\Google2FAAuthenticator;
 use Closure;
@@ -22,24 +23,13 @@ class Google2FAMiddleware
 
         if ($trustedCookie && auth()->check()) {
             try {
-                $cookieData = json_decode($trustedCookie, true);
+                if (TrustedDevice::cookieIsValidFor($trustedCookie, (int) auth()->id())) {
+                    // Set the session variables for 2FA authentication
+                    session([config('google2fa.session_var') => true]);
+                    session([config('google2fa.session_var').'.auth.passed_at' => time()]);
 
-                if (json_last_error() === JSON_ERROR_NONE) {
-                    // Check if all required fields exist
-                    if (isset($cookieData['user_id'], $cookieData['token'], $cookieData['expires_at'])) {
-                        // Check if cookie user ID matches authenticated user
-                        if ((int) $cookieData['user_id'] === (int) auth()->id()) {
-                            // Check if cookie is not expired
-                            if (time() <= $cookieData['expires_at']) {
-                                // Set the session variables for 2FA authentication
-                                session([config('google2fa.session_var') => true]);
-                                session([config('google2fa.session_var').'.auth.passed_at' => time()]);
-
-                                // IMMEDIATELY allow the request to proceed - bypass all other checks
-                                return $next($request);
-                            }
-                        }
-                    }
+                    // IMMEDIATELY allow the request to proceed - bypass all other checks
+                    return $next($request);
                 }
             } catch (\Exception $e) {
                 // Silently handle any exceptions
