@@ -12,11 +12,38 @@ use App\Services\Releases\ReleaseManagementService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 use Throwable;
 
 class DeleteReleases extends Command
 {
     private const int CHUNK_SIZE = 100;
+
+    /** Simple option => the criterion it stands for; the option's value replaces %s. */
+    private const array OPTION_CRITERIA = [
+        'group' => 'groupname=equals="%s"',
+        'group-like' => 'groupname=like="%s"',
+        'poster' => 'fromname=equals="%s"',
+        'poster-like' => 'fromname=like="%s"',
+        'name' => 'name=equals="%s"',
+        'name-like' => 'name=like="%s"',
+        'search' => 'searchname=equals="%s"',
+        'search-like' => 'searchname=like="%s"',
+        'category' => 'categories_id=equals=%s',
+        'guid' => 'guid=equals="%s"',
+        'size' => 'size=equals=%s',
+        'size-min' => 'size=bigger=%s',
+        'size-max' => 'size=smaller=%s',
+        'hours-old' => 'adddate=bigger=%s',
+        'hours-new' => 'adddate=smaller=%s',
+        'parts' => 'totalpart=equals=%s',
+        'parts-min' => 'totalpart=bigger=%s',
+        'parts-max' => 'totalpart=smaller=%s',
+        'completion-max' => 'completion=smaller=%s',
+        'nzb-status' => 'nzbstatus=equals=%s',
+        'imdb' => 'imdbid=equals=%s',
+        'rage' => 'rageid=equals=%s',
+    ];
 
     /**
      * The name and signature of the console command.
@@ -65,20 +92,44 @@ class DeleteReleases extends Command
         $dryRun = $this->option('dry-run');
         $force = $this->option('force');
 
-        // Build criteria array from simple options
-        $criteria = $this->buildCriteriaFromOptions();
+        // Build criteria array from simple options, then add any advanced criteria
+        [$criteria, $rejections] = $this->buildCriteriaFromOptions();
+        $criteria = array_merge($criteria, (array) $this->argument('criteria'));
+        $criteria = array_values(array_filter($criteria, static fn (string $criterion): bool => $criterion !== 'ignore'));
 
-        // Add any advanced criteria
-        $advancedCriteria = $this->argument('criteria');
-        if (! empty($advancedCriteria)) {
-            $criteria = array_merge($criteria, $advancedCriteria);
-        }
-
-        if (empty($criteria)) {
+        if ($criteria === [] && $rejections === []) {
             $this->showUsage();
 
             return 1;
         }
+
+        // Every criterion must become SQL before anything else happens, so a dropped filter never widens the delete.
+        $conditions = [];
+        try {
+            foreach ($criteria as $criterion) {
+                try {
+                    $conditions[] = $this->formatCriterionToSql($criterion);
+                } catch (InvalidArgumentException $e) {
+                    $rejections[] = "Rejected {$criterion}: {$e->getMessage()}.";
+                }
+            }
+        } catch (\Exception $e) {
+            // A group criterion reads usenet_groups; a failed lookup deletes nothing.
+            $this->error('An error occurred: '.$e->getMessage());
+
+            return 1;
+        }
+
+        if ($rejections !== []) {
+            foreach ($rejections as $rejection) {
+                $this->error($rejection);
+            }
+            $this->error('Nothing was deleted.');
+
+            return 1;
+        }
+
+        $query = $this->buildQuery($conditions);
 
         $this->info('Delete Releases Command');
         $this->newLine();
@@ -87,7 +138,7 @@ class DeleteReleases extends Command
             $this->warn('DRY RUN MODE - No releases will actually be deleted');
             $this->newLine();
 
-            return $this->performDryRun($criteria);
+            return $this->performDryRun($criteria, $query);
         }
 
         // Show confirmation unless force flag is set
@@ -107,14 +158,6 @@ class DeleteReleases extends Command
 
         try {
             $this->info('Starting release deletion process...');
-
-            // Build the query to find releases to delete
-            $query = $this->buildQueryFromCriteria($criteria);
-            if (! $query) {
-                $this->error('Could not build query from criteria.');
-
-                return 1;
-            }
 
             // Get releases to delete
             $releases = DB::select($query);
@@ -183,9 +226,9 @@ class DeleteReleases extends Command
     /**
      * Perform a dry run to show what releases would be deleted.
      *
-     * @param  array<string, mixed>  $criteria
+     * @param  list<string>  $criteria
      */
-    protected function performDryRun(array $criteria): int
+    protected function performDryRun(array $criteria, string $query): int
     {
         try {
             $this->info('Analyzing releases matching the following criteria:');
@@ -193,15 +236,6 @@ class DeleteReleases extends Command
                 $this->line("  - {$criterion}");
             }
             $this->newLine();
-
-            // Get the query that would be executed
-            $query = $this->buildQueryFromCriteria($criteria);
-
-            if (! $query) {
-                $this->error('Could not build query from criteria.');
-
-                return 1;
-            }
 
             // Execute the query to get preview results
             $releases = DB::select($query);
@@ -243,44 +277,32 @@ class DeleteReleases extends Command
     }
 
     /**
-     * Build the SQL query from criteria array.
+     * Build the SQL query from the criteria's WHERE conditions.
      *
-     * @param  array<string, mixed>  $criteria
+     * @param  list<string>  $conditions
      */
-    protected function buildQueryFromCriteria(array $criteria): ?string
+    protected function buildQuery(array $conditions): string
     {
-        // Start with base query
-        $query = 'SELECT id, guid, searchname, name FROM releases WHERE 1=1';
-
-        foreach ($criteria as $criterion) {
-            if ($criterion === 'ignore') {
-                continue;
-            }
-
-            $queryPart = $this->formatCriterionToSql($criterion);
-            if ($queryPart) {
-                $query .= $queryPart;
-            }
-        }
-
-        return $this->cleanSpaces($query);
+        return $this->cleanSpaces('SELECT id, guid, searchname, name FROM releases WHERE 1=1'.implode('', $conditions));
     }
 
     /**
      * Convert a single criterion to SQL WHERE clause.
+     *
+     * @throws InvalidArgumentException naming the reason when the criterion cannot become SQL
      */
-    protected function formatCriterionToSql(string $criterion): ?string
+    protected function formatCriterionToSql(string $criterion): string
     {
-        $args = explode('=', $criterion);
+        $args = explode('=', $criterion, 3);
         if (count($args) !== 3) {
-            return null;
+            throw new InvalidArgumentException('expected column=modifier=value');
         }
 
         $column = trim($args[0]);
         $modifier = trim($args[1]);
         $value = trim($args[2], '"\'');
 
-        return match ($column) {
+        $sql = match ($column) {
             'categories_id' => $modifier === 'equals' ? " AND categories_id = {$value}" : null,
             'imdbid' => $modifier === 'equals' ? ($value === 'NULL' ? ' AND imdbid IS NULL' : " AND imdbid = {$value}") : null,
             'nzbstatus' => $modifier === 'equals' ? " AND nzbstatus = {$value}" : null,
@@ -317,12 +339,12 @@ class DeleteReleases extends Command
                 'equals' => (static function () use ($value) {
                     $group = DB::select('SELECT id FROM usenet_groups WHERE name = ?', [$value]);
 
-                    return ! empty($group) ? " AND groups_id = {$group[0]->id}" : null;
+                    return ! empty($group) ? " AND groups_id = {$group[0]->id}" : throw new InvalidArgumentException("no group is named \"{$value}\"");
                 })(),
                 'like' => (static function () use ($value) {
                     $groups = DB::select('SELECT id FROM usenet_groups WHERE name LIKE ?', ['%'.str_replace(' ', '%', $value).'%']);
 
-                    return ! empty($groups) ? ' AND groups_id IN ('.implode(',', array_column($groups, 'id')).')' : null;
+                    return ! empty($groups) ? ' AND groups_id IN ('.implode(',', array_column($groups, 'id')).')' : throw new InvalidArgumentException("no group name matches \"{$value}\"");
                 })(),
                 default => null,
             },
@@ -337,8 +359,10 @@ class DeleteReleases extends Command
                 'like' => ' AND searchname LIKE '.DB::connection()->getPdo()->quote('%'.str_replace(' ', '%', $value).'%'),
                 default => null,
             },
-            default => null,
+            default => throw new InvalidArgumentException("unknown column \"{$column}\""),
         };
+
+        return $sql ?? throw new InvalidArgumentException("modifier \"{$modifier}\" is not supported for column \"{$column}\"");
     }
 
     /**
@@ -350,107 +374,30 @@ class DeleteReleases extends Command
     }
 
     /**
-     * Build criteria array from simple command options.
+     * Build criteria from the simple command options. Every option the operator passed
+     * (not null) becomes a criterion, `0` included; one passed with an empty value is rejected.
      *
-     * @return array<string, mixed>
+     * @return array{0: list<string>, 1: list<string>} the criteria and the rejection lines
      */
     protected function buildCriteriaFromOptions(): array
     {
         $criteria = [];
+        $rejections = [];
 
-        // Group filters
-        if ($this->option('group')) {
-            $criteria[] = 'groupname=equals="'.$this->option('group').'"';
-        }
-        if ($this->option('group-like')) {
-            $criteria[] = 'groupname=like="'.$this->option('group-like').'"';
-        }
+        foreach (self::OPTION_CRITERIA as $option => $format) {
+            $value = $this->option($option);
+            if ($value === null) {
+                continue;
+            }
+            if ((string) $value === '') {
+                $rejections[] = "Rejected --{$option}: the option was passed with an empty value.";
 
-        // Poster filters
-        if ($this->option('poster')) {
-            $criteria[] = 'fromname=equals="'.$this->option('poster').'"';
-        }
-        if ($this->option('poster-like')) {
-            $criteria[] = 'fromname=like="'.$this->option('poster-like').'"';
+                continue;
+            }
+            $criteria[] = sprintf($format, $value);
         }
 
-        // Name filters
-        if ($this->option('name')) {
-            $criteria[] = 'name=equals="'.$this->option('name').'"';
-        }
-        if ($this->option('name-like')) {
-            $criteria[] = 'name=like="'.$this->option('name-like').'"';
-        }
-
-        // Search name filters
-        if ($this->option('search')) {
-            $criteria[] = 'searchname=equals="'.$this->option('search').'"';
-        }
-        if ($this->option('search-like')) {
-            $criteria[] = 'searchname=like="'.$this->option('search-like').'"';
-        }
-
-        // Category filter
-        if ($this->option('category')) {
-            $criteria[] = 'categories_id=equals='.$this->option('category');
-        }
-
-        // GUID filter
-        if ($this->option('guid')) {
-            $criteria[] = 'guid=equals="'.$this->option('guid').'"';
-        }
-
-        // Size filters
-        if ($this->option('size')) {
-            $criteria[] = 'size=equals='.$this->option('size');
-        }
-        if ($this->option('size-min')) {
-            $criteria[] = 'size=bigger='.$this->option('size-min');
-        }
-        if ($this->option('size-max')) {
-            $criteria[] = 'size=smaller='.$this->option('size-max');
-        }
-
-        // Age filters
-        if ($this->option('hours-old')) {
-            $criteria[] = 'adddate=bigger='.$this->option('hours-old');
-        }
-        if ($this->option('hours-new')) {
-            $criteria[] = 'adddate=smaller='.$this->option('hours-new');
-        }
-
-        // Parts filters
-        if ($this->option('parts')) {
-            $criteria[] = 'totalpart=equals='.$this->option('parts');
-        }
-        if ($this->option('parts-min')) {
-            $criteria[] = 'totalpart=bigger='.$this->option('parts-min');
-        }
-        if ($this->option('parts-max')) {
-            $criteria[] = 'totalpart=smaller='.$this->option('parts-max');
-        }
-
-        // Completion filter
-        if ($this->option('completion-max')) {
-            $criteria[] = 'completion=smaller='.$this->option('completion-max');
-        }
-
-        // Status filters
-        if ($this->option('nzb-status') !== null) {
-            $criteria[] = 'nzbstatus=equals='.$this->option('nzb-status');
-        }
-
-        // IMDB filter
-        if ($this->option('imdb') !== null) {
-            $criteria[] = 'imdbid=equals='.$this->option('imdb');
-        }
-
-        // Rage filter
-        if ($this->option('rage') !== null) {
-            $criteria[] = 'rageid=equals='.$this->option('rage');
-        }
-
-        return $criteria;
+        return [$criteria, $rejections];
     }
 
     /**
