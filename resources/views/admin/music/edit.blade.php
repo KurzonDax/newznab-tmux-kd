@@ -4,36 +4,7 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                <i class="fas fa-music mr-2"></i>{{ $title }}
-            </h1>
-        </div>
-
-        <!-- Success/Error/Warning Messages -->
-        @if(session('success'))
-            <div class="mx-6 mt-4 p-4 bg-green-50 dark:bg-green-900 border border-green-200 dark:border-green-700 rounded-lg">
-                <p class="text-green-800 dark:text-green-200">
-                    <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
-                </p>
-            </div>
-        @endif
-
-        @if(session('error'))
-            <div class="mx-6 mt-4 p-4 bg-red-50 dark:bg-red-900 border border-red-200 dark:border-red-700 rounded-lg">
-                <p class="text-red-800 dark:text-red-200">
-                    <i class="fas fa-exclamation-circle mr-2"></i>{{ session('error') }}
-                </p>
-            </div>
-        @endif
-
-        @if(session('warning'))
-            <div class="mx-6 mt-4 p-4 bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 rounded-lg">
-                <p class="text-yellow-800 dark:text-yellow-200">
-                    <i class="fas fa-exclamation-triangle mr-2"></i>{{ session('warning') }}
-                </p>
-            </div>
-        @endif
+        <x-admin.page-header :title="$title" icon="fas fa-music" />
 
         <!-- Edit Music Form -->
         <x-admin.form-errors />
@@ -48,63 +19,54 @@
                 <div class="space-y-6">
                     <!-- Title -->
                     <div>
-                        <label for="title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="title">
                             Album Title <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text"
-                               id="title"
-                               name="title"
-                               value="{{ $mus['title'] ?? '' }}"
-                               required
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input id="title"
+                                 name="title"
+                                 value="{{ $mus['title'] ?? '' }}"
+                                 required />
                     </div>
 
                     <!-- Artist -->
                     <div>
-                        <label for="artist" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="artist">
                             Artist
-                        </label>
-                        <input type="text"
-                               id="artist"
-                               name="artist"
-                               value="{{ $mus['artist'] ?? '' }}"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input id="artist"
+                                 name="artist"
+                                 value="{{ $mus['artist'] ?? '' }}" />
                     </div>
 
                     <!-- Publisher -->
                     <div>
-                        <label for="publisher" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="publisher">
                             Publisher/Label
-                        </label>
-                        <input type="text"
-                               id="publisher"
-                               name="publisher"
-                               value="{{ $mus['publisher'] ?? '' }}"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input id="publisher"
+                                 name="publisher"
+                                 value="{{ $mus['publisher'] ?? '' }}" />
                     </div>
 
                     <!-- ASIN -->
                     <div>
-                        <label for="asin" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="asin">
                             ASIN
-                        </label>
-                        <input type="text"
-                               id="asin"
-                               name="asin"
-                               value="{{ $mus['asin'] ?? '' }}"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input id="asin"
+                                 name="asin"
+                                 value="{{ $mus['asin'] ?? '' }}" />
                     </div>
 
                     <!-- URL -->
                     <div>
-                        <label for="url" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="url">
                             URL
-                        </label>
-                        <input type="url"
-                               id="url"
-                               name="url"
-                               value="{{ $mus['url'] ?? '' }}"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input type="url"
+                                 id="url"
+                                 name="url"
+                                 value="{{ $mus['url'] ?? '' }}" />
                     </div>
                 </div>
 
@@ -112,114 +74,75 @@
                 <div class="space-y-6">
                     <!-- Genre -->
                     <div>
-                        <label for="genre" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="genre">
                             Genre
-                        </label>
-                        <select id="genre"
-                                name="genre"
-                                class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-select id="genre"
+                                  name="genre">
                             <option value="">-- Select Genre --</option>
                             @if(!empty($genres))
                                 @foreach($genres as $genreItem)
                                     <option value="{{ $genreItem['id'] }}"
-                                            {{ (isset($mus['genre_id']) && $mus['genre_id'] == $genreItem['id']) ? 'selected' : '' }}>
+                                            @selected((isset($mus['genre_id']) && $mus['genre_id'] == $genreItem['id']))>
                                         {{ $genreItem['title'] }}
                                     </option>
                                 @endforeach
                             @endif
-                        </select>
+                        </x-select>
                     </div>
 
                     <!-- Year -->
                     <div>
-                        <label for="year" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="year">
                             Year
-                        </label>
-                        <input type="number"
-                               id="year"
-                               name="year"
-                               min="1900"
-                               max="2100"
-                               value="{{ $mus['year'] ?? '' }}"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input type="number"
+                                 id="year"
+                                 name="year"
+                                 min="1900"
+                                 max="2100"
+                                 value="{{ $mus['year'] ?? '' }}" />
                     </div>
 
                     <!-- Release Date -->
                     <div>
-                        <label for="releasedate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="releasedate">
                             Release Date
-                        </label>
-                        <input type="date"
-                               id="releasedate"
-                               name="releasedate"
-                               value="{{ !empty($mus['releasedate']) ? date('Y-m-d', strtotime($mus['releasedate'])) : '' }}"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input type="date"
+                                 id="releasedate"
+                                 name="releasedate"
+                                 value="{{ !empty($mus['releasedate']) ? date('Y-m-d', strtotime($mus['releasedate'])) : '' }}" />
                     </div>
 
                     <!-- Tracks -->
                     <div>
-                        <label for="tracks" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="tracks">
                             Number of Tracks
-                        </label>
-                        <input type="number"
-                               id="tracks"
-                               name="tracks"
-                               min="0"
-                               value="{{ $mus['tracks'] ?? '' }}"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input type="number"
+                                 id="tracks"
+                                 name="tracks"
+                                 min="0"
+                                 value="{{ $mus['tracks'] ?? '' }}" />
                     </div>
 
                     <!-- Sales Rank -->
                     <div>
-                        <label for="salesrank" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="salesrank">
                             Sales Rank
-                        </label>
-                        <input type="number"
-                               id="salesrank"
-                               name="salesrank"
-                               min="0"
-                               value="{{ $mus['salesrank'] ?? '' }}"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input type="number"
+                                 id="salesrank"
+                                 name="salesrank"
+                                 min="0"
+                                 value="{{ $mus['salesrank'] ?? '' }}" />
                     </div>
 
-                    <!-- Cover Image -->
-                    <div>
-                        <label for="cover" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Cover Image
-                        </label>
-                        @php($musicCover = !empty($mus['cover']) && $mus['cover'] == 1 ? getImageAssetUrl('music', (string) $mus['id']) : null)
-                        @if($musicCover)
-                            <div class="mb-3">
-                                <img src="{{ $musicCover }}"
-                                     alt="Album Cover"
-                                     class="max-w-xs rounded-lg shadow-md border border-gray-300 dark:border-gray-600">
-                            </div>
-                        @endif
-                        <input type="file"
-                               id="cover"
-                               name="cover"
-                               accept="image/jpeg,image/jpg"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
-                        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                            Upload a new cover image (JPG format)
-                        </p>
-                    </div>
-
-                    <!-- Current Cover Status -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Current Cover Status
-                        </label>
-                        @if(!empty($mus['cover']) && $mus['cover'] == 1)
-                            <span class="inline-flex items-center px-3 py-1 text-sm font-semibold rounded-full bg-green-100 text-green-800">
-                                <i class="fas fa-check mr-2"></i> Cover Available
-                            </span>
-                        @else
-                            <span class="inline-flex items-center px-3 py-1 text-sm font-semibold rounded-full bg-red-100 text-red-800">
-                                <i class="fas fa-times mr-2"></i> No Cover
-                            </span>
-                        @endif
-                    </div>
+                    <x-admin.cover-image type="music"
+                                         :id="$mus['id']"
+                                         :has-cover="!empty($mus['cover']) && $mus['cover'] == 1"
+                                         alt="Album Cover" />
                 </div>
             </div>
 

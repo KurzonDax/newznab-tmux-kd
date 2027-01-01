@@ -55,41 +55,39 @@
             <form method="GET" action="{{ url('admin/invitations') }}">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
-                        <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
-                        <input type="text"
-                               id="email"
-                               name="email"
-                               value="{{ $email }}"
-                               placeholder="Filter by email"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                        <x-label for="email">Email</x-label>
+                        <x-input type="text"
+                                 id="email"
+                                 name="email"
+                                 :value="$email"
+                                 placeholder="Filter by email" />
                     </div>
                     <div>
-                        <label for="invited_by" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Invited By</label>
-                        <input type="text"
-                               id="invited_by"
-                               name="invited_by"
-                               value="{{ $invited_by }}"
-                               placeholder="Filter by inviter username"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                        <x-label for="invited_by">Invited By</x-label>
+                        <x-input type="text"
+                                 id="invited_by"
+                                 name="invited_by"
+                                 :value="$invited_by"
+                                 placeholder="Filter by inviter username" />
                     </div>
                     <div>
-                        <label for="status" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
-                        <select name="status" id="status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                        <x-label for="status">Status</x-label>
+                        <x-select name="status" id="status">
                             @foreach($statusOptions as $key => $label)
-                                <option value="{{ $key }}" {{ $status === $key ? 'selected' : '' }}>{{ $label }}</option>
+                                <option value="{{ $key }}" @selected($status === $key)>{{ $label }}</option>
                             @endforeach
-                        </select>
+                        </x-select>
                     </div>
                     <div>
-                        <label for="ob" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Order By</label>
-                        <select name="ob" id="ob" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
-                            <option value="created_at_desc" {{ $orderBy === 'created_at_desc' ? 'selected' : '' }}>Created (Newest)</option>
-                            <option value="created_at_asc" {{ $orderBy === 'created_at_asc' ? 'selected' : '' }}>Created (Oldest)</option>
-                            <option value="expires_at_desc" {{ $orderBy === 'expires_at_desc' ? 'selected' : '' }}>Expires (Latest)</option>
-                            <option value="expires_at_asc" {{ $orderBy === 'expires_at_asc' ? 'selected' : '' }}>Expires (Soonest)</option>
-                            <option value="email_asc" {{ $orderBy === 'email_asc' ? 'selected' : '' }}>Email (A-Z)</option>
-                            <option value="email_desc" {{ $orderBy === 'email_desc' ? 'selected' : '' }}>Email (Z-A)</option>
-                        </select>
+                        <x-label for="ob">Order By</x-label>
+                        <x-select name="ob" id="ob">
+                            <option value="created_at_desc" @selected($orderBy === 'created_at_desc')>Created (Newest)</option>
+                            <option value="created_at_asc" @selected($orderBy === 'created_at_asc')>Created (Oldest)</option>
+                            <option value="expires_at_desc" @selected($orderBy === 'expires_at_desc')>Expires (Latest)</option>
+                            <option value="expires_at_asc" @selected($orderBy === 'expires_at_asc')>Expires (Soonest)</option>
+                            <option value="email_asc" @selected($orderBy === 'email_asc')>Email (A-Z)</option>
+                            <option value="email_desc" @selected($orderBy === 'email_desc')>Email (Z-A)</option>
+                        </x-select>
                     </div>
                 </div>
                 <div class="mt-4 flex space-x-2">
@@ -131,21 +129,21 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @if($invitation->used_at)
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                                    <x-admin.badge tone="green">
                                         <i class="fas fa-check-circle mr-1"></i>Used
-                                    </span>
+                                    </x-admin.badge>
                                 @elseif(!$invitation->is_active)
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
+                                    <x-admin.badge tone="yellow">
                                         <i class="fas fa-ban mr-1"></i>Cancelled
-                                    </span>
+                                    </x-admin.badge>
                                 @elseif($invitation->expires_at && $invitation->expires_at->isPast())
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
+                                    <x-admin.badge tone="red">
                                         <i class="fas fa-clock mr-1"></i>Expired
-                                    </span>
+                                    </x-admin.badge>
                                 @else
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-primary-100 text-primary-800 dark:bg-primary-900 dark:text-primary-200">
+                                    <x-admin.badge tone="blue">
                                         <i class="fas fa-hourglass-half mr-1"></i>Pending
-                                    </span>
+                                    </x-admin.badge>
                                 @endif
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
@@ -193,12 +191,12 @@
             <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center space-x-3">
-                        <select name="bulk_action" id="bulk_action" form="bulkForm" class="px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md">
+                        <x-select width="compact" name="bulk_action" id="bulk_action" form="bulkForm">
                             <option value="">Bulk Actions</option>
                             <option value="resend">Resend Selected</option>
                             <option value="cancel">Cancel Selected</option>
                             <option value="delete">Delete Selected</option>
-                        </select>
+                        </x-select>
                         <x-button type="submit" variant="secondary" form="bulkForm" data-confirm="Are you sure you want to perform this bulk action?">Apply</x-button>
                     </div>
                     <div>

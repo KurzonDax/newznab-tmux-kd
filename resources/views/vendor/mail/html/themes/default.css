@@ -292,19 +292,6 @@ img {
     border-top: 10px solid #dc2626;
 }
 
-/* Keep CTA label readable if a generic `a { color: … }` or inliner order wins */
-.inner-body a.button,
-.inner-body a.button-primary,
-.inner-body a.button-blue,
-.inner-body a.button-success,
-.inner-body a.button-green,
-.inner-body a.button-error,
-.inner-body a.button-red {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff;
-    text-decoration: none !important;
-}
-
 /* Panels */
 
 .panel {

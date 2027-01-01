@@ -63,10 +63,14 @@ test('no module-level document handler is left for the fixed controls', () => {
 test('the admin features file keeps the deleted-users handlers it had', () => {
     const features = read('resources/js/alpine/components/admin/features.js');
     for (const kept of [
-        "Alpine.data('adminUserEdit'", "Alpine.data('adminDeletedUsers'", '.restore-user-btn', '.delete-user-btn',
+        "Alpine.data('adminUserEdit'", "Alpine.data('adminDeletedUsers'", "document.addEventListener('click', deletedUserClick);",
         "getElementById('selectAll')", "getElementById('bulkActionForm')",
     ]) {
         assert.ok(features.includes(kept), kept);
+    }
+    const actions = read('resources/js/alpine/components/admin/deleted-user-actions.js');
+    for (const kept of ["selector: '.restore-user-btn'", "selector: '.delete-user-btn'"]) {
+        assert.ok(actions.includes(kept), kept);
     }
 });
 

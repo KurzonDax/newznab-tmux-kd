@@ -7,12 +7,7 @@
 @endphp
 <div class="space-y-6" x-data="richTextEditor">
     <x-admin.card>
-        <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                <i class="fas fa-file-alt mr-2"></i>{{ $title }}
-            </h1>
-        </div>
+        <x-admin.page-header :title="$title" icon="fas fa-file-alt" />
 
         <!-- Content Form -->
         <form method="post" action="{{ route('admin.content-add') }}" class="p-6">
@@ -25,9 +20,9 @@
             <div class="space-y-6">
                 <!-- Title -->
                 <div>
-                    <label for="title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <x-label for="title">
                         Title <span class="text-gray-400 dark:text-gray-500">(optional)</span>
-                    </label>
+                    </x-label>
                     <input type="text"
                            id="title"
                            name="title"
@@ -43,9 +38,9 @@
 
                 <!-- URL -->
                 <div>
-                    <label for="url" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <x-label for="url">
                         URL
-                    </label>
+                    </x-label>
                     <input type="text"
                            id="url"
                            name="url"
@@ -60,9 +55,9 @@
 
                 <!-- Body -->
                 <div>
-                    <label for="body" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <x-label for="body">
                         Body Content
-                    </label>
+                    </x-label>
                     <textarea id="body"
                               name="body"
                               rows="15"
@@ -76,16 +71,16 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <!-- Content Type -->
                     <div>
-                        <label for="contenttype" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <x-label for="contenttype">
                             Content Type <span class="text-red-500">*</span>
-                        </label>
+                        </x-label>
                         <select id="contenttype"
                                 name="contenttype"
                                 required
                                 class="w-full px-3 py-2 border {{ $errors->has('contenttype') ? 'border-red-500' : 'border-gray-300 dark:border-gray-600' }} rounded-md focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
                             @foreach($contenttypelist as $typeId => $typeName)
                                 <option value="{{ $typeId }}"
-                                    {{ (string) old('contenttype', data_get($content, 'contenttype', '')) === (string) $typeId ? 'selected' : '' }}>
+                                    @selected((string) old('contenttype', data_get($content, 'contenttype', '')) === (string) $typeId)>
                                     {{ $typeName }}
                                 </option>
                             @endforeach
@@ -97,16 +92,16 @@
 
                     <!-- Role -->
                     <div>
-                        <label for="role" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <x-label for="role">
                             Visible To <span class="text-red-500">*</span>
-                        </label>
+                        </x-label>
                         <select id="role"
                                 name="role"
                                 required
                                 class="w-full px-3 py-2 border {{ $errors->has('role') ? 'border-red-500' : 'border-gray-300 dark:border-gray-600' }} rounded-md focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
                             @foreach($rolelist as $roleId => $roleName)
                                 <option value="{{ $roleId }}"
-                                    {{ (string) old('role', data_get($content, 'role', '')) === (string) $roleId ? 'selected' : '' }}>
+                                    @selected((string) old('role', data_get($content, 'role', '')) === (string) $roleId)>
                                     {{ $roleName }}
                                 </option>
                             @endforeach
@@ -118,16 +113,16 @@
 
                     <!-- Status -->
                     <div>
-                        <label for="status" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <x-label for="status">
                             Status <span class="text-red-500">*</span>
-                        </label>
+                        </x-label>
                         <select id="status"
                                 name="status"
                                 required
                                 class="w-full px-3 py-2 border {{ $errors->has('status') ? 'border-red-500' : 'border-gray-300 dark:border-gray-600' }} rounded-md focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
                             @foreach($status_ids as $index => $statusId)
                                 <option value="{{ $statusId }}"
-                                    {{ (string) old('status', data_get($content, 'status', '')) === (string) $statusId ? 'selected' : '' }}>
+                                    @selected((string) old('status', data_get($content, 'status', '')) === (string) $statusId)>
                                     {{ $status_names[$index] }}
                                 </option>
                             @endforeach
@@ -141,9 +136,9 @@
 
                 <!-- Meta Description -->
                 <div>
-                    <label for="metadescription" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <x-label for="metadescription">
                         Meta Description
-                    </label>
+                    </x-label>
                     <textarea id="metadescription"
                               name="metadescription"
                               rows="3"
@@ -156,9 +151,9 @@
 
                 <!-- Meta Keywords -->
                 <div>
-                    <label for="metakeywords" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <x-label for="metakeywords">
                         Meta Keywords
-                    </label>
+                    </x-label>
                     <input type="text"
                            id="metakeywords"
                            name="metakeywords"

@@ -4,34 +4,29 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-envelope mr-2"></i>{{ $title }}
-                </h1>
-                <div class="space-x-2">
-                    @if(!$invitation->used_at)
-                        <form method="POST" action="{{ url('admin/invitations/' . $invitation->id . '/resend') }}" class="inline">
-                            @csrf
-                            <x-button type="submit" variant="success" icon="fas fa-paper-plane">
-                                Resend
-                            </x-button>
-                        </form>
-                        <form method="POST" action="{{ url('admin/invitations/' . $invitation->id . '/cancel') }}" class="inline"
-                              x-data="confirmForm"
-                              data-message="Are you sure you want to cancel this invitation?">
-                            @csrf
-                            <x-button variant="warning" icon="fas fa-ban" @click="submit()">
-                                Cancel
-                            </x-button>
-                        </form>
-                    @endif
-                    <x-button-link href="{{ url('admin/invitations') }}" variant="secondary" icon="fas fa-arrow-left">
-                        Back to List
-                    </x-button-link>
-                </div>
-            </div>
-        </div>
+        <x-admin.page-header :title="$title" icon="fas fa-envelope">
+            <x-slot:actions>
+                @if(!$invitation->used_at)
+                    <form method="POST" action="{{ url('admin/invitations/' . $invitation->id . '/resend') }}" class="inline">
+                        @csrf
+                        <x-button type="submit" variant="success" icon="fas fa-paper-plane">
+                            Resend
+                        </x-button>
+                    </form>
+                    <form method="POST" action="{{ url('admin/invitations/' . $invitation->id . '/cancel') }}" class="inline"
+                          x-data="confirmForm"
+                          data-message="Are you sure you want to cancel this invitation?">
+                        @csrf
+                        <x-button variant="warning" icon="fas fa-ban" @click="submit()">
+                            Cancel
+                        </x-button>
+                    </form>
+                @endif
+                <x-button-link href="{{ url('admin/invitations') }}" variant="secondary" icon="fas fa-arrow-left">
+                    Back to List
+                </x-button-link>
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <!-- Invitation Details -->
         <div class="p-6">

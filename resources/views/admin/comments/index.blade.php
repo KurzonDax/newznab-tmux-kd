@@ -62,13 +62,13 @@
                     <td class="px-6 py-4 whitespace-nowrap">
                         <div class="flex flex-col space-y-1">
                             @if($comment->isvisible)
-                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">
+                                <x-admin.badge tone="green">
                                     <i class="fas fa-eye mr-1"></i>Visible
-                                </span>
+                                </x-admin.badge>
                             @else
-                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200">
+                                <x-admin.badge tone="red">
                                     <i class="fas fa-eye-slash mr-1"></i>Hidden
-                                </span>
+                                </x-admin.badge>
                             @endif
                         </div>
                     </td>

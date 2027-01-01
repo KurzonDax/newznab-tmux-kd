@@ -10,50 +10,46 @@
             BTCPay webhook records appear here after invoices are settled. Use filters to find a user or status.
         </x-admin.info-alert>
 
-        <div class="border-b border-gray-200 bg-gray-50 px-6 py-4 dark:border-gray-700 dark:bg-gray-900">
+        <x-admin.filter-panel>
             <form method="get" action="{{ route('admin.payment-list') }}" class="space-y-4">
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <div>
-                        <label for="filter-username" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Username</label>
-                        <input type="text" name="username" id="filter-username" value="{{ $filters['username'] }}"
-                               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-400 dark:focus:border-primary-400 dark:focus:ring-primary-400"
-                               placeholder="Contains…">
+                        <x-label for="filter-username">Username</x-label>
+                        <x-input type="text" name="username" id="filter-username" :value="$filters['username']"
+                                 class="text-sm"
+                                 placeholder="Contains…" />
                     </div>
                     <div>
-                        <label for="filter-email" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Email</label>
-                        <input type="text" name="email" id="filter-email" value="{{ $filters['email'] }}"
-                               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-400 dark:focus:border-primary-400 dark:focus:ring-primary-400"
-                               placeholder="Contains…">
+                        <x-label for="filter-email">Email</x-label>
+                        <x-input type="text" name="email" id="filter-email" :value="$filters['email']"
+                                 class="text-sm"
+                                 placeholder="Contains…" />
                     </div>
                     <div>
-                        <label for="filter-payment-status" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Payment status</label>
-                        <select name="payment_status" id="filter-payment-status"
-                                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:border-primary-400 dark:focus:ring-primary-400">
+                        <x-label for="filter-payment-status">Payment status</x-label>
+                        <x-select name="payment_status" id="filter-payment-status" class="text-sm">
                             <option value="">All</option>
                             @foreach($paymentStatuses as $ps)
                                 <option value="{{ $ps }}" @selected($filters['payment_status'] === $ps)>{{ $ps }}</option>
                             @endforeach
-                        </select>
+                        </x-select>
                     </div>
                     <div>
-                        <label for="filter-invoice-status" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Invoice status</label>
-                        <select name="invoice_status" id="filter-invoice-status"
-                                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:border-primary-400 dark:focus:ring-primary-400">
+                        <x-label for="filter-invoice-status">Invoice status</x-label>
+                        <x-select name="invoice_status" id="filter-invoice-status" class="text-sm">
                             <option value="">All</option>
                             @foreach($invoiceStatuses as $is)
                                 <option value="{{ $is }}" @selected($filters['invoice_status'] === $is)>{{ $is }}</option>
                             @endforeach
-                        </select>
+                        </x-select>
                     </div>
                     <div>
-                        <label for="filter-start-date" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">From date</label>
-                        <input type="date" name="start_date" id="filter-start-date" value="{{ $filters['start_date'] }}"
-                               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:border-primary-400 dark:focus:ring-primary-400">
+                        <x-label for="filter-start-date">From date</x-label>
+                        <x-input type="date" name="start_date" id="filter-start-date" :value="$filters['start_date']" class="text-sm" />
                     </div>
                     <div>
-                        <label for="filter-end-date" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">To date</label>
-                        <input type="date" name="end_date" id="filter-end-date" value="{{ $filters['end_date'] }}"
-                               class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:border-primary-400 dark:focus:ring-primary-400">
+                        <x-label for="filter-end-date">To date</x-label>
+                        <x-input type="date" name="end_date" id="filter-end-date" :value="$filters['end_date']" class="text-sm" />
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-2">
@@ -63,7 +59,7 @@
                     <x-button-link variant="muted" href="{{ route('admin.payment-list') }}">Reset</x-button-link>
                 </div>
             </form>
-        </div>
+        </x-admin.filter-panel>
 
         @if($summary->isNotEmpty())
             <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-700">
@@ -115,112 +111,42 @@
         @if($payments->count() > 0)
             <x-admin.data-table>
                 <x-slot:head>
-                    <x-admin.th align="center" width="16">
-                        <div class="flex items-center justify-center gap-2">
-                            <span>ID</span>
-                            <div class="flex flex-col gap-0.5">
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'id', 'order' => 'asc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'id' && $order === 'asc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Ascending">
-                                    <i class="fas fa-sort-numeric-down text-xs"></i>
-                                </a>
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'id', 'order' => 'desc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'id' && $order === 'desc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Descending">
-                                    <i class="fas fa-sort-numeric-down-alt text-xs"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </x-admin.th>
-                    <x-admin.th>
-                        <div class="flex items-center gap-2">
-                            <span>Date</span>
-                            <div class="flex flex-col gap-0.5">
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'created_at', 'order' => 'asc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'created_at' && $order === 'asc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Ascending">
-                                    <i class="fas fa-sort-numeric-down text-xs"></i>
-                                </a>
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'created_at', 'order' => 'desc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'created_at' && $order === 'desc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Descending">
-                                    <i class="fas fa-sort-numeric-down-alt text-xs"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </x-admin.th>
-                    <x-admin.th>
-                        <div class="flex items-center gap-2">
-                            <span>Username</span>
-                            <div class="flex flex-col gap-0.5">
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'username', 'order' => 'asc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'username' && $order === 'asc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Ascending">
-                                    <i class="fas fa-sort-alpha-down text-xs"></i>
-                                </a>
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'username', 'order' => 'desc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'username' && $order === 'desc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Descending">
-                                    <i class="fas fa-sort-alpha-down-alt text-xs"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </x-admin.th>
-                    <x-admin.th>
-                        <div class="flex items-center gap-2">
-                            <span>Email</span>
-                            <div class="flex flex-col gap-0.5">
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'email', 'order' => 'asc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'email' && $order === 'asc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Ascending">
-                                    <i class="fas fa-sort-alpha-down text-xs"></i>
-                                </a>
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'email', 'order' => 'desc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'email' && $order === 'desc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Descending">
-                                    <i class="fas fa-sort-alpha-down-alt text-xs"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </x-admin.th>
-                    <x-admin.th>Item</x-admin.th>
-                    <x-admin.th>
-                        <div class="flex items-center gap-2">
-                            <span>Order ID</span>
-                            <div class="flex flex-col gap-0.5">
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'order_id', 'order' => 'asc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'order_id' && $order === 'asc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Ascending">
-                                    <i class="fas fa-sort-alpha-down text-xs"></i>
-                                </a>
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'order_id', 'order' => 'desc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'order_id' && $order === 'desc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Descending">
-                                    <i class="fas fa-sort-alpha-down-alt text-xs"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </x-admin.th>
-                    <x-admin.th>
-                        <div class="flex items-center gap-2">
-                            <span>Amount</span>
-                            <div class="flex flex-col gap-0.5">
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'invoice_amount', 'order' => 'asc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'invoice_amount' && $order === 'asc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Ascending">
-                                    <i class="fas fa-sort-numeric-down text-xs"></i>
-                                </a>
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'invoice_amount', 'order' => 'desc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'invoice_amount' && $order === 'desc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Descending">
-                                    <i class="fas fa-sort-numeric-down-alt text-xs"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </x-admin.th>
-                    <x-admin.th>Method</x-admin.th>
-                    <x-admin.th>
-                        <div class="flex items-center gap-2">
-                            <span>Pay. status</span>
-                            <div class="flex flex-col gap-0.5">
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'payment_status', 'order' => 'asc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'payment_status' && $order === 'asc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Ascending">
-                                    <i class="fas fa-sort-alpha-down text-xs"></i>
-                                </a>
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'payment_status', 'order' => 'desc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'payment_status' && $order === 'desc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Descending">
-                                    <i class="fas fa-sort-alpha-down-alt text-xs"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </x-admin.th>
-                    <x-admin.th>
-                        <div class="flex items-center gap-2">
-                            <span>Inv. status</span>
-                            <div class="flex flex-col gap-0.5">
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'invoice_status', 'order' => 'asc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'invoice_status' && $order === 'asc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Ascending">
-                                    <i class="fas fa-sort-alpha-down text-xs"></i>
-                                </a>
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'invoice_status', 'order' => 'desc', 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === 'invoice_status' && $order === 'desc') ? 'text-primary-600 dark:text-primary-400' : '' }}" title="Sort Descending">
-                                    <i class="fas fa-sort-alpha-down-alt text-xs"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </x-admin.th>
+                    @php
+                        $sortIcons = [
+                            'numeric' => ['asc' => 'fas fa-sort-numeric-down text-xs', 'desc' => 'fas fa-sort-numeric-down-alt text-xs'],
+                            'alpha' => ['asc' => 'fas fa-sort-alpha-down text-xs', 'desc' => 'fas fa-sort-alpha-down-alt text-xs'],
+                        ];
+                        $paymentColumns = [
+                            ['label' => 'ID', 'sort' => 'id', 'icons' => 'numeric', 'align' => 'center', 'width' => '16'],
+                            ['label' => 'Date', 'sort' => 'created_at', 'icons' => 'numeric', 'align' => 'left', 'width' => null],
+                            ['label' => 'Username', 'sort' => 'username', 'icons' => 'alpha', 'align' => 'left', 'width' => null],
+                            ['label' => 'Email', 'sort' => 'email', 'icons' => 'alpha', 'align' => 'left', 'width' => null],
+                            ['label' => 'Item', 'sort' => null, 'icons' => null, 'align' => 'left', 'width' => null],
+                            ['label' => 'Order ID', 'sort' => 'order_id', 'icons' => 'alpha', 'align' => 'left', 'width' => null],
+                            ['label' => 'Amount', 'sort' => 'invoice_amount', 'icons' => 'numeric', 'align' => 'left', 'width' => null],
+                            ['label' => 'Method', 'sort' => null, 'icons' => null, 'align' => 'left', 'width' => null],
+                            ['label' => 'Pay. status', 'sort' => 'payment_status', 'icons' => 'alpha', 'align' => 'left', 'width' => null],
+                            ['label' => 'Inv. status', 'sort' => 'invoice_status', 'icons' => 'alpha', 'align' => 'left', 'width' => null],
+                        ];
+                    @endphp
+                    @foreach($paymentColumns as $column)
+                        @if($column['sort'] === null)
+                            <x-admin.th>{{ $column['label'] }}</x-admin.th>
+                        @else
+                            <x-admin.th :align="$column['align']" :width="$column['width']">
+                                <div class="{{ $column['align'] === 'center' ? 'flex items-center justify-center gap-2' : 'flex items-center gap-2' }}">
+                                    <span>{{ $column['label'] }}</span>
+                                    <div class="flex flex-col gap-0.5">
+                                        @foreach(['asc' => 'Sort Ascending', 'desc' => 'Sort Descending'] as $direction => $directionTitle)
+                                            <a href="{{ request()->fullUrlWithQuery(['sort' => $column['sort'], 'order' => $direction, 'page' => null]) }}" class="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 {{ ($sort === $column['sort'] && $order === $direction) ? 'text-primary-600 dark:text-primary-400' : '' }}" title="{{ $directionTitle }}">
+                                                <i class="{{ $sortIcons[$column['icons']][$direction] }}"></i>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </x-admin.th>
+                        @endif
+                    @endforeach
                 </x-slot:head>
 
                 @foreach($payments as $payment)
@@ -251,13 +177,13 @@
                                 $inv = $payment->invoice_status ?? \App\Models\Payment::INVOICE_STATUS_PENDING;
                             @endphp
                             @if(strcasecmp((string) $inv, \App\Models\Payment::INVOICE_STATUS_SETTLED) === 0)
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">
+                                <x-admin.badge tone="green">
                                     {{ $inv }}
-                                </span>
+                                </x-admin.badge>
                             @else
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200">
+                                <x-admin.badge tone="yellow">
                                     {{ $inv }}
-                                </span>
+                                </x-admin.badge>
                             @endif
                         </td>
                     </tr>

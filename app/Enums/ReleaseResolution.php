@@ -57,4 +57,10 @@ enum ReleaseResolution: int
             self::Sd => 'SD',
         };
     }
+
+    /** The release tables' client-side resolution sort key: best first, Unknown last. */
+    public function sortRank(): int
+    {
+        return $this === self::Unknown ? 9 : $this->value - 1;
+    }
 }

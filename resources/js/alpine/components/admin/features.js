@@ -2,6 +2,7 @@
  * Admin feature components: user edit, verify modal, scroll sync, etc.
  */
 import Alpine from '@alpinejs/csp';
+import { deletedUserClick } from './deleted-user-actions.js';
 
 // User Edit datetime picker
 Alpine.data('adminUserEdit', () => ({
@@ -132,32 +133,8 @@ Alpine.data('adminDeletedUsers', () => ({
  */
 (function() {
     // --- Click delegation ---
-    document.addEventListener('click', function(e) {
-        // Restore/delete user buttons
-        var restoreBtn = e.target.closest('.restore-user-btn');
-        if (restoreBtn) {
-            e.preventDefault();
-            var userId = restoreBtn.getAttribute('data-user-id');
-            var username = restoreBtn.getAttribute('data-username') || 'this user';
-            showConfirm({ title: 'Restore User', message: 'Are you sure you want to restore user "' + username + '"?', type: 'success', confirmText: 'Restore', onConfirm: function() {
-                var form = document.getElementById('individualActionForm');
-                if (form) { form.action = '/admin/deleted-users/restore/' + userId; form.method = 'POST'; form.submit(); }
-            }});
-            return;
-        }
-
-        var deleteUserBtn = e.target.closest('.delete-user-btn');
-        if (deleteUserBtn) {
-            e.preventDefault();
-            var userId = deleteUserBtn.getAttribute('data-user-id');
-            var username = deleteUserBtn.getAttribute('data-username') || 'this user';
-            showConfirm({ title: 'Permanently Delete User', message: 'Are you sure you want to permanently delete user "' + username + '"? This action cannot be undone.', type: 'danger', confirmText: 'Delete Permanently', onConfirm: function() {
-                var form = document.getElementById('individualActionForm');
-                if (form) { form.action = '/admin/deleted-users/permanent-delete/' + userId; form.method = 'POST'; form.submit(); }
-            }});
-            return;
-        }
-    });
+    // Restore and Delete Permanently row buttons
+    document.addEventListener('click', deletedUserClick);
 
     // --- Admin select-alls and bulk forms ---
     // Deleted users select-all

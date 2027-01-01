@@ -35,14 +35,7 @@
                 </label>
             </div>
             <span class="tv-grow"></span>
-            <label class="tv-sort">
-                <select aria-label="Sort releases" data-part="sort dropdown" x-on:change="changeSort">
-                    @foreach(\App\Data\ReleaseListFilters::SORTS as $value => $text)
-                        <option value="{{ $value }}" @selected($filters->sort->value === $value)>{{ $text }}</option>
-                    @endforeach
-                </select>
-                <i class="fas fa-chevron-down" aria-hidden="true"></i>
-            </label>
+            @include('tv.partials.sort-select', ['sorts' => \App\Data\ReleaseListFilters::SORTS, 'current' => $filters->sort->value, 'label' => 'Sort releases', 'part' => 'sort dropdown'])
         </div>
         {{-- Two release cells (SPEC 5.2), each as wide as a Movie releases release-bar cell; Console adds the game's two cells in their own panel, Audio the music's. --}}
         <div class="filter-row tv-bar-list is-shelf">
@@ -61,11 +54,6 @@
             @include('shelf.releases.list')
         </div>
     </div>
-    <div class="tv-bulk" x-show="selectedCount" x-cloak>
-        <span><span x-text="selectedCount"></span> selected</span>
-        <button type="button" class="tv-button" x-on:click="downloadSelected"><i class="fas fa-download" aria-hidden="true"></i>Download NZBs</button>
-        <button type="button" class="tv-button tv-button-secondary" x-on:click="addSelectedToCart"><i class="fas fa-cart-shopping" aria-hidden="true"></i>Add to cart</button>
-        <button type="button" class="tv-button tv-button-secondary" x-on:click="clearSelection">Clear selection</button>
-    </div>
+    @include('tv.partials.bulk-bar')
 </div>
 @endsection

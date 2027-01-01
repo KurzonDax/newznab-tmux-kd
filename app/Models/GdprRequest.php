@@ -31,6 +31,13 @@ class GdprRequest extends Model
     public const STATUS_CANCELLED = 'cancelled';
 
     /**
+     * The statuses of a request that still awaits an administrator.
+     *
+     * @var list<string>
+     */
+    public const OPEN_STATUSES = [self::STATUS_PENDING, self::STATUS_PROCESSING];
+
+    /**
      * @var list<string>
      */
     protected $fillable = [
@@ -95,7 +102,12 @@ class GdprRequest extends Model
      */
     public function scopeOpen(Builder $query): Builder
     {
-        return $query->whereIn('status', [self::STATUS_PENDING, self::STATUS_PROCESSING]);
+        return $query->whereIn('status', self::OPEN_STATUSES);
+    }
+
+    public function isOpen(): bool
+    {
+        return in_array($this->status, self::OPEN_STATUSES, true);
     }
 
     public function isDownloadableExport(): bool

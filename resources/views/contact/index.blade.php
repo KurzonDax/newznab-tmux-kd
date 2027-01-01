@@ -31,9 +31,9 @@
             <form method="POST" action="{{ route('contact-us') }}">
                 @csrf
                 <div class="mb-6">
-                    <label for="username" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <x-label for="username">
                         Name <span class="text-red-500">*</span>
-                    </label>
+                    </x-label>
                     <div class="flex">
                         <span class="inline-flex items-center px-3 bg-(--surface-panel-alt) dark:bg-(--surface-body-dark) border border-r-0 border-gray-300 dark:border-gray-600 rounded-l-md">
                             <i class="fas fa-user text-gray-500 dark:text-gray-400"></i>
@@ -49,9 +49,9 @@
                 </div>
 
                 <div class="mb-6">
-                    <label for="useremail" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <x-label for="useremail">
                         Email <span class="text-red-500">*</span>
-                    </label>
+                    </x-label>
                     <div class="flex">
                         <span class="inline-flex items-center px-3 bg-(--surface-panel-alt) dark:bg-(--surface-body-dark) border border-r-0 border-gray-300 dark:border-gray-600 rounded-l-md">
                             <i class="fas fa-envelope text-gray-500 dark:text-gray-400"></i>
@@ -67,9 +67,9 @@
                 </div>
 
                 <div class="mb-6">
-                    <label for="comment" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <x-label for="comment">
                         Message <span class="text-red-500">*</span>
-                    </label>
+                    </x-label>
                     <div class="flex">
                         <span class="inline-flex items-start px-3 pt-3 bg-(--surface-panel-alt) dark:bg-(--surface-body-dark) border border-r-0 border-gray-300 dark:border-gray-600 rounded-tl-md rounded-bl-md">
                             <i class="fas fa-comment text-gray-500 dark:text-gray-400"></i>

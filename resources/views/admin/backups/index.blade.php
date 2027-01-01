@@ -4,18 +4,6 @@
     <div class="space-y-6">
         <x-page-header title="Database Backups" subtitle="Schedule verified online database dumps and copy them to separate storage." />
 
-        @if(session('success'))
-            <x-panel class="border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-950/30 text-green-800 dark:text-green-200">
-                {{ session('success') }}
-            </x-panel>
-        @endif
-
-        @if(session('error'))
-            <x-panel class="border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/30 text-red-800 dark:text-red-200">
-                {{ session('error') }}
-            </x-panel>
-        @endif
-
         @if($errors->any())
             <x-panel class="border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/30">
                 <p class="font-semibold text-red-800 dark:text-red-200">Unable to save backup settings</p>

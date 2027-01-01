@@ -4,36 +4,7 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                <i class="fas fa-gamepad mr-2"></i>{{ $title }}
-            </h1>
-        </div>
-
-        <!-- Success/Error/Warning Messages -->
-        @if(session('success'))
-            <div class="mx-6 mt-4 p-4 bg-green-50 dark:bg-green-900 border border-green-200 dark:border-green-700 rounded-lg">
-                <p class="text-green-800 dark:text-green-200">
-                    <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
-                </p>
-            </div>
-        @endif
-
-        @if(session('error'))
-            <div class="mx-6 mt-4 p-4 bg-red-50 dark:bg-red-900 border border-red-200 dark:border-red-700 rounded-lg">
-                <p class="text-red-800 dark:text-red-200">
-                    <i class="fas fa-exclamation-circle mr-2"></i>{{ session('error') }}
-                </p>
-            </div>
-        @endif
-
-        @if(session('warning'))
-            <div class="mx-6 mt-4 p-4 bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 rounded-lg">
-                <p class="text-yellow-800 dark:text-yellow-200">
-                    <i class="fas fa-exclamation-triangle mr-2"></i>{{ session('warning') }}
-                </p>
-            </div>
-        @endif
+        <x-admin.page-header :title="$title" icon="fas fa-gamepad" />
 
         <!-- Edit Game Form -->
         <x-admin.form-errors />
@@ -48,63 +19,55 @@
                 <div class="space-y-6">
                     <!-- Title -->
                     <div>
-                        <label for="title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="title">
                             Title <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text"
-                               id="title"
-                               name="title"
-                               value="{{ $game['title'] ?? '' }}"
-                               required
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input id="title"
+                                 name="title"
+                                 value="{{ $game['title'] ?? '' }}"
+                                 required />
                     </div>
 
                     <!-- Publisher -->
                     <div>
-                        <label for="publisher" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="publisher">
                             Publisher
-                        </label>
-                        <input type="text"
-                               id="publisher"
-                               name="publisher"
-                               value="{{ $game['publisher'] ?? '' }}"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input id="publisher"
+                                 name="publisher"
+                                 value="{{ $game['publisher'] ?? '' }}" />
                     </div>
 
                     <!-- ASIN -->
                     <div>
-                        <label for="asin" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="asin">
                             ASIN
-                        </label>
-                        <input type="text"
-                               id="asin"
-                               name="asin"
-                               value="{{ $game['asin'] ?? '' }}"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input id="asin"
+                                 name="asin"
+                                 value="{{ $game['asin'] ?? '' }}" />
                     </div>
 
                     <!-- URL -->
                     <div>
-                        <label for="url" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="url">
                             URL
-                        </label>
-                        <input type="url"
-                               id="url"
-                               name="url"
-                               value="{{ $game['url'] ?? '' }}"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input type="url"
+                                 id="url"
+                                 name="url"
+                                 value="{{ $game['url'] ?? '' }}" />
                     </div>
 
                     <!-- Trailer URL -->
                     <div>
-                        <label for="trailerurl" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="trailerurl">
                             Trailer URL
-                        </label>
-                        <input type="url"
-                               id="trailerurl"
-                               name="trailerurl"
-                               value="{{ $game['trailerurl'] ?? '' }}"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input type="url"
+                                 id="trailerurl"
+                                 name="trailerurl"
+                                 value="{{ $game['trailerurl'] ?? '' }}" />
                     </div>
                 </div>
 
@@ -112,93 +75,56 @@
                 <div class="space-y-6">
                     <!-- Genre -->
                     <div>
-                        <label for="genre" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="genre">
                             Genre
-                        </label>
-                        <select id="genre"
-                                name="genre"
-                                class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-select id="genre"
+                                  name="genre">
                             <option value="">-- Select Genre --</option>
                             @if(!empty($genres))
                                 @foreach($genres as $genreItem)
                                     <option value="{{ $genreItem['id'] }}"
-                                            {{ (isset($game['genre_id']) && $game['genre_id'] == $genreItem['id']) ? 'selected' : '' }}>
+                                            @selected((isset($game['genre_id']) && $game['genre_id'] == $genreItem['id']))>
                                         {{ $genreItem['title'] }}
                                     </option>
                                 @endforeach
                             @endif
-                        </select>
+                        </x-select>
                     </div>
 
                     <!-- ESRB Rating -->
                     <div>
-                        <label for="esrb" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="esrb">
                             ESRB Rating
-                        </label>
-                        <select id="esrb"
-                                name="esrb"
-                                class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-select id="esrb"
+                                  name="esrb">
                             <option value="">-- Select Rating --</option>
-                            <option value="eC - Early Childhood" {{ (isset($game['esrb']) && $game['esrb'] == 'eC - Early Childhood') ? 'selected' : '' }}>eC - Early Childhood</option>
-                            <option value="E - Everyone" {{ (isset($game['esrb']) && $game['esrb'] == 'E - Everyone') ? 'selected' : '' }}>E - Everyone</option>
-                            <option value="E10+ - Everyone 10+" {{ (isset($game['esrb']) && $game['esrb'] == 'E10+ - Everyone 10+') ? 'selected' : '' }}>E10+ - Everyone 10+</option>
-                            <option value="T - Teen" {{ (isset($game['esrb']) && $game['esrb'] == 'T - Teen') ? 'selected' : '' }}>T - Teen</option>
-                            <option value="M - Mature" {{ (isset($game['esrb']) && $game['esrb'] == 'M - Mature') ? 'selected' : '' }}>M - Mature</option>
-                            <option value="AO - Adults Only" {{ (isset($game['esrb']) && $game['esrb'] == 'AO - Adults Only') ? 'selected' : '' }}>AO - Adults Only</option>
-                            <option value="RP - Rating Pending" {{ (isset($game['esrb']) && $game['esrb'] == 'RP - Rating Pending') ? 'selected' : '' }}>RP - Rating Pending</option>
-                        </select>
+                            <option value="eC - Early Childhood" @selected((isset($game['esrb']) && $game['esrb'] == 'eC - Early Childhood'))>eC - Early Childhood</option>
+                            <option value="E - Everyone" @selected((isset($game['esrb']) && $game['esrb'] == 'E - Everyone'))>E - Everyone</option>
+                            <option value="E10+ - Everyone 10+" @selected((isset($game['esrb']) && $game['esrb'] == 'E10+ - Everyone 10+'))>E10+ - Everyone 10+</option>
+                            <option value="T - Teen" @selected((isset($game['esrb']) && $game['esrb'] == 'T - Teen'))>T - Teen</option>
+                            <option value="M - Mature" @selected((isset($game['esrb']) && $game['esrb'] == 'M - Mature'))>M - Mature</option>
+                            <option value="AO - Adults Only" @selected((isset($game['esrb']) && $game['esrb'] == 'AO - Adults Only'))>AO - Adults Only</option>
+                            <option value="RP - Rating Pending" @selected((isset($game['esrb']) && $game['esrb'] == 'RP - Rating Pending'))>RP - Rating Pending</option>
+                        </x-select>
                     </div>
 
                     <!-- Release Date -->
                     <div>
-                        <label for="releasedate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="releasedate">
                             Release Date
-                        </label>
-                        <input type="date"
-                               id="releasedate"
-                               name="releasedate"
-                               value="{{ !empty($game['releasedate']) ? date('Y-m-d', $game['releasedate']) : '' }}"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input type="date"
+                                 id="releasedate"
+                                 name="releasedate"
+                                 value="{{ !empty($game['releasedate']) ? date('Y-m-d', $game['releasedate']) : '' }}" />
                     </div>
 
-                    <!-- Cover Image -->
-                    <div>
-                        <label for="cover" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Cover Image
-                        </label>
-                        @php($gameCover = !empty($game['cover']) && $game['cover'] == 1 ? getImageAssetUrl('games', (string) $game['id']) : null)
-                        @if($gameCover)
-                            <div class="mb-3">
-                                <img src="{{ $gameCover }}"
-                                     alt="Game Cover"
-                                     class="max-w-xs rounded-lg shadow-md border border-gray-300 dark:border-gray-600">
-                            </div>
-                        @endif
-                        <input type="file"
-                               id="cover"
-                               name="cover"
-                               accept="image/jpeg,image/jpg"
-                               class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
-                        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                            Upload a new cover image (JPG format)
-                        </p>
-                    </div>
-
-                    <!-- Current Cover Status -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Current Cover Status
-                        </label>
-                        @if(!empty($game['cover']) && $game['cover'] == 1)
-                            <span class="inline-flex items-center px-3 py-1 text-sm font-semibold rounded-full bg-green-100 text-green-800">
-                                <i class="fas fa-check mr-2"></i> Cover Available
-                            </span>
-                        @else
-                            <span class="inline-flex items-center px-3 py-1 text-sm font-semibold rounded-full bg-red-100 text-red-800">
-                                <i class="fas fa-times mr-2"></i> No Cover
-                            </span>
-                        @endif
-                    </div>
+                    <x-admin.cover-image type="games"
+                                         :id="$game['id']"
+                                         :has-cover="!empty($game['cover']) && $game['cover'] == 1"
+                                         alt="Game Cover" />
                 </div>
             </div>
 

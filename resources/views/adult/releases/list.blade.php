@@ -3,14 +3,8 @@
     $byAdded = $filters->sortsByAdded();
     $chipBaseId = collect($rows)->first(fn ($row): bool => $row->hasChips())?->id;
 @endphp
-<x-pager-line :page="$filters->page" :last-page="$lastPage" :total="$total" :per-page="$perPage" noun="release" :url="$pageUrl"
-              :clear-all="route('adult.releases', [\App\Services\Releases\RememberedListFilters::CLEAR => 1])" :filtered="$filters->any()" />
-@if($rows === [])
-    @php
-        $matching = $filters->describe($categoryMenu, $audioMenu);
-    @endphp
-    <p class="tv-empty">{{ $matching === '' ? 'There are no adult releases yet.' : 'No releases match '.$matching.'.' }}</p>
-@else
+@include('tv.partials.adult-list-head', ['route' => 'adult.releases', 'pageUrl' => $pageUrl, 'empty' => 'There are no adult releases yet.'])
+@unless($rows === [])
     {{-- No Source column (SPEC 5.4): Size is the fifth cell and the date the sixth, so is-adult keeps Size in ink and the date dim. --}}
     <table class="tv-feed is-adult" data-list-page="{{ $filters->page }}">
         <colgroup><col class="tv-col-select"><col class="tv-col-picture"><col><col class="tv-col-resolution"><col class="tv-col-size"><col class="tv-col-date"><col class="tv-col-actions"></colgroup>
@@ -31,4 +25,4 @@
         </tbody>
     </table>
     <x-pager :page="$filters->page" :last-page="$lastPage" :url="$pageUrl" :action="route('adult.releases')" :query="$filters->query(1)" />
-@endif
+@endunless

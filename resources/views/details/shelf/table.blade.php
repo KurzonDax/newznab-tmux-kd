@@ -14,8 +14,6 @@
     $headings = ['category' => 'Category', 'size' => 'Size', 'posted' => 'Posted'];
     $heading = static fn (string $key): string => '<button type="button" '.$sortable.'="'.$key.'">'.e($headings[$key]).'<i class="fas fa-sort" aria-hidden="true"></i></button>';
     $sorted = static fn (string $key): string => $sort === $key ? ' aria-sort="'.($ascending ? 'ascending' : 'descending').'"' : '';
-    // The shared chip partial names each chip's data-part through $chipPart; these tables name none.
-    $chipPart = static fn (string $name): ?string => null;
 @endphp
 <table class="tv-release-table">
     <colgroup><col><col class="tv-col-details-category"><col class="tv-col-size"><col class="tv-col-files"><col class="tv-col-posted"><col class="tv-col-actions"></colgroup>

@@ -135,6 +135,17 @@ final class GenericReleasesPageTest extends TestCase
         $this->page('/browse/All')->assertOk()->assertSee('<h1 data-part="page title">All releases</h1>', false);
     }
 
+    public function test_the_first_chip_on_all_releases_is_chip_base_and_later_chips_are_named_by_kind(): void
+    {
+        $this->generic('Chips.First', ['postdate' => '2026-09-25 10:00:00', 'nfostatus' => 1]);
+        $this->generic('Chips.Second', ['postdate' => '2026-09-24 10:00:00', 'nfostatus' => 1]);
+
+        $response = $this->page(route('browse.all', [], false))->assertOk();
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'data-part="chip base"'), 'only one chip is the chip base');
+        $this->assertStringContainsString('data-part="chip base"', $this->rowOf($response, 'Chips.First'), 'the first row holds the first chip');
+        $this->assertStringContainsString('data-part="NFO chip"', $this->rowOf($response, 'Chips.Second'));
+    }
+
     public function test_a_groups_list_shows_that_group_only_with_its_heading_breadcrumb_and_no_group_chip(): void
     {
         DB::table('usenet_groups')->insert([['id' => 1, 'name' => 'alt.binaries.demo'], ['id' => 2, 'name' => 'alt.binaries.other']]);

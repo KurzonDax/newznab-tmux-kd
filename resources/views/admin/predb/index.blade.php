@@ -4,30 +4,25 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-database mr-2"></i>{{ $title }}
-                </h1>
-                <div class="text-sm text-gray-600 dark:text-gray-400">
+        <x-admin.page-header :title="$title" icon="fas fa-database">
+            <x-slot:actions>
+                <span class="text-sm text-gray-600 dark:text-gray-400">
                     Total: {{ $results->total() }} entries
-                </div>
-            </div>
-        </div>
+                </span>
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <!-- Search Form -->
-        <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+        <x-admin.filter-panel>
             <form method="GET" action="{{ url('admin/predb') }}" class="flex items-center space-x-4">
                 <div class="flex-1">
-                    <label for="presearch" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <x-label for="presearch">
                         Search PreDB
-                    </label>
-                    <input type="text"
-                           id="presearch"
-                           name="presearch"
-                           value="{{ $lastSearch }}"
-                           placeholder="Enter search term..."
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                    </x-label>
+                    <x-input id="presearch"
+                             name="presearch"
+                             value="{{ $lastSearch }}"
+                             placeholder="Enter search term..." />
                 </div>
                 <div class="flex items-end space-x-2">
                     <x-button type="submit" icon="fas fa-search">Search</x-button>
@@ -36,7 +31,7 @@
                     @endif
                 </div>
             </form>
-        </div>
+        </x-admin.filter-panel>
 
         <!-- PreDB Table -->
         <x-admin.data-table>
@@ -91,21 +86,21 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @if($pre->nuked == 0)
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                                    <x-admin.badge tone="green">
                                         <i class="fas fa-check-circle mr-1"></i>Not Nuked
-                                    </span>
+                                    </x-admin.badge>
                                 @elseif($pre->nuked == 1)
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-primary-100 text-primary-800 dark:bg-primary-900 dark:text-primary-200">
+                                    <x-admin.badge tone="blue">
                                         <i class="fas fa-undo mr-1"></i>Un-Nuked
-                                    </span>
+                                    </x-admin.badge>
                                 @elseif($pre->nuked == 2)
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
+                                    <x-admin.badge tone="red">
                                         <i class="fas fa-radiation mr-1"></i>Nuked
-                                    </span>
+                                    </x-admin.badge>
                                 @elseif($pre->nuked == 3)
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
+                                    <x-admin.badge tone="yellow">
                                         <i class="fas fa-exclamation-triangle mr-1"></i>Mod Nuked
-                                    </span>
+                                    </x-admin.badge>
                                 @endif
                                 @if($pre->nuked > 0 && $pre->nukereason)
                                     <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">

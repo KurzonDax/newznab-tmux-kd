@@ -14,70 +14,63 @@
             <form method="get" action="{{ url('admin/user-list') }}">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div>
-                        <label for="username" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Username</label>
-                        <input type="text"
-                               id="username"
-                               name="username"
-                               value="{{ $username ?? '' }}"
-                               placeholder="Filter by username"
-                               class="w-full px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-primary-500 dark:focus:border-primary-400">
+                        <x-label for="username">Username</x-label>
+                        <x-input type="text"
+                                 id="username"
+                                 name="username"
+                                 value="{{ $username ?? '' }}"
+                                 placeholder="Filter by username" />
                     </div>
                     <div>
-                        <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
-                        <input type="text"
-                               id="email"
-                               name="email"
-                               value="{{ $email ?? '' }}"
-                               placeholder="Filter by email"
-                               class="w-full px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-primary-500 dark:focus:border-primary-400">
+                        <x-label for="email">Email</x-label>
+                        <x-input type="text"
+                                 id="email"
+                                 name="email"
+                                 value="{{ $email ?? '' }}"
+                                 placeholder="Filter by email" />
                     </div>
                     <div>
-                        <label for="host" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Host/IP</label>
-                        <input type="text"
-                               id="host"
-                               name="host"
-                               value="{{ $host ?? '' }}"
-                               placeholder="Filter by host"
-                               class="w-full px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-primary-500 dark:focus:border-primary-400">
+                        <x-label for="host">Host/IP</x-label>
+                        <x-input type="text"
+                                 id="host"
+                                 name="host"
+                                 value="{{ $host ?? '' }}"
+                                 placeholder="Filter by host" />
                     </div>
                     <div>
-                        <label for="role" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Role</label>
-                        <select id="role"
-                                name="role"
-                                class="w-full px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-primary-500 dark:focus:border-primary-400">
+                        <x-label for="role">Role</x-label>
+                        <x-select id="role"
+                                  name="role">
                             <option value="">All Roles</option>
                             @foreach($role_ids ?? [] as $index => $roleId)
-                                <option value="{{ $roleId }}" {{ ($role ?? '') == $roleId ? 'selected' : '' }}>
+                                <option value="{{ $roleId }}" @selected(($role ?? '') == $roleId)>
                                     {{ $role_names[$roleId] ?? '' }}
                                 </option>
                             @endforeach
-                        </select>
+                        </x-select>
                     </div>
                     <div>
-                        <label for="verified" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Verified</label>
-                        <select id="verified"
-                                name="verified"
-                                class="w-full px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-primary-500 dark:focus:border-primary-400">
-                            <option value="" {{ ($verified ?? '') === '' ? 'selected' : '' }}>All Users</option>
-                            <option value="1" {{ ($verified ?? '') === '1' ? 'selected' : '' }}>Verified</option>
-                            <option value="0" {{ ($verified ?? '') === '0' ? 'selected' : '' }}>Not Verified</option>
-                        </select>
+                        <x-label for="verified">Verified</x-label>
+                        <x-select id="verified"
+                                  name="verified">
+                            <option value="" @selected(($verified ?? '') === '')>All Users</option>
+                            <option value="1" @selected(($verified ?? '') === '1')>Verified</option>
+                            <option value="0" @selected(($verified ?? '') === '0')>Not Verified</option>
+                        </x-select>
                     </div>
                     <div>
-                        <label for="created_from" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Registered From</label>
-                        <input type="date"
-                               id="created_from"
-                               name="created_from"
-                               value="{{ $created_from ?? '' }}"
-                               class="w-full px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-primary-500 dark:focus:border-primary-400">
+                        <x-label for="created_from">Registered From</x-label>
+                        <x-input type="date"
+                                 id="created_from"
+                                 name="created_from"
+                                 value="{{ $created_from ?? '' }}" />
                     </div>
                     <div>
-                        <label for="created_to" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Registered To</label>
-                        <input type="date"
-                               id="created_to"
-                               name="created_to"
-                               value="{{ $created_to ?? '' }}"
-                               class="w-full px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-primary-500 dark:focus:border-primary-400">
+                        <x-label for="created_to">Registered To</x-label>
+                        <x-input type="date"
+                                 id="created_to"
+                                 name="created_to"
+                                 value="{{ $created_to ?? '' }}" />
                     </div>
                 </div>
                 <div class="mt-4 flex gap-2">
@@ -108,12 +101,12 @@
                 @csrf
                 <div class="flex flex-col md:flex-row md:items-center gap-3">
                     <label for="bulkUserAction" class="text-sm font-medium text-gray-700 dark:text-gray-300">Bulk Actions:</label>
-                    <select name="action" id="bulkUserAction" class="w-full md:w-auto px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                    <x-select name="action" id="bulkUserAction" class="md:w-auto">
                         <option value="">Select Action</option>
                         <option value="verify">Mark Selected Verified</option>
                         <option value="resend_verification">Resend Verification Email</option>
                         <option value="delete">Soft Delete Selected</option>
-                    </select>
+                    </x-select>
                     <x-admin.button type="submit"
                             id="bulkUserActionBtn"
                             class="w-full md:w-auto"
@@ -139,62 +132,18 @@
                                 <input type="checkbox" id="selectAllUserList" class="h-4 w-4 text-primary-600 dark:text-primary-400 focus:ring-primary-500 border-gray-300 dark:border-gray-600 rounded" title="Select all active users on this page">
                             </th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">ID</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                <a href="{{ url('admin/user-list?' . http_build_query(array_merge(request()->except('ob'), ['ob' => request('ob') === 'username_asc' ? 'username_desc' : 'username_asc']))) }}" class="group inline-flex items-center hover:text-gray-700 dark:hover:text-gray-200">
-                                    Username
-                                    @if(request('ob') === 'username_asc')
-                                        <i class="fas fa-sort-up ml-1"></i>
-                                    @elseif(request('ob') === 'username_desc')
-                                        <i class="fas fa-sort-down ml-1"></i>
-                                    @else
-                                        <i class="fas fa-sort ml-1 opacity-50 group-hover:opacity-100"></i>
-                                    @endif
-                                </a>
-                            </th>
+                            @include('admin.users.sort-header', ['key' => 'username', 'label' => 'Username'])
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Email</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                <a href="{{ url('admin/user-list?' . http_build_query(array_merge(request()->except('ob'), ['ob' => request('ob') === 'apiaccess_asc' ? 'apiaccess_desc' : 'apiaccess_asc']))) }}" class="group inline-flex items-center hover:text-gray-700 dark:hover:text-gray-200">
-                                    Status
-                                    @if(request('ob') === 'apiaccess_asc')
-                                        <i class="fas fa-sort-up ml-1"></i>
-                                    @elseif(request('ob') === 'apiaccess_desc')
-                                        <i class="fas fa-sort-down ml-1"></i>
-                                    @else
-                                        <i class="fas fa-sort ml-1 opacity-50 group-hover:opacity-100"></i>
-                                    @endif
-                                </a>
-                            </th>
+                            @include('admin.users.sort-header', ['key' => 'apiaccess', 'label' => 'Status'])
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Role</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                                 <i class="fas fa-layer-group mr-1"></i>Pending Role
                             </th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                <a href="{{ url('admin/user-list?' . http_build_query(array_merge(request()->except('ob'), ['ob' => request('ob') === 'rolechangedate_asc' ? 'rolechangedate_desc' : 'rolechangedate_asc']))) }}" class="group inline-flex items-center hover:text-gray-700 dark:hover:text-gray-200">
-                                    Role Expiry
-                                    @if(request('ob') === 'rolechangedate_asc')
-                                        <i class="fas fa-sort-up ml-1"></i>
-                                    @elseif(request('ob') === 'rolechangedate_desc')
-                                        <i class="fas fa-sort-down ml-1"></i>
-                                    @else
-                                        <i class="fas fa-sort ml-1 opacity-50 group-hover:opacity-100"></i>
-                                    @endif
-                                </a>
-                            </th>
+                            @include('admin.users.sort-header', ['key' => 'rolechangedate', 'label' => 'Role Expiry'])
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Host</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Country</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Verified</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                <a href="{{ url('admin/user-list?' . http_build_query(array_merge(request()->except('ob'), ['ob' => request('ob') === 'createdat_asc' ? 'createdat_desc' : 'createdat_asc']))) }}" class="group inline-flex items-center hover:text-gray-700 dark:hover:text-gray-200">
-                                    Created
-                                    @if(request('ob') === 'createdat_asc')
-                                        <i class="fas fa-sort-up ml-1"></i>
-                                    @elseif(request('ob') === 'createdat_desc')
-                                        <i class="fas fa-sort-down ml-1"></i>
-                                    @else
-                                        <i class="fas fa-sort ml-1 opacity-50 group-hover:opacity-100"></i>
-                                    @endif
-                                </a>
-                            </th>
+                            @include('admin.users.sort-header', ['key' => 'createdat', 'label' => 'Created'])
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider" title="Daily API requests in last 24 hours">
                                 <i class="fas fa-code mr-1"></i>Daily API
                             </th>
@@ -393,9 +342,7 @@
             </div>
 
             <!-- Pagination -->
-            <div class="px-6 py-4 border-t border-gray-200">
-                {{ $userlist->links() }}
-            </div>
+            <x-admin.pagination :paginator="$userlist" />
         @else
             <x-admin.empty-state icon="fas fa-users" title="No users found" message="Try adjusting your search filters or add a new user." />
         @endif

@@ -82,14 +82,7 @@
                 <button type="button" class="tv-feed-button" data-search-feed-button x-on:click="$dispatch('search-feed-open')"><i class="fas fa-rss" aria-hidden="true"></i>RSS for this search</button>
             @endif
             @unless($basket)
-            <label class="tv-sort">
-                <select aria-label="Sort releases" data-part="sort dropdown" x-on:change="changeSort">
-                    @foreach(\App\Data\GenericReleaseFilters::SORTS as $value => $text)
-                        <option value="{{ $value }}" @selected($filters->sort->value === $value)>{{ $text }}</option>
-                    @endforeach
-                </select>
-                <i class="fas fa-chevron-down" aria-hidden="true"></i>
-            </label>
+            @include('tv.partials.sort-select', ['sorts' => \App\Data\GenericReleaseFilters::SORTS, 'current' => $filters->sort->value, 'label' => 'Sort releases', 'part' => 'sort dropdown'])
             @endunless
         </div>
         @if($dialog)
@@ -110,13 +103,6 @@
             @include('generic.releases.list')
         </div>
     </div>
-    <div class="tv-bulk" x-show="selectedCount" x-cloak>
-        <span><span x-text="selectedCount"></span> selected</span>
-        <button type="button" class="tv-button" x-on:click="downloadSelected"><i class="fas fa-download" aria-hidden="true"></i>Download NZBs</button>
-        @unless($basket)
-        <button type="button" class="tv-button tv-button-secondary" x-on:click="addSelectedToCart"><i class="fas fa-cart-shopping" aria-hidden="true"></i>Add to cart</button>
-        @endunless
-        <button type="button" class="tv-button tv-button-secondary" x-on:click="clearSelection">Clear selection</button>
-    </div>
+    @include('tv.partials.bulk-bar', ['showCart' => ! $basket])
 </div>
 @endsection

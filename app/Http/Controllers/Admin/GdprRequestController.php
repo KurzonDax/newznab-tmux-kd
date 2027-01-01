@@ -94,7 +94,7 @@ class GdprRequestController extends BasePageController
 
     public function generateExport(GdprRequest $gdprRequest, GdprExportService $exportService): RedirectResponse
     {
-        if ($gdprRequest->type !== GdprRequest::TYPE_EXPORT || ! $this->isOpen($gdprRequest)) {
+        if ($gdprRequest->type !== GdprRequest::TYPE_EXPORT || ! $gdprRequest->isOpen()) {
             return redirect()->route('admin.gdpr-requests.show', $gdprRequest)->with('error', 'This request cannot be exported.');
         }
 
@@ -117,7 +117,7 @@ class GdprRequestController extends BasePageController
 
     public function completeErasure(GdprRequest $gdprRequest, GdprErasureService $erasureService): RedirectResponse
     {
-        if ($gdprRequest->type !== GdprRequest::TYPE_ERASURE || ! $this->isOpen($gdprRequest)) {
+        if ($gdprRequest->type !== GdprRequest::TYPE_ERASURE || ! $gdprRequest->isOpen()) {
             return redirect()->route('admin.gdpr-requests.show', $gdprRequest)->with('error', 'This erasure request cannot be completed.');
         }
 
@@ -144,7 +144,7 @@ class GdprRequestController extends BasePageController
 
     public function reject(Request $request, GdprRequest $gdprRequest, GdprAuditService $auditService, GdprNotificationService $notificationService): RedirectResponse
     {
-        if (! $this->isOpen($gdprRequest)) {
+        if (! $gdprRequest->isOpen()) {
             return redirect()->route('admin.gdpr-requests.show', $gdprRequest)->with('error', 'This request is already closed.');
         }
 
@@ -194,10 +194,5 @@ class GdprRequestController extends BasePageController
         $actor = Auth::user();
 
         return $actor instanceof User ? $actor : null;
-    }
-
-    private function isOpen(GdprRequest $gdprRequest): bool
-    {
-        return in_array($gdprRequest->status, [GdprRequest::STATUS_PENDING, GdprRequest::STATUS_PROCESSING], true);
     }
 }

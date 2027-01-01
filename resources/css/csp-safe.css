@@ -439,8 +439,8 @@ body.public-shell { display: flex; flex-direction: column; min-height: 100vh; mi
 .watchlist-categories { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .watchlist-entry-actions { display: flex; gap: 6px; }
 .watchlist-picker-form { display: grid; gap: 8px; font-size: 13px; }
-.watchlist-picker-form label { display: flex; gap: 8px; align-items: center; }
-.watchlist-picker-form input { accent-color: var(--color-primary-600); width: 16px; height: 16px; }
+.watchlist-picker-form label, .account-checkboxes label, .account-checkbox { display: flex; gap: 8px; align-items: center; }
+.watchlist-picker-form input, .account-checkboxes input, .account-checkbox input { accent-color: var(--color-primary-600); width: 16px; height: 16px; }
 .watchlist-button[data-watch-remove], .watchlist-remove { color: var(--color-red-600); }
 .dark .watchlist-button[data-watch-remove], .dark .watchlist-remove { color: var(--color-red-400); }
 .watchlist-page [data-watchlist-fragment] > .text-center { padding: 36px 20px; font-size: 13px; }
@@ -461,7 +461,7 @@ body.public-shell { display: flex; flex-direction: column; min-height: 100vh; mi
 .account-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; }
 .account-sections { padding: 8px; align-self: start; }
 .account-sections a { display: block; padding: 7px 10px; border-radius: 8px; font-size: 13px; color: var(--account-muted); }
-.account-sections a[aria-current] { color: var(--color-primary-800); background: var(--color-primary-100); font-weight: 600; }
+.account-sections a[aria-current], .account-segment button[aria-pressed="true"] { color: var(--color-primary-800); background: var(--color-primary-100); font-weight: 600; }
 .dark .account-sections a[aria-current] { color: var(--color-primary-200); background: var(--color-primary-900); }
 .account-content { min-width: 0; display: grid; gap: 14px; align-content: start; }
 .account-card { padding: 16px; min-width: 0; }
@@ -478,15 +478,12 @@ body.public-shell { display: flex; flex-direction: column; min-height: 100vh; mi
 .account-segment { display: inline-flex; border: 1px solid var(--account-border); border-radius: 7px; overflow: hidden; }
 .account-segment button { appearance: none; height: 30px; padding: 0 12px; cursor: pointer; font-size: 12px; background: var(--surface-card); color: var(--account-muted); }
 .dark .account-segment button { background: var(--surface-card-dark); }
-.account-segment button[aria-pressed="true"] { background: var(--color-primary-100); color: var(--color-primary-800); font-weight: 600; }
 .dark .account-segment button[aria-pressed="true"] { background: var(--color-primary-900); color: var(--color-primary-200); }
 .account-segment button:focus-visible { outline: 2px solid var(--color-primary-500); outline-offset: -2px; }
 .account-facts, .account-view-preferences { display: flex; flex-wrap: wrap; gap: 12px 24px; }
 .account-facts dt, .account-view-preferences dt { color: var(--account-muted); font-size: 11px; }
 .account-facts dd, .account-view-preferences dd { font-size: 13px; font-weight: 600; }
 .account-checkboxes { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.account-checkboxes label, .account-checkbox { display: flex; gap: 8px; align-items: center; }
-.account-checkboxes input, .account-checkbox input { accent-color: var(--color-primary-600); width: 16px; height: 16px; }
 .account-category-group { margin-top: 8px; }
 .account-category-group summary { cursor: pointer; margin-bottom: 6px; font-size: 12px; }
 .account-qr { margin: 14px 0; max-width: 240px; }

@@ -1,17 +1,7 @@
 /**
- * Alpine.data('dismissible') - Dismissible alert/flash message
  * Alpine.data('periodFilter') - Date period filter with custom range toggle
  */
 import Alpine from '@alpinejs/csp';
-
-// Simple dismissible alert (flash messages, banners)
-Alpine.data('dismissible', () => ({
-    show: true,
-
-    dismiss() {
-        this.show = false;
-    }
-}));
 
 // Period filter with custom date range toggle
 Alpine.data('periodFilter', (initialShowCustom) => ({

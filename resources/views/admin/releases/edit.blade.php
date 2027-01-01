@@ -13,18 +13,6 @@
         </nav>
     </div>
 
-    @if(session('success'))
-        <div class="bg-green-100 dark:bg-green-900/20 border border-green-400 dark:border-green-900 text-green-700 dark:text-green-300 px-4 py-3 rounded mb-4">
-            <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="bg-red-100 dark:bg-red-900/20 border border-red-400 dark:border-red-900 text-red-700 dark:text-red-300 px-4 py-3 rounded mb-4">
-            <i class="fas fa-exclamation-circle mr-2"></i>{{ session('error') }}
-        </div>
-    @endif
-
     @if($errors->any())
         <div class="bg-red-100 dark:bg-red-900/20 border border-red-400 dark:border-red-900 text-red-700 dark:text-red-300 px-4 py-3 rounded mb-4">
             <i class="fas fa-exclamation-circle mr-2"></i>Please correct the errors below and try again.
@@ -41,205 +29,178 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <!-- Release Name -->
                 <div class="md:col-span-2">
-                    <label for="name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Release Name
-                    </label>
-                    <input type="text"
-                           id="name"
-                           name="name"
-                           value="{{ old('name', $release->name ?? $release['name'] ?? '') }}"
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
-                    @error('name')
-                        <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <x-form.group label="Release Name" for="name">
+                        <x-input type="text"
+                                 id="name"
+                                 name="name"
+                                 :value="old('name', $release->name ?? $release['name'] ?? '')" />
+                        @error('name')
+                            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </x-form.group>
                 </div>
 
                 <!-- Search Name -->
                 <div class="md:col-span-2">
-                    <label for="searchname" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Search Name
-                    </label>
-                    <input type="text"
-                           id="searchname"
-                           name="searchname"
-                           value="{{ old('searchname', $release->searchname ?? $release['searchname'] ?? '') }}"
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
-                    @error('searchname')
-                        <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <x-form.group label="Search Name" for="searchname">
+                        <x-input type="text"
+                                 id="searchname"
+                                 name="searchname"
+                                 :value="old('searchname', $release->searchname ?? $release['searchname'] ?? '')" />
+                        @error('searchname')
+                            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </x-form.group>
                 </div>
 
                 <!-- From Name -->
                 <div class="md:col-span-2">
-                    <label for="fromname" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        From Name
-                    </label>
-                    <input type="text"
-                           id="fromname"
-                           name="fromname"
-                           value="{{ old('fromname', $release->fromname ?? $release['fromname'] ?? '') }}"
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
-                    @error('fromname')
-                        <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <x-form.group label="From Name" for="fromname">
+                        <x-input type="text"
+                                 id="fromname"
+                                 name="fromname"
+                                 :value="old('fromname', $release->fromname ?? $release['fromname'] ?? '')" />
+                        @error('fromname')
+                            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </x-form.group>
                 </div>
 
                 <!-- Category -->
                 <div>
-                    <label for="category" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Category
-                    </label>
-                    <select id="category"
-                            name="category"
-                            class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
-                        @foreach($catlist as $catId => $catTitle)
-                            <option value="{{ $catId }}" {{ old('category', $release->categories_id ?? $release['categories_id'] ?? '') == $catId ? 'selected' : '' }}>
-                                {{ $catTitle }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('category')
-                        <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <x-form.group label="Category" for="category">
+                        <x-select id="category" name="category">
+                            @foreach($catlist as $catId => $catTitle)
+                                <option value="{{ $catId }}" @selected(old('category', $release->categories_id ?? $release['categories_id'] ?? '') == $catId)>
+                                    {{ $catTitle }}
+                                </option>
+                            @endforeach
+                        </x-select>
+                        @error('category')
+                            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </x-form.group>
                 </div>
 
                 <!-- Total Parts -->
                 <div>
-                    <label for="totalpart" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Total Parts
-                    </label>
-                    <input type="number"
-                           id="totalpart"
-                           name="totalpart"
-                           value="{{ old('totalpart', $release->totalpart ?? $release['totalpart'] ?? 0) }}"
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
-                    @error('totalpart')
-                        <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <x-form.group label="Total Parts" for="totalpart">
+                        <x-input type="number"
+                                 id="totalpart"
+                                 name="totalpart"
+                                 :value="old('totalpart', $release->totalpart ?? $release['totalpart'] ?? 0)" />
+                        @error('totalpart')
+                            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </x-form.group>
                 </div>
 
                 <!-- Grabs -->
                 <div>
-                    <label for="grabs" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Grabs
-                    </label>
-                    <input type="number"
-                           id="grabs"
-                           name="grabs"
-                           value="{{ old('grabs', $release->grabs ?? $release['grabs'] ?? 0) }}"
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
-                    @error('grabs')
-                        <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <x-form.group label="Grabs" for="grabs">
+                        <x-input type="number"
+                                 id="grabs"
+                                 name="grabs"
+                                 :value="old('grabs', $release->grabs ?? $release['grabs'] ?? 0)" />
+                        @error('grabs')
+                            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </x-form.group>
                 </div>
 
                 <!-- Size (in bytes) -->
                 <div>
-                    <label for="size" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Size (bytes)
-                    </label>
-                    <input type="number"
-                           id="size"
-                           name="size"
-                           value="{{ old('size', $release->size ?? $release['size'] ?? 0) }}"
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Current: {{ number_format(($release->size ?? $release['size'] ?? 0) / 1073741824, 2) }} GB
-                    </p>
-                    @error('size')
-                        <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <x-form.group label="Size (bytes)" for="size">
+                        <x-input type="number"
+                                 id="size"
+                                 name="size"
+                                 :value="old('size', $release->size ?? $release['size'] ?? 0)" />
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            Current: {{ number_format(($release->size ?? $release['size'] ?? 0) / 1073741824, 2) }} GB
+                        </p>
+                        @error('size')
+                            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </x-form.group>
                 </div>
 
                 <!-- Post Date -->
                 <div>
-                    <label for="postdate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Post Date
-                    </label>
-                    <input type="datetime-local"
-                           id="postdate"
-                           name="postdate"
-                           value="{{ old('postdate', isset($release->postdate) || isset($release['postdate']) ? date('Y-m-d\TH:i', strtotime($release->postdate ?? $release['postdate'])) : '') }}"
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
-                    @error('postdate')
-                        <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <x-form.group label="Post Date" for="postdate">
+                        <x-input type="datetime-local"
+                                 id="postdate"
+                                 name="postdate"
+                                 :value="old('postdate', isset($release->postdate) || isset($release['postdate']) ? date('Y-m-d\TH:i', strtotime($release->postdate ?? $release['postdate'])) : '')" />
+                        @error('postdate')
+                            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </x-form.group>
                 </div>
 
                 <!-- Add Date -->
                 <div>
-                    <label for="adddate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Add Date
-                    </label>
-                    <input type="datetime-local"
-                           id="adddate"
-                           name="adddate"
-                           value="{{ old('adddate', isset($release->adddate) || isset($release['adddate']) ? date('Y-m-d\TH:i', strtotime($release->adddate ?? $release['adddate'])) : '') }}"
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
-                    @error('adddate')
-                        <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <x-form.group label="Add Date" for="adddate">
+                        <x-input type="datetime-local"
+                                 id="adddate"
+                                 name="adddate"
+                                 :value="old('adddate', isset($release->adddate) || isset($release['adddate']) ? date('Y-m-d\TH:i', strtotime($release->adddate ?? $release['adddate'])) : '')" />
+                        @error('adddate')
+                            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </x-form.group>
                 </div>
 
                 <!-- Video ID -->
                 <div>
-                    <label for="videos_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Video ID
-                    </label>
-                    <input type="number"
-                           id="videos_id"
-                           name="videos_id"
-                           value="{{ old('videos_id', $release->videos_id ?? $release['videos_id'] ?? 0) }}"
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
-                    @error('videos_id')
-                        <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <x-form.group label="Video ID" for="videos_id">
+                        <x-input type="number"
+                                 id="videos_id"
+                                 name="videos_id"
+                                 :value="old('videos_id', $release->videos_id ?? $release['videos_id'] ?? 0)" />
+                        @error('videos_id')
+                            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </x-form.group>
                 </div>
 
                 <!-- TV Episode ID -->
                 <div>
-                    <label for="tv_episodes_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        TV Episode ID
-                    </label>
-                    <input type="number"
-                           id="tv_episodes_id"
-                           name="tv_episodes_id"
-                           value="{{ old('tv_episodes_id', $release->tv_episodes_id ?? $release['tv_episodes_id'] ?? 0) }}"
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
-                    @error('tv_episodes_id')
-                        <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <x-form.group label="TV Episode ID" for="tv_episodes_id">
+                        <x-input type="number"
+                                 id="tv_episodes_id"
+                                 name="tv_episodes_id"
+                                 :value="old('tv_episodes_id', $release->tv_episodes_id ?? $release['tv_episodes_id'] ?? 0)" />
+                        @error('tv_episodes_id')
+                            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </x-form.group>
                 </div>
 
                 <!-- IMDB ID -->
                 <div>
-                    <label for="imdbid" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        IMDB ID
-                    </label>
-                    <input type="text"
-                           id="imdbid"
-                           name="imdbid"
-                           value="{{ old('imdbid', $release->imdbid ?? $release['imdbid'] ?? '') }}"
-                           placeholder="e.g., 0133093"
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-400">
-                    @error('imdbid')
-                        <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <x-form.group label="IMDB ID" for="imdbid">
+                        <x-input type="text"
+                                 id="imdbid"
+                                 name="imdbid"
+                                 :value="old('imdbid', $release->imdbid ?? $release['imdbid'] ?? '')"
+                                 placeholder="e.g., 0133093" />
+                        @error('imdbid')
+                            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </x-form.group>
                 </div>
 
                 <!-- AniDB ID -->
                 <div>
-                    <label for="anidbid" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        AniDB ID
-                    </label>
-                    <input type="number"
-                           id="anidbid"
-                           name="anidbid"
-                           value="{{ old('anidbid', $release->anidbid ?? $release['anidbid'] ?? 0) }}"
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
-                    @error('anidbid')
-                        <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <x-form.group label="AniDB ID" for="anidbid">
+                        <x-input type="number"
+                                 id="anidbid"
+                                 name="anidbid"
+                                 :value="old('anidbid', $release->anidbid ?? $release['anidbid'] ?? 0)" />
+                        @error('anidbid')
+                            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </x-form.group>
                 </div>
             </div>
 

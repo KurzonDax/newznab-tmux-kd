@@ -3,25 +3,12 @@
 @section('content')
 <div class="space-y-6">
     <x-admin.card>
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-100">
-                    <i class="fas fa-shield-alt mr-2"></i>{{ $title }}
-                </h1>
+        <x-admin.page-header :title="$title" icon="fas fa-shield-alt">
+            <x-slot:actions>
                 <x-button-link href="{{ route('admin.gdpr-requests.index') }}" variant="secondary" icon="fas fa-arrow-left">Back</x-button-link>
-            </div>
-        </div>
+            </x-slot:actions>
+        </x-admin.page-header>
 
-        @if(session('success'))
-            <div class="mx-6 mt-4 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg text-green-800 dark:text-green-200">
-                <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
-            </div>
-        @endif
-        @if(session('error'))
-            <div class="mx-6 mt-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-800 dark:text-red-200">
-                <i class="fas fa-exclamation-circle mr-2"></i>{{ session('error') }}
-            </div>
-        @endif
         @if($errors->any())
             <div class="mx-6 mt-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-800 dark:text-red-200">
                 <i class="fas fa-exclamation-circle mr-2"></i>{{ $errors->first() }}
@@ -100,25 +87,25 @@
                 <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-5 bg-gray-50 dark:bg-gray-900">
                     <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">Actions</h2>
 
-                    @if($gdprRequest->type === \App\Models\GdprRequest::TYPE_EXPORT && in_array($gdprRequest->status, [\App\Models\GdprRequest::STATUS_PENDING, \App\Models\GdprRequest::STATUS_PROCESSING], true))
+                    @if($gdprRequest->type === \App\Models\GdprRequest::TYPE_EXPORT && $gdprRequest->isOpen())
                         <form method="post" action="{{ route('admin.gdpr-requests.generate-export', $gdprRequest) }}" class="mb-3">
                             @csrf
                             <x-button type="submit" class="w-full" icon="fas fa-file-export">Generate Export</x-button>
                         </form>
                     @endif
 
-                    @if($gdprRequest->type === \App\Models\GdprRequest::TYPE_ERASURE && in_array($gdprRequest->status, [\App\Models\GdprRequest::STATUS_PENDING, \App\Models\GdprRequest::STATUS_PROCESSING], true))
+                    @if($gdprRequest->type === \App\Models\GdprRequest::TYPE_ERASURE && $gdprRequest->isOpen())
                         <form method="post" action="{{ route('admin.gdpr-requests.complete-erasure', $gdprRequest) }}" class="mb-3">
                             @csrf
                             <x-button type="submit" variant="danger" class="w-full" icon="fas fa-user-slash" data-confirm="Complete GDPR erasure for this account? Retained payment and audit records will be anonymized or minimized where practical.">Complete Erasure</x-button>
                         </form>
                     @endif
 
-                    @if(in_array($gdprRequest->status, [\App\Models\GdprRequest::STATUS_PENDING, \App\Models\GdprRequest::STATUS_PROCESSING], true))
+                    @if($gdprRequest->isOpen())
                         <form method="post" action="{{ route('admin.gdpr-requests.reject', $gdprRequest) }}">
                             @csrf
-                            <label for="admin_notes" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Rejection reason</label>
-                            <textarea id="admin_notes" name="admin_notes" rows="4" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-md" required></textarea>
+                            <x-label for="admin_notes">Rejection reason</x-label>
+                            <x-textarea id="admin_notes" name="admin_notes" rows="4" class="w-full" required></x-textarea>
                             <x-button type="submit" variant="secondary" class="mt-3 w-full" icon="fas fa-ban">Reject Request</x-button>
                         </form>
                     @else

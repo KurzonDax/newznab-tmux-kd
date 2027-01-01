@@ -4,33 +4,26 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-tv mr-2"></i>{{ $title }}
-                </h1>
-                <div class="flex items-center gap-4">
-                    <div class="text-sm text-gray-600 dark:text-gray-400">
-                        Total: {{ $tvshowlist->total() }} shows
-                    </div>
-                    <x-button-link href="{{ route('admin.show-add') }}" variant="success" icon="fas fa-plus">Add TV Show</x-button-link>
-                </div>
-            </div>
-        </div>
+        <x-admin.page-header :title="$title" icon="fas fa-tv">
+            <x-slot:actions>
+                <span class="self-center text-sm text-gray-600 dark:text-gray-400">
+                    Total: {{ $tvshowlist->total() }} shows
+                </span>
+                <x-button-link href="{{ route('admin.show-add') }}" variant="success" icon="fas fa-plus">Add TV Show</x-button-link>
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <!-- Search Form -->
         <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
             <form method="GET" action="{{ url('admin/show-list') }}" class="flex items-center space-x-4">
                 <div class="flex-1">
-                    <label for="showname" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <x-label for="showname">
                         Search TV Shows
-                    </label>
-                    <input type="text"
-                           id="showname"
-                           name="showname"
-                           value="{{ $showname }}"
-                           placeholder="Enter show name..."
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                    </x-label>
+                    <x-input id="showname"
+                             name="showname"
+                             value="{{ $showname }}"
+                             placeholder="Enter show name..." />
                 </div>
                 <div class="flex items-end space-x-2">
                     <x-button type="submit" icon="fas fa-search">Search</x-button>
@@ -56,13 +49,9 @@
                     @forelse($tvshowlist as $show)
                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
                             <td class="px-6 py-4 whitespace-nowrap">
-                                @php
-                                    $coverPath = public_path('covers/tvshows/' . $show->id . '.webp');
-                                    $legacyCoverPath = public_path('covers/tvshows/' . $show->id . '.jpg');
-                                    $hasCover = file_exists($coverPath) || file_exists($legacyCoverPath);
-                                @endphp
-                                @if($hasCover)
-                                    <img src="{{ asset('covers/tvshows/' . $show->id . (file_exists($coverPath) ? '.webp' : '.jpg')) }}"
+                                @php($showCover = getImageAssetUrl('tvshows', (string) $show->id))
+                                @if($showCover)
+                                    <img src="{{ $showCover }}"
                                          alt="{{ $show->title }}"
                                          class="h-16 w-12 object-cover rounded shadow"
                                          loading="lazy">
@@ -102,36 +91,13 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-xs">
                                 <div class="space-y-1">
-                                    @if($show->tvdb)
-                                        <div class="text-gray-600 dark:text-gray-400">
-                                            <span class="font-semibold">TVDB:</span> {{ $show->tvdb }}
-                                        </div>
-                                    @endif
-                                    @if($show->imdb)
-                                        <div class="text-gray-600 dark:text-gray-400">
-                                            <span class="font-semibold">IMDB:</span> {{ $show->imdb }}
-                                        </div>
-                                    @endif
-                                    @if($show->tmdb)
-                                        <div class="text-gray-600 dark:text-gray-400">
-                                            <span class="font-semibold">TMDB:</span> {{ $show->tmdb }}
-                                        </div>
-                                    @endif
-                                    @if($show->trakt)
-                                        <div class="text-gray-600 dark:text-gray-400">
-                                            <span class="font-semibold">Trakt:</span> {{ $show->trakt }}
-                                        </div>
-                                    @endif
-                                    @if($show->tvmaze)
-                                        <div class="text-gray-600 dark:text-gray-400">
-                                            <span class="font-semibold">TVMaze:</span> {{ $show->tvmaze }}
-                                        </div>
-                                    @endif
-                                    @if($show->anidb)
-                                        <div class="text-gray-600 dark:text-gray-400">
-                                            <span class="font-semibold">AniDB:</span> {{ $show->anidb }}
-                                        </div>
-                                    @endif
+                                    @foreach(['TVDB' => 'tvdb', 'IMDB' => 'imdb', 'TMDB' => 'tmdb', 'Trakt' => 'trakt', 'TVMaze' => 'tvmaze', 'AniDB' => 'anidb'] as $idLabel => $idProperty)
+                                        @if($show->{$idProperty})
+                                            <div class="text-gray-600 dark:text-gray-400">
+                                                <span class="font-semibold">{{ $idLabel }}:</span> {{ $show->{$idProperty} }}
+                                            </div>
+                                        @endif
+                                    @endforeach
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-200">
@@ -151,9 +117,7 @@
                             </td>
                         </tr>
                     @empty
-                        @php
-                            $showsEmptyTitle = $showname ? 'No TV shows found for "'.$showname.'"' : 'No TV shows available';
-                        @endphp
+                        @php($showsEmptyTitle = $showname ? 'No TV shows found for "'.$showname.'"' : 'No TV shows available')
                         <tr>
                             <td colspan="7" class="p-0">
                                 <x-admin.empty-state :icon="$showname ? 'fas fa-search' : 'fas fa-tv'" :title="$showsEmptyTitle">

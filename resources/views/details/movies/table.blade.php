@@ -12,7 +12,6 @@
     $headings = ['resolution' => 'Resolution', 'size' => 'Size', 'posted' => 'Posted'];
     $heading = static fn (string $key): string => '<button type="button" '.$sortable.'="'.$key.'">'.e($headings[$key]).'<i class="fas fa-sort" aria-hidden="true"></i></button>';
     $sorted = static fn (string $key): string => $sort === $key ? ' aria-sort="'.($ascending ? 'ascending' : 'descending').'"' : '';
-    $chipPart = static fn (string $name): ?string => null;
 @endphp
 <table class="tv-release-table">
     <colgroup><col><col class="tv-col-resolution"><col class="tv-col-source"><col class="tv-col-size"><col class="tv-col-files"><col class="tv-col-posted"><col class="tv-col-actions"></colgroup>
@@ -31,7 +30,7 @@
         @foreach($rows as $row)
             @php($isCurrent = $current !== null && $row->guid === $current)
             <tr @class(['is-current' => $isCurrent]) @if($isCurrent) aria-current="true" @endif data-release-row data-size="{{ (int) $row->bytes }}" data-posted="{{ $row->postedAt }}"
-                data-resolution="{{ $row->resolution === \App\Enums\ReleaseResolution::Unknown ? 9 : $row->resolution->value - 1 }}">
+                data-resolution="{{ $row->resolution->sortRank() }}">
                 <td class="tv-what" @if($isCurrent) data-part="current release row" @endif>
                     @if($isCurrent)
                         <span class="tv-release-name" title="{{ $row->name }}">{{ $row->name }}</span>

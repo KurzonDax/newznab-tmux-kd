@@ -3,15 +3,11 @@
 @section('content')
 <div class="space-y-6">
     <x-admin.card>
-        <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-edit mr-2"></i>{{ $title ?? 'Binary Black/Whitelist Edit' }}
-                </h1>
+        <x-admin.page-header :title="$title ?? 'Binary Black/Whitelist Edit'" icon="fas fa-edit">
+            <x-slot:actions>
                 <x-button-link href="{{ url('/admin/binaryblacklist-list') }}" variant="muted" icon="fas fa-arrow-left">Back to List</x-button-link>
-            </div>
-        </div>
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <!-- Form -->
         <form action="{{ url('/admin/binaryblacklist-edit?action=submit') }}" method="POST" id="blacklistForm" class="px-6 py-6">
@@ -30,19 +26,19 @@
 
             <!-- Group Name -->
             <div class="mb-6">
-                <label for="groupname" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <x-label for="groupname">
                     Group Name: <span class="text-red-500">*</span>
-                </label>
+                </x-label>
                 <div class="relative">
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <i class="fas fa-layer-group text-gray-400"></i>
                     </div>
-                    <input type="text"
-                           id="groupname"
-                           name="groupname"
-                           class="pl-10 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                           value="{{ htmlspecialchars($regex->groupname ?? '') }}"
-                           required>
+                    <x-input type="text"
+                             id="groupname"
+                             name="groupname"
+                             class="pl-10"
+                             :value="$regex->groupname ?? ''"
+                             required />
                 </div>
                 <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
                     <i class="fas fa-info-circle mr-1"></i>The full name of a valid newsgroup. (Wildcard in the format 'alt.binaries.*')
@@ -51,18 +47,18 @@
 
             <!-- Regex -->
             <div class="mb-6">
-                <label for="regex" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <x-label for="regex">
                     Regex: <span class="text-red-500">*</span>
-                </label>
+                </x-label>
                 <div class="relative">
                     <div class="absolute top-3 left-3 pointer-events-none">
                         <i class="fas fa-code text-gray-400"></i>
                     </div>
-                    <textarea id="regex"
-                              name="regex"
-                              class="pl-10 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 font-mono text-sm"
-                              rows="4"
-                              required>{{ htmlspecialchars($regex->regex ?? '') }}</textarea>
+                    <x-textarea id="regex"
+                                name="regex"
+                                class="pl-10 w-full font-mono text-sm"
+                                rows="4"
+                                required>{{ $regex->regex ?? '' }}</x-textarea>
                 </div>
                 <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
                     <i class="fas fa-info-circle mr-1"></i>The regex to be applied. (Note: Beginning and Ending / are already included)
@@ -71,97 +67,53 @@
 
             <!-- Description -->
             <div class="mb-6">
-                <label for="description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <x-label for="description">
                     Description:
-                </label>
+                </x-label>
                 <div class="relative">
                     <div class="absolute top-3 left-3 pointer-events-none">
                         <i class="fas fa-align-left text-gray-400"></i>
                     </div>
-                    <textarea id="description"
-                              name="description"
-                              class="pl-10 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                              rows="3">{{ htmlspecialchars($regex->description ?? '') }}</textarea>
+                    <x-textarea id="description"
+                                name="description"
+                                class="pl-10 w-full"
+                                rows="3">{{ $regex->description ?? '' }}</x-textarea>
                 </div>
                 <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
                     <i class="fas fa-info-circle mr-1"></i>A description for this regex
                 </p>
             </div>
 
-            <!-- Message Field -->
-            <div class="mb-6">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Message Field:
-                </label>
-                <div class="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                    @foreach($msgcol_ids as $i => $id)
-                        <div class="flex items-center {{ $loop->last ? '' : 'mb-3' }}">
-                            <input type="radio"
-                                   name="msgcol"
-                                   id="msgcol{{ $id }}"
-                                   value="{{ $id }}"
-                                   class="w-4 h-4 text-primary-600 dark:text-primary-400 border-gray-300 dark:border-gray-600 focus:ring-primary-500"
-                                   {{ ($regex->msgcol ?? 1) == $id ? 'checked' : '' }}>
-                            <label for="msgcol{{ $id }}" class="ml-3 text-sm text-gray-700 dark:text-gray-300">
-                                {{ $msgcol_names[$i] }}
-                            </label>
-                        </div>
-                    @endforeach
+            <!-- Message Field, Status and Type -->
+            @foreach([
+                ['field' => 'msgcol', 'label' => 'Message Field:', 'ids' => $msgcol_ids, 'names' => $msgcol_names, 'help' => 'Which field in the message to apply the black/white list to.'],
+                ['field' => 'status', 'label' => 'Status:', 'ids' => $status_ids, 'names' => $status_names, 'help' => 'Only active regexes are applied during the release process.'],
+                ['field' => 'optype', 'label' => 'Type:', 'ids' => $optype_ids, 'names' => $optype_names, 'help' => 'Black will exclude all messages for a group which match this regex. White will include only those which match.'],
+            ] as $radioGroup)
+                <div class="mb-6">
+                    <x-label>
+                        {{ $radioGroup['label'] }}
+                    </x-label>
+                    <div class="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        @foreach($radioGroup['ids'] as $i => $id)
+                            <div class="flex items-center {{ $loop->last ? '' : 'mb-3' }}">
+                                <input type="radio"
+                                       name="{{ $radioGroup['field'] }}"
+                                       id="{{ $radioGroup['field'] }}{{ $id }}"
+                                       value="{{ $id }}"
+                                       class="w-4 h-4 text-primary-600 dark:text-primary-400 border-gray-300 dark:border-gray-600 focus:ring-primary-500"
+                                       @checked(($regex->{$radioGroup['field']} ?? 1) == $id)>
+                                <label for="{{ $radioGroup['field'] }}{{ $id }}" class="ml-3 text-sm text-gray-700 dark:text-gray-300">
+                                    {{ $radioGroup['names'][$i] }}
+                                </label>
+                            </div>
+                        @endforeach
+                    </div>
+                    <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                        <i class="fas fa-info-circle mr-1"></i>{{ $radioGroup['help'] }}
+                    </p>
                 </div>
-                <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                    <i class="fas fa-info-circle mr-1"></i>Which field in the message to apply the black/white list to.
-                </p>
-            </div>
-
-            <!-- Status -->
-            <div class="mb-6">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Status:
-                </label>
-                <div class="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                    @foreach($status_ids as $i => $id)
-                        <div class="flex items-center {{ $loop->last ? '' : 'mb-3' }}">
-                            <input type="radio"
-                                   name="status"
-                                   id="status{{ $id }}"
-                                   value="{{ $id }}"
-                                   class="w-4 h-4 text-primary-600 dark:text-primary-400 border-gray-300 dark:border-gray-600 focus:ring-primary-500"
-                                   {{ ($regex->status ?? 1) == $id ? 'checked' : '' }}>
-                            <label for="status{{ $id }}" class="ml-3 text-sm text-gray-700 dark:text-gray-300">
-                                {{ $status_names[$i] }}
-                            </label>
-                        </div>
-                    @endforeach
-                </div>
-                <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                    <i class="fas fa-info-circle mr-1"></i>Only active regexes are applied during the release process.
-                </p>
-            </div>
-
-            <!-- Type -->
-            <div class="mb-6">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Type:
-                </label>
-                <div class="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                    @foreach($optype_ids as $i => $id)
-                        <div class="flex items-center {{ $loop->last ? '' : 'mb-3' }}">
-                            <input type="radio"
-                                   name="optype"
-                                   id="optype{{ $id }}"
-                                   value="{{ $id }}"
-                                   class="w-4 h-4 text-primary-600 dark:text-primary-400 border-gray-300 dark:border-gray-600 focus:ring-primary-500"
-                                   {{ ($regex->optype ?? 1) == $id ? 'checked' : '' }}>
-                            <label for="optype{{ $id }}" class="ml-3 text-sm text-gray-700 dark:text-gray-300">
-                                {{ $optype_names[$i] }}
-                            </label>
-                        </div>
-                    @endforeach
-                </div>
-                <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                    <i class="fas fa-info-circle mr-1"></i>Black will exclude all messages for a group which match this regex. White will include only those which match.
-                </p>
-            </div>
+            @endforeach
         </form>
 
         <!-- Footer -->

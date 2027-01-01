@@ -58,22 +58,22 @@
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
                             @if($category->parent)
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                                <x-admin.badge tone="gray">
                                     {{ $category->parent->title }}
-                                </span>
+                                </x-admin.badge>
                             @else
                                 <span class="text-gray-400 dark:text-gray-500">N/A</span>
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-center">
                             @if($category->status == 1)
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">
+                                <x-admin.badge tone="green">
                                     <i class="fas fa-check-circle mr-1"></i>Active
-                                </span>
+                                </x-admin.badge>
                             @else
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200">
+                                <x-admin.badge tone="red">
                                     <i class="fas fa-times-circle mr-1"></i>Inactive
-                                </span>
+                                </x-admin.badge>
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">

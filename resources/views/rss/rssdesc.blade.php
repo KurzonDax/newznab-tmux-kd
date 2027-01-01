@@ -44,31 +44,19 @@
                     </tr>
                 </thead>
                 <tbody class="bg-(--surface-card) dark:bg-(--surface-card-dark) divide-y divide-gray-200 dark:bg-(--surface-card-dark) dark:divide-gray-700">
+                    @foreach([
+                        ['api_token', 'Add this to your feed URL to allow NZB downloads without logging in', '&api_token=' . (auth()->user()->api_token ?? 'YOUR_TOKEN')],
+                        ['del=1', 'Remove NZB from your cart after download', '&del=1'],
+                        ['dl=1', 'Change the default link to download an NZB', '&dl=1'],
+                        ['num=50', 'Change the number of results returned (default: 25, max: 100)', '&num=50'],
+                        ['airdate=20', 'Return TV shows only aired in the last x days (default: all)', '&airdate=20'],
+                    ] as [$parameter, $description, $example])
                     <tr class="hover:bg-(--public-surface-hover) dark:bg-(--surface-body-dark) dark:hover:bg-(--public-surface-hover-dark)">
-                        <td class="px-6 py-4"><code class="px-2 py-1 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">api_token</code></td>
-                        <td class="px-6 py-4 text-gray-700 dark:text-gray-300">Add this to your feed URL to allow NZB downloads without logging in</td>
-                        <td class="px-6 py-4"><code class="px-2 py-1 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">&amp;api_token={{ auth()->user()->api_token ?? 'YOUR_TOKEN' }}</code></td>
+                        <td class="px-6 py-4"><code class="px-2 py-1 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">{{ $parameter }}</code></td>
+                        <td class="px-6 py-4 text-gray-700 dark:text-gray-300">{{ $description }}</td>
+                        <td class="px-6 py-4"><code class="px-2 py-1 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">{{ $example }}</code></td>
                     </tr>
-                    <tr class="hover:bg-(--public-surface-hover) dark:bg-(--surface-body-dark) dark:hover:bg-(--public-surface-hover-dark)">
-                        <td class="px-6 py-4"><code class="px-2 py-1 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">del=1</code></td>
-                        <td class="px-6 py-4 text-gray-700 dark:text-gray-300">Remove NZB from your cart after download</td>
-                        <td class="px-6 py-4"><code class="px-2 py-1 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">&amp;del=1</code></td>
-                    </tr>
-                    <tr class="hover:bg-(--public-surface-hover) dark:bg-(--surface-body-dark) dark:hover:bg-(--public-surface-hover-dark)">
-                        <td class="px-6 py-4"><code class="px-2 py-1 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">dl=1</code></td>
-                        <td class="px-6 py-4 text-gray-700 dark:text-gray-300">Change the default link to download an NZB</td>
-                        <td class="px-6 py-4"><code class="px-2 py-1 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">&amp;dl=1</code></td>
-                    </tr>
-                    <tr class="hover:bg-(--public-surface-hover) dark:bg-(--surface-body-dark) dark:hover:bg-(--public-surface-hover-dark)">
-                        <td class="px-6 py-4"><code class="px-2 py-1 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">num=50</code></td>
-                        <td class="px-6 py-4 text-gray-700 dark:text-gray-300">Change the number of results returned (default: 25, max: 100)</td>
-                        <td class="px-6 py-4"><code class="px-2 py-1 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">&amp;num=50</code></td>
-                    </tr>
-                    <tr class="hover:bg-(--public-surface-hover) dark:bg-(--surface-body-dark) dark:hover:bg-(--public-surface-hover-dark)">
-                        <td class="px-6 py-4"><code class="px-2 py-1 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">airdate=20</code></td>
-                        <td class="px-6 py-4 text-gray-700 dark:text-gray-300">Return TV shows only aired in the last x days (default: all)</td>
-                        <td class="px-6 py-4"><code class="px-2 py-1 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">&amp;airdate=20</code></td>
-                    </tr>
+                    @endforeach
                 </tbody>
             </table>
         </div>
@@ -98,66 +86,13 @@
                 </h5>
             </div>
             <div class="divide-y divide-gray-200 dark:divide-gray-700">
-                <div class="p-4">
-                    <div class="flex justify-between items-center mb-3">
-                        <strong class="text-gray-900 dark:text-gray-100 dark:text-white flex items-center">
-                            <i class="fa fa-rss mr-2 text-primary-500 dark:text-primary-400"></i>Full Site Feed
-                        </strong>
-                        <x-button-link href="{{ url('/rss/full-feed?dl=1&api_token=' . (auth()->user()->api_token ?? '')) }}" variant="secondary" size="sm" target="_blank" icon="fas fa-up-right-from-square">Open Feed</x-button-link>
-                    </div>
-                    <div class="flex rounded-md shadow-sm" x-data="copyToClipboard">
-                        <input type="text" class="flex-1 rounded-l-md border-gray-300 dark:border-gray-600 font-mono text-xs focus:border-primary-500 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:border-gray-600 dark:text-white" value="{{ url('/rss/full-feed?dl=1&api_token=' . (auth()->user()->api_token ?? '')) }}" readonly id="fullFeedUrl">
-                        <button class="inline-flex items-center px-3 py-2 border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-md bg-(--surface-card) dark:bg-(--surface-panel-alt-dark) text-gray-700 dark:text-gray-200 hover:bg-(--public-surface-hover) dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:border-gray-500" type="button" @click="copy('fullFeedUrl')">
-                            <i class="fa" :class="copied ? 'fa-check' : 'fa-copy'"></i>
-                        </button>
-                    </div>
-                    <small class="text-gray-500 text-xs mt-2 block dark:text-gray-400">You can define limit and num parameters, which will decide how many items to show and what offset to use (default values: limit 100 and offset 0).</small>
-                </div>
+                @include('rss.feed-card', ['icon' => 'fa fa-rss mr-2 text-primary-500 dark:text-primary-400', 'title' => 'Full Site Feed', 'url' => url('/rss/full-feed?dl=1&api_token=' . (auth()->user()->api_token ?? '')), 'inputId' => 'fullFeedUrl', 'note' => 'You can define limit and num parameters, which will decide how many items to show and what offset to use (default values: limit 100 and offset 0).'])
 
-                <div class="p-4">
-                    <div class="flex justify-between items-center mb-3">
-                        <strong class="text-gray-900 dark:text-gray-100 dark:text-white flex items-center">
-                            <i class="fa fa-shopping-basket mr-2 text-primary-500 dark:text-primary-400"></i>My Cart Feed
-                        </strong>
-                        <x-button-link href="{{ url('/rss/cart?dl=1&api_token=' . (auth()->user()->api_token ?? '') . '&del=1') }}" variant="secondary" size="sm" target="_blank" icon="fas fa-up-right-from-square">Open Feed</x-button-link>
-                    </div>
-                    <div class="flex rounded-md shadow-sm" x-data="copyToClipboard">
-                        <input type="text" class="flex-1 rounded-l-md border-gray-300 dark:border-gray-600 font-mono text-xs focus:border-primary-500 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:border-gray-600 dark:text-white" value="{{ url('/rss/cart?dl=1&api_token=' . (auth()->user()->api_token ?? '') . '&del=1') }}" readonly id="cartFeedUrl">
-                        <button class="inline-flex items-center px-3 py-2 border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-md bg-(--surface-card) dark:bg-(--surface-panel-alt-dark) text-gray-700 dark:text-gray-200 hover:bg-(--public-surface-hover) dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:border-gray-500" type="button" @click="copy('cartFeedUrl')">
-                            <i class="fa" :class="copied ? 'fa-check' : 'fa-copy'"></i>
-                        </button>
-                    </div>
-                </div>
+                @include('rss.feed-card', ['icon' => 'fa fa-shopping-basket mr-2 text-primary-500 dark:text-primary-400', 'title' => 'My Cart Feed', 'url' => url('/rss/cart?dl=1&api_token=' . (auth()->user()->api_token ?? '') . '&del=1'), 'inputId' => 'cartFeedUrl'])
 
-                <div class="p-4">
-                    <div class="flex justify-between items-center mb-3">
-                        <strong class="text-gray-900 dark:text-gray-100 dark:text-white flex items-center">
-                            <i class="fa fa-tv mr-2 text-green-600 dark:text-green-400"></i>My Shows Feed
-                        </strong>
-                        <x-button-link href="{{ url('/rss/myshows?dl=1&api_token=' . (auth()->user()->api_token ?? '') . '&del=1') }}" variant="secondary" size="sm" target="_blank" icon="fas fa-up-right-from-square">Open Feed</x-button-link>
-                    </div>
-                    <div class="flex rounded-md shadow-sm" x-data="copyToClipboard">
-                        <input type="text" class="flex-1 rounded-l-md border-gray-300 dark:border-gray-600 font-mono text-xs focus:border-primary-500 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:border-gray-600 dark:text-white" value="{{ url('/rss/myshows?dl=1&api_token=' . (auth()->user()->api_token ?? '') . '&del=1') }}" readonly id="myShowsFeedUrl">
-                        <button class="inline-flex items-center px-3 py-2 border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-md bg-(--surface-card) dark:bg-(--surface-panel-alt-dark) text-gray-700 dark:text-gray-200 hover:bg-(--public-surface-hover) dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:border-gray-500" type="button" @click="copy('myShowsFeedUrl')">
-                            <i class="fa" :class="copied ? 'fa-check' : 'fa-copy'"></i>
-                        </button>
-                    </div>
-                </div>
+                @include('rss.feed-card', ['icon' => 'fa fa-tv mr-2 text-green-600 dark:text-green-400', 'title' => 'My Shows Feed', 'url' => url('/rss/myshows?dl=1&api_token=' . (auth()->user()->api_token ?? '') . '&del=1'), 'inputId' => 'myShowsFeedUrl'])
 
-                <div class="p-4">
-                    <div class="flex justify-between items-center mb-3">
-                        <strong class="text-gray-900 dark:text-gray-100 dark:text-white flex items-center">
-                            <i class="fa fa-film mr-2 text-red-600 dark:text-red-400"></i>My Movies Feed
-                        </strong>
-                        <x-button-link href="{{ url('/rss/mymovies?dl=1&api_token=' . (auth()->user()->api_token ?? '') . '&del=1') }}" variant="secondary" size="sm" target="_blank" icon="fas fa-up-right-from-square">Open Feed</x-button-link>
-                    </div>
-                    <div class="flex rounded-md shadow-sm" x-data="copyToClipboard">
-                        <input type="text" class="flex-1 rounded-l-md border-gray-300 dark:border-gray-600 font-mono text-xs focus:border-primary-500 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:border-gray-600 dark:text-white" value="{{ url('/rss/mymovies?dl=1&api_token=' . (auth()->user()->api_token ?? '') . '&del=1') }}" readonly id="myMoviesFeedUrl">
-                        <button class="inline-flex items-center px-3 py-2 border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-md bg-(--surface-card) dark:bg-(--surface-panel-alt-dark) text-gray-700 dark:text-gray-200 hover:bg-(--public-surface-hover) dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:border-gray-500" type="button" @click="copy('myMoviesFeedUrl')">
-                            <i class="fa" :class="copied ? 'fa-check' : 'fa-copy'"></i>
-                        </button>
-                    </div>
-                </div>
+                @include('rss.feed-card', ['icon' => 'fa fa-film mr-2 text-red-600 dark:text-red-400', 'title' => 'My Movies Feed', 'url' => url('/rss/mymovies?dl=1&api_token=' . (auth()->user()->api_token ?? '') . '&del=1'), 'inputId' => 'myMoviesFeedUrl'])
             </div>
         </div>
 
@@ -170,34 +105,8 @@
                 <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Most downloaded content in the last 48 hours (updated hourly)</p>
             </div>
             <div class="divide-y divide-gray-200 dark:divide-gray-700">
-                <div class="p-4">
-                    <div class="flex justify-between items-center mb-3">
-                        <strong class="text-gray-900 dark:text-gray-100 dark:text-white flex items-center">
-                            <i class="fa fa-film mr-2 text-primary-600 dark:text-primary-400"></i>Trending Movies
-                        </strong>
-                        <x-button-link href="{{ url('/rss/trending-movies?dl=1&api_token=' . (auth()->user()->api_token ?? '')) }}" variant="secondary" size="sm" target="_blank" icon="fas fa-up-right-from-square">Open Feed</x-button-link>
-                    </div>
-                    <div class="flex rounded-md shadow-sm" x-data="copyToClipboard">
-                        <input type="text" class="flex-1 rounded-l-md border-gray-300 dark:border-gray-600 font-mono text-xs focus:border-primary-500 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:border-gray-600 dark:text-white" value="{{ url('/rss/trending-movies?dl=1&api_token=' . (auth()->user()->api_token ?? '')) }}" readonly id="trendingMoviesFeedUrl">
-                        <button class="inline-flex items-center px-3 py-2 border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-md bg-(--surface-card) dark:bg-(--surface-panel-alt-dark) text-gray-700 dark:text-gray-200 hover:bg-(--public-surface-hover) dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:border-gray-500" type="button" @click="copy('trendingMoviesFeedUrl')">
-                            <i class="fa" :class="copied ? 'fa-check' : 'fa-copy'"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="p-4">
-                    <div class="flex justify-between items-center mb-3">
-                        <strong class="text-gray-900 dark:text-gray-100 dark:text-white flex items-center">
-                            <i class="fa fa-tv mr-2 text-primary-600 dark:text-primary-400"></i>Trending TV Shows
-                        </strong>
-                        <x-button-link href="{{ url('/rss/trending-shows?dl=1&api_token=' . (auth()->user()->api_token ?? '')) }}" variant="secondary" size="sm" target="_blank" icon="fas fa-up-right-from-square">Open Feed</x-button-link>
-                    </div>
-                    <div class="flex rounded-md shadow-sm" x-data="copyToClipboard">
-                        <input type="text" class="flex-1 rounded-l-md border-gray-300 dark:border-gray-600 font-mono text-xs focus:border-primary-500 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:border-gray-600 dark:text-white" value="{{ url('/rss/trending-shows?dl=1&api_token=' . (auth()->user()->api_token ?? '')) }}" readonly id="trendingShowsFeedUrl">
-                        <button class="inline-flex items-center px-3 py-2 border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-md bg-(--surface-card) dark:bg-(--surface-panel-alt-dark) text-gray-700 dark:text-gray-200 hover:bg-(--public-surface-hover) dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:border-gray-500" type="button" @click="copy('trendingShowsFeedUrl')">
-                            <i class="fa" :class="copied ? 'fa-check' : 'fa-copy'"></i>
-                        </button>
-                    </div>
-                </div>
+                @include('rss.feed-card', ['icon' => 'fa fa-film mr-2 text-primary-600 dark:text-primary-400', 'title' => 'Trending Movies', 'url' => url('/rss/trending-movies?dl=1&api_token=' . (auth()->user()->api_token ?? '')), 'inputId' => 'trendingMoviesFeedUrl'])
+                @include('rss.feed-card', ['icon' => 'fa fa-tv mr-2 text-primary-600 dark:text-primary-400', 'title' => 'Trending TV Shows', 'url' => url('/rss/trending-shows?dl=1&api_token=' . (auth()->user()->api_token ?? '')), 'inputId' => 'trendingShowsFeedUrl'])
             </div>
         </div>
 
@@ -211,20 +120,7 @@
                 </div>
                 <div class="divide-y divide-gray-200 dark:divide-gray-700">
                     @forelse($parentcategorylist ?? [] as $category)
-                        <div class="p-4">
-                            <div class="flex justify-between items-center mb-3">
-                                <strong class="text-gray-900 dark:text-gray-100 dark:text-white flex items-center">
-                                    <i class="fa fa-folder-open mr-2 text-yellow-600 dark:text-yellow-400"></i>{{ $category['title'] }}
-                                </strong>
-                                <x-button-link href="{{ url('/rss/category?id=' . $category['id'] . '&dl=1&api_token=' . (auth()->user()->api_token ?? '')) }}" variant="secondary" size="sm" target="_blank" icon="fas fa-up-right-from-square">Open Feed</x-button-link>
-                            </div>
-                            <div class="flex rounded-md shadow-sm" x-data="copyToClipboard">
-                                <input type="text" class="flex-1 rounded-l-md border-gray-300 dark:border-gray-600 font-mono text-xs focus:border-primary-500 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:border-gray-600 dark:text-white" value="{{ url('/rss/category?id=' . $category['id'] . '&dl=1&api_token=' . (auth()->user()->api_token ?? '')) }}" readonly id="parentCat{{ $category['id'] }}Url">
-                                <button class="inline-flex items-center px-3 py-2 border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-md bg-(--surface-card) dark:bg-(--surface-panel-alt-dark) text-gray-700 dark:text-gray-200 hover:bg-(--public-surface-hover) dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:border-gray-500" type="button" @click="copy('parentCat{{ $category['id'] }}Url')">
-                                    <i class="fa" :class="copied ? 'fa-check' : 'fa-copy'"></i>
-                                </button>
-                            </div>
-                        </div>
+                        @include('rss.feed-card', ['icon' => 'fa fa-folder-open mr-2 text-yellow-600 dark:text-yellow-400', 'title' => $category['title'], 'url' => url('/rss/category?id=' . $category['id'] . '&dl=1&api_token=' . (auth()->user()->api_token ?? '')), 'inputId' => 'parentCat' . $category['id'] . 'Url'])
                     @empty
                         <div class="p-4 text-center text-gray-500 dark:text-gray-400">
                             <i class="fa fa-folder-open text-2xl mb-2"></i>
@@ -243,20 +139,7 @@
                 <div class="divide-y divide-gray-200 dark:divide-gray-700 max-h-[500px] overflow-y-auto">
                     @forelse($categorylist ?? [] as $category)
                         @if(!empty($category['title']))
-                            <div class="p-4">
-                                <div class="flex justify-between items-center mb-3">
-                                    <strong class="text-gray-900 dark:text-gray-100 dark:text-white flex items-center">
-                                        <i class="fa fa-tag mr-2 text-primary-500 dark:text-primary-400"></i>{{ $category['title'] }}
-                                    </strong>
-                                    <x-button-link href="{{ url('/rss/category?id=' . $category['id'] . '&dl=1&api_token=' . (auth()->user()->api_token ?? '')) }}" variant="secondary" size="sm" target="_blank" icon="fas fa-up-right-from-square">Open Feed</x-button-link>
-                                </div>
-                                <div class="flex rounded-md shadow-sm" x-data="copyToClipboard">
-                                    <input type="text" class="flex-1 rounded-l-md border-gray-300 dark:border-gray-600 font-mono text-xs focus:border-primary-500 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:border-gray-600 dark:text-white" value="{{ url('/rss/category?id=' . $category['id'] . '&dl=1&api_token=' . (auth()->user()->api_token ?? '')) }}" readonly id="subCat{{ $category['id'] }}Url">
-                                    <button class="inline-flex items-center px-3 py-2 border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-md bg-(--surface-card) dark:bg-(--surface-panel-alt-dark) text-gray-700 dark:text-gray-200 hover:bg-(--public-surface-hover) dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:border-gray-500" type="button" @click="copy('subCat{{ $category['id'] }}Url')">
-                                        <i class="fa" :class="copied ? 'fa-check' : 'fa-copy'"></i>
-                                    </button>
-                                </div>
-                            </div>
+                            @include('rss.feed-card', ['icon' => 'fa fa-tag mr-2 text-primary-500 dark:text-primary-400', 'title' => $category['title'], 'url' => url('/rss/category?id=' . $category['id'] . '&dl=1&api_token=' . (auth()->user()->api_token ?? '')), 'inputId' => 'subCat' . $category['id'] . 'Url'])
                         @endif
                     @empty
                         <div class="p-4 text-center text-gray-500 dark:text-gray-400">

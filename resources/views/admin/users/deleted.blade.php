@@ -4,77 +4,67 @@
 <div class="space-y-6" x-data="adminDeletedUsers">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-100">
-                    <i class="fas fa-trash-restore mr-2"></i>{{ $title }}
-                </h1>
+        <x-admin.page-header :title="$title" icon="fas fa-trash-restore">
+            <x-slot:actions>
                 <x-button-link href="{{ url('admin/user-list') }}" variant="secondary" icon="fas fa-arrow-left">Back to Active Users</x-button-link>
-            </div>
-        </div>
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <!-- Search Filters -->
-        <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+        <x-admin.filter-panel>
             <form method="get" action="{{ url('admin/deleted-users') }}">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div>
-                        <label for="username" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Username</label>
-                        <input type="text"
-                               id="username"
-                               name="username"
-                               value="{{ $username ?? '' }}"
-                               placeholder="Filter by username"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                        <x-label for="username">Username</x-label>
+                        <x-input type="text"
+                                 id="username"
+                                 name="username"
+                                 value="{{ $username ?? '' }}"
+                                 placeholder="Filter by username" />
                     </div>
                     <div>
-                        <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
-                        <input type="text"
-                               id="email"
-                               name="email"
-                               value="{{ $email ?? '' }}"
-                               placeholder="Filter by email"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                        <x-label for="email">Email</x-label>
+                        <x-input type="text"
+                                 id="email"
+                                 name="email"
+                                 value="{{ $email ?? '' }}"
+                                 placeholder="Filter by email" />
                     </div>
                     <div>
-                        <label for="host" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Host/IP</label>
-                        <input type="text"
-                               id="host"
-                               name="host"
-                               value="{{ $host ?? '' }}"
-                               placeholder="Filter by host"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                        <x-label for="host">Host/IP</x-label>
+                        <x-input type="text"
+                                 id="host"
+                                 name="host"
+                                 value="{{ $host ?? '' }}"
+                                 placeholder="Filter by host" />
                     </div>
                     <div>
-                        <label for="created_from" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Created From</label>
-                        <input type="date"
-                               id="created_from"
-                               name="created_from"
-                               value="{{ $created_from ?? '' }}"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                        <x-label for="created_from">Created From</x-label>
+                        <x-input type="date"
+                                 id="created_from"
+                                 name="created_from"
+                                 value="{{ $created_from ?? '' }}" />
                     </div>
                     <div>
-                        <label for="created_to" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Created To</label>
-                        <input type="date"
-                               id="created_to"
-                               name="created_to"
-                               value="{{ $created_to ?? '' }}"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                        <x-label for="created_to">Created To</x-label>
+                        <x-input type="date"
+                                 id="created_to"
+                                 name="created_to"
+                                 value="{{ $created_to ?? '' }}" />
                     </div>
                     <div>
-                        <label for="deleted_from" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Deleted From</label>
-                        <input type="date"
-                               id="deleted_from"
-                               name="deleted_from"
-                               value="{{ $deleted_from ?? '' }}"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                        <x-label for="deleted_from">Deleted From</x-label>
+                        <x-input type="date"
+                                 id="deleted_from"
+                                 name="deleted_from"
+                                 value="{{ $deleted_from ?? '' }}" />
                     </div>
                     <div>
-                        <label for="deleted_to" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Deleted To</label>
-                        <input type="date"
-                               id="deleted_to"
-                               name="deleted_to"
-                               value="{{ $deleted_to ?? '' }}"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                        <x-label for="deleted_to">Deleted To</x-label>
+                        <x-input type="date"
+                                 id="deleted_to"
+                                 name="deleted_to"
+                                 value="{{ $deleted_to ?? '' }}" />
                     </div>
                 </div>
                 <div class="mt-4 flex gap-2">
@@ -82,7 +72,7 @@
                     <x-button-link href="{{ url('admin/deleted-users') }}" variant="muted" icon="fas fa-times">Clear</x-button-link>
                 </div>
             </form>
-        </div>
+        </x-admin.filter-panel>
 
 
         <!-- Validation Error Messages (for bulk actions) -->
@@ -99,11 +89,11 @@
                 <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
                     <div class="flex items-center gap-4">
                         <label class="text-sm font-medium text-gray-700 dark:text-gray-300">Bulk Actions:</label>
-                        <select name="action" id="bulkAction" class="px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                        <x-select width="compact" name="action" id="bulkAction">
                             <option value="">Select Action</option>
                             <option value="restore">Restore Selected</option>
                             <option value="delete">Permanently Delete Selected</option>
-                        </select>
+                        </x-select>
                         <x-button type="submit"
                                 id="bulkActionBtn"
                                 icon="fas fa-check">
@@ -112,54 +102,51 @@
                     </div>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                        <thead class="bg-gray-50 dark:bg-gray-900">
-                            <tr>
-                                <th class="px-6 py-3 text-left">
-                                    <input type="checkbox" id="selectAll" class="h-4 w-4 text-primary-600 dark:text-primary-400 focus:ring-primary-500 border-gray-300 dark:border-gray-600 rounded">
-                                </th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                    <a href="{{ url('admin/deleted-users?ob=username_' . ($orderby == 'username_asc' ? 'desc' : 'asc') . ($queryString ? '&' . $queryString : '')) }}" class="hover:text-gray-700 dark:hover:text-gray-300">
-                                        Username
-                                        @if(str_starts_with($orderby ?? '', 'username'))
-                                            <i class="fas fa-sort-{{ str_ends_with($orderby, 'desc') ? 'down' : 'up' }} ml-1"></i>
-                                        @endif
-                                    </a>
-                                </th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                    <a href="{{ url('admin/deleted-users?ob=email_' . ($orderby == 'email_asc' ? 'desc' : 'asc') . ($queryString ? '&' . $queryString : '')) }}" class="hover:text-gray-700 dark:hover:text-gray-300">
-                                        Email
-                                        @if(str_starts_with($orderby ?? '', 'email'))
-                                            <i class="fas fa-sort-{{ str_ends_with($orderby, 'desc') ? 'down' : 'up' }} ml-1"></i>
-                                        @endif
-                                    </a>
-                                </th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Role</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Host</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Verified</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                    <a href="{{ url('admin/deleted-users?ob=createdat_' . ($orderby == 'createdat_asc' ? 'desc' : 'asc') . ($queryString ? '&' . $queryString : '')) }}" class="hover:text-gray-700 dark:hover:text-gray-300">
-                                        Created
-                                        @if(str_starts_with($orderby ?? '', 'createdat'))
-                                            <i class="fas fa-sort-{{ str_ends_with($orderby, 'desc') ? 'down' : 'up' }} ml-1"></i>
-                                        @endif
-                                    </a>
-                                </th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                    <a href="{{ url('admin/deleted-users?ob=deletedat_' . ($orderby == 'deletedat_asc' ? 'desc' : 'asc') . ($queryString ? '&' . $queryString : '')) }}" class="hover:text-gray-700 dark:hover:text-gray-300">
-                                        Deleted
-                                        @if(str_starts_with($orderby ?? '', 'deletedat'))
-                                            <i class="fas fa-sort-{{ str_ends_with($orderby, 'desc') ? 'down' : 'up' }} ml-1"></i>
-                                        @endif
-                                    </a>
-                                </th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Deleted By</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">GDPR Erasure</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                <x-admin.data-table>
+                    <x-slot:head>
+                        <x-admin.th>
+                            <input type="checkbox" id="selectAll" class="h-4 w-4 text-primary-600 dark:text-primary-400 focus:ring-primary-500 border-gray-300 dark:border-gray-600 rounded">
+                        </x-admin.th>
+                        <x-admin.th>
+                            <a href="{{ url('admin/deleted-users?ob=username_' . ($orderby == 'username_asc' ? 'desc' : 'asc') . ($queryString ? '&' . $queryString : '')) }}" class="hover:text-gray-700 dark:hover:text-gray-300">
+                                Username
+                                @if(str_starts_with($orderby ?? '', 'username'))
+                                    <i class="fas fa-sort-{{ str_ends_with($orderby, 'desc') ? 'down' : 'up' }} ml-1"></i>
+                                @endif
+                            </a>
+                        </x-admin.th>
+                        <x-admin.th>
+                            <a href="{{ url('admin/deleted-users?ob=email_' . ($orderby == 'email_asc' ? 'desc' : 'asc') . ($queryString ? '&' . $queryString : '')) }}" class="hover:text-gray-700 dark:hover:text-gray-300">
+                                Email
+                                @if(str_starts_with($orderby ?? '', 'email'))
+                                    <i class="fas fa-sort-{{ str_ends_with($orderby, 'desc') ? 'down' : 'up' }} ml-1"></i>
+                                @endif
+                            </a>
+                        </x-admin.th>
+                        <x-admin.th>Role</x-admin.th>
+                        <x-admin.th>Host</x-admin.th>
+                        <x-admin.th>Verified</x-admin.th>
+                        <x-admin.th>
+                            <a href="{{ url('admin/deleted-users?ob=createdat_' . ($orderby == 'createdat_asc' ? 'desc' : 'asc') . ($queryString ? '&' . $queryString : '')) }}" class="hover:text-gray-700 dark:hover:text-gray-300">
+                                Created
+                                @if(str_starts_with($orderby ?? '', 'createdat'))
+                                    <i class="fas fa-sort-{{ str_ends_with($orderby, 'desc') ? 'down' : 'up' }} ml-1"></i>
+                                @endif
+                            </a>
+                        </x-admin.th>
+                        <x-admin.th>
+                            <a href="{{ url('admin/deleted-users?ob=deletedat_' . ($orderby == 'deletedat_asc' ? 'desc' : 'asc') . ($queryString ? '&' . $queryString : '')) }}" class="hover:text-gray-700 dark:hover:text-gray-300">
+                                Deleted
+                                @if(str_starts_with($orderby ?? '', 'deletedat'))
+                                    <i class="fas fa-sort-{{ str_ends_with($orderby, 'desc') ? 'down' : 'up' }} ml-1"></i>
+                                @endif
+                            </a>
+                        </x-admin.th>
+                        <x-admin.th>Deleted By</x-admin.th>
+                        <x-admin.th>GDPR Erasure</x-admin.th>
+                        <x-admin.th>Actions</x-admin.th>
+                    </x-slot:head>
+
                             @foreach($deletedusers as $user)
                                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
                                     <td class="px-6 py-4 whitespace-nowrap">
@@ -240,15 +227,11 @@
                                     </td>
                                 </tr>
                             @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                </x-admin.data-table>
             </form>
 
             <!-- Pagination -->
-            <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
-                {{ $deletedusers->links() }}
-            </div>
+            <x-admin.pagination :paginator="$deletedusers" />
         @else
             <x-admin.empty-state icon="fas fa-trash-restore" title="No deleted users found" message="There are no soft-deleted users matching your filters." />
         @endif

@@ -1,8 +1,7 @@
 import { modalLifecycle } from './modal-lifecycle.js';
-import { fetchList, postJson } from './tv-list.js';
+import { LOAD_FAILED, fetchList, postJson } from './tv-list.js';
 import { rowActions } from './tv-row-actions.js';
 
-const LOAD_FAILED = 'Could not load the releases. Reload the page and try again.';
 const SAVE_FAILED = 'Could not save your view preference. Please try again.';
 
 /**

@@ -57,84 +57,14 @@
     </x-admin.card>
 
     <!-- Date Range Filter -->
-    <x-admin.card class="p-6 mb-6">
-        <form method="GET" action="{{ route('admin.promotions.show-statistics', $promotion->id) }}" class="flex flex-wrap gap-4 items-end" x-data="periodFilter({{ $selectedPeriod === 'custom' ? 'true' : 'false' }})" x-ref="periodForm">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Time Period</label>
-                <select name="period" class="form-select rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200" @change="onPeriodChange()">
-                    <option value="7days" {{ $selectedPeriod === '7days' ? 'selected' : '' }}>Last 7 Days</option>
-                    <option value="30days" {{ $selectedPeriod === '30days' ? 'selected' : '' }}>Last 30 Days</option>
-                    <option value="90days" {{ $selectedPeriod === '90days' ? 'selected' : '' }}>Last 90 Days</option>
-                    <option value="year" {{ $selectedPeriod === 'year' ? 'selected' : '' }}>Last Year</option>
-                    <option value="all" {{ $selectedPeriod === 'all' ? 'selected' : '' }}>All Time</option>
-                    <option value="custom" {{ $selectedPeriod === 'custom' ? 'selected' : '' }}>Custom Range</option>
-                </select>
-            </div>
-            <div x-show="showCustom" x-cloak class="flex gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Start Date</label>
-                    <input type="date" name="start_date" value="{{ $startDate ? formatDate($startDate) : '' }}" class="form-input rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">End Date</label>
-                    <input type="date" name="end_date" value="{{ formatDate($endDate) }}" class="form-input rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
-                </div>
-                <div>
-                    <x-button type="submit" icon="fas fa-filter">Apply</x-button>
-                </div>
-            </div>
-        </form>
-    </x-admin.card>
+    @include('admin.promotions.period-filter', ['action' => route('admin.promotions.show-statistics', $promotion->id), 'periodLabel' => 'Time Period'])
 
     <!-- Statistics Cards -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-        <x-admin.card class="p-6">
-            <div class="flex items-center">
-                <div class="shrink-0 bg-primary-100 dark:bg-primary-900 rounded-full p-3">
-                    <i class="fas fa-arrow-up text-2xl text-primary-600 dark:text-primary-400"></i>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Total Upgrades</p>
-                    <p class="text-2xl font-bold text-gray-800 dark:text-gray-200">{{ number_format($stats['total_upgrades']) }}</p>
-                </div>
-            </div>
-        </x-admin.card>
-
-        <x-admin.card class="p-6">
-            <div class="flex items-center">
-                <div class="shrink-0 bg-green-100 dark:bg-green-900 rounded-full p-3">
-                    <i class="fas fa-users text-2xl text-green-600 dark:text-green-400"></i>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Unique Users</p>
-                    <p class="text-2xl font-bold text-gray-800 dark:text-gray-200">{{ number_format($stats['unique_users']) }}</p>
-                </div>
-            </div>
-        </x-admin.card>
-
-        <x-admin.card class="p-6">
-            <div class="flex items-center">
-                <div class="shrink-0 bg-purple-100 dark:bg-purple-900 rounded-full p-3">
-                    <i class="fas fa-calendar-plus text-2xl text-purple-600 dark:text-purple-400"></i>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Total Days Added</p>
-                    <p class="text-2xl font-bold text-gray-800 dark:text-gray-200">{{ number_format($stats['total_days_added']) }}</p>
-                </div>
-            </div>
-        </x-admin.card>
-
-        <x-admin.card class="p-6">
-            <div class="flex items-center">
-                <div class="shrink-0 bg-yellow-100 dark:bg-yellow-900 rounded-full p-3">
-                    <i class="fas fa-user-tag text-2xl text-yellow-600 dark:text-yellow-400"></i>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Roles Affected</p>
-                    <p class="text-2xl font-bold text-gray-800 dark:text-gray-200">{{ number_format($stats['roles_affected']) }}</p>
-                </div>
-            </div>
-        </x-admin.card>
+        <x-admin.stat-card icon="fas fa-arrow-up" label="Total Upgrades" tone="primary">{{ number_format($stats['total_upgrades']) }}</x-admin.stat-card>
+        <x-admin.stat-card icon="fas fa-users" label="Unique Users" tone="green">{{ number_format($stats['unique_users']) }}</x-admin.stat-card>
+        <x-admin.stat-card icon="fas fa-calendar-plus" label="Total Days Added" tone="purple">{{ number_format($stats['total_days_added']) }}</x-admin.stat-card>
+        <x-admin.stat-card icon="fas fa-user-tag" label="Roles Affected" tone="yellow">{{ number_format($stats['roles_affected']) }}</x-admin.stat-card>
     </div>
 
     <!-- Statistics by Role -->
@@ -227,19 +157,15 @@
                 <i class="fas fa-list mr-2"></i>Recent Applications
             </h2>
         </div>
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                <thead class="bg-gray-50 dark:bg-gray-900">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">User</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Role</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Days Added</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Previous Expiry</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">New Expiry</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Applied At</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+        <x-admin.data-table>
+            <x-slot:head>
+                <x-admin.th>User</x-admin.th>
+                <x-admin.th>Role</x-admin.th>
+                <x-admin.th>Days Added</x-admin.th>
+                <x-admin.th>Previous Expiry</x-admin.th>
+                <x-admin.th>New Expiry</x-admin.th>
+                <x-admin.th>Applied At</x-admin.th>
+            </x-slot:head>
                     @forelse($applications as $application)
                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
                             <td class="px-6 py-4 whitespace-nowrap">
@@ -279,14 +205,8 @@
                             </td>
                         </tr>
                     @endforelse
-                </tbody>
-            </table>
-        </div>
-        @if($applications->hasPages())
-            <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
-                {{ $applications->appends(request()->query())->links() }}
-            </div>
-        @endif
+        </x-admin.data-table>
+        <x-admin.pagination :paginator="$applications->appends(request()->query())" />
     </x-admin.card>
 </div>
 @endsection

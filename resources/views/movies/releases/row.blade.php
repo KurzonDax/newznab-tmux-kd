@@ -4,19 +4,7 @@
     // Parts are marked for the prototype comparison (VISUAL-CONTRACT 6), never on a row that starts hidden.
     // The first chip on the page is measured as "chip base"; every other chip by its kind.
     $parts = $batch === null;
-    $chipBaseTaken = false;
-    $chipPart = function (string $name) use ($row, $chipBaseId, $parts, &$chipBaseTaken): ?string {
-        if (! $parts) {
-            return null;
-        }
-        if ($row->id === $chipBaseId && ! $chipBaseTaken) {
-            $chipBaseTaken = true;
-
-            return 'chip base';
-        }
-
-        return $name;
-    };
+    $chipPart = \App\Support\ChipParts::for($row->id, $chipBaseId, $parts);
     $card = $row->poster === null ? $row->nameCard() : null;
 @endphp
 <tr data-release-row @unless($row->hasFilm()) data-nofilm @endunless @if($batch !== null) data-batch="{{ $batch }}" hidden @endif>

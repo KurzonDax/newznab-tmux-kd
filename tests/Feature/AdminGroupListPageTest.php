@@ -123,6 +123,40 @@ class AdminGroupListPageTest extends TestCase
         $response->assertSee(' selected', false);
     }
 
+    public function test_each_confirmation_dialog_opens_on_its_own_flag_and_sends_its_own_actions(): void
+    {
+        $this->createGroups(1);
+
+        $html = (string) $this->actingAs($this->admin())->get(route('admin.group-list'))->assertOk()->getContent();
+
+        $dialogs = [
+            ['resetAllOpen', 'hide-reset-modal', 'reset-all', 'Confirm Reset All Groups', 'Reset All'],
+            ['purgeAllOpen', 'hide-purge-modal', 'purge-all', 'Confirm Purge All Groups', 'Purge All'],
+            ['resetSelectedOpen', 'hide-reset-selected-modal', 'reset-selected', 'Confirm Reset Selected Groups', 'Reset Selected'],
+        ];
+        $starts = [];
+        foreach ($dialogs as [$flag]) {
+            $this->assertSame(1, substr_count($html, 'x-show="'.$flag.'"'), $flag);
+            $starts[] = strpos($html, 'x-show="'.$flag.'"');
+        }
+        $starts[] = strlen($html);
+
+        foreach ($dialogs as $index => [$flag, $hide, $confirm, $title, $label]) {
+            $dialog = html_entity_decode(substr($html, $starts[$index], $starts[$index + 1] - $starts[$index]), ENT_QUOTES | ENT_HTML5);
+
+            $this->assertStringContainsString('@click.outside="handleAction(\''.$hide.'\')"', $dialog, $flag);
+            $this->assertSame(2, substr_count($dialog, 'handleAction(\''.$hide.'\')'), $flag.': outside click and Cancel');
+            $this->assertSame(1, substr_count($dialog, '@click="handleAction(\''.$confirm.'\')"'), $flag);
+            $this->assertStringContainsString($title, $dialog, $flag);
+            $this->assertMatchesRegularExpression('/>\s*'.preg_quote($label, '/').'\s*<\/button>/', $dialog, $flag);
+        }
+
+        $resetSelected = substr($html, $starts[2]);
+        $this->assertStringContainsString('x-for="name in selectedGroupNames"', $resetSelected);
+        $this->assertStringContainsString('text-orange-600 dark:text-orange-400', $resetSelected);
+        $this->assertStringNotContainsString('text-orange-600', substr($html, $starts[0], $starts[2] - $starts[0]));
+    }
+
     public function test_select_all_checkbox_has_an_accessible_name_and_no_competing_model(): void
     {
         $this->createGroups(1);

@@ -2,6 +2,8 @@
 @import "tailwindcss" source(none);
 @source "../views";
 @source "../js";
+/* x-button and x-button-link read their size and variant classes from here */
+@source "../../app/View/ButtonClasses.php";
 
 @font-face {
     font-family: 'Manrope';

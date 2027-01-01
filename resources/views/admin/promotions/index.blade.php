@@ -3,20 +3,14 @@
 @section('content')
 <div class="space-y-6">
     <x-admin.card>
-        <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-gift mr-2"></i>Role Promotions
-                </h1>
-                <div class="flex gap-2">
-                    <a href="{{ route('admin.promotions.statistics') }}" class="px-4 py-2 bg-purple-600 dark:bg-purple-700 text-white rounded-lg hover:bg-purple-700">
-                        <i class="fas fa-chart-bar mr-2"></i>View Statistics
-                    </a>
-                    <x-button-link href="{{ route('admin.promotions.create') }}" icon="fas fa-plus">Add New Promotion</x-button-link>
-                </div>
-            </div>
-        </div>
+        <x-admin.page-header title="Role Promotions" icon="fas fa-gift">
+            <x-slot:actions>
+                <a href="{{ route('admin.promotions.statistics') }}" class="px-4 py-2 bg-purple-600 dark:bg-purple-700 text-white rounded-lg hover:bg-purple-700">
+                    <i class="fas fa-chart-bar mr-2"></i>View Statistics
+                </a>
+                <x-button-link href="{{ route('admin.promotions.create') }}" icon="fas fa-plus">Add New Promotion</x-button-link>
+            </x-slot:actions>
+        </x-admin.page-header>
 
 
         <!-- Promotions Table -->
@@ -70,21 +64,21 @@
                                         $isExpired = $promotion->end_date && \Carbon\Carbon::now()->gt($promotion->end_date);
                                     @endphp
                                     @if($isExpired)
-                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200">
+                                        <x-admin.badge tone="red">
                                             <i class="fas fa-times-circle mr-1"></i>Expired
-                                        </span>
+                                        </x-admin.badge>
                                     @elseif($promotion->is_active && $promotion->isCurrentlyActive())
-                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">
+                                        <x-admin.badge tone="green">
                                             <i class="fas fa-check mr-1"></i>Active
-                                        </span>
+                                        </x-admin.badge>
                                     @elseif($promotion->is_active)
-                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200">
+                                        <x-admin.badge tone="yellow">
                                             <i class="fas fa-clock mr-1"></i>Scheduled
-                                        </span>
+                                        </x-admin.badge>
                                     @else
-                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                                        <x-admin.badge tone="gray">
                                             <i class="fas fa-pause mr-1"></i>Inactive
-                                        </span>
+                                        </x-admin.badge>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -132,11 +126,7 @@
                         @endforeach
             </x-admin.data-table>
         @else
-            <div class="px-6 py-12 text-center">
-                <i class="fas fa-gift text-gray-400 text-5xl mb-4"></i>
-                <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No promotions found</h3>
-                <p class="text-gray-500 dark:text-gray-400">Create your first promotion to get started.</p>
-            </div>
+            <x-admin.empty-state icon="fas fa-gift" title="No promotions found" message="Create your first promotion to get started." />
         @endif
     </x-admin.card>
 </div>

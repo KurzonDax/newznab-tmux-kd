@@ -9,6 +9,7 @@
      * @var array{url: string, type: string, poster: ?string}|null $clip
      * @var \Closure(string): ?string $chipPart
      */
+    $chipPart ??= static fn (string $name): ?string => null;
 @endphp
 @if($clip !== null)
     <x-chip variant="preview" action icon="fas fa-play" class="preview-badge" :data-guid="$row->guid" :data-release-display-name="$row->name" :data-video-url="$clip['url']" :data-video-type="$clip['type']"

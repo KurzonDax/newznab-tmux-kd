@@ -138,7 +138,10 @@ class AdminBookEditTest extends TestCase
 
     private function publishDateInputValue(string $html): string
     {
-        $this->assertSame(1, preg_match('/<input type="date"\s+id="publishdate"\s+name="publishdate"\s+value="([^"]*)"/', $html, $match));
+        $this->assertSame(1, preg_match('/<input\b[^>]*\bid="publishdate"[^>]*>/', $html, $tag));
+        $this->assertStringContainsString('type="date"', $tag[0]);
+        $this->assertStringContainsString('name="publishdate"', $tag[0]);
+        $this->assertSame(1, preg_match('/\bvalue="([^"]*)"/', $tag[0], $match));
 
         return $match[1];
     }

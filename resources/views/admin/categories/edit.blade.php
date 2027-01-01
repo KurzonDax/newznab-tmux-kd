@@ -19,40 +19,40 @@
                 @if($isCreate ?? false)
                     <!-- ID (editable for new categories) -->
                     <div class="mb-6">
-                        <label for="id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="id">
                             Category ID: <span class="text-gray-500 text-xs">(Optional - will auto-generate if left empty)</span>
-                        </label>
+                        </x-label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <i class="fas fa-hashtag text-gray-400"></i>
                             </div>
-                            <input type="number" id="id" name="id"
-                                   class="pl-10 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100"
-                                   placeholder="Leave empty for auto-generated ID"
-                                   value="{{ old('id') }}"/>
+                            <x-input type="number" id="id" name="id"
+                                     class="pl-10"
+                                     placeholder="Leave empty for auto-generated ID"
+                                     :value="old('id')" />
                         </div>
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Specify a custom numeric ID or leave empty to auto-generate. Cannot be changed after creation.</p>
                     </div>
 
                     <!-- Title (editable for new categories) -->
                     <div class="mb-6">
-                        <label for="title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="title">
                             Title: <span class="text-red-500">*</span>
-                        </label>
+                        </x-label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <i class="fas fa-tag text-gray-400"></i>
                             </div>
-                            <input type="text" id="title" name="title" required
-                                   class="pl-10 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100"
-                                   placeholder="Enter category title"
-                                   value="{{ old('title') }}"/>
+                            <x-input type="text" id="title" name="title" required
+                                     class="pl-10"
+                                     placeholder="Enter category title"
+                                     :value="old('title')" />
                         </div>
                     </div>
                 @else
                     <!-- ID (read-only for existing categories) -->
                     <div class="mb-6">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Category ID:</label>
+                        <x-label>Category ID:</x-label>
                         <div class="px-4 py-2 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg border border-gray-200 dark:border-gray-700 font-mono">
                             {{ $category->id ?? 'N/A' }}
                         </div>
@@ -61,7 +61,7 @@
 
                     <!-- Title (read-only for existing categories) -->
                     <div class="mb-6">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Title:</label>
+                        <x-label>Title:</x-label>
                         <p class="px-4 py-2 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg border border-gray-200 dark:border-gray-700">
                             {{ $category->title ?? 'N/A' }}
                         </p>
@@ -70,37 +70,36 @@
 
                 <!-- Parent Category -->
                 <div class="mb-6">
-                    <label for="root_categories_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <x-label for="root_categories_id">
                         Root Category:
-                    </label>
+                    </x-label>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <i class="fas fa-folder-open text-gray-400"></i>
                         </div>
-                        <select id="root_categories_id" name="root_categories_id"
-                                class="pl-10 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
+                        <x-select id="root_categories_id" name="root_categories_id" class="pl-10">
                             <option value="">-- No Root Category --</option>
                             @foreach($rootCategories ?? [] as $rootCat)
-                                <option value="{{ $rootCat->id }}" {{ ($category->root_categories_id ?? null) == $rootCat->id ? 'selected' : '' }}>
+                                <option value="{{ $rootCat->id }}" @selected(($category->root_categories_id ?? null) == $rootCat->id)>
                                     {{ $rootCat->title }}
                                 </option>
                             @endforeach
-                        </select>
+                        </x-select>
                     </div>
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Select a root category from the root_categories table</p>
                 </div>
 
                 <!-- Description -->
                 <div class="mb-6">
-                    <label for="description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Description:</label>
+                    <x-label for="description">Description:</x-label>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <i class="fas fa-align-left text-gray-400"></i>
                         </div>
-                        <input type="text" id="description" name="description"
-                               class="pl-10 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100"
-                               value="{{ $category->description ?? '' }}"
-                               placeholder="Brief explanation of what belongs in this category"/>
+                        <x-input type="text" id="description" name="description"
+                                 class="pl-10"
+                                 :value="$category->description ?? ''"
+                                 placeholder="Brief explanation of what belongs in this category" />
                     </div>
                 </div>
 

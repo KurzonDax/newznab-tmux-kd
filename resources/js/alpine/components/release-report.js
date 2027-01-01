@@ -2,8 +2,11 @@
  * Alpine.data('adminReleaseReports') - Admin release reports page
  */
 import Alpine from '@alpinejs/csp';
+import { releaseReportSelection } from './admin/release-selection.js';
 
 Alpine.data('adminReleaseReports', () => ({
+    ...releaseReportSelection(),
+
     descModalOpen: false,
     descContent: '',
     descReason: '',
@@ -15,13 +18,6 @@ Alpine.data('adminReleaseReports', () => ({
     responseActionUrl: '',
     responseContent: '',
     responseIsPublic: true,
-    selectedCount: 0,
-    rootEl: null,
-
-    init() {
-        this.rootEl = this.$root;
-        this.syncSelectionState();
-    },
 
     showDescription(description, reason, reporter) {
         this.descContent = description || 'No additional details provided.';
@@ -63,42 +59,9 @@ Alpine.data('adminReleaseReports', () => ({
         if (form) { form.action = this.responseActionUrl; form.submit(); }
     },
 
-    componentRoot() {
-        return this.rootEl || this.$root;
-    },
-
-    reportCheckboxes() {
-        const root = this.componentRoot();
-        return root ? [...root.querySelectorAll('.report-checkbox')] : [];
-    },
-
-    setAllSelection(checked) {
-        const boxes = this.reportCheckboxes();
-        boxes.forEach(cb => { cb.checked = checked; });
-        this.selectedCount = checked ? boxes.length : 0;
-    },
-
-    selectAll() {
-        this.setAllSelection(true);
-    },
-
-    clearSelection() {
-        this.setAllSelection(false);
-    },
-
-    syncSelectionState() {
-        const boxes = this.reportCheckboxes();
-        const checkedCount = boxes.filter(cb => cb.checked).length;
-        this.selectedCount = checkedCount;
-    },
-
-    onCheckboxChange() {
-        this.syncSelectionState();
-    },
-
     validateBulkAction(e) {
         const action = this.componentRoot()?.querySelector('select[name="action"]')?.value;
-        const checkedCount = this.reportCheckboxes().filter(cb => cb.checked).length;
+        const checkedCount = this.checkboxes().filter(cb => cb.checked).length;
         if (!action) { e.preventDefault(); alert('Please select an action.'); return; }
         if (checkedCount === 0) { e.preventDefault(); alert('Please select at least one report.'); return; }
         if (action === 'delete') {

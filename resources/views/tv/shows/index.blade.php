@@ -11,14 +11,7 @@
             <x-segmented :items="['Releases' => route('tv.releases'), 'Shows' => route('tv.shows')]" current="Shows" />
             <x-tv-search />
             <span class="tv-grow"></span>
-            <label class="tv-sort">
-                <select aria-label="Sort" x-on:change="changeSort">
-                    @foreach(\App\Data\TvShowFilters::SORTS as $value => $text)
-                        <option value="{{ $value }}" @selected($filters->sort === $value)>{{ $text }}</option>
-                    @endforeach
-                </select>
-                <i class="fas fa-chevron-down" aria-hidden="true"></i>
-            </label>
+            @include('tv.partials.sort-select', ['sorts' => \App\Data\TvShowFilters::SORTS, 'current' => $filters->sort, 'label' => 'Sort'])
         </div>
         <div class="filter-row tv-bar-wall">
             @include('tv.partials.show-filters', ['shows' => $filters, 'firstPart' => 'shows filter button'])

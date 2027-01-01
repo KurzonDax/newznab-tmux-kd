@@ -2,16 +2,7 @@
     /** @var \App\Data\AdultReleaseRow $row */
     $details = route('details', $row->guid);
     // The first chip on the page is measured as "chip base"; every other chip by its kind (the prototype comparison).
-    $chipBaseTaken = false;
-    $chipPart = function (string $name) use ($row, $chipBaseId, &$chipBaseTaken): string {
-        if ($row->id === $chipBaseId && ! $chipBaseTaken) {
-            $chipBaseTaken = true;
-
-            return 'chip base';
-        }
-
-        return $name;
-    };
+    $chipPart = \App\Support\ChipParts::for($row->id, $chipBaseId);
     $picture = $row->picture();
     $pictureTitle = match (true) {
         ($picture['kind'] ?? null) === 'sample' => 'View sample image',

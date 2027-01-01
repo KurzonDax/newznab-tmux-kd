@@ -41,7 +41,7 @@
                 $isCurrent = $current !== null && $row->guid === $current;
             @endphp
             <tr @class(['is-current' => $isCurrent]) @if($isCurrent) aria-current="true" @endif data-release-row data-size="{{ (int) $row->bytes }}" data-posted="{{ $row->postedAt }}" @if($grabs) data-grabs="{{ $row->grabs }}" @endif
-                data-resolution="{{ $row->resolution === \App\Enums\ReleaseResolution::Unknown ? 9 : $row->resolution->value - 1 }}">
+                data-resolution="{{ $row->resolution->sortRank() }}">
                 @if($pick)
                     <td class="tv-select-cell" @if($cellPart) data-part="episode release table cell" @endif><input type="checkbox" data-select value="{{ $row->guid }}" aria-label="Select {{ $row->name }}"></td>
                 @endif
@@ -63,7 +63,7 @@
                     <td class="tv-num" title="{{ $row->grabs }} grabs · {{ $row->comments }} comments">{{ $row->grabs }}</td>
                 @endif
                 <td>
-                    @include('tv.partials.release-actions', ['parts' => false, 'follow' => false])
+                    @include('movies.partials.release-actions', ['parts' => false, 'follow' => false])
                 </td>
             </tr>
         @endforeach

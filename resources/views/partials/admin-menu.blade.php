@@ -1,340 +1,119 @@
+@php
+    // Every class string below is a full literal so Tailwind's scanner finds it.
+    $onRecovered = request()->routeIs('admin.recovered-releases');
+    $adminMenu = [
+        ['label' => 'Dashboard', 'icon' => 'fas fa-tachometer-alt', 'href' => route('admin.index')],
+        ['label' => 'Users', 'icon' => 'fas fa-users', 'links' => [
+            ['href' => url('/admin/user-list'), 'icon' => 'fas fa-user-friends mr-2 text-primary-400', 'label' => 'User List'],
+            ['href' => url('/admin/role-list'), 'icon' => 'fas fa-user-tag mr-2 text-purple-400', 'label' => 'Roles'],
+            ['href' => url('/admin/user-role-history'), 'icon' => 'fas fa-history mr-2 text-yellow-400', 'label' => 'Role History'],
+            ['href' => url('/admin/promotions'), 'icon' => 'fas fa-arrow-up mr-2 text-green-400', 'label' => 'Promotions'],
+            ['href' => url('/admin/deleted-users'), 'icon' => 'fas fa-user-slash mr-2 text-gray-400', 'label' => 'Deleted Users'],
+            ['href' => route('admin.gdpr-requests.index'), 'icon' => 'fas fa-shield-alt mr-2 text-teal-400', 'label' => 'GDPR Requests'],
+        ]],
+        ['label' => 'Invitations', 'icon' => 'fas fa-envelope-open-text', 'href' => url('/admin/invitations')],
+        ['label' => 'Payments', 'icon' => 'fas fa-credit-card', 'href' => url('/admin/payment-list')],
+        ['label' => 'Content', 'icon' => 'fas fa-file-alt', 'links' => [
+            ['href' => url('/admin/content-list'), 'icon' => 'fas fa-list mr-2 text-primary-400', 'label' => 'Content List'],
+            ['href' => url('/admin/content-add'), 'icon' => 'fas fa-plus-circle mr-2 text-green-400', 'label' => 'Add Content'],
+        ]],
+        ['label' => 'Comments', 'icon' => 'fas fa-comments', 'href' => url('/admin/comments-list')],
+        ['label' => 'Releases', 'icon' => 'fas fa-download', 'open' => $onRecovered, 'links' => [
+            ['href' => url('/admin/release-list'), 'icon' => 'fas fa-list-ul mr-2 text-primary-400', 'label' => 'Release List'],
+            ['href' => route('admin.recovered-releases'), 'icon' => 'fas fa-rotate-left mr-2 text-primary-400', 'label' => 'Recovered Releases', 'active' => $onRecovered],
+            // Release Reports keeps its own icon classes and the space before its label.
+            ['href' => url('/admin/release-reports'), 'icon' => 'fas fa-flag text-red-500 mr-1', 'label' => ' Release Reports'],
+            ['href' => url('/admin/failrel-list'), 'icon' => 'fas fa-exclamation-triangle mr-2 text-red-400', 'label' => 'Failed Releases'],
+            ['href' => url('/admin/category-list'), 'icon' => 'fas fa-folder-tree mr-2 text-yellow-400', 'label' => 'Categories'],
+        ]],
+        ['label' => 'Movies', 'icon' => 'fas fa-film', 'links' => [
+            ['href' => url('/admin/movie-list'), 'icon' => 'fas fa-video mr-2 text-primary-400', 'label' => 'Movie List'],
+            ['href' => url('/admin/movie-add'), 'icon' => 'fas fa-plus-circle mr-2 text-green-400', 'label' => 'Add Movie'],
+        ]],
+        ['label' => 'TV Shows', 'icon' => 'fas fa-tv', 'links' => [
+            ['href' => url('/admin/show-list'), 'icon' => 'fas fa-list mr-2 text-primary-400', 'label' => 'TV Shows List'],
+            ['href' => url('/admin/show-add'), 'icon' => 'fas fa-plus-circle mr-2 text-green-400', 'label' => 'Add TV Show'],
+        ]],
+        ['label' => 'AniDB', 'icon' => 'fas fa-dragon', 'links' => [
+            ['href' => url('/admin/anidb-list'), 'icon' => 'fas fa-list mr-2 text-pink-400', 'label' => 'AniDB List'],
+        ]],
+        ['label' => 'Games', 'icon' => 'fas fa-gamepad', 'links' => [
+            ['href' => url('/admin/game-list'), 'icon' => 'fas fa-dice mr-2 text-green-400', 'label' => 'Game List'],
+        ]],
+        ['label' => 'Console', 'icon' => 'fas fa-desktop', 'links' => [
+            ['href' => url('/admin/console-list'), 'icon' => 'fas fa-list mr-2 text-purple-400', 'label' => 'Console List'],
+        ]],
+        ['label' => 'Music', 'icon' => 'fas fa-music', 'links' => [
+            ['href' => url('/admin/music-list'), 'icon' => 'fas fa-compact-disc mr-2 text-cyan-400', 'label' => 'Music List'],
+        ]],
+        ['label' => 'Books', 'icon' => 'fas fa-book', 'links' => [
+            ['href' => url('/admin/book-list'), 'icon' => 'fas fa-book-open mr-2 text-amber-400', 'label' => 'Book List'],
+        ]],
+        ['label' => 'PreDB', 'icon' => 'fas fa-database', 'href' => url('/admin/predb')],
+        ['label' => 'Blacklist', 'icon' => 'fas fa-ban', 'links' => [
+            ['href' => url('/admin/binaryblacklist-list'), 'icon' => 'fas fa-file-circle-xmark mr-2 text-red-400', 'label' => 'Binary Blacklist'],
+        ]],
+        ['label' => 'Regexes', 'icon' => 'fas fa-code', 'links' => [
+            ['href' => url('/admin/category_regexes-list'), 'icon' => 'fas fa-folder mr-2 text-yellow-400', 'label' => 'Category Regexes'],
+            ['href' => url('/admin/collection_regexes-list'), 'icon' => 'fas fa-layer-group mr-2 text-primary-400', 'label' => 'Collection Regexes'],
+            ['href' => url('/admin/release_naming_regexes-list'), 'icon' => 'fas fa-tag mr-2 text-green-400', 'label' => 'Release Naming Regexes'],
+        ]],
+        ['label' => 'Groups Management', 'icon' => 'fas fa-server', 'links' => [
+            ['href' => url('/admin/group-list'), 'icon' => 'fas fa-list mr-2 text-primary-400', 'label' => 'All Groups'],
+            ['href' => url('/admin/group-list-active'), 'icon' => 'fas fa-check-circle mr-2 text-green-400', 'label' => 'Active Groups'],
+            ['href' => url('/admin/group-list-inactive'), 'icon' => 'fas fa-pause-circle mr-2 text-gray-400', 'label' => 'Inactive Groups'],
+            ['href' => url('/admin/group-bulk'), 'icon' => 'fas fa-plus-square mr-2 text-purple-400', 'label' => 'Bulk Add Groups'],
+        ]],
+        ['label' => 'System', 'icon' => 'fas fa-cog', 'links' => [
+            ['href' => route('admin.settings.index'), 'icon' => 'fas fa-sliders mr-2 text-primary-400', 'label' => 'Settings'],
+            ['href' => route('admin.registrations.index'), 'icon' => 'fas fa-user-plus mr-2 text-emerald-400', 'label' => 'Registrations'],
+            ['href' => route('admin.backups.index'), 'icon' => 'fas fa-database mr-2 text-primary-400', 'label' => 'Backups'],
+            ['href' => url('/admin/site-stats'), 'icon' => 'fas fa-chart-bar mr-2 text-purple-400', 'label' => 'Statistics'],
+            ['href' => route('admin.status.index'), 'icon' => 'fas fa-signal mr-2 text-emerald-400', 'label' => 'Site Status'],
+            ['href' => route('admin.logs.index'), 'icon' => 'fas fa-file-lines mr-2 text-amber-400', 'label' => 'Logs'],
+            ['href' => url(config('horizon.path', 'horizon')), 'icon' => 'fas fa-stream mr-2 text-cyan-400', 'label' => 'Horizon'],
+        ]],
+    ];
+@endphp
 <div class="space-y-2 px-4">
-    <!-- Dashboard -->
-    <div class="mb-4">
-        <a href="{{ route('admin.index') }}" class="flex items-center space-x-3 text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <i class="fas fa-tachometer-alt"></i>
-            <span>Dashboard</span>
-        </a>
-    </div>
-
-    <!-- Users -->
-    <div class="mb-4" x-data="adminSubmenu">
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-users"></i>
-                <span>Users</span>
+    @foreach($adminMenu as $section)
+        <!-- {{ $section['label'] }} -->
+        @if(isset($section['href']))
+            <div class="mb-4">
+                <a href="{{ $section['href'] }}" class="flex items-center space-x-3 text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
+                    <i class="{{ $section['icon'] }}"></i>
+                    <span>{{ $section['label'] }}</span>
+                </a>
             </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ url('/admin/user-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-user-friends mr-2 text-primary-400"></i>User List
-            </a>
-            <a href="{{ url('/admin/role-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-user-tag mr-2 text-purple-400"></i>Roles
-            </a>
-            <a href="{{ url('/admin/user-role-history') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-history mr-2 text-yellow-400"></i>Role History
-            </a>
-            <a href="{{ url('/admin/promotions') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-arrow-up mr-2 text-green-400"></i>Promotions
-            </a>
-            <a href="{{ url('/admin/deleted-users') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-user-slash mr-2 text-gray-400"></i>Deleted Users
-            </a>
-            <a href="{{ route('admin.gdpr-requests.index') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-shield-alt mr-2 text-teal-400"></i>GDPR Requests
-            </a>
-        </div>
-    </div>
-
-    <!-- Invitations -->
-    <div class="mb-4">
-        <a href="{{ url('/admin/invitations') }}" class="flex items-center space-x-3 text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <i class="fas fa-envelope-open-text"></i>
-            <span>Invitations</span>
-        </a>
-    </div>
-
-    <!-- Payments -->
-    <div class="mb-4">
-        <a href="{{ url('/admin/payment-list') }}" class="flex items-center space-x-3 text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <i class="fas fa-credit-card"></i>
-            <span>Payments</span>
-        </a>
-    </div>
-
-    <!-- Content -->
-    <div class="mb-4" x-data="adminSubmenu">
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-file-alt"></i>
-                <span>Content</span>
+        @else
+            <div class="mb-4" x-data="adminSubmenu" @if($section['open'] ?? false) x-init="open = true" @endif>
+                <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
+                    <div class="flex items-center space-x-3">
+                        <i class="{{ $section['icon'] }}"></i>
+                        <span>{{ $section['label'] }}</span>
+                    </div>
+                    <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
+                </button>
+                <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
+                    @foreach($section['links'] as $link)
+                        @if(array_key_exists('active', $link))
+                            <a href="{{ $link['href'] }}" @if($link['active']) aria-current="page" @endif
+                                @class([
+                                    'block py-2 px-3 rounded transition',
+                                    'bg-primary-500/15 dark:bg-primary-500/15 text-primary-300 dark:text-primary-300' => $link['active'],
+                                    'text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark)' => ! $link['active'],
+                                ])>
+                                <i class="{{ $link['icon'] }}"></i>{{ $link['label'] }}
+                            </a>
+                        @else
+                            <a href="{{ $link['href'] }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
+                                <i class="{{ $link['icon'] }}"></i>{{ $link['label'] }}
+                            </a>
+                        @endif
+                    @endforeach
+                </div>
             </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ url('/admin/content-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-list mr-2 text-primary-400"></i>Content List
-            </a>
-            <a href="{{ url('/admin/content-add') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-plus-circle mr-2 text-green-400"></i>Add Content
-            </a>
-        </div>
-    </div>
-
-    <!-- Comments -->
-    <div class="mb-4">
-        <a href="{{ url('/admin/comments-list') }}" class="flex items-center space-x-3 text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <i class="fas fa-comments"></i>
-            <span>Comments</span>
-        </a>
-    </div>
-
-    <!-- Releases -->
-    <div class="mb-4" x-data="adminSubmenu" @if(request()->routeIs('admin.recovered-releases')) x-init="open = true" @endif>
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-download"></i>
-                <span>Releases</span>
-            </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ url('/admin/release-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-list-ul mr-2 text-primary-400"></i>Release List
-            </a>
-            <a href="{{ route('admin.recovered-releases') }}" @if(request()->routeIs('admin.recovered-releases')) aria-current="page" @endif
-                @class([
-                    'block py-2 px-3 rounded transition',
-                    'bg-primary-500/15 dark:bg-primary-500/15 text-primary-300 dark:text-primary-300' => request()->routeIs('admin.recovered-releases'),
-                    'text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark)' => ! request()->routeIs('admin.recovered-releases'),
-                ])>
-                <i class="fas fa-rotate-left mr-2 text-primary-400"></i>Recovered Releases
-            </a>
-            <a href="{{ url('/admin/release-reports') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-flag text-red-500 mr-1"></i> Release Reports
-            </a>
-            <a href="{{ url('/admin/failrel-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-exclamation-triangle mr-2 text-red-400"></i>Failed Releases
-            </a>
-            <a href="{{ url('/admin/category-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-folder-tree mr-2 text-yellow-400"></i>Categories
-            </a>
-        </div>
-    </div>
-
-    <!-- Movies -->
-    <div class="mb-4" x-data="adminSubmenu">
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-film"></i>
-                <span>Movies</span>
-            </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ url('/admin/movie-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-video mr-2 text-primary-400"></i>Movie List
-            </a>
-            <a href="{{ url('/admin/movie-add') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-plus-circle mr-2 text-green-400"></i>Add Movie
-            </a>
-        </div>
-    </div>
-
-    <!-- TV Shows -->
-    <div class="mb-4" x-data="adminSubmenu">
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-tv"></i>
-                <span>TV Shows</span>
-            </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ url('/admin/show-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-list mr-2 text-primary-400"></i>TV Shows List
-            </a>
-            <a href="{{ url('/admin/show-add') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-plus-circle mr-2 text-green-400"></i>Add TV Show
-            </a>
-        </div>
-    </div>
-
-    <!-- AniDB -->
-    <div class="mb-4" x-data="adminSubmenu">
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-dragon"></i>
-                <span>AniDB</span>
-            </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ url('/admin/anidb-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-list mr-2 text-pink-400"></i>AniDB List
-            </a>
-        </div>
-    </div>
-
-    <!-- Games -->
-    <div class="mb-4" x-data="adminSubmenu">
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-gamepad"></i>
-                <span>Games</span>
-            </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ url('/admin/game-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-dice mr-2 text-green-400"></i>Game List
-            </a>
-        </div>
-    </div>
-
-    <!-- Console -->
-    <div class="mb-4" x-data="adminSubmenu">
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-desktop"></i>
-                <span>Console</span>
-            </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ url('/admin/console-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-list mr-2 text-purple-400"></i>Console List
-            </a>
-        </div>
-    </div>
-
-    <!-- Music -->
-    <div class="mb-4" x-data="adminSubmenu">
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-music"></i>
-                <span>Music</span>
-            </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ url('/admin/music-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-compact-disc mr-2 text-cyan-400"></i>Music List
-            </a>
-        </div>
-    </div>
-
-    <!-- Books -->
-    <div class="mb-4" x-data="adminSubmenu">
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-book"></i>
-                <span>Books</span>
-            </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ url('/admin/book-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-book-open mr-2 text-amber-400"></i>Book List
-            </a>
-        </div>
-    </div>
-
-    <!-- PreDB -->
-    <div class="mb-4">
-        <a href="{{ url('/admin/predb') }}" class="flex items-center space-x-3 text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <i class="fas fa-database"></i>
-            <span>PreDB</span>
-        </a>
-    </div>
-
-    <!-- Blacklist -->
-    <div class="mb-4" x-data="adminSubmenu">
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-ban"></i>
-                <span>Blacklist</span>
-            </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ url('/admin/binaryblacklist-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-file-circle-xmark mr-2 text-red-400"></i>Binary Blacklist
-            </a>
-        </div>
-    </div>
-
-    <!-- Regexes -->
-    <div class="mb-4" x-data="adminSubmenu">
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-code"></i>
-                <span>Regexes</span>
-            </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ url('/admin/category_regexes-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-folder mr-2 text-yellow-400"></i>Category Regexes
-            </a>
-            <a href="{{ url('/admin/collection_regexes-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-layer-group mr-2 text-primary-400"></i>Collection Regexes
-            </a>
-            <a href="{{ url('/admin/release_naming_regexes-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-tag mr-2 text-green-400"></i>Release Naming Regexes
-            </a>
-        </div>
-    </div>
-
-    <!-- Groups -->
-    <div class="mb-4" x-data="adminSubmenu">
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-server"></i>
-                <span>Groups Management</span>
-            </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ url('/admin/group-list') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-list mr-2 text-primary-400"></i>All Groups
-            </a>
-            <a href="{{ url('/admin/group-list-active') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-check-circle mr-2 text-green-400"></i>Active Groups
-            </a>
-            <a href="{{ url('/admin/group-list-inactive') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-pause-circle mr-2 text-gray-400"></i>Inactive Groups
-            </a>
-            <a href="{{ url('/admin/group-bulk') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-plus-square mr-2 text-purple-400"></i>Bulk Add Groups
-            </a>
-        </div>
-    </div>
-
-    <!-- System -->
-    <div class="mb-4" x-data="adminSubmenu">
-        <button type="button" @click="toggle()" class="flex items-center justify-between w-full text-left text-(--text-default) dark:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) py-2 px-3 rounded transition">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-cog"></i>
-                <span>System</span>
-            </div>
-            <i class="fas fa-chevron-down text-sm transform transition-transform" :class="open ? 'rotate-180' : ''"></i>
-        </button>
-        <div x-show="open" x-cloak class="mt-2 ml-6 space-y-1">
-            <a href="{{ route('admin.settings.index') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-sliders mr-2 text-primary-400"></i>Settings
-            </a>
-            <a href="{{ route('admin.registrations.index') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-user-plus mr-2 text-emerald-400"></i>Registrations
-            </a>
-            <a href="{{ route('admin.backups.index') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-database mr-2 text-primary-400"></i>Backups
-            </a>
-            <a href="{{ url('/admin/site-stats') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-chart-bar mr-2 text-purple-400"></i>Statistics
-            </a>
-            <a href="{{ route('admin.status.index') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-signal mr-2 text-emerald-400"></i>Site Status
-            </a>
-            <a href="{{ route('admin.logs.index') }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-file-lines mr-2 text-amber-400"></i>Logs
-            </a>
-            <a href="{{ url(config('horizon.path', 'horizon')) }}" class="block py-2 px-3 text-(--text-muted) dark:text-(--text-muted-dark) hover:text-(--text-default) dark:hover:text-(--text-default-dark) hover:bg-(--surface-hover) dark:hover:bg-(--surface-hover-dark) rounded transition">
-                <i class="fas fa-stream mr-2 text-cyan-400"></i>Horizon
-            </a>
-        </div>
-    </div>
+        @endif
+    @endforeach
 
 </div>

@@ -1,6 +1,6 @@
 import { escapeHtml, renderMediaInfo } from './media-info-block.js';
 import { fileTable, loadAllFiles } from './tv-files.js';
-import { nextSort, sortRows } from './tv-episode-list-component.js';
+import { nextSort, sortTables } from './tv-episode-list-component.js';
 import { rowActions } from './tv-row-actions.js';
 
 export const TABS = ['overview', 'files', 'media', 'nfo', 'comments'];
@@ -126,15 +126,7 @@ export function tvReleaseDetails() {
 
         sortBy(button) {
             this.sort = nextSort(this.sort, button.dataset.sort);
-            this.screen.querySelectorAll('.tv-release-table').forEach(table => {
-                const body = table.tBodies[0];
-                body.append(...sortRows(Array.from(body.rows), this.sort));
-                table.querySelectorAll('th').forEach(cell => {
-                    const sorter = cell.querySelector('[data-sort]');
-                    if (sorter && sorter.dataset.sort === this.sort.key) cell.setAttribute('aria-sort', this.sort.dir > 0 ? 'ascending' : 'descending');
-                    else cell.removeAttribute('aria-sort');
-                });
-            });
+            sortTables(this.screen, this.sort);
         },
 
         ...rowActions(),

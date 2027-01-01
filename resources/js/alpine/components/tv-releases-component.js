@@ -1,5 +1,5 @@
 import { summaryAfterDelete, takeOutRow } from './release-delete-component.js';
-import { fetchList, filterUrl, firstPageUrl, paramsUrl, postJson } from './tv-list.js';
+import { LOAD_FAILED, fetchList, filterUrl, firstPageUrl, paramsUrl, saveSort } from './tv-list.js';
 import { rowActions } from './tv-row-actions.js';
 
 /**
@@ -119,14 +119,8 @@ export function tvReleases() {
             this.request?.abort();
         },
 
-        async changeSort(event) {
-            try {
-                await postJson(this.screen.dataset.preferenceUrl, { root: this.screen.dataset.preferenceRoot ?? 'tv', sort: event.target.value });
-            } catch {
-                window.showToast('Could not save your sort order. Please try again.', 'error');
-                return;
-            }
-            window.location.assign(firstPageUrl(window.location.href).toString());
+        changeSort(event) {
+            return saveSort(this.screen, 'sort', event.target.value);
         },
 
         /** A menu's change: {name, values, single}, or {params} setting several URL keys at once (the Year menu). */
@@ -226,7 +220,7 @@ export function tvReleases() {
             try {
                 await this.drawList(url);
             } catch {
-                window.showToast('Could not load the releases. Reload the page and try again.', 'error');
+                window.showToast(LOAD_FAILED, 'error');
             }
         },
 

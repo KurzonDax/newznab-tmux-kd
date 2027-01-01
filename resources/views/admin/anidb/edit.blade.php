@@ -4,16 +4,13 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-edit mr-2"></i>{{ $title }}
-                </h1>
+        <x-admin.page-header :title="$title" icon="fas fa-edit">
+            <x-slot:actions>
                 <x-button-link href="{{ route('admin.anidb-list') }}" variant="secondary" icon="fas fa-arrow-left">
                     Back to List
                 </x-button-link>
-            </div>
-        </div>
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <!-- Edit Form -->
         <div class="p-6">
@@ -29,65 +26,55 @@
                     <div class="space-y-6">
                         <!-- Title -->
                         <div>
-                            <label for="title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="title">
                                 Title <span class="text-red-500">*</span>
-                            </label>
-                            <input type="text"
-                                   id="title"
-                                   name="title"
-                                   value="{{ $anime->title ?? '' }}"
-                                   required
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input id="title"
+                                     name="title"
+                                     value="{{ $anime->title ?? '' }}"
+                                     required />
                         </div>
 
                         <!-- Type -->
                         <div>
-                            <label for="type" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="type">
                                 Type
-                            </label>
-                            <input type="text"
-                                   id="type"
-                                   name="type"
-                                   value="{{ $anime->type ?? '' }}"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input id="type"
+                                     name="type"
+                                     value="{{ $anime->type ?? '' }}" />
                         </div>
 
                         <!-- Start Date -->
                         <div>
-                            <label for="startdate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="startdate">
                                 Start Date
-                            </label>
-                            <input type="text"
-                                   id="startdate"
-                                   name="startdate"
-                                   value="{{ $anime->startdate ?? '' }}"
-                                   placeholder="YYYY-MM-DD"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input id="startdate"
+                                     name="startdate"
+                                     value="{{ $anime->startdate ?? '' }}"
+                                     placeholder="YYYY-MM-DD" />
                         </div>
 
                         <!-- End Date -->
                         <div>
-                            <label for="enddate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="enddate">
                                 End Date
-                            </label>
-                            <input type="text"
-                                   id="enddate"
-                                   name="enddate"
-                                   value="{{ $anime->enddate ?? '' }}"
-                                   placeholder="YYYY-MM-DD"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input id="enddate"
+                                     name="enddate"
+                                     value="{{ $anime->enddate ?? '' }}"
+                                     placeholder="YYYY-MM-DD" />
                         </div>
 
                         <!-- Rating -->
                         <div>
-                            <label for="rating" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="rating">
                                 Rating
-                            </label>
-                            <input type="text"
-                                   id="rating"
-                                   name="rating"
-                                   value="{{ $anime->rating ?? '' }}"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input id="rating"
+                                     name="rating"
+                                     value="{{ $anime->rating ?? '' }}" />
                             @if(!empty($anime->rating))
                                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                                     Display: {{ number_format($anime->rating / 100, 1) }} / 10
@@ -97,24 +84,24 @@
 
                         <!-- Related -->
                         <div>
-                            <label for="related" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="related">
                                 Related
-                            </label>
-                            <textarea id="related"
-                                      name="related"
-                                      rows="3"
-                                      class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">{{ $anime->related ?? '' }}</textarea>
+                            </x-label>
+                            <x-textarea id="related"
+                                        name="related"
+                                        rows="3"
+                                        class="w-full">{{ $anime->related ?? '' }}</x-textarea>
                         </div>
 
                         <!-- Similar -->
                         <div>
-                            <label for="similar" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="similar">
                                 Similar
-                            </label>
-                            <textarea id="similar"
-                                      name="similar"
-                                      rows="3"
-                                      class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">{{ $anime->similar ?? '' }}</textarea>
+                            </x-label>
+                            <x-textarea id="similar"
+                                        name="similar"
+                                        rows="3"
+                                        class="w-full">{{ $anime->similar ?? '' }}</x-textarea>
                         </div>
                     </div>
 
@@ -122,15 +109,15 @@
                     <div class="space-y-6">
                         <!-- Cover Image -->
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <x-label>
                                 Cover Image
-                            </label>
+                            </x-label>
                             <div class="border border-gray-300 dark:border-gray-600 rounded-lg p-4 bg-gray-50 dark:bg-gray-900">
                                 @php
-                                    $hasCover = $anime->anidbid > 0 && (file_exists(storage_path('covers/anime/' . $anime->anidbid . '-cover.webp')) || file_exists(storage_path('covers/anime/' . $anime->anidbid . '-cover.jpg')));
+                                    $coverUrl = $anime->anidbid > 0 ? getImageAssetUrl('anime', $anime->anidbid . '-cover', null, [(string) $anime->anidbid]) : null;
                                 @endphp
-                                @if($hasCover)
-                                    <img src="{{ getImageAssetUrl('anime', $anime->anidbid . '-cover', url('/covers/anime/no-cover.jpg'), [(string) $anime->anidbid]) }}"
+                                @if($coverUrl)
+                                    <img src="{{ $coverUrl }}"
                                          alt="{{ $anime->title }}"
                                          class="max-w-full h-auto mx-auto rounded shadow-lg max-h-[400px]">
                                 @else
@@ -142,7 +129,7 @@
                                 @endif
                             </div>
                         </div>
-                        
+
                         <!-- External Links -->
                         @php
                             $anilistId = $anime->anilist_id ?? null;
@@ -150,9 +137,9 @@
                         @endphp
                         @if(!empty($anilistId) || !empty($malId))
                             <div class="mt-4">
-                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                <x-label>
                                     External Links
-                                </label>
+                                </x-label>
                                 <div class="flex flex-wrap gap-2">
                                     @if(!empty($anilistId))
                                         <a href="{{ $site['dereferrer_link'] ?? '' }}https://anilist.co/anime/{{ $anilistId }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-3 py-2 bg-primary-100 text-primary-800 rounded-lg hover:bg-primary-200 transition text-sm">
@@ -170,46 +157,46 @@
 
                         <!-- Description -->
                         <div>
-                            <label for="description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="description">
                                 Description
-                            </label>
-                            <textarea id="description"
-                                      name="description"
-                                      rows="8"
-                                      class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">{{ $anime->description ?? '' }}</textarea>
+                            </x-label>
+                            <x-textarea id="description"
+                                        name="description"
+                                        rows="8"
+                                        class="w-full">{{ $anime->description ?? '' }}</x-textarea>
                         </div>
 
                         <!-- Creators -->
                         <div>
-                            <label for="creators" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="creators">
                                 Creators
-                            </label>
-                            <textarea id="creators"
-                                      name="creators"
-                                      rows="3"
-                                      class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">{{ $anime->creators ?? '' }}</textarea>
+                            </x-label>
+                            <x-textarea id="creators"
+                                        name="creators"
+                                        rows="3"
+                                        class="w-full">{{ $anime->creators ?? '' }}</x-textarea>
                         </div>
 
                         <!-- Categories -->
                         <div>
-                            <label for="categories" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="categories">
                                 Categories
-                            </label>
-                            <textarea id="categories"
-                                      name="categories"
-                                      rows="3"
-                                      class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">{{ $anime->categories ?? '' }}</textarea>
+                            </x-label>
+                            <x-textarea id="categories"
+                                        name="categories"
+                                        rows="3"
+                                        class="w-full">{{ $anime->categories ?? '' }}</x-textarea>
                         </div>
 
                         <!-- Characters -->
                         <div>
-                            <label for="characters" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="characters">
                                 Characters
-                            </label>
-                            <textarea id="characters"
-                                      name="characters"
-                                      rows="3"
-                                      class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">{{ $anime->characters ?? '' }}</textarea>
+                            </x-label>
+                            <x-textarea id="characters"
+                                        name="characters"
+                                        rows="3"
+                                        class="w-full">{{ $anime->characters ?? '' }}</x-textarea>
                         </div>
                     </div>
                 </div>

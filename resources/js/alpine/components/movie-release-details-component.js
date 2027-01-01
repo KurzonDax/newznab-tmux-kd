@@ -1,7 +1,7 @@
 import { isTab, tvReleaseDetails } from './tv-release-details-component.js';
 import { currentSort, nextSort, offeredSorts, sortUrl } from './movie-film-component.js';
 import { sortRows } from './tv-episode-list-component.js';
-import { fetchList } from './tv-list.js';
+import { loadInto } from './tv-list.js';
 import { takeOutRow } from './release-delete-component.js';
 
 /**
@@ -104,18 +104,7 @@ export function movieReleaseDetails() {
         /** Loads the table's section for a URL in place; false when it failed or another load replaced it. */
         async reloadTable(url) {
             if (!this.$refs.releases) return false;
-            this.request?.abort();
-            const request = new AbortController();
-            this.request = request;
-            try {
-                const html = await fetchList(url, request.signal, 'releases');
-                if (request.signal.aborted) return false;
-                this.$refs.releases.innerHTML = html;
-                return true;
-            } catch (error) {
-                if (error.name !== 'AbortError') window.showToast('Could not load the releases. Reload the page and try again.', 'error');
-                return false;
-            }
+            return loadInto(this, 'releases', url, 'releases');
         },
 
         /**

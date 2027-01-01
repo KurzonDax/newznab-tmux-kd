@@ -2,51 +2,10 @@
  * Alpine.data('adminReleaseList') - Admin release list bulk selection and category change
  */
 import Alpine from '@alpinejs/csp';
+import { releaseListSelection } from './release-selection.js';
 
 Alpine.data('adminReleaseList', () => ({
-    selectedCount: 0,
-    rootEl: null,
-
-    init() {
-        this.rootEl = this.$root;
-        this.syncSelectionState();
-    },
-
-    componentRoot() {
-        return this.rootEl || this.$root;
-    },
-
-    releaseCheckboxes() {
-        const root = this.componentRoot();
-
-        return root ? [...root.querySelectorAll('.release-checkbox')] : [];
-    },
-
-    setAllSelection(checked) {
-        const boxes = this.releaseCheckboxes();
-        boxes.forEach(cb => {
-            cb.checked = checked;
-        });
-        this.selectedCount = checked ? boxes.length : 0;
-    },
-
-    selectAll() {
-        this.setAllSelection(true);
-    },
-
-    clearSelection() {
-        this.setAllSelection(false);
-    },
-
-    syncSelectionState() {
-        const boxes = this.releaseCheckboxes();
-        const checkedCount = boxes.filter(cb => cb.checked).length;
-        this.selectedCount = checkedCount;
-    },
-
-    onCheckboxChange() {
-        this.syncSelectionState();
-    },
+    ...releaseListSelection(),
 
     showModal(options) {
         if (typeof window.showConfirm === 'function') {
@@ -145,7 +104,7 @@ Alpine.data('adminReleaseList', () => ({
         const categorySelect = root?.querySelector('select[name="categories_id"]');
         const categoryId = categorySelect?.value;
         const categoryName = categorySelect?.selectedOptions?.[0]?.text?.trim() || '';
-        const checkedCount = this.releaseCheckboxes().filter(cb => cb.checked).length;
+        const checkedCount = this.checkboxes().filter(cb => cb.checked).length;
 
         if (!categoryId || categoryId === '-1') {
             this.showModal({

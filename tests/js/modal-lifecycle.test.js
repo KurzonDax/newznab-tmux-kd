@@ -69,7 +69,7 @@ test('NFO actions copy and download the loaded text and reject a stale response'
             querySelector: () => null,
             createElement: () => ({ click() { downloaded = this.download; } }),
         },
-        navigator: { clipboard: { async writeText(value) { copied = value; } } },
+        copyText: async value => { copied = value; return value !== 'refused'; },
         URL: { createObjectURL(blob) { blobs.push(blob); return 'blob:nfo'; }, revokeObjectURL() {} },
         Blob, setTimeout: callback => callback(),
         DOMParser: class { parseFromString(text) { return { querySelector: () => ({ textContent: text, dataset: { releaseName: 'Example.Release' } }) }; } },
@@ -94,4 +94,7 @@ test('NFO actions copy and download the loaded text and reject a stale response'
     assert.equal(await blobs[0].text(), modal.content);
     assert.equal(downloaded, 'second-guid.nfo');
     assert.equal(notices[0][0], 'NFO text copied');
+    modal.content = 'refused';
+    await modal.copyText();
+    assert.deepEqual(notices[1], ['Could not copy NFO text', 'error']);
 });

@@ -1,9 +1,9 @@
                 @if(!empty($user['id']))
                     <!-- Grabs -->
                     <div>
-                        <label for="grabs" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <x-label for="grabs">
                             Grabs
-                        </label>
+                        </x-label>
                         <input type="number"
                                id="grabs"
                                name="grabs"

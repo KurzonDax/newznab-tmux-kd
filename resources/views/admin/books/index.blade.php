@@ -4,16 +4,13 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-book mr-2"></i>{{ $title }}
-                </h1>
-                <div class="text-sm text-gray-600 dark:text-gray-400">
+        <x-admin.page-header :title="$title" icon="fas fa-book">
+            <x-slot:actions>
+                <span class="text-sm text-gray-600 dark:text-gray-400">
                     Total: {{ $bookList->total() }} books
-                </div>
-            </div>
-        </div>
+                </span>
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <!-- Books Table -->
         <x-admin.data-table>
@@ -97,9 +94,7 @@
         </x-admin.data-table>
 
         <!-- Pagination -->
-        <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700">
-            {{ $bookList->links() }}
-        </div>
+        <x-admin.pagination :paginator="$bookList" />
     </x-admin.card>
 </div>
 @endsection

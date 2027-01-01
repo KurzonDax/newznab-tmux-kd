@@ -3,6 +3,7 @@
      and $mediaInfoChipTitle, the Media Info chip's tooltip; without them every other screen is as it was. --}}
 @php
     $chipsOnCard ??= false;
+    $chipPart ??= static fn (string $name): ?string => null;
     $mediaInfoChipTitle ??= 'View media info';
 @endphp
 @if($row->completion !== null)

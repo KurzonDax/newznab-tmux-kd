@@ -97,6 +97,14 @@ class AdminPredbPageTest extends TestCase
         $response->assertDontSee('1073741824');
     }
 
+    public function test_predb_list_renders_with_no_rows(): void
+    {
+        $response = $this->actingAs($this->admin())->get(route('admin.predb'));
+
+        $response->assertOk();
+        $response->assertSee('Total: 0 entries');
+    }
+
     public function test_predb_list_formats_each_size_with_the_shared_byte_helper(): void
     {
         $this->createPredbEntries([

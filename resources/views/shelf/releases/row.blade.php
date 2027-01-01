@@ -2,16 +2,7 @@
     /** @var \App\Data\ShelfReleaseRow|\App\Data\ConsoleReleaseRow|\App\Data\AudioReleaseRow $row */
     $details = route('details', $row->guid);
     // The first chip on the page is measured as "chip base"; every other chip by its kind (the prototype comparison).
-    $chipBaseTaken = false;
-    $chipPart = function (string $name) use ($row, $chipBaseId, &$chipBaseTaken): string {
-        if ($row->id === $chipBaseId && ! $chipBaseTaken) {
-            $chipBaseTaken = true;
-
-            return 'chip base';
-        }
-
-        return $name;
-    };
+    $chipPart = \App\Support\ChipParts::for($row->id, $chipBaseId);
 @endphp
 <tr data-release-row>
     <td @if($first) data-part="release row cell" @endif><input type="checkbox" data-select value="{{ $row->guid }}" aria-label="Select {{ $row->name }}"></td>

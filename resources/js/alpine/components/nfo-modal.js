@@ -1,4 +1,5 @@
 import { modalLifecycle } from "./modal-lifecycle.js";
+import { copyText } from './tv-row-actions.js';
 /**
  * Alpine.data('nfoModal') - NFO file viewer modal
  */
@@ -54,12 +55,8 @@ Alpine.data('nfoModal', () => ({
     downloadUrl() { return '/getnzb/' + encodeURIComponent(this.guid); },
 
     async copyText() {
-        try {
-            await navigator.clipboard.writeText(this.content);
-            window.showToast('NFO text copied', 'success');
-        } catch {
-            window.showToast('Could not copy NFO text', 'error');
-        }
+        if (await copyText(this.content)) window.showToast('NFO text copied', 'success');
+        else window.showToast('Could not copy NFO text', 'error');
     },
 
     downloadNfo() {

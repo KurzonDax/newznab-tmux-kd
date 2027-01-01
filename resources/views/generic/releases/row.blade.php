@@ -18,16 +18,7 @@
      */
     $details = route('details', $row->guid);
     // The first chip on the page is measured as "chip base"; every other chip by its kind (the prototype comparison).
-    $chipBaseTaken = false;
-    $chipPart = function (string $name) use ($row, $chipBaseId, &$chipBaseTaken): string {
-        if ($row->id === $chipBaseId && ! $chipBaseTaken) {
-            $chipBaseTaken = true;
-
-            return 'chip base';
-        }
-
-        return $name;
-    };
+    $chipPart = \App\Support\ChipParts::for($row->id, $chipBaseId);
     $followNoun = $row->followRoot === 'tv' ? 'show' : 'film';
 @endphp
 <tr data-release-row>
@@ -79,17 +70,6 @@
     <td class="tv-num tv-size">{{ $row->size }}</td>
     <td class="tv-num tv-date" title="{{ $row->dateTitle }}">{{ $row->date }}</td>
     <td>
-        <div class="tv-actions">
-            <a href="{{ route('getnzb.guid', $row->guid) }}" class="tv-action tv-action-download download-nzb" title="Download NZB" aria-label="Download NZB" data-part="row action: download"><i class="fas fa-download" aria-hidden="true"></i></a>
-            <button type="button" class="tv-action" data-copy-nzb="{{ $row->guid }}" title="Copy NZB link for SABnzbd or NZBGet" aria-label="Copy NZB link for SABnzbd or NZBGet" data-part="row action button"><i class="fas fa-link" aria-hidden="true"></i></button>
-            <button type="button" class="tv-action" data-cart="{{ $row->guid }}" aria-pressed="{{ $row->inCart ? 'true' : 'false' }}" title="{{ $row->inCart ? 'In cart · click to remove' : 'Add to cart' }}" aria-label="{{ $row->inCart ? 'Remove from cart' : 'Add to cart' }}"><i class="fas fa-cart-shopping" aria-hidden="true"></i></button>
-            @if($row->canFollow())
-                <button type="button" class="tv-action" data-watch-picker="{{ route('watchlist.picker', ['root' => $row->followRoot, 'id' => $row->followId]) }}" data-watch-key="{{ $row->followRoot }}:{{ $row->followId }}" data-watch-title="{{ $row->followTitle }}" data-watched="{{ $row->watched ? '1' : '0' }}"
-                        data-watch-off-title="Follow this {{ $followNoun }}" data-watch-on-title="Following this {{ $followNoun }} · click to unfollow" data-watch-off-aria="Follow {{ $row->followTitle }}" data-watch-on-aria="Unfollow {{ $row->followTitle }}"
-                        title="{{ $row->watched ? 'Following this '.$followNoun.' · click to unfollow' : 'Follow this '.$followNoun }}" aria-label="{{ $row->watched ? 'Unfollow ' : 'Follow ' }}{{ $row->followTitle }}"><i class="{{ $row->watched ? 'fas' : 'far' }} fa-bookmark" aria-hidden="true"></i></button>
-            @else
-                <span class="tv-action tv-action-slot" aria-hidden="true"></span>
-            @endif
-        </div>
+        @include('movies.partials.release-actions', ['parts' => true, 'canFollow' => $row->canFollow(), 'followRoot' => $row->followRoot, 'followId' => $row->followId, 'followTitle' => $row->followTitle, 'followNoun' => $followNoun])
     </td>
 </tr>
