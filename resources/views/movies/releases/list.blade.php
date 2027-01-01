@@ -1,16 +1,26 @@
+{{--
+    The Movie releases list fragment, shared with the TV releases list (tv/releases/list.blade.php), which passes its
+    route, page size, show options, row template and empty wording; left out, they are the Movie releases list's.
+--}}
 @php
-    $pageUrl = fn (int $page): string => route('movies.releases', $filters->query($page));
+    $listRoute ??= 'movies.releases';
+    $listPerPage ??= \App\Data\MovieReleaseFilters::PER_PAGE;
+    $listOptions ??= $filmOptions;
+    $listRow ??= 'movies.releases.row';
+    $listEmpty ??= 'There are no movie releases yet.';
+    $listNoMatch ??= 'No releases match ';
+    $pageUrl = fn (int $page): string => route($listRoute, $filters->query($page));
     $byAdded = $filters->sortsByAdded();
     $shown = \App\Services\Releases\ReleaseBatches::SHOWN;
     $chipBaseId = collect($runs)->flatMap(fn (array $run): array => array_slice($run['rows'], 0, $run['collapsible'] ? $shown : null))->first(fn ($row): bool => $row->hasChips())?->id;
 @endphp
-<x-pager-line :page="$filters->page" :last-page="$lastPage" :total="$total" :per-page="\App\Data\MovieReleaseFilters::PER_PAGE" noun="release" :url="$pageUrl"
-              :clear-all="route('movies.releases', [\App\Services\Releases\RememberedListFilters::CLEAR => 1])" :filtered="$filters->any()" />
+<x-pager-line :page="$filters->page" :last-page="$lastPage" :total="$total" :per-page="$listPerPage" noun="release" :url="$pageUrl"
+              :clear-all="route($listRoute, [\App\Services\Releases\RememberedListFilters::CLEAR => 1])" :filtered="$filters->any()" />
 @if($runs === [])
     @php
-        $matching = $filters->describe($categoryMenu, $audioMenu, $filmOptions);
+        $matching = $filters->describe($categoryMenu, $audioMenu, $listOptions);
     @endphp
-    <p class="tv-empty">{{ $matching === '' ? 'There are no movie releases yet.' : 'No releases match '.$matching.'.' }}</p>
+    <p class="tv-empty">{{ $matching === '' ? $listEmpty : $listNoMatch.$matching.'.' }}</p>
 @else
     <table class="tv-feed" data-list-page="{{ $filters->page }}">
         <colgroup><col class="tv-col-select"><col class="tv-col-art"><col><col class="tv-col-resolution"><col class="tv-col-source"><col class="tv-col-size"><col class="tv-col-date"><col class="tv-col-actions"></colgroup>
@@ -28,7 +38,7 @@
         <tbody>
             @foreach($runs as $run)
                 @foreach($run['rows'] as $row)
-                    @include('movies.releases.row', ['row' => $row, 'batch' => $run['collapsible'] && $loop->index >= $shown ? $run['key'] : null, 'first' => $loop->parent->first && $loop->first, 'chipBaseId' => $chipBaseId])
+                    @include($listRow, ['row' => $row, 'batch' => $run['collapsible'] && $loop->index >= $shown ? $run['key'] : null, 'first' => $loop->parent->first && $loop->first, 'chipBaseId' => $chipBaseId])
                 @endforeach
                 @if($run['collapsible'])
                     @php
@@ -41,5 +51,5 @@
             @endforeach
         </tbody>
     </table>
-    <x-pager :page="$filters->page" :last-page="$lastPage" :url="$pageUrl" :action="route('movies.releases')" :query="$filters->query(1)" />
+    <x-pager :page="$filters->page" :last-page="$lastPage" :url="$pageUrl" :action="route($listRoute)" :query="$filters->query(1)" />
 @endif

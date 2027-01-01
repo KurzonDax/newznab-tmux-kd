@@ -121,21 +121,21 @@ export function adminGroups() {
         },
 
         _toggleStatus(id, status) {
-            this._post({ action: 'toggle_group_active_status', group_id: id, group_status: status }).then(data => {
-                if (data.success) {
-                    if (data.row) { this._replaceReturnedRows({ [id]: data.row }, false); }
-                    showToast(data.message || 'Group status updated', 'success');
-                } else showToast(data.message || 'Error', 'error');
-            }).catch(() => showToast('Error updating group status', 'error'));
+            this._toggle({ action: 'toggle_group_active_status', group_id: id, group_status: status }, 'Group status updated', 'Error updating group status');
         },
 
         _toggleBackfill(id, status) {
-            this._post({ action: 'toggle_group_backfill', group_id: id, backfill: status }).then(data => {
+            this._toggle({ action: 'toggle_group_backfill', group_id: id, backfill: status }, 'Backfill status updated', 'Error updating backfill status');
+        },
+
+        /** Posts one group's on/off toggle and puts the returned row in place of its row. */
+        _toggle(body, updated, failed) {
+            this._post(body).then(data => {
                 if (data.success) {
-                    if (data.row) { this._replaceReturnedRows({ [id]: data.row }, false); }
-                    showToast(data.message || 'Backfill status updated', 'success');
+                    if (data.row) { this._replaceReturnedRows({ [body.group_id]: data.row }, false); }
+                    showToast(data.message || updated, 'success');
                 } else showToast(data.message || 'Error', 'error');
-            }).catch(() => showToast('Error updating backfill status', 'error'));
+            }).catch(() => showToast(failed, 'error'));
         },
 
         _resetGroup(id) {

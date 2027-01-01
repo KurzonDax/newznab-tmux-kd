@@ -65,25 +65,25 @@
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-center">
                             @if($bin->optype == 1)
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300">Black</span>
+                                <x-admin.badge tone="red">Black</x-admin.badge>
                             @else
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300">White</span>
+                                <x-admin.badge tone="green">White</x-admin.badge>
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-center">
                             @if($bin->msgcol == 1)
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-800 dark:text-primary-300">Subject</span>
+                                <x-admin.badge tone="blue">Subject</x-admin.badge>
                             @elseif($bin->msgcol == 2)
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300">Posted By</span>
+                                <x-admin.badge tone="yellow">Posted By</x-admin.badge>
                             @else
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300">MessageID</span>
+                                <x-admin.badge tone="gray">MessageID</x-admin.badge>
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-center">
                             @if($bin->status == 1)
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">Active</span>
+                                <x-admin.badge tone="green">Active</x-admin.badge>
                             @else
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200">Disabled</span>
+                                <x-admin.badge tone="red">Disabled</x-admin.badge>
                             @endif
                         </td>
                         <td class="px-6 py-4 text-sm">

@@ -9,7 +9,8 @@
      * @var \App\Data\MovieFilmPageFilters $table
      * @var list<\App\Data\MovieReleaseRow> $tableRows
      */
-    $sortQuery = $table->isDefaultSort() ? [] : ['sort' => $table->sort.($table->ascending ? '_asc' : '')];
+    // The sort alone (the table carries no filter; page 1 leaves its page out): every page link adds its own.
+    $sortQuery = $table->query(1);
     $pageUrl = static fn (int $page): string => route('details', ['guid' => $row->guid, ...$sortQuery, 'page' => $page]).'#releases';
 @endphp
 <h2 id="film-releases-heading" data-part="film releases heading">{{ $tableTotal > 1 ? 'All '.number_format($tableTotal).' releases of this film' : 'The only release of this film' }}</h2>

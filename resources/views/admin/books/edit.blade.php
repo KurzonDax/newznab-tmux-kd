@@ -4,14 +4,11 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-edit mr-2"></i>{{ $title }}
-                </h1>
+        <x-admin.page-header :title="$title" icon="fas fa-edit">
+            <x-slot:actions>
                 <x-button-link href="{{ route('admin.book-list') }}" variant="secondary" icon="fas fa-arrow-left">Back to List</x-button-link>
-            </div>
-        </div>
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <!-- Edit Form -->
         <div class="p-6">
@@ -27,75 +24,65 @@
                     <div class="space-y-6">
                         <!-- Title -->
                         <div>
-                            <label for="title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="title">
                                 Title <span class="text-red-500">*</span>
-                            </label>
-                            <input type="text"
-                                   id="title"
-                                   name="title"
-                                   value="{{ $book['title'] ?? '' }}"
-                                   required
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input id="title"
+                                     name="title"
+                                     value="{{ $book['title'] ?? '' }}"
+                                     required />
                         </div>
 
                         <!-- Author -->
                         <div>
-                            <label for="author" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="author">
                                 Author
-                            </label>
-                            <input type="text"
-                                   id="author"
-                                   name="author"
-                                   value="{{ $book['author'] ?? '' }}"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input id="author"
+                                     name="author"
+                                     value="{{ $book['author'] ?? '' }}" />
                         </div>
 
                         <!-- Publisher -->
                         <div>
-                            <label for="publisher" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="publisher">
                                 Publisher
-                            </label>
-                            <input type="text"
-                                   id="publisher"
-                                   name="publisher"
-                                   value="{{ $book['publisher'] ?? '' }}"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input id="publisher"
+                                     name="publisher"
+                                     value="{{ $book['publisher'] ?? '' }}" />
                         </div>
 
                         <!-- Publish Date -->
                         <div>
-                            <label for="publishdate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="publishdate">
                                 Publish Date
-                            </label>
-                            <input type="date"
-                                   id="publishdate"
-                                   name="publishdate"
-                                   value="{{ isset($book['publishdate']) && $book['publishdate'] ? date('Y-m-d', strtotime($book['publishdate'])) : '' }}"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input type="date"
+                                     id="publishdate"
+                                     name="publishdate"
+                                     value="{{ isset($book['publishdate']) && $book['publishdate'] ? date('Y-m-d', strtotime($book['publishdate'])) : '' }}" />
                         </div>
 
                         <!-- ASIN -->
                         <div>
-                            <label for="asin" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="asin">
                                 ASIN
-                            </label>
-                            <input type="text"
-                                   id="asin"
-                                   name="asin"
-                                   value="{{ $book['asin'] ?? '' }}"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input id="asin"
+                                     name="asin"
+                                     value="{{ $book['asin'] ?? '' }}" />
                         </div>
 
                         <!-- URL -->
                         <div>
-                            <label for="url" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="url">
                                 Source URL
-                            </label>
-                            <input type="url"
-                                   id="url"
-                                   name="url"
-                                   value="{{ $book['url'] ?? '' }}"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input type="url"
+                                     id="url"
+                                     name="url"
+                                     value="{{ $book['url'] ?? '' }}" />
                             @if(!empty($book['url']))
                                 <a href="{{ $book['url'] }}" target="_blank" rel="noopener noreferrer" class="text-sm text-primary-600 dark:text-primary-400 hover:underline mt-1 inline-block">
                                     <i class="fas fa-external-link-alt mr-1"></i>View Source<span class="sr-only"> (opens in a new tab)</span>
@@ -108,9 +95,9 @@
                     <div class="space-y-6">
                         <!-- Current Cover -->
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <x-label>
                                 Current Cover
-                            </label>
+                            </x-label>
                             <div class="border border-gray-300 dark:border-gray-600 rounded-lg p-4 bg-gray-50 dark:bg-gray-900">
                                 @php($bookCover = isset($book['cover']) && $book['cover'] == 1 ? getImageAssetUrl('book', (string) $book['id']) : null)
                                 @if($bookCover)
@@ -129,27 +116,7 @@
                         </div>
 
                         <!-- Upload New Cover -->
-                        <div>
-                            <label for="cover" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                Upload New Cover
-                            </label>
-                            <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4">
-                                <input type="file"
-                                       id="cover"
-                                       name="cover"
-                                       accept="image/*"
-                                       class="w-full text-sm text-gray-500 dark:text-gray-400
-                                              file:mr-4 file:py-2 file:px-4
-                                              file:rounded-md file:border-0
-                                              file:text-sm file:font-semibold
-                                              file:bg-primary-50 file:text-primary-700
-                                              hover:file:bg-primary-100
-                                              dark:file:bg-primary-900 dark:file:text-primary-200">
-                                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                                    PNG, JPG, GIF up to 10MB
-                                </p>
-                            </div>
-                        </div>
+                        <x-admin.cover-upload />
 
                         <!-- Book Info -->
                         <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">

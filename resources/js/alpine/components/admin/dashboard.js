@@ -10,6 +10,7 @@
  */
 import Alpine from '@alpinejs/csp';
 import Chart from 'chart.js/auto';
+import { drawChart } from './dashboard-chart.js';
 const STATUS_BADGE_CLASSES = {
     operational: 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200',
     degraded: 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200',
@@ -240,14 +241,14 @@ Alpine.data('adminDashboard', () => ({
         }
         setText('ram-current', `${Number(ram.percentage ?? 0).toFixed(1)}%`);
         setText('ram-details', `${Number(ram.used ?? 0).toFixed(2)} GB / ${Number(ram.total ?? 0).toFixed(2)} GB`);
-        this._renderPercentChart('cpuHistory24hChart', 'CPU Usage %', cpu.history_24h ?? [],
-            'rgba(249,115,22,0.2)', 'rgba(249,115,22,1)');
-        this._renderPercentChart('ramHistory24hChart', 'RAM Usage %', ram.history_24h ?? [],
-            'rgba(6,182,212,0.2)', 'rgba(6,182,212,1)');
-        this._renderPercentChart('cpuHistory30dChart', 'CPU Usage %', cpu.history_30d ?? [],
-            'rgba(249,115,22,0.2)', 'rgba(249,115,22,1)');
-        this._renderPercentChart('ramHistory30dChart', 'RAM Usage %', ram.history_30d ?? [],
-            'rgba(6,182,212,0.2)', 'rgba(6,182,212,1)');
+        this._renderChart('cpuHistory24hChart', 'line', 'CPU Usage %', cpu.history_24h ?? [],
+            'rgba(249,115,22,0.2)', 'rgba(249,115,22,1)', true, true);
+        this._renderChart('ramHistory24hChart', 'line', 'RAM Usage %', ram.history_24h ?? [],
+            'rgba(6,182,212,0.2)', 'rgba(6,182,212,1)', true, true);
+        this._renderChart('cpuHistory30dChart', 'line', 'CPU Usage %', cpu.history_30d ?? [],
+            'rgba(249,115,22,0.2)', 'rgba(249,115,22,1)', true, true);
+        this._renderChart('ramHistory30dChart', 'line', 'RAM Usage %', ram.history_30d ?? [],
+            'rgba(6,182,212,0.2)', 'rgba(6,182,212,1)', true, true);
     },
     _renderRecentActivity(activities) {
         const widget = this._swapWidget('recent-activity');
@@ -390,59 +391,11 @@ Alpine.data('adminDashboard', () => ({
             this._charts = this._charts.filter(c => c !== existing);
         }
     },
-    _renderChart(canvasId, type, label, data, backgroundColor, borderColor, fill) {
+    _renderChart(canvasId, type, label, data, backgroundColor, borderColor, fill, percent = false) {
         const canvas = document.getElementById(canvasId);
         if (!canvas || !Array.isArray(data) || data.length === 0) return;
         this._destroyChart(canvasId);
-        const chart = new Chart(canvas, {
-            type,
-            data: {
-                labels: data.map(item => item.time),
-                datasets: [{
-                    label,
-                    data: data.map(item => item.count),
-                    backgroundColor,
-                    borderColor,
-                    borderWidth: type === 'bar' ? 1 : 2,
-                    fill,
-                    tension: 0.4,
-                }],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-                plugins: { legend: { display: false } },
-            },
-        });
-        this._charts.push(chart);
-    },
-    _renderPercentChart(canvasId, label, data, backgroundColor, borderColor) {
-        const canvas = document.getElementById(canvasId);
-        if (!canvas || !Array.isArray(data) || data.length === 0) return;
-        this._destroyChart(canvasId);
-        const chart = new Chart(canvas, {
-            type: 'line',
-            data: {
-                labels: data.map(item => item.time),
-                datasets: [{
-                    label,
-                    data: data.map(item => item.value),
-                    backgroundColor,
-                    borderColor,
-                    borderWidth: 2,
-                    fill: true,
-                    tension: 0.4,
-                }],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                scales: { y: { beginAtZero: true, max: 100, ticks: { callback: value => value + '%' } } },
-                plugins: { legend: { display: false } },
-            },
-        });
-        this._charts.push(chart);
+        this._charts.push(drawChart(Chart, canvas, type, label, data, backgroundColor, borderColor, fill, percent));
     },
     _destroyCharts() {
         this._charts.forEach(chart => chart.destroy());

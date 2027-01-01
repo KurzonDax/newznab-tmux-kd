@@ -3,31 +3,6 @@
 @section('content')
 <div x-data="adminReleaseReports">
     <div class="space-y-6">
-    <!-- Flash Messages -->
-    @if(session('success'))
-        <div x-data="dismissible" x-show="show" class="mb-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4 flex items-center justify-between">
-            <div class="flex items-center">
-                <i class="fas fa-check-circle text-green-600 dark:text-green-400 mr-3 text-xl"></i>
-                <p class="text-sm text-green-800 dark:text-green-200 font-medium">{{ session('success') }}</p>
-            </div>
-            <button @click="dismiss()" class="text-green-600 dark:text-green-400 hover:text-green-800 dark:hover:text-green-200">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div x-data="dismissible" x-show="show" class="mb-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 flex items-center justify-between">
-            <div class="flex items-center">
-                <i class="fas fa-exclamation-circle text-red-600 dark:text-red-400 mr-3 text-xl"></i>
-                <p class="text-sm text-red-800 dark:text-red-200 font-medium">{{ session('error') }}</p>
-            </div>
-            <button @click="dismiss()" class="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-    @endif
-
     <x-admin.card>
         <x-admin.page-header :title="$title" icon="fas fa-flag" subtitle="Manage release reports submitted by users.">
             <x-slot:actions>
@@ -80,14 +55,14 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-3">
-                        <select name="action" class="text-sm border-gray-300 dark:border-gray-600 rounded-lg focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-200">
+                        <x-select width="compact" name="action">
                             <option value="">Bulk Actions</option>
                             <option value="reviewed">Mark as Reviewed</option>
                             <option value="resolve">Mark as Resolved</option>
                             <option value="dismiss">Dismiss Selected</option>
                             <option value="revert">Revert to Reviewed</option>
                             <option value="delete">Delete Releases & Resolve</option>
-                        </select>
+                        </x-select>
                         <x-admin.button type="submit" icon="fas fa-check">Apply</x-admin.button>
                     </div>
                 </x-admin.action-bar>
@@ -233,43 +208,33 @@
                                             </form>
                                         @endif
 
-                                        @if($report->status === 'pending')
-                                            <!-- Mark as Reviewed Button -->
-                                            <form method="POST" action="{{ route('admin.release-reports.update-status', $report->id) }}" class="inline">
-                                                @csrf
-                                                <input type="hidden" name="status" value="reviewed">
-                                                <x-button type="submit"
-                                                        size="sm"
-                                                        icon="fas fa-eye"
-                                                        title="Mark as Reviewed">
-                                                    Reviewed
-                                                </x-button>
-                                            </form>
-
-                                            <!-- Dismiss Button -->
-                                            <form method="POST" action="{{ route('admin.release-reports.dismiss', $report->id) }}" class="inline">
-                                                @csrf
-                                                <x-button type="submit"
-                                                        variant="secondary"
-                                                        size="sm"
-                                                        icon="fas fa-ban"
-                                                        title="Dismiss Report">
-                                                    Dismiss
-                                                </x-button>
-                                            </form>
-                                        @elseif($report->status === 'reviewed')
-                                            <!-- Mark as Resolved Button -->
-                                            <form method="POST" action="{{ route('admin.release-reports.update-status', $report->id) }}" class="inline">
-                                                @csrf
-                                                <input type="hidden" name="status" value="resolved">
-                                                <x-button type="submit"
-                                                        variant="success"
-                                                        size="sm"
-                                                        icon="fas fa-check"
-                                                        title="Mark as Resolved">
-                                                    Resolve
-                                                </x-button>
-                                            </form>
+                                        @if(in_array($report->status, ['pending', 'reviewed'], true))
+                                            @if($report->status === 'pending')
+                                                <!-- Mark as Reviewed Button -->
+                                                <form method="POST" action="{{ route('admin.release-reports.update-status', $report->id) }}" class="inline">
+                                                    @csrf
+                                                    <input type="hidden" name="status" value="reviewed">
+                                                    <x-button type="submit"
+                                                            size="sm"
+                                                            icon="fas fa-eye"
+                                                            title="Mark as Reviewed">
+                                                        Reviewed
+                                                    </x-button>
+                                                </form>
+                                            @else
+                                                <!-- Mark as Resolved Button -->
+                                                <form method="POST" action="{{ route('admin.release-reports.update-status', $report->id) }}" class="inline">
+                                                    @csrf
+                                                    <input type="hidden" name="status" value="resolved">
+                                                    <x-button type="submit"
+                                                            variant="success"
+                                                            size="sm"
+                                                            icon="fas fa-check"
+                                                            title="Mark as Resolved">
+                                                        Resolve
+                                                    </x-button>
+                                                </form>
+                                            @endif
 
                                             <!-- Dismiss Button -->
                                             <form method="POST" action="{{ route('admin.release-reports.dismiss', $report->id) }}" class="inline">
@@ -332,13 +297,9 @@
             </x-admin.data-table>
 
             <!-- Pagination -->
-            <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
-                {{ $reportsList->appends(['status' => $status])->links() }}
-            </div>
+            <x-admin.pagination :paginator="$reportsList->appends(['status' => $status])" />
         @else
-            <div class="px-6 py-12 text-center">
-                <i class="fas fa-flag text-gray-300 dark:text-gray-600 text-6xl mb-4"></i>
-                <h3 class="text-xl font-medium text-gray-700 dark:text-gray-300 mb-2">No Reports Found</h3>
+            <x-admin.empty-state icon="fas fa-flag" title="No Reports Found">
                 <p class="text-gray-500 dark:text-gray-400">
                     @if($status !== 'all')
                         No {{ $status }} reports at this time.
@@ -347,35 +308,13 @@
                         No release reports have been submitted yet.
                     @endif
                 </p>
-            </div>
+            </x-admin.empty-state>
         @endif
     </x-admin.card>
     </div>
 
 <!-- Report Description Modal -->
-<div id="reportDescriptionModal"
-     x-cloak
-     x-show="descModalOpen"
-     @keydown.escape.window="closeDescription()"
-     class="fixed inset-0 z-50 overflow-y-auto">
-    <!-- Backdrop -->
-    <div class="report-desc-modal-backdrop fixed inset-0 transition-opacity bg-gray-500/75 dark:bg-gray-900/75"
-         @click="closeDescription()"></div>
-
-    <!-- Modal panel container -->
-    <div class="fixed inset-0 z-10 overflow-y-auto" @click.self="closeDescription()">
-        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
-            <!-- Modal Content -->
-            <div class="relative w-full max-w-lg p-6 overflow-hidden text-left align-middle transition-all transform bg-white dark:bg-gray-800 shadow-xl rounded-lg">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                    <i class="fas fa-comment-dots text-primary-500 mr-2"></i>Report Details
-                </h3>
-                <button type="button" class="report-desc-modal-close text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" @click="closeDescription()">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-
+<x-admin.dialog-shell id="reportDescriptionModal" show="descModalOpen" close="closeDescription" width="lg" icon="fas fa-comment-dots text-primary-500" title="Report Details">
             <div class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Reason</label>
@@ -396,47 +335,22 @@
                     Close
                 </x-button>
             </div>
-            </div>
-        </div>
-    </div>
-</div>
+</x-admin.dialog-shell>
 
 <!-- Report Response Modal -->
-<div id="reportResponseModal"
-     x-cloak
-     x-show="responseModalOpen"
-     @keydown.escape.window="closeResponse()"
-     class="fixed inset-0 z-50 overflow-y-auto">
-    <!-- Backdrop -->
-    <div class="response-modal-backdrop fixed inset-0 transition-opacity bg-gray-500/75 dark:bg-gray-900/75"
-         @click="closeResponse()"></div>
-
-    <!-- Modal panel container -->
-    <div class="fixed inset-0 z-10 overflow-y-auto" @click.self="closeResponse()">
-        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
-            <!-- Modal Content -->
-            <div class="relative w-full max-w-2xl p-6 overflow-hidden text-left align-middle transition-all transform bg-white dark:bg-gray-800 shadow-xl rounded-lg">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                    <i class="fas fa-reply text-indigo-500 mr-2"></i>Staff Response
-                </h3>
-                <button type="button" class="response-modal-close text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" @click="closeResponse()">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-
+<x-admin.dialog-shell id="reportResponseModal" show="responseModalOpen" close="closeResponse" width="2xl" icon="fas fa-reply text-indigo-500" title="Staff Response">
             <form id="reportResponseForm" x-ref="responseForm" method="POST" action="" @submit.prevent="submitResponse()">
                 @csrf
                 <div class="space-y-4">
                     <div>
-                        <label for="reportResponseText" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Response</label>
-                        <textarea id="reportResponseText"
-                                  name="response"
-                                  rows="7"
-                                  maxlength="2000"
-                                  x-model="responseContent"
-                                  class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 focus:border-indigo-500 focus:ring-indigo-500"
-                                  placeholder="Write the staff response shown on the release details page..."></textarea>
+                        <x-label for="reportResponseText">Response</x-label>
+                        <x-textarea id="reportResponseText"
+                                    name="response"
+                                    rows="7"
+                                    maxlength="2000"
+                                    x-model="responseContent"
+                                    class="w-full"
+                                    placeholder="Write the staff response shown on the release details page..."></x-textarea>
                         <div class="mt-1 flex justify-between text-xs text-gray-500 dark:text-gray-400">
                             <span>Leave blank and save to clear the response.</span>
                             <span><span x-text="responseCharCount()"></span>/2000</span>
@@ -465,35 +379,10 @@
                     </x-button>
                 </div>
             </form>
-            </div>
-        </div>
-    </div>
-</div>
+</x-admin.dialog-shell>
 
 <!-- Revert Confirmation Modal -->
-<div id="revertConfirmModal"
-     x-cloak
-     x-show="revertModalOpen"
-     @keydown.escape.window="closeRevert()"
-     class="fixed inset-0 z-50 overflow-y-auto">
-    <!-- Backdrop -->
-    <div class="revert-modal-backdrop fixed inset-0 transition-opacity bg-gray-500/75 dark:bg-gray-900/75"
-         @click="closeRevert()"></div>
-
-    <!-- Modal panel container -->
-    <div class="fixed inset-0 z-10 overflow-y-auto" @click.self="closeRevert()">
-        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
-            <!-- Modal Content -->
-            <div class="relative w-full max-w-md p-6 overflow-hidden text-left align-middle transition-all transform bg-white dark:bg-gray-800 shadow-xl rounded-lg">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                    <i class="fas fa-undo text-orange-500 mr-2"></i>Confirm Revert
-                </h3>
-                <button type="button" class="revert-modal-close text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" @click="closeRevert()">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-
+<x-admin.dialog-shell id="revertConfirmModal" show="revertModalOpen" close="closeRevert" width="md" icon="fas fa-undo text-orange-500" title="Confirm Revert">
             <div class="mb-6">
                 <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
                     Are you sure you want to revert this <span id="revertReportStatus" x-text="revertStatus" class="font-semibold text-orange-600 dark:text-orange-400"></span> report back to <span class="font-semibold text-primary-600 dark:text-primary-400">Reviewed</span> status?
@@ -514,9 +403,6 @@
                     </button>
                 </div>
             </form>
-            </div>
-        </div>
-    </div>
-</div>
+</x-admin.dialog-shell>
 </div>
 @endsection

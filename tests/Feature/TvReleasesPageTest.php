@@ -268,6 +268,24 @@ final class TvReleasesPageTest extends TestCase
         $this->assertSame(16, substr_count((string) $response->getContent(), '<tr data-release-row'), 'the page still holds every release');
     }
 
+    public function test_the_first_chip_on_the_page_is_chip_base_and_a_hidden_batch_row_marks_no_parts(): void
+    {
+        foreach (range(1, 6) as $index) {
+            $this->tv('Batch '.$index, ['videos_id' => 11, 'nfostatus' => 1, 'postdate' => '2026-09-20 1'.$index.':00:00']);
+        }
+
+        $response = $this->page('/tv')->assertOk();
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'data-part="chip base"'), 'only one chip is the chip base');
+        $this->assertStringContainsString('data-part="chip base"', $this->rowOf($response, 'Batch 6'), 'the first row holds the first chip');
+        $this->assertStringContainsString('data-part="NFO chip"', $this->rowOf($response, 'Batch 5'), 'a later visible row names its chips by kind');
+        foreach (['Batch 3', 'Batch 2', 'Batch 1'] as $name) {
+            $row = $this->rowOf($response, $name);
+            $this->assertStringContainsString(' hidden', $this->openingTag($response, $name), $name);
+            $this->assertStringContainsString('nfo-badge', $row, $name.' still has its chip');
+            $this->assertStringNotContainsString('data-part', $row, $name.' starts hidden and marks no parts');
+        }
+    }
+
     public function test_chips_follow_the_completion_bands_and_what_each_release_has(): void
     {
         $this->tv('Complete release', ['completion' => 100]);

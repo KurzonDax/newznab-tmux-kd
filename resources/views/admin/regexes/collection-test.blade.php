@@ -3,64 +3,38 @@
 @section('content')
 <div class="space-y-6">
     <x-admin.card>
-        <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-flask mr-2"></i>{{ $title ?? 'Collection Regex Test' }}
-                </h1>
+        <x-admin.page-header :title="$title ?? 'Collection Regex Test'" icon="fas fa-flask">
+            <x-slot:actions>
                 <x-button-link href="{{ url('/admin/collection_regexes-list') }}" variant="muted" icon="fas fa-arrow-left">Back to List</x-button-link>
-            </div>
-        </div>
+            </x-slot:actions>
+        </x-admin.page-header>
 
-        <!-- Info Alert -->
-        <div class="px-6 py-4 bg-primary-50 border-b border-primary-100">
-            <div class="flex">
-                <i class="fas fa-info-circle text-primary-500 text-xl mr-3"></i>
-                <p class="text-sm text-primary-700">
-                    Test your collection regex patterns against actual binary data from your database.
-                </p>
-            </div>
-        </div>
+        <x-admin.info-alert>
+            Test your collection regex patterns against actual binary data from your database.
+        </x-admin.info-alert>
 
         <!-- Test Form -->
         <form method="GET" action="{{ url('/admin/collection_regexes-test') }}" class="px-6 py-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <!-- Group Field -->
                 <div>
-                    <label for="group" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Group: <span class="text-red-500">*</span>
-                    </label>
-                    @error('group')
-                        <p class="text-sm text-red-600 dark:text-red-400" role="alert">{{ $message }}</p>
-                    @enderror
-                    <input type="text"
-                           id="group"
-                           name="group"
-                           class="bg-white text-gray-900 dark:bg-gray-700 dark:text-gray-200 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                           value="{{ is_scalar(old('group', $group)) ? old('group', $group) : '' }}"
-                           placeholder="alt.binaries.teevee"
-                           required>
-                    <p class="mt-2 text-sm text-gray-500">
-                        Enter a newsgroup name to test against
-                    </p>
+                    @include('admin.regexes.test-group-field')
                 </div>
 
                 <!-- Limit Field -->
                 <div>
-                    <label for="limit" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <x-label for="limit">
                         Limit:
-                    </label>
+                    </x-label>
                     @error('limit')
                         <p class="text-sm text-red-600 dark:text-red-400" role="alert">{{ $message }}</p>
                     @enderror
-                    <input type="number"
-                           id="limit"
-                           name="limit"
-                           class="bg-white text-gray-900 dark:bg-gray-700 dark:text-gray-200 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                           value="{{ is_scalar(old('limit', $limit)) ? old('limit', $limit) : '' }}"
-                           min="1"
-                           max="1000">
+                    <x-input type="number"
+                             id="limit"
+                             name="limit"
+                             :value="is_scalar(old('limit', $limit)) ? old('limit', $limit) : ''"
+                             min="1"
+                             max="1000" />
                     <p class="mt-2 text-sm text-gray-500">
                         Number of binaries to test (max 1000)
                     </p>
@@ -68,23 +42,7 @@
             </div>
 
             <!-- Regex Field -->
-            <div class="mb-6">
-                <label for="regex" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Regex: <span class="text-red-500">*</span>
-                </label>
-                    @error('regex')
-                        <p class="text-sm text-red-600 dark:text-red-400" role="alert">{{ $message }}</p>
-                    @enderror
-                <textarea id="regex"
-                          name="regex"
-                          class="bg-white text-gray-900 dark:bg-gray-700 dark:text-gray-200 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 font-mono text-sm"
-                          rows="4"
-                          required
-                          placeholder="/^(?P<name>.*?)([\. ]S\d{1,3}[\. ]?E\d{1,3})/i">{{ is_string(old('regex', $regex)) ? old('regex', $regex) : '' }}</textarea>
-                <p class="mt-2 text-sm text-gray-500">
-                    Enter the regex pattern to test. Include delimiters and flags.
-                </p>
-            </div>
+            @include('admin.regexes.test-regex-field')
 
             <!-- Submit Button -->
             <x-button type="submit" icon="fas fa-play">Test Regex</x-button>
@@ -99,16 +57,12 @@
 
                 <p class="mb-4 text-gray-700 dark:text-gray-300">{{ $summary['tested'] }} binaries tested; {{ $summary['matched'] }} matched</p>
                 @if(count($data) > 0)
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                            <thead class="bg-gray-50">
-                                <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-24">Binary ID</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Subject</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-64">Match</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                    <x-admin.data-table>
+                        <x-slot:head>
+                            <x-admin.th class="w-24">Binary ID</x-admin.th>
+                            <x-admin.th>Subject</x-admin.th>
+                            <x-admin.th class="w-64">Match</x-admin.th>
+                        </x-slot:head>
                                 @foreach($data as $row)
                                     <tr class="hover:bg-gray-50">
                                         <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900 dark:text-gray-100">
@@ -137,9 +91,7 @@
                                         </td>
                                     </tr>
                                 @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                    </x-admin.data-table>
 
                 @else
                     <!-- No Results Warning -->

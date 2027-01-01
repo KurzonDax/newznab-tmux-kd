@@ -4,16 +4,13 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-edit mr-2"></i>{{ $title }}
-                </h1>
+        <x-admin.page-header :title="$title" icon="fas fa-edit">
+            <x-slot:actions>
                 <x-button-link href="{{ route('admin.show-list') }}" variant="secondary" icon="fas fa-arrow-left">
                     Back to List
                 </x-button-link>
-            </div>
-        </div>
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <!-- Edit Form -->
         <div class="p-6">
@@ -27,9 +24,9 @@
                     <div class="space-y-6">
                         <!-- Title -->
                         <div>
-                            <label for="title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="title">
                                 Title <span class="text-red-500">*</span>
-                            </label>
+                            </x-label>
                             <input type="text"
                                    id="title"
                                    name="title"
@@ -41,9 +38,9 @@
 
                         <!-- Type -->
                         <div>
-                            <label for="type" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="type">
                                 Type
-                            </label>
+                            </x-label>
                             <select id="type"
                                     name="type"
                                     disabled
@@ -57,9 +54,9 @@
 
                         <!-- Started Date -->
                         <div>
-                            <label for="started" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="started">
                                 Started Date
-                            </label>
+                            </x-label>
                             <input type="text"
                                    id="started"
                                    name="started"
@@ -70,9 +67,9 @@
 
                         <!-- Country -->
                         <div>
-                            <label for="countries_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="countries_id">
                                 Country Code
-                            </label>
+                            </x-label>
                             <input type="text"
                                    id="countries_id"
                                    name="countries_id"
@@ -85,48 +82,15 @@
                         <div class="bg-gray-50 dark:bg-gray-900 p-4 rounded-lg">
                             <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">External IDs</h3>
                             <div class="space-y-3">
-                                <div>
-                                    <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">TVDB ID</label>
-                                    <input type="text"
-                                           value="{{ $show['tvdb'] ?? '—' }}"
-                                           readonly
-                                           class="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded bg-gray-100">
-                                </div>
-                                <div>
-                                    <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">IMDB ID</label>
-                                    <input type="text"
-                                           value="{{ $show['imdb'] ?? '—' }}"
-                                           readonly
-                                           class="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded bg-gray-100">
-                                </div>
-                                <div>
-                                    <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">TMDB ID</label>
-                                    <input type="text"
-                                           value="{{ $show['tmdb'] ?? '—' }}"
-                                           readonly
-                                           class="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded bg-gray-100">
-                                </div>
-                                <div>
-                                    <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Trakt ID</label>
-                                    <input type="text"
-                                           value="{{ $show['trakt'] ?? '—' }}"
-                                           readonly
-                                           class="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded bg-gray-100">
-                                </div>
-                                <div>
-                                    <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">TVMaze ID</label>
-                                    <input type="text"
-                                           value="{{ $show['tvmaze'] ?? '—' }}"
-                                           readonly
-                                           class="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded bg-gray-100">
-                                </div>
-                                <div>
-                                    <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">AniDB ID</label>
-                                    <input type="text"
-                                           value="{{ $show['anidb'] ?? '—' }}"
-                                           readonly
-                                           class="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded bg-gray-100">
-                                </div>
+                                @foreach(['TVDB ID' => 'tvdb', 'IMDB ID' => 'imdb', 'TMDB ID' => 'tmdb', 'Trakt ID' => 'trakt', 'TVMaze ID' => 'tvmaze', 'AniDB ID' => 'anidb'] as $idLabel => $idKey)
+                                    <div>
+                                        <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">{{ $idLabel }}</label>
+                                        <input type="text"
+                                               value="{{ $show[$idKey] ?? '—' }}"
+                                               readonly
+                                               class="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded bg-gray-100">
+                                    </div>
+                                @endforeach
                             </div>
                         </div>
                     </div>
@@ -135,9 +99,9 @@
                     <div class="space-y-6">
                         <!-- Cover Image -->
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <x-label>
                                 Cover Image
-                            </label>
+                            </x-label>
                             <div class="border border-gray-300 dark:border-gray-600 rounded-lg p-4 bg-gray-50 dark:bg-gray-900">
                                 @php($showCover = getImageAssetUrl('tvshows', (string) $show['id']))
                                 @if($showCover)
@@ -157,9 +121,9 @@
 
                         <!-- Summary -->
                         <div>
-                            <label for="summary" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="summary">
                                 Summary
-                            </label>
+                            </x-label>
                             <textarea id="summary"
                                       name="summary"
                                       rows="8"
@@ -169,9 +133,9 @@
 
                         <!-- Publisher -->
                         <div>
-                            <label for="publisher" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="publisher">
                                 Publisher
-                            </label>
+                            </x-label>
                             <input type="text"
                                    id="publisher"
                                    name="publisher"

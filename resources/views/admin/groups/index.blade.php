@@ -18,16 +18,10 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <!-- Info Alert -->
-        <div class="px-6 py-4 bg-primary-50 dark:bg-primary-900/20 border-b border-primary-100 dark:border-primary-900">
-            <div class="flex">
-                <i class="fas fa-info-circle text-primary-500 dark:text-primary-400 text-xl mr-3"></i>
-                <p class="text-sm text-primary-700 dark:text-primary-300">
-                    Below is a list of all usenet groups available to be indexed. Click 'Activate' to start indexing a group.
-                    Backfill works independently of active.
-                </p>
-            </div>
-        </div>
+        <x-admin.info-alert>
+            Below is a list of all usenet groups available to be indexed. Click 'Activate' to start indexing a group.
+            Backfill works independently of active.
+        </x-admin.info-alert>
 
         @php
             $searchTerm = $groupname ?? '';
@@ -336,117 +330,45 @@
     </div>
 
     <!-- Reset All Modal -->
-    <div x-show="resetAllOpen"
-     x-cloak
-     x-transition:enter="transition ease-out duration-200"
-     x-transition:enter-start="opacity-0"
-     x-transition:enter-end="opacity-100"
-     x-transition:leave="transition ease-in duration-150"
-     x-transition:leave-start="opacity-100"
-     x-transition:leave-end="opacity-0"
-     class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50">
-    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white dark:bg-gray-800"
-         @click.outside="handleAction('hide-reset-modal')">
-        <div class="mt-3">
-            <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">Confirm Reset All Groups</h3>
-            <p class="text-sm text-red-600 dark:text-red-400 mb-2">
-                <i class="fas fa-exclamation-triangle mr-2"></i>Are you sure you want to reset all groups?
-            </p>
-            <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                This will reset the article pointers for all groups back to their current state.
-            </p>
-            <div class="flex justify-end gap-3">
-                <x-button type="button"
-                        variant="muted"
-                        @click="handleAction('hide-reset-modal')">
-                    Cancel
-                </x-button>
-                <x-button type="button"
-                        variant="warning"
-                        @click="handleAction('reset-all')">
-                    Reset All
-                </x-button>
-            </div>
-        </div>
-    </div>
-</div>
+    <x-admin.confirm-dialog show="resetAllOpen"
+                            hide="hide-reset-modal"
+                            confirm="reset-all"
+                            title="Confirm Reset All Groups"
+                            variant="warning"
+                            label="Reset All">
+        <x-slot:warning>Are you sure you want to reset all groups?</x-slot:warning>
+        This will reset the article pointers for all groups back to their current state.
+    </x-admin.confirm-dialog>
 
-<!-- Purge All Modal -->
-<div x-show="purgeAllOpen"
-     x-cloak
-     x-transition:enter="transition ease-out duration-200"
-     x-transition:enter-start="opacity-0"
-     x-transition:enter-end="opacity-100"
-     x-transition:leave="transition ease-in duration-150"
-     x-transition:leave-start="opacity-100"
-     x-transition:leave-end="opacity-0"
-     class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50">
-    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white dark:bg-gray-800"
-         @click.outside="handleAction('hide-purge-modal')">
-        <div class="mt-3">
-            <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">Confirm Purge All Groups</h3>
-            <p class="text-sm text-red-600 dark:text-red-400 mb-2">
-                <i class="fas fa-exclamation-triangle mr-2"></i>Are you sure you want to purge all groups?
-            </p>
-            <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                This will delete all releases and binaries for all groups. This action cannot be undone!
-            </p>
-            <div class="flex justify-end gap-3">
-                <x-button type="button"
-                        variant="muted"
-                        @click="handleAction('hide-purge-modal')">
-                    Cancel
-                </x-button>
-                <x-button type="button"
-                        variant="danger"
-                        @click="handleAction('purge-all')">
-                    Purge All
-                </x-button>
-            </div>
-        </div>
-    </div>
-</div>
+    <!-- Purge All Modal -->
+    <x-admin.confirm-dialog show="purgeAllOpen"
+                            hide="hide-purge-modal"
+                            confirm="purge-all"
+                            title="Confirm Purge All Groups"
+                            variant="danger"
+                            label="Purge All">
+        <x-slot:warning>Are you sure you want to purge all groups?</x-slot:warning>
+        This will delete all releases and binaries for all groups. This action cannot be undone!
+    </x-admin.confirm-dialog>
 
-<!-- Reset Selected Modal -->
-<div x-show="resetSelectedOpen"
-     x-cloak
-     x-transition:enter="transition ease-out duration-200"
-     x-transition:enter-start="opacity-0"
-     x-transition:enter-end="opacity-100"
-     x-transition:leave="transition ease-in duration-150"
-     x-transition:leave-start="opacity-100"
-     x-transition:leave-end="opacity-0"
-     class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50">
-    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white dark:bg-gray-800"
-         @click.outside="handleAction('hide-reset-selected-modal')">
-        <div class="mt-3">
-            <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">Confirm Reset Selected Groups</h3>
-            <p class="text-sm text-orange-600 dark:text-orange-400 mb-2">
-                <i class="fas fa-exclamation-triangle mr-2"></i>Are you sure you want to reset <span x-text="selectedCount">0</span> selected group(s)?
-            </p>
-            <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                This will reset the article pointers for the selected groups back to their current state.
-            </p>
+    <!-- Reset Selected Modal -->
+    <x-admin.confirm-dialog show="resetSelectedOpen"
+                            hide="hide-reset-selected-modal"
+                            confirm="reset-selected"
+                            title="Confirm Reset Selected Groups"
+                            tone="orange"
+                            variant="warning"
+                            label="Reset Selected">
+        <x-slot:warning>Are you sure you want to reset <span x-text="selectedCount">0</span> selected group(s)?</x-slot:warning>
+        This will reset the article pointers for the selected groups back to their current state.
+        <x-slot:extra>
             <div class="max-h-32 overflow-y-auto mb-4 text-xs text-gray-500 dark:text-gray-400">
                 <template x-for="name in selectedGroupNames" :key="name">
                     <div x-text="name"></div>
                 </template>
             </div>
-            <div class="flex justify-end gap-3">
-                <x-button type="button"
-                        variant="muted"
-                        @click="handleAction('hide-reset-selected-modal')">
-                    Cancel
-                </x-button>
-                <x-button type="button"
-                        variant="warning"
-                        @click="handleAction('reset-selected')">
-                    Reset Selected
-                </x-button>
-            </div>
-        </div>
-    </div>
-</div>
+        </x-slot:extra>
+    </x-admin.confirm-dialog>
 </div>
 
 @endsection

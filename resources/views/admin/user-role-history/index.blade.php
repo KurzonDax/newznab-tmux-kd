@@ -2,66 +2,55 @@
 
 @section('content')
 <div class="space-y-6">
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
+    <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-history mr-2"></i>{{ $title }}
-                </h1>
-            </div>
-        </div>
+        <x-admin.page-header :title="$title" icon="fas fa-history" />
 
         <!-- Search Filters -->
         <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
             <form method="get" action="{{ url('admin/user-role-history') }}">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div>
-                        <label for="username" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Username</label>
-                        <input type="text"
-                               id="username"
-                               name="username"
-                               value="{{ $filters['username'] }}"
-                               placeholder="Filter by username"
-                               class="w-full px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-primary-500 dark:focus:border-primary-400">
+                        <x-label for="username">Username</x-label>
+                        <x-input type="text"
+                                 id="username"
+                                 name="username"
+                                 value="{{ $filters['username'] }}"
+                                 placeholder="Filter by username" />
                     </div>
                     <div>
-                        <label for="role_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Role</label>
-                        <select id="role_id"
-                                name="role_id"
-                                class="w-full px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-primary-500 dark:focus:border-primary-400">
+                        <x-label for="role_id">Role</x-label>
+                        <x-select id="role_id"
+                                  name="role_id">
                             <option value="">All Roles</option>
                             @foreach($roles as $roleId => $roleName)
-                                <option value="{{ $roleId }}" {{ $filters['role_id'] == $roleId ? 'selected' : '' }}>
+                                <option value="{{ $roleId }}" @selected($filters['role_id'] == $roleId)>
                                     {{ $roleName }}
                                 </option>
                             @endforeach
-                        </select>
+                        </x-select>
                     </div>
                     <div>
-                        <label for="change_reason" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Change Reason</label>
-                        <input type="text"
-                               id="change_reason"
-                               name="change_reason"
-                               value="{{ $filters['change_reason'] }}"
-                               placeholder="Filter by reason"
-                               class="w-full px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-primary-500 dark:focus:border-primary-400">
+                        <x-label for="change_reason">Change Reason</x-label>
+                        <x-input type="text"
+                                 id="change_reason"
+                                 name="change_reason"
+                                 value="{{ $filters['change_reason'] }}"
+                                 placeholder="Filter by reason" />
                     </div>
                     <div>
-                        <label for="date_from" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date From</label>
-                        <input type="date"
-                               id="date_from"
-                               name="date_from"
-                               value="{{ $filters['date_from'] }}"
-                               class="w-full px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-primary-500 dark:focus:border-primary-400">
+                        <x-label for="date_from">Date From</x-label>
+                        <x-input type="date"
+                                 id="date_from"
+                                 name="date_from"
+                                 value="{{ $filters['date_from'] }}" />
                     </div>
                     <div>
-                        <label for="date_to" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date To</label>
-                        <input type="date"
-                               id="date_to"
-                               name="date_to"
-                               value="{{ $filters['date_to'] }}"
-                               class="w-full px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-primary-500 dark:focus:border-primary-400">
+                        <x-label for="date_to">Date To</x-label>
+                        <x-input type="date"
+                                 id="date_to"
+                                 name="date_to"
+                                 value="{{ $filters['date_to'] }}" />
                     </div>
                     <div class="flex items-end">
                         <x-button type="submit" icon="fas fa-search" class="w-full">
@@ -106,49 +95,8 @@
                                     <span class="text-gray-500 dark:text-gray-400">User #{{ $record->user_id }}</span>
                                 @endif
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                                @if($record->oldRole)
-                                    <span class="px-2 py-1 text-xs font-medium rounded bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
-                                        {{ $record->oldRole->name }}
-                                    </span>
-                                @else
-                                    <span class="text-gray-400 dark:text-gray-500">-</span>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                                @if($record->newRole)
-                                    <span class="px-2 py-1 text-xs font-medium rounded bg-primary-200 dark:bg-primary-900 text-primary-800 dark:text-primary-200">
-                                        {{ $record->newRole->name }}
-                                    </span>
-                                @else
-                                    <span class="text-gray-400 dark:text-gray-500">-</span>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
-                                {{ $record->old_expiry_date ? formatDateTime($record->old_expiry_date) : '-' }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
-                                {{ $record->new_expiry_date ? formatDateTime($record->new_expiry_date) : '-' }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-center">
-                                @if($record->is_stacked)
-                                    <span class="px-2 py-1 text-xs font-medium rounded bg-green-200 dark:bg-green-900 text-green-800 dark:text-green-200">
-                                        Yes
-                                    </span>
-                                @else
-                                    <span class="text-gray-400 dark:text-gray-500">No</span>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">
-                                {{ $record->change_reason ?? '-' }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
-                                @if($record->changedByUser)
-                                    {{ $record->changedByUser->username }}
-                                @else
-                                    <span class="text-gray-400 dark:text-gray-500">System</span>
-                                @endif
-                            </td>
+                            @include('admin.user-role-history.role-cells')
+                            @include('admin.user-role-history.status-cells')
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                 <div class="flex gap-2">
                                     @if($record->user)
@@ -181,7 +129,7 @@
                 {{ $history->links() }}
             </div>
         @endif
-    </div>
+    </x-admin.card>
 </div>
 @endsection
 

@@ -4,30 +4,25 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-dragon mr-2"></i>{{ $title }}
-                </h1>
-                <div class="text-sm text-gray-600 dark:text-gray-400">
+        <x-admin.page-header :title="$title" icon="fas fa-dragon">
+            <x-slot:actions>
+                <span class="text-sm text-gray-600 dark:text-gray-400">
                     Total: {{ $anidblist->total() }} anime
-                </div>
-            </div>
-        </div>
+                </span>
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <!-- Search Form -->
         <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
             <form method="GET" action="{{ url('admin/anidb-list') }}" class="flex items-center space-x-4">
                 <div class="flex-1">
-                    <label for="animetitle" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <x-label for="animetitle">
                         Search Anime
-                    </label>
-                    <input type="text"
-                           id="animetitle"
-                           name="animetitle"
-                           value="{{ $animetitle }}"
-                           placeholder="Enter anime title..."
-                           class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                    </x-label>
+                    <x-input id="animetitle"
+                             name="animetitle"
+                             value="{{ $animetitle }}"
+                             placeholder="Enter anime title..." />
                 </div>
                 <div class="flex items-end space-x-2">
                     <x-button type="submit" icon="fas fa-search">Search</x-button>
@@ -54,10 +49,10 @@
                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @php
-                                    $hasCover = $anime->anidbid > 0 && (file_exists(storage_path('covers/anime/' . $anime->anidbid . '-cover.webp')) || file_exists(storage_path('covers/anime/' . $anime->anidbid . '-cover.jpg')));
+                                    $coverUrl = $anime->anidbid > 0 ? getImageAssetUrl('anime', $anime->anidbid . '-cover', null, [(string) $anime->anidbid]) : null;
                                 @endphp
-                                @if($hasCover)
-                                    <img src="{{ getImageAssetUrl('anime', $anime->anidbid . '-cover', url('/covers/anime/no-cover.jpg'), [(string) $anime->anidbid]) }}"
+                                @if($coverUrl)
+                                    <img src="{{ $coverUrl }}"
                                          alt="{{ $anime->title }}"
                                          class="h-16 w-12 object-cover rounded shadow"
                                          loading="lazy">

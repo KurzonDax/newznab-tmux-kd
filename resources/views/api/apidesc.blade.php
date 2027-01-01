@@ -15,17 +15,7 @@
             403 for suspended accounts, 404 for missing functions/items, and 429 for request or download limits.
         </p>
         @auth
-            <div class="surface-panel-alt rounded-lg p-6 mb-6 border">
-                <h4 class="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100 dark:text-white flex items-center">
-                    <i class="fa fa-key mr-2 text-gray-600 dark:text-gray-400"></i>Your API Credentials
-                </h4>
-                <div class="flex rounded-md shadow-sm" x-data="copyToClipboard()">
-                    <x-input type="text" class="min-w-0 flex-1 rounded-l-md border-gray-300 dark:border-gray-600 font-mono text-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:border-gray-500 dark:text-white" value="apikey={{ auth()->user()->api_token }}" readonly id="apikeyInput" />
-                    <button class="inline-flex items-center px-4 py-2 border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-md bg-(--surface-card) dark:bg-(--surface-panel-alt-dark) text-gray-700 dark:text-gray-200 hover:bg-(--public-surface-hover) dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:border-gray-500" type="button" @click="copy('apikeyInput')" title="Copy to clipboard" :class="copied ? 'text-green-600' : ''">
-                        <i class="fa" :class="copied ? 'fa-check' : 'fa-copy'"></i>
-                    </button>
-                </div>
-            </div>
+            @include('api.credentials', ['param' => 'apikey'])
         @endauth
         <h4 class="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100 dark:text-white flex items-center">
             <i class="fa fa-plug mr-2 text-gray-600 dark:text-gray-400"></i>Available Functions
@@ -53,10 +43,7 @@
                             </div>
                         </td>
                         <td class="px-6 py-4">
-                            <a href="{{ url('/api/v1/api?t=caps') }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                                <i class="fa fa-external-link-alt mr-1"></i>
-                                <code class="text-primary-700 dark:text-primary-400">?t=caps</code>
-                            </a>
+                            <x-api-example-link :href="url('/api/v1/api?t=caps')">?t=caps</x-api-example-link>
                         </td>
                     </tr>
                     <tr class="hover:bg-(--public-surface-hover) dark:bg-(--surface-body-dark) dark:hover:bg-(--public-surface-hover-dark)">
@@ -76,14 +63,8 @@
                         <td class="px-6 py-4">
                             <div class="flex flex-col gap-2">
                                 @auth
-                                <a href="{{ url('/api/v1/api?t=search&q=linux&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                                    <i class="fa fa-external-link-alt mr-1"></i>
-                                    <code class="text-primary-700 dark:text-primary-400">?t=search&amp;q=linux</code>
-                                </a>
-                                <a href="{{ url('/api/v1/api?t=search&cat=' . $catClass::GAME_ROOT . ',' . $catClass::MOVIE_ROOT . '&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                                    <i class="fa fa-external-link-alt mr-1"></i>
-                                    <code class="text-primary-700 dark:text-primary-400">?t=search&amp;cat={{ $catClass::GAME_ROOT }},{{ $catClass::MOVIE_ROOT }}</code>
-                                </a>
+                                <x-api-example-link :href="url('/api/v1/api?t=search&q=linux&apikey=' . auth()->user()->api_token)">?t=search&amp;q=linux</x-api-example-link>
+                                <x-api-example-link :href="url('/api/v1/api?t=search&cat=' . $catClass::GAME_ROOT . ',' . $catClass::MOVIE_ROOT . '&apikey=' . auth()->user()->api_token)">?t=search&amp;cat={{ $catClass::GAME_ROOT }},{{ $catClass::MOVIE_ROOT }}</x-api-example-link>
                                 @else
                                 <span class="inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-xs font-medium text-gray-600 dark:text-gray-400 bg-(--surface-panel-alt) dark:bg-(--surface-panel-alt-dark)">
                                     <code>?t=search&amp;q=linux</code>
@@ -101,24 +82,11 @@
                             <span class="text-gray-700 dark:text-gray-300">
                                 Returns a list of NZBs matching a query, category, or TV ID. Filter by season, episode, or various database IDs.
                             </span>
-                            <div class="mt-2">
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800 dark:bg-primary-900/50 dark:text-primary-200">ID OPTIONS</span>
-                                <div class="mt-1 ml-2 text-sm text-gray-700 dark:text-gray-300">
-                                    <code class="px-1.5 py-0.5 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-xs text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">rid=25056</code> - TVRage<br>
-                                    <code class="px-1.5 py-0.5 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-xs text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">tvdbid=153021</code> - TVDB<br>
-                                    <code class="px-1.5 py-0.5 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-xs text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">traktid=1393</code> - Trakt<br>
-                                    <code class="px-1.5 py-0.5 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-xs text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">tvmazeid=73</code> - TVMaze<br>
-                                    <code class="px-1.5 py-0.5 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-xs text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">imdbid=1520211</code> - IMDB<br>
-                                    <code class="px-1.5 py-0.5 bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) rounded text-xs text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">tmdbid=1402</code> - TMDB
-                                </div>
-                            </div>
+                            @include('api.tv-id-options')
                         </td>
                         <td class="px-6 py-4">
                             @auth
-                            <a href="{{ url('/api/v1/api?t=tvsearch&q=law%20and%20order&season=7&ep=12&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                                <i class="fa fa-external-link-alt mr-1"></i>
-                                <code class="text-primary-700 dark:text-primary-400">?t=tvsearch&amp;q=law and order&amp;season=7&amp;ep=12</code>
-                            </a>
+                            <x-api-example-link :href="url('/api/v1/api?t=tvsearch&q=law%20and%20order&season=7&ep=12&apikey=' . auth()->user()->api_token)">?t=tvsearch&amp;q=law and order&amp;season=7&amp;ep=12</x-api-example-link>
                             @else
                             <span class="inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-xs font-medium text-gray-600 dark:text-gray-400 bg-(--surface-panel-alt) dark:bg-(--surface-panel-alt-dark)">
                                 <code>?t=tvsearch&amp;q=law and order&amp;season=7&amp;ep=12</code>
@@ -141,10 +109,7 @@
                         </td>
                         <td class="px-6 py-4">
                             @auth
-                            <a href="{{ url('/api/v1/api?t=movie&imdbid=1418646&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                                <i class="fa fa-external-link-alt mr-1"></i>
-                                <code class="text-primary-700 dark:text-primary-400">?t=movie&amp;imdbid=1418646</code>
-                            </a>
+                            <x-api-example-link :href="url('/api/v1/api?t=movie&imdbid=1418646&apikey=' . auth()->user()->api_token)">?t=movie&amp;imdbid=1418646</x-api-example-link>
                             @else
                             <span class="inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-xs font-medium text-gray-600 dark:text-gray-400 bg-(--surface-panel-alt) dark:bg-(--surface-panel-alt-dark)">
                                 <code>?t=movie&amp;imdbid=1418646</code>
@@ -168,10 +133,7 @@
                         </td>
                         <td class="px-6 py-4">
                             @auth
-                            <a href="{{ url('/api/v1/api?t=music&q=' . rawurlencode('pink floyd') . '&cat=' . $catClass::MUSIC_ROOT . '&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                                <i class="fa fa-external-link-alt mr-1"></i>
-                                <code class="text-primary-700 dark:text-primary-400">?t=music&amp;q=…&amp;cat={{ $catClass::MUSIC_ROOT }}</code>
-                            </a>
+                            <x-api-example-link :href="url('/api/v1/api?t=music&q=' . rawurlencode('pink floyd') . '&cat=' . $catClass::MUSIC_ROOT . '&apikey=' . auth()->user()->api_token)">?t=music&amp;q=…&amp;cat={{ $catClass::MUSIC_ROOT }}</x-api-example-link>
                             @else
                             <span class="inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-xs font-medium text-gray-600 dark:text-gray-400 bg-(--surface-panel-alt) dark:bg-(--surface-panel-alt-dark)">
                                 <code>?t=music&amp;q=&lt;artist or title&gt;&amp;cat={{ $catClass::MUSIC_ROOT }}</code>
@@ -195,10 +157,7 @@
                         </td>
                         <td class="px-6 py-4">
                             @auth
-                            <a href="{{ url('/api/v1/api?t=book&q=' . rawurlencode('science fiction') . '&cat=' . $catClass::BOOKS_ROOT . '&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                                <i class="fa fa-external-link-alt mr-1"></i>
-                                <code class="text-primary-700 dark:text-primary-400">?t=book&amp;q=…&amp;cat={{ $catClass::BOOKS_ROOT }}</code>
-                            </a>
+                            <x-api-example-link :href="url('/api/v1/api?t=book&q=' . rawurlencode('science fiction') . '&cat=' . $catClass::BOOKS_ROOT . '&apikey=' . auth()->user()->api_token)">?t=book&amp;q=…&amp;cat={{ $catClass::BOOKS_ROOT }}</x-api-example-link>
                             @else
                             <span class="inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-xs font-medium text-gray-600 dark:text-gray-400 bg-(--surface-panel-alt) dark:bg-(--surface-panel-alt-dark)">
                                 <code>?t=book&amp;q=&lt;author or title&gt;&amp;cat={{ $catClass::BOOKS_ROOT }}</code>
@@ -217,14 +176,8 @@
                         <td class="px-6 py-4">
                             <div class="flex flex-col gap-2">
                                 @auth
-                                <a href="{{ url('/api/v1/api?t=anime&q=' . rawurlencode('attack on titan') . '&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                                    <i class="fa fa-external-link-alt mr-1"></i>
-                                    <code class="text-primary-700 dark:text-primary-400">?t=anime&amp;q=attack on titan</code>
-                                </a>
-                                <a href="{{ url('/api/v1/api?t=anime&anilistid=21&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                                    <i class="fa fa-external-link-alt mr-1"></i>
-                                    <code class="text-primary-700 dark:text-primary-400">?t=anime&amp;anilistid=21</code>
-                                </a>
+                                <x-api-example-link :href="url('/api/v1/api?t=anime&q=' . rawurlencode('attack on titan') . '&apikey=' . auth()->user()->api_token)">?t=anime&amp;q=attack on titan</x-api-example-link>
+                                <x-api-example-link :href="url('/api/v1/api?t=anime&anilistid=21&apikey=' . auth()->user()->api_token)">?t=anime&amp;anilistid=21</x-api-example-link>
                                 @else
                                 <span class="inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-xs font-medium text-gray-600 dark:text-gray-400 bg-(--surface-panel-alt) dark:bg-(--surface-panel-alt-dark)">
                                     <code>?t=anime&amp;q=&lt;title&gt;</code>
@@ -241,10 +194,7 @@
                         <td class="px-6 py-4"><span class="text-gray-700 dark:text-gray-300">Returns detailed information about an NZB.</span></td>
                         <td class="px-6 py-4">
                             @auth
-                            <a href="{{ url('/api/v1/api?t=details&id=9ca52909ba9b9e5e6758d815fef4ecda&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                                <i class="fa fa-external-link-alt mr-1"></i>
-                                <code class="text-primary-700 dark:text-primary-400">?t=details&amp;id=9ca52909ba9b9e5e6758d815fef4ecda</code>
-                            </a>
+                            <x-api-example-link :href="url('/api/v1/api?t=details&id=9ca52909ba9b9e5e6758d815fef4ecda&apikey=' . auth()->user()->api_token)">?t=details&amp;id=9ca52909ba9b9e5e6758d815fef4ecda</x-api-example-link>
                             @else
                             <span class="inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-xs font-medium text-gray-600 dark:text-gray-400 bg-(--surface-panel-alt) dark:bg-(--surface-panel-alt-dark)">
                                 <code>?t=details&amp;id=&lt;guid&gt;</code>
@@ -261,10 +211,7 @@
                         </td>
                         <td class="px-6 py-4">
                             @auth
-                            <a href="{{ url('/api/v1/api?t=info&id=9ca52909ba9b9e5e6758d815fef4ecda&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                                <i class="fa fa-external-link-alt mr-1"></i>
-                                <code class="text-primary-700 dark:text-primary-400">?t=info&amp;id=9ca52909ba9b9e5e6758d815fef4ecda</code>
-                            </a>
+                            <x-api-example-link :href="url('/api/v1/api?t=info&id=9ca52909ba9b9e5e6758d815fef4ecda&apikey=' . auth()->user()->api_token)">?t=info&amp;id=9ca52909ba9b9e5e6758d815fef4ecda</x-api-example-link>
                             @else
                             <span class="inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-xs font-medium text-gray-600 dark:text-gray-400 bg-(--surface-panel-alt) dark:bg-(--surface-panel-alt-dark)">
                                 <code>?t=info&amp;id=&lt;guid&gt;</code>
@@ -277,10 +224,7 @@
                         <td class="px-6 py-4"><span class="text-gray-700 dark:text-gray-300">Downloads the NZB file associated with an ID.</span></td>
                         <td class="px-6 py-4">
                             @auth
-                            <a href="{{ url('/api/v1/api?t=get&id=9ca52909ba9b9e5e6758d815fef4ecda&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                                <i class="fa fa-external-link-alt mr-1"></i>
-                                <code class="text-primary-700 dark:text-primary-400">?t=get&amp;id=9ca52909ba9b9e5e6758d815fef4ecda</code>
-                            </a>
+                            <x-api-example-link :href="url('/api/v1/api?t=get&id=9ca52909ba9b9e5e6758d815fef4ecda&apikey=' . auth()->user()->api_token)">?t=get&amp;id=9ca52909ba9b9e5e6758d815fef4ecda</x-api-example-link>
                             @else
                             <span class="inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-xs font-medium text-gray-600 dark:text-gray-400 bg-(--surface-panel-alt) dark:bg-(--surface-panel-alt-dark)">
                                 <code>?t=get&amp;id=&lt;guid&gt;</code>
@@ -303,18 +247,9 @@
                 <h5 class="text-base font-semibold mb-2 text-gray-900 dark:text-gray-100 dark:text-white">Sort request examples</h5>
                 <div class="flex flex-col gap-2">
                     @auth
-                        <a href="{{ url('/api/v1/api?t=search&q=ubuntu&sort=posted_desc&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                            <i class="fa fa-external-link-alt mr-1"></i>
-                            <code class="text-primary-700 dark:text-primary-400">?t=search&amp;q=ubuntu&amp;sort=posted_desc</code>
-                        </a>
-                        <a href="{{ url('/api/v1/api?t=search&q=ubuntu&sort=name_asc&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                            <i class="fa fa-external-link-alt mr-1"></i>
-                            <code class="text-primary-700 dark:text-primary-400">?t=search&amp;q=ubuntu&amp;sort=name_asc</code>
-                        </a>
-                        <a href="{{ url('/api/v1/api?t=search&q=ubuntu&sort=size_desc&limit=50&offset=0&apikey=' . auth()->user()->api_token) }}" class="inline-flex items-center px-3 py-1.5 border border-primary-300 rounded text-xs font-medium text-primary-700 bg-(--surface-card) dark:bg-(--surface-card-dark) hover:bg-primary-50 dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark) focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:bg-(--surface-panel-alt-dark) dark:text-primary-400 dark:border-primary-600 dark:hover:bg-(--public-surface-hover-dark)">
-                            <i class="fa fa-external-link-alt mr-1"></i>
-                            <code class="text-primary-700 dark:text-primary-400">?t=search&amp;q=ubuntu&amp;sort=size_desc&amp;limit=50</code>
-                        </a>
+                        <x-api-example-link :href="url('/api/v1/api?t=search&q=ubuntu&sort=posted_desc&apikey=' . auth()->user()->api_token)">?t=search&amp;q=ubuntu&amp;sort=posted_desc</x-api-example-link>
+                        <x-api-example-link :href="url('/api/v1/api?t=search&q=ubuntu&sort=name_asc&apikey=' . auth()->user()->api_token)">?t=search&amp;q=ubuntu&amp;sort=name_asc</x-api-example-link>
+                        <x-api-example-link :href="url('/api/v1/api?t=search&q=ubuntu&sort=size_desc&limit=50&offset=0&apikey=' . auth()->user()->api_token)">?t=search&amp;q=ubuntu&amp;sort=size_desc&amp;limit=50</x-api-example-link>
                     @else
                         <code class="block bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) p-2 rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">?t=search&amp;q=ubuntu&amp;sort=posted_desc</code>
                         <code class="block bg-(--surface-panel-alt) dark:bg-(--surface-card-dark) p-2 rounded text-sm text-red-600 dark:bg-(--surface-panel-alt-dark) dark:text-red-400">?t=search&amp;q=ubuntu&amp;sort=name_asc</code>

@@ -7,6 +7,16 @@
 import { modalLifecycle } from './modal-lifecycle.js';
 import { fileTable, loadAllFiles } from './tv-files.js';
 
+/** Stops and empties the `tag` player (video or audio) in a dialog's player holder, then clears the holder. */
+function removePlayer(holder, tag) {
+    const player = holder?.querySelector(tag);
+    if (!player) return;
+    player.pause();
+    player.replaceChildren();
+    player.load();
+    holder.replaceChildren();
+}
+
 /** The file list dialog, opened by any `.filelist-badge` (the file count in a release row). */
 export function tvFilesDialog() {
     return {
@@ -130,12 +140,7 @@ export function tvImageDialog() {
         },
 
         removePlayer() {
-            const player = this.$refs.player?.querySelector('video');
-            if (!player) return;
-            player.pause();
-            player.replaceChildren();
-            player.load();
-            this.$refs.player.replaceChildren();
+            removePlayer(this.$refs.player, 'video');
         },
 
         showImage() {
@@ -274,12 +279,7 @@ export function tvListenDialog() {
         },
 
         removePlayer() {
-            const player = this.$refs.player?.querySelector('audio');
-            if (!player) return;
-            player.pause();
-            player.replaceChildren();
-            player.load();
-            this.$refs.player.replaceChildren();
+            removePlayer(this.$refs.player, 'audio');
         },
 
         /** The release's stored cover, shown beside the track; none without one. */

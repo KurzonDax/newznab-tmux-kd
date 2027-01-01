@@ -3,17 +3,13 @@
 @section('content')
 <div class="space-y-6">
     <x-admin.card>
-        <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-100">
-                    <i class="fas fa-plus-square mr-2"></i>{{ $title ?? 'Bulk Add Newsgroups' }}
-                </h1>
+        <x-admin.page-header :title="$title ?? 'Bulk Add Newsgroups'" icon="fas fa-plus-square">
+            <x-slot:actions>
                 <x-button-link href="{{ $returnUrl }}" variant="muted" icon="fas fa-list">
                     View All Groups
                 </x-button-link>
-            </div>
-        </div>
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <div class="px-6 py-6">
             @if(!empty($groupmsglist))
@@ -28,15 +24,11 @@
                 </div>
 
                 <!-- Results Table -->
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                        <thead class="bg-gray-50 dark:bg-gray-900">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Group</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                <x-admin.data-table>
+                    <x-slot:head>
+                        <x-admin.th>Group</x-admin.th>
+                        <x-admin.th>Status</x-admin.th>
+                    </x-slot:head>
                             @foreach($groupmsglist as $group)
                                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
                                     <td class="px-6 py-4 whitespace-nowrap">
@@ -47,24 +39,22 @@
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap">
                                         @if(strpos($group['msg'], 'Error') !== false)
-                                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300">
+                                            <x-admin.badge tone="red">
                                                 <i class="fas fa-exclamation-circle mr-1"></i>{{ $group['msg'] }}
-                                            </span>
+                                            </x-admin.badge>
                                         @elseif(strpos($group['msg'], 'exists') !== false)
-                                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300">
+                                            <x-admin.badge tone="yellow">
                                                 <i class="fas fa-exclamation-triangle mr-1"></i>{{ $group['msg'] }}
-                                            </span>
+                                            </x-admin.badge>
                                         @else
-                                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300">
+                                            <x-admin.badge tone="green">
                                                 <i class="fas fa-check-circle mr-1"></i>{{ $group['msg'] }}
-                                            </span>
+                                            </x-admin.badge>
                                         @endif
                                     </td>
                                 </tr>
                             @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                </x-admin.data-table>
             @else
                 <!-- Info Alert -->
                 <div class="mb-6 p-4 bg-primary-50 dark:bg-primary-900/30 border border-primary-200 dark:border-primary-800 rounded-lg">
@@ -85,18 +75,18 @@
 
                     <!-- Group Pattern -->
                     <div class="mb-6">
-                        <label for="groupfilter" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label for="groupfilter">
                             Group Pattern: <span class="text-red-500">*</span>
-                        </label>
+                        </x-label>
                         <div class="relative">
                             <div class="absolute top-3 left-3 pointer-events-none">
                                 <i class="fas fa-filter text-gray-400"></i>
                             </div>
-                            <textarea id="groupfilter"
-                                      name="groupfilter"
-                                      class="pl-10 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 font-mono text-sm"
-                                      rows="5"
-                                      placeholder="e.g. alt.binaries.cd.image.linux|alt.binaries.warez.linux"></textarea>
+                            <x-textarea id="groupfilter"
+                                        name="groupfilter"
+                                        class="pl-10 w-full font-mono text-sm"
+                                        rows="5"
+                                        placeholder="e.g. alt.binaries.cd.image.linux|alt.binaries.warez.linux"></x-textarea>
                         </div>
                         <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
                             A regular expression to match against group names. Separate multiple patterns with the pipe symbol (|).
@@ -106,7 +96,7 @@
 
                     <!-- Active Status -->
                     <div class="mb-6">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Active:</label>
+                        <x-label>Active:</x-label>
                         <div class="flex items-center gap-6">
                             <div class="flex items-center">
                                 <input type="radio"
@@ -133,7 +123,7 @@
 
                     <!-- Backfill Status -->
                     <div class="mb-6">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Backfill:</label>
+                        <x-label>Backfill:</x-label>
                         <div class="flex items-center gap-6">
                             <div class="flex items-center">
                                 <input type="radio"

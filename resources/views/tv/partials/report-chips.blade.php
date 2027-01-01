@@ -3,6 +3,9 @@
     flag and "Response" with a reply arrow, each in its own hue, linking to the release page ($href) or plain on the release
     page itself ($href null). $chipPart names each chip's data-part, or returns null; the row carries reports and publicResponses.
 --}}
+@php
+    $chipPart ??= static fn (string $name): ?string => null;
+@endphp
 @if($row->reports > 0)
     <x-chip variant="reported" icon="fas fa-flag" :href="$href" data-report-summary :data-part="$chipPart('Reported chip')" :title="$href === null ? 'The reports are on this page' : 'Open the report on the release page'">{{ $row->reportedLabel() }}</x-chip>
 @endif

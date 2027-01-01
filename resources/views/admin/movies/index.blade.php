@@ -10,18 +10,17 @@
         </x-admin.page-header>
 
         <!-- Search Form -->
-        <x-admin.search-bar>
+        <x-admin.filter-panel>
             <form method="GET" action="{{ url('admin/movie-list') }}">
                 <div class="flex gap-2">
                     <div class="relative flex-1">
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <i class="fas fa-search text-gray-400"></i>
                         </div>
-                        <input type="text"
-                               name="moviesearch"
-                               value="{{ $lastSearch ?? '' }}"
-                               placeholder="Search by IMDB ID or movie title..."
-                               class="pl-10 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-100">
+                        <x-input name="moviesearch"
+                                 value="{{ $lastSearch ?? '' }}"
+                                 placeholder="Search by IMDB ID or movie title..."
+                                 class="pl-10" />
                     </div>
                     <x-button type="submit">Search</x-button>
                     @if(!empty($lastSearch))
@@ -29,7 +28,7 @@
                     @endif
                 </div>
             </form>
-        </x-admin.search-bar>
+        </x-admin.filter-panel>
 
         @php
             $movieSearchQuery = ! empty($lastSearch) ? ['moviesearch' => $lastSearch] : [];
@@ -69,24 +68,24 @@
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm">
                             @if($movie->cover == 1)
-                                <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">
+                                <x-admin.badge tone="green">
                                     <i class="fas fa-check"></i> Yes
-                                </span>
+                                </x-admin.badge>
                             @else
-                                <span class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200">
+                                <x-admin.badge tone="red">
                                     <i class="fas fa-times"></i> No
-                                </span>
+                                </x-admin.badge>
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm">
                             @if($movie->backdrop == 1)
-                                <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">
+                                <x-admin.badge tone="green">
                                     <i class="fas fa-check"></i> Yes
-                                </span>
+                                </x-admin.badge>
                             @else
-                                <span class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200">
+                                <x-admin.badge tone="red">
                                     <i class="fas fa-times"></i> No
-                                </span>
+                                </x-admin.badge>
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">

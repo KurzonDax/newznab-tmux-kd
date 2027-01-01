@@ -199,16 +199,22 @@ class AdminReleaseReportControllerTest extends TestCase
      */
     public function test_release_report_component_uses_root_scoped_selection_queries(): void
     {
+        // #1326: the selection is shared with the admin release list (tests/js/admin-release-selection.test.js)
         $scriptPath = resource_path('js/alpine/components/release-report.js');
+        $selectionPath = resource_path('js/alpine/components/admin/release-selection.js');
 
         $this->assertFileExists($scriptPath);
+        $this->assertFileExists($selectionPath);
 
         $content = file_get_contents($scriptPath);
+        $selection = file_get_contents($selectionPath);
 
-        $this->assertStringContainsString('rootEl: null', $content);
-        $this->assertStringContainsString('this.rootEl = this.$root;', $content);
-        $this->assertStringContainsString('return root ? [...root.querySelectorAll(\'.report-checkbox\')] : [];', $content);
-        $this->assertStringNotContainsString('this.$el.querySelectorAll(\'.report-checkbox\')', $content);
+        $this->assertStringContainsString('...releaseReportSelection(),', $content);
+        $this->assertStringContainsString('rootEl: null', $selection);
+        $this->assertStringContainsString('this.rootEl = this.$root;', $selection);
+        $this->assertStringContainsString('return root ? [...root.querySelectorAll(selector)] : [];', $selection);
+        $this->assertStringContainsString("export const releaseReportSelection = () => checkboxSelection('.report-checkbox');", $selection);
+        $this->assertStringNotContainsString('this.$el.querySelectorAll(', $content.$selection);
     }
 
     /**

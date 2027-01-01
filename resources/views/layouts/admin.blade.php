@@ -120,15 +120,7 @@
     @include('admin.toast-notifications')
 
     <!-- Flash Messages Data (read by Alpine toast store on init) -->
-    <div id="flash-messages-data"
-         data-messages="{{ json_encode([
-             'success' => session('success'),
-             'error' => session('error'),
-             'warning' => session('warning'),
-             'info' => session('info')
-         ]) }}"
-         class="hidden">
-    </div>
+    @include('partials.flash-messages-data')
 
     <!-- Meta tags for theme management (CSP-safe) -->
     @auth

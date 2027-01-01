@@ -1,4 +1,4 @@
-import { fetchList, filterUrl } from './tv-list.js';
+import { LOAD_FAILED, fetchList, filterUrl, loadInto } from './tv-list.js';
 import { rowActions } from './tv-row-actions.js';
 
 /** sessionStorage key of the selection, kept per show so it carries across episodes and seasons. */
@@ -15,6 +15,22 @@ export function nextSort(current, key) {
 /** Rows ordered by a numeric data attribute (data-size, data-posted, data-resolution; data-grabs on the details page's table); ties keep their order. */
 export function sortRows(rows, sort) {
     return [...rows].sort((a, b) => (Number(a.dataset[sort.key]) - Number(b.dataset[sort.key])) * sort.dir);
+}
+
+/**
+ * Orders the body rows of every release table under `root` by `sort` and marks the sorted
+ * column's header (the cell holding the [data-sort] button for sort.key) with aria-sort.
+ */
+export function sortTables(root, sort) {
+    root.querySelectorAll('.tv-release-table').forEach(table => {
+        const body = table.tBodies[0];
+        body.append(...sortRows(Array.from(body.rows), sort));
+        table.querySelectorAll('th').forEach(cell => {
+            const button = cell.querySelector('[data-sort]');
+            if (button && button.dataset.sort === sort.key) cell.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending');
+            else cell.removeAttribute('aria-sort');
+        });
+    });
 }
 
 /** The list fragment's URL: the page's URL with the episodes that are open now. */
@@ -196,7 +212,7 @@ export function tvEpisodeList() {
             } catch {
                 row.removeAttribute('data-open');
                 button.setAttribute('aria-expanded', 'false');
-                window.showToast('Could not load the releases. Reload the page and try again.', 'error');
+                window.showToast(LOAD_FAILED, 'error');
             }
         },
 
@@ -207,15 +223,7 @@ export function tvEpisodeList() {
 
         /** Orders every release table inside `root` by the current sort and ticks the selected boxes. */
         arrange(root) {
-            root.querySelectorAll('.tv-release-table').forEach(table => {
-                const body = table.tBodies[0];
-                body.append(...sortRows(Array.from(body.rows), this.sort));
-                table.querySelectorAll('th').forEach(cell => {
-                    const button = cell.querySelector('[data-sort]');
-                    if (button && button.dataset.sort === this.sort.key) cell.setAttribute('aria-sort', this.sort.dir > 0 ? 'ascending' : 'descending');
-                    else cell.removeAttribute('aria-sort');
-                });
-            });
+            sortTables(root, this.sort);
             this.syncBoxes();
         },
 
@@ -231,17 +239,7 @@ export function tvEpisodeList() {
             this.screen.querySelectorAll('.tv-season-tabs a').forEach(tab => {
                 tab.setAttribute('href', filterUrl(tab.href, name, values).toString());
             });
-            this.request?.abort();
-            const request = new AbortController();
-            this.request = request;
-            try {
-                const html = await fetchList(listUrl(url.toString(), this.openEpisodes()), request.signal);
-                if (request.signal.aborted) return;
-                this.$refs.list.innerHTML = html;
-                this.arrange(this.$refs.list);
-            } catch (error) {
-                if (error.name !== 'AbortError') window.showToast('Could not load the releases. Reload the page and try again.', 'error');
-            }
+            if (await loadInto(this, 'list', listUrl(url.toString(), this.openEpisodes()))) this.arrange(this.$refs.list);
         },
     };
 }

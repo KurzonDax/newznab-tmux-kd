@@ -10,8 +10,6 @@
     $headings = ['resolution' => 'Resolution', 'size' => 'Size', 'posted' => 'Posted'];
     $heading = static fn (string $key): string => '<button type="button" data-similar-sort="'.$key.'">'.e($headings[$key]).'<i class="fas fa-sort" aria-hidden="true"></i></button>';
     $sorted = static fn (string $key): string => $key === 'posted' ? ' aria-sort="descending"' : '';
-    // The shared chip partial names each chip's data-part through $chipPart; these tables name none.
-    $chipPart = static fn (string $name): ?string => null;
 @endphp
 <table class="tv-release-table">
     <colgroup><col><col class="tv-col-resolution"><col class="tv-col-size"><col class="tv-col-files"><col class="tv-col-posted"><col class="tv-col-actions"></colgroup>
@@ -28,7 +26,7 @@
     <tbody>
         @foreach($rows as $row)
             <tr data-release-row data-size="{{ (int) $row->bytes }}" data-posted="{{ $row->postedAt }}"
-                data-resolution="{{ $row->resolution === \App\Enums\ReleaseResolution::Unknown ? 9 : $row->resolution->value - 1 }}">
+                data-resolution="{{ $row->resolution->sortRank() }}">
                 <td class="tv-what">
                     <a class="tv-release-name" href="{{ route('details', $row->guid) }}" title="{{ $row->name }}">{{ $row->name }}</a>
                     @if($row->hasChips())

@@ -279,8 +279,13 @@ final class DeadCodeCleanupTest extends TestCase
         // B3
         $features = $this->source('resources/js/alpine/components/admin/features.js');
         $this->assertSame(['adminUserEdit', 'adminDeletedUsers'], $this->componentNames($features));
-        foreach (['.restore-user-btn', '.delete-user-btn', "getElementById('selectAll')", "getElementById('bulkActionForm')"] as $kept) {
+        foreach (["document.addEventListener('click', deletedUserClick);", "getElementById('selectAll')", "getElementById('bulkActionForm')"] as $kept) {
             $this->assertStringContainsString($kept, $features);
+        }
+        // #1326 moved the two row buttons' handler into a module the JS tests load
+        $actions = $this->source('resources/js/alpine/components/admin/deleted-user-actions.js');
+        foreach (["selector: '.restore-user-btn'", "selector: '.delete-user-btn'"] as $kept) {
+            $this->assertStringContainsString($kept, $actions);
         }
         // #1057 replaced these handlers, which no page loaded, with components mounted on their pages
         $this->assertContainsNone([
@@ -373,7 +378,8 @@ final class DeadCodeCleanupTest extends TestCase
         // C1
         foreach ([
             'resources/views/auth/passwords/confirm.blade.php',
-            'resources/views/components/admin/stat-card.blade.php', 'resources/views/components/application-logo.blade.php',
+            // #1326 brought admin/stat-card back as the shared promotions stat card
+            'resources/views/components/application-logo.blade.php',
             'resources/views/components/button-secondary.blade.php',
             'resources/views/partials/back-to-top-forum.blade.php', 'resources/views/partials/foreign-language-links.blade.php',
             'resources/views/partials/theme-switcher.blade.php',

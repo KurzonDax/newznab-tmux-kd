@@ -4,16 +4,13 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-edit mr-2"></i>{{ $title }}
-                </h1>
+        <x-admin.page-header :title="$title" icon="fas fa-edit">
+            <x-slot:actions>
                 <x-button-link href="{{ route('admin.console-list') }}" variant="secondary" icon="fas fa-arrow-left">
                     Back to List
                 </x-button-link>
-            </div>
-        </div>
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <!-- Edit Form -->
         <div class="p-6">
@@ -29,75 +26,65 @@
                     <div class="space-y-6">
                         <!-- Title -->
                         <div>
-                            <label for="title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="title">
                                 Title <span class="text-red-500">*</span>
-                            </label>
-                            <input type="text"
-                                   id="title"
-                                   name="title"
-                                   value="{{ $con['title'] ?? '' }}"
-                                   required
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input id="title"
+                                     name="title"
+                                     value="{{ $con['title'] ?? '' }}"
+                                     required />
                         </div>
 
                         <!-- Platform -->
                         <div>
-                            <label for="platform" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="platform">
                                 Platform
-                            </label>
-                            <input type="text"
-                                   id="platform"
-                                   name="platform"
-                                   value="{{ $con['platform'] ?? '' }}"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input id="platform"
+                                     name="platform"
+                                     value="{{ $con['platform'] ?? '' }}" />
                         </div>
 
                         <!-- Publisher -->
                         <div>
-                            <label for="publisher" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="publisher">
                                 Publisher
-                            </label>
-                            <input type="text"
-                                   id="publisher"
-                                   name="publisher"
-                                   value="{{ $con['publisher'] ?? '' }}"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input id="publisher"
+                                     name="publisher"
+                                     value="{{ $con['publisher'] ?? '' }}" />
                         </div>
 
                         <!-- Release Date -->
                         <div>
-                            <label for="releasedate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="releasedate">
                                 Release Date
-                            </label>
-                            <input type="date"
-                                   id="releasedate"
-                                   name="releasedate"
-                                   value="{{ isset($con['releasedate']) && $con['releasedate'] ? date('Y-m-d', strtotime($con['releasedate'])) : '' }}"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input type="date"
+                                     id="releasedate"
+                                     name="releasedate"
+                                     value="{{ isset($con['releasedate']) && $con['releasedate'] ? date('Y-m-d', strtotime($con['releasedate'])) : '' }}" />
                         </div>
 
                         <!-- ASIN -->
                         <div>
-                            <label for="asin" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="asin">
                                 ASIN
-                            </label>
-                            <input type="text"
-                                   id="asin"
-                                   name="asin"
-                                   value="{{ $con['asin'] ?? '' }}"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input id="asin"
+                                     name="asin"
+                                     value="{{ $con['asin'] ?? '' }}" />
                         </div>
 
                         <!-- URL -->
                         <div>
-                            <label for="url" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="url">
                                 Source URL
-                            </label>
-                            <input type="url"
-                                   id="url"
-                                   name="url"
-                                   value="{{ $con['url'] ?? '' }}"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input type="url"
+                                     id="url"
+                                     name="url"
+                                     value="{{ $con['url'] ?? '' }}" />
                             @if(!empty($con['url']))
                                 <a href="{{ $con['url'] }}" target="_blank" rel="noopener noreferrer" class="text-sm text-primary-600 dark:text-primary-400 hover:underline mt-1 inline-block">
                                     <i class="fas fa-external-link-alt mr-1"></i>View Source<span class="sr-only"> (opens in a new tab)</span>
@@ -107,53 +94,50 @@
 
                         <!-- ESRB Rating -->
                         <div>
-                            <label for="esrb" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="esrb">
                                 ESRB Rating
-                            </label>
-                            <select id="esrb"
-                                    name="esrb"
-                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-select id="esrb"
+                                      name="esrb">
                                 <option value="">Select Rating</option>
-                                <option value="EC" {{ isset($con['esrb']) && $con['esrb'] == 'EC' ? 'selected' : '' }}>EC - Early Childhood</option>
-                                <option value="E" {{ isset($con['esrb']) && $con['esrb'] == 'E' ? 'selected' : '' }}>E - Everyone</option>
-                                <option value="E10+" {{ isset($con['esrb']) && $con['esrb'] == 'E10+' ? 'selected' : '' }}>E10+ - Everyone 10+</option>
-                                <option value="T" {{ isset($con['esrb']) && $con['esrb'] == 'T' ? 'selected' : '' }}>T - Teen</option>
-                                <option value="M" {{ isset($con['esrb']) && $con['esrb'] == 'M' ? 'selected' : '' }}>M - Mature</option>
-                                <option value="AO" {{ isset($con['esrb']) && $con['esrb'] == 'AO' ? 'selected' : '' }}>AO - Adults Only</option>
-                                <option value="RP" {{ isset($con['esrb']) && $con['esrb'] == 'RP' ? 'selected' : '' }}>RP - Rating Pending</option>
+                                <option value="EC" @selected(isset($con['esrb']) && $con['esrb'] == 'EC')>EC - Early Childhood</option>
+                                <option value="E" @selected(isset($con['esrb']) && $con['esrb'] == 'E')>E - Everyone</option>
+                                <option value="E10+" @selected(isset($con['esrb']) && $con['esrb'] == 'E10+')>E10+ - Everyone 10+</option>
+                                <option value="T" @selected(isset($con['esrb']) && $con['esrb'] == 'T')>T - Teen</option>
+                                <option value="M" @selected(isset($con['esrb']) && $con['esrb'] == 'M')>M - Mature</option>
+                                <option value="AO" @selected(isset($con['esrb']) && $con['esrb'] == 'AO')>AO - Adults Only</option>
+                                <option value="RP" @selected(isset($con['esrb']) && $con['esrb'] == 'RP')>RP - Rating Pending</option>
                                 @foreach (['PEGI 3', 'PEGI 7', 'PEGI 12', 'PEGI 16', 'PEGI 18'] as $pegiRating)
-                                    <option value="{{ $pegiRating }}" {{ isset($con['esrb']) && $con['esrb'] == $pegiRating ? 'selected' : '' }}>{{ $pegiRating }}</option>
+                                    <option value="{{ $pegiRating }}" @selected(isset($con['esrb']) && $con['esrb'] == $pegiRating)>{{ $pegiRating }}</option>
                                 @endforeach
-                            </select>
+                            </x-select>
                         </div>
 
                         <!-- Sales Rank -->
                         <div>
-                            <label for="salesrank" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="salesrank">
                                 Sales Rank
-                            </label>
-                            <input type="number"
-                                   id="salesrank"
-                                   name="salesrank"
-                                   value="{{ $con['salesrank'] ?? '' }}"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-input type="number"
+                                     id="salesrank"
+                                     name="salesrank"
+                                     value="{{ $con['salesrank'] ?? '' }}" />
                         </div>
 
                         <!-- Genre -->
                         <div>
-                            <label for="genre" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="genre">
                                 Genre
-                            </label>
-                            <select id="genre"
-                                    name="genre"
-                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                            </x-label>
+                            <x-select id="genre"
+                                      name="genre">
                                 <option value="">Select Genre</option>
                                 @foreach($genres as $genre)
-                                    <option value="{{ $genre->id }}" {{ isset($con['genres_id']) && $con['genres_id'] == $genre->id ? 'selected' : '' }}>
+                                    <option value="{{ $genre->id }}" @selected(isset($con['genres_id']) && $con['genres_id'] == $genre->id)>
                                         {{ $genre->title }}
                                     </option>
                                 @endforeach
-                            </select>
+                            </x-select>
                         </div>
                     </div>
 
@@ -161,17 +145,13 @@
                     <div class="space-y-6">
                         <!-- Current Cover -->
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <x-label>
                                 Current Cover
-                            </label>
+                            </x-label>
                             <div class="border border-gray-300 dark:border-gray-600 rounded-lg p-4 bg-gray-50 dark:bg-gray-900">
-                                @php
-                                    $coverPath = public_path('covers/console/' . $con['id'] . '.webp');
-                                    $legacyCoverPath = public_path('covers/console/' . $con['id'] . '.jpg');
-                                    $hasCover = file_exists($coverPath) || file_exists($legacyCoverPath);
-                                @endphp
-                                @if($hasCover)
-                                    <img src="{{ asset('covers/console/' . $con['id'] . (file_exists($coverPath) ? '.webp' : '.jpg')) }}"
+                                @php($consoleCover = getImageAssetUrl('console', (string) $con['id']))
+                                @if($consoleCover)
+                                    <img src="{{ $consoleCover }}"
                                          alt="{{ $con['title'] }}"
                                          class="max-w-full h-auto mx-auto rounded shadow-lg img-max-h-400">
                                 @else
@@ -184,27 +164,7 @@
                         </div>
 
                         <!-- Upload New Cover -->
-                        <div>
-                            <label for="cover" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                Upload New Cover
-                            </label>
-                            <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4">
-                                <input type="file"
-                                       id="cover"
-                                       name="cover"
-                                       accept="image/*"
-                                       class="w-full text-sm text-gray-500 dark:text-gray-400
-                                              file:mr-4 file:py-2 file:px-4
-                                              file:rounded-md file:border-0
-                                              file:text-sm file:font-semibold
-                                              file:bg-primary-50 file:text-primary-700
-                                              hover:file:bg-primary-100
-                                              dark:file:bg-primary-900 dark:file:text-primary-200">
-                                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                                    PNG, JPG, GIF up to 10MB
-                                </p>
-                            </div>
-                        </div>
+                        <x-admin.cover-upload />
 
                         <!-- Console Info -->
                         <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">

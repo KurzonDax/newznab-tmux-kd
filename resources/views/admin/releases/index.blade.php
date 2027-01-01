@@ -5,38 +5,25 @@
     <x-admin.card>
         <x-admin.page-header :title="$title" icon="fas fa-list" />
 
-        @if(session('success'))
-            <div class="mx-6 mt-4 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg text-green-800 dark:text-green-200 text-sm" role="alert">
-                <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
-            </div>
-        @endif
-
-        @if(session('error'))
-            <div class="mx-6 mt-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-800 dark:text-red-200 text-sm" role="alert">
-                <i class="fas fa-exclamation-circle mr-2"></i>{{ session('error') }}
-            </div>
-        @endif
-
         <x-admin.filter-panel>
             <form method="GET" action="{{ route('admin.release-list') }}" class="flex flex-col sm:flex-row gap-2">
                 <div class="relative flex-1">
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <i class="fas fa-search text-gray-400" aria-hidden="true"></i>
                     </div>
-                    <input type="text"
-                           name="search"
-                           value="{{ request('search') }}"
-                           placeholder="Search by release name..."
-                           class="pl-10 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                    <x-input type="text"
+                             name="search"
+                             :value="request('search')"
+                             placeholder="Search by release name..."
+                             class="pl-10" />
                 </div>
-                <select name="category_id"
-                        class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white sm:min-w-[220px]">
+                <x-select name="category_id" width="compact" class="sm:min-w-[220px]">
                     @foreach($catlist as $catId => $catTitle)
-                        <option value="{{ $catId }}" {{ (int) request('category_id', -1) === (int) $catId ? 'selected' : '' }}>
+                        <option value="{{ $catId }}" @selected((int) request('category_id', -1) === (int) $catId)>
                             {{ $catTitle }}
                         </option>
                     @endforeach
-                </select>
+                </x-select>
                 <x-admin.button type="submit" icon="fas fa-filter">
                     Apply
                 </x-admin.button>
@@ -73,14 +60,13 @@
                         </span>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
-                        <select name="categories_id"
-                                class="text-sm border-gray-300 dark:border-gray-600 rounded-lg focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-gray-200 min-w-[200px]">
+                        <x-select name="categories_id" width="compact" class="min-w-[200px]">
                             @foreach($catlist as $catId => $catTitle)
                                 @if((int) $catId > 0)
                                     <option value="{{ $catId }}">{{ $catTitle }}</option>
                                 @endif
                             @endforeach
-                        </select>
+                        </x-select>
                         <x-admin.button type="submit" tone="success" icon="fas fa-tags">Change Category</x-admin.button>
                     </div>
                 </x-admin.action-bar>
@@ -124,9 +110,9 @@
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-primary-100 dark:bg-primary-900/20 text-primary-800 dark:text-primary-300">
+                            <x-admin.badge tone="blue">
                                 {{ $release->category_name ?? 'N/A' }}
-                            </span>
+                            </x-admin.badge>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                             {{ number_format($release->size / 1073741824, 2) }} GB

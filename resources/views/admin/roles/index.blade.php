@@ -34,13 +34,13 @@
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{{ $role->rate_limit ?? 60 }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             @if($role->isdefault)
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">
+                                <x-admin.badge tone="green">
                                     <i class="fas fa-check mr-1"></i>Yes
-                                </span>
+                                </x-admin.badge>
                             @else
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                                <x-admin.badge tone="gray">
                                     No
-                                </span>
+                                </x-admin.badge>
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">

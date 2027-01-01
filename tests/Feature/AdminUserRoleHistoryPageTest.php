@@ -164,6 +164,39 @@ class AdminUserRoleHistoryPageTest extends TestCase
         $secondPage->assertSee('plain_user');
     }
 
+    public function test_an_empty_listing_renders_the_empty_row(): void
+    {
+        $this->actingAs($this->admin())->get(route('admin.user-role-history'))
+            ->assertOk()->assertSee('No role history records found');
+    }
+
+    public function test_the_user_history_page_renders_each_row_through_the_shared_cells(): void
+    {
+        $subject = $this->subjectUser('history_user');
+        $this->createHistory($subject, 1, 'promotion');
+
+        $html = (string) $this->actingAs($this->admin())->get(route('admin.user-role-history.show', $subject->id))
+            ->assertOk()->assertViewIs('admin.user-role-history.show')->getContent();
+
+        $this->assertStringContainsString('Role History for history_user', $html);
+        $this->assertSame(1, preg_match('/<tbody[^>]*>(.*)<\/tbody>/s', $html, $body));
+        preg_match_all('/<td[^>]*>(.*?)<\/td>/s', $body[1], $cells);
+        $texts = array_map(static fn (string $cell): string => trim(preg_replace('/\s+/', ' ', strip_tags($cell))), $cells[1]);
+
+        // Date, old role, new role, old expiry, new expiry, effective date, stacked, reason, changed by.
+        $this->assertCount(9, $texts);
+        $this->assertSame(['User', 'Admin', '-', '-'], array_slice($texts, 1, 4));
+        $this->assertSame(['No', 'promotion', 'System'], array_slice($texts, 6, 3));
+    }
+
+    public function test_the_user_history_page_renders_the_empty_row(): void
+    {
+        $subject = $this->subjectUser('quiet_user');
+
+        $this->actingAs($this->admin())->get(route('admin.user-role-history.show', $subject->id))
+            ->assertOk()->assertSee('No role history records found for this user');
+    }
+
     /**
      * The href the rendered paginator points at for one page number.
      */

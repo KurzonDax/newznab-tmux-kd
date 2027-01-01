@@ -234,6 +234,23 @@ final class AccountControllerTest extends TestCase
         }
     }
 
+    /** Issue #1326 b143-f1/b143-f2/b143-f3: the signed-in example pills and the key box carry each API's own key parameter. */
+    public function test_api_help_example_pills_link_with_the_signed_in_users_key(): void
+    {
+        $user = $this->browserUser();
+        $user->forceFill(['api_token' => 'help-page-token-1326'])->save();
+        $this->actingAs($user);
+
+        $this->get('/apihelp')->assertOk()
+            ->assertSee('href="'.e(url('/api/v1/api?t=search&q=linux&apikey=help-page-token-1326')).'"', false)
+            ->assertSee('<code class="text-primary-700 dark:text-primary-400">?t=search&amp;q=linux</code>', false)
+            ->assertSee('value="apikey=help-page-token-1326"', false);
+        $this->get('/apiv2help')->assertOk()
+            ->assertSee('href="'.e(url('/api/v2/search?id=linux&api_token=help-page-token-1326')).'"', false)
+            ->assertSee('<code class="text-primary-700 dark:text-primary-400">search?id=linux</code>', false)
+            ->assertSee('value="api_token=help-page-token-1326"', false);
+    }
+
     /** Issue #1056 Section C5: each API help page names the category class itself. */
     public function test_api_help_pages_show_a_search_of_the_games_and_movies_root_categories(): void
     {

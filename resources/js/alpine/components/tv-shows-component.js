@@ -1,4 +1,4 @@
-import { fetchList, filterUrl, firstPageUrl, paramsUrl, postJson } from './tv-list.js';
+import { filterUrl, loadInto, paramsUrl, saveSort } from './tv-list.js';
 
 /** The TV shows wall's and the Films wall's filters (the Films wall adds Score and the Year range). */
 const FILTERS = ['genre', 'decade', 'year_from', 'year_to', 'score', 'language', 'network', 'rating', 'status', 'person'];
@@ -51,28 +51,12 @@ export function tvShows() {
             link.setAttribute('href', without.toString());
         },
 
-        async changeSort(event) {
-            try {
-                const { preferenceRoot = 'tv', sortKey = 'shows_sort' } = this.screen.dataset;
-                await postJson(this.screen.dataset.preferenceUrl, { root: preferenceRoot, [sortKey]: event.target.value });
-            } catch {
-                window.showToast('Could not save your sort order. Please try again.', 'error');
-                return;
-            }
-            window.location.assign(firstPageUrl(window.location.href).toString());
+        changeSort(event) {
+            return saveSort(this.screen, this.screen.dataset.sortKey ?? 'shows_sort', event.target.value);
         },
 
         async reloadList(url) {
-            this.request?.abort();
-            const request = new AbortController();
-            this.request = request;
-            try {
-                const html = await fetchList(url, request.signal);
-                if (request.signal.aborted) return;
-                this.$refs.list.innerHTML = html;
-            } catch (error) {
-                if (error.name !== 'AbortError') window.showToast('Could not load the ' + (this.screen.dataset.noun ?? 'shows') + '. Reload the page and try again.', 'error');
-            }
+            await loadInto(this, 'list', url, 'list', 'Could not load the ' + (this.screen.dataset.noun ?? 'shows') + '. Reload the page and try again.');
         },
     };
 }

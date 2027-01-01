@@ -501,6 +501,57 @@ test('reset group asks first and, once confirmed, posts the reset for that group
     }
 });
 
+test('the active and backfill toggles post their own action and field and fall back to their own messages', async () => {
+    const page = mountPage(1);
+    const requests = [], toasts = [];
+    let reply = { success: true };
+    globalThis.showToast = (...args) => { toasts.push(args); };
+    globalThis.fetch = async (url, options) => {
+        requests.push(new URLSearchParams(options.body));
+        if (reply === null) throw new Error('offline');
+
+        return { json: async () => reply };
+    };
+    const settle = () => new Promise(resolve => setImmediate(resolve));
+
+    try {
+        page.component._toggleStatus('5', 0);
+        await settle();
+        page.component._toggleBackfill('5', 1);
+        await settle();
+
+        assert.equal(requests[0].get('action'), 'toggle_group_active_status');
+        assert.equal(requests[0].get('group_id'), '5');
+        assert.equal(requests[0].get('group_status'), '0');
+        assert.equal(requests[0].has('backfill'), false);
+        assert.equal(requests[1].get('action'), 'toggle_group_backfill');
+        assert.equal(requests[1].get('group_id'), '5');
+        assert.equal(requests[1].get('backfill'), '1');
+        assert.equal(requests[1].has('group_status'), false);
+
+        reply = { success: false };
+        page.component._toggleStatus('5', 1);
+        await settle();
+        page.component._toggleBackfill('5', 0);
+        await settle();
+
+        reply = null;
+        page.component._toggleStatus('5', 1);
+        await settle();
+        page.component._toggleBackfill('5', 0);
+        await settle();
+
+        assert.deepEqual(toasts, [
+            ['Group status updated', 'success'], ['Backfill status updated', 'success'],
+            ['Error', 'error'], ['Error', 'error'],
+            ['Error updating group status', 'error'], ['Error updating backfill status', 'error'],
+        ]);
+    } finally {
+        delete globalThis.showToast;
+        delete globalThis.fetch;
+    }
+});
+
 test('init assigns nothing on window', () => {
     mountPage(2);
 

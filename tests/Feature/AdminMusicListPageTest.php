@@ -111,7 +111,7 @@ class AdminMusicListPageTest extends TestCase
         $response = $this->actingAs($this->admin())->get(route('admin.music-list', ['musicsearch' => 'Nothing Matches']));
 
         $response->assertOk();
-        $response->assertSee('No music found matching "Nothing Matches".', false);
+        $response->assertSee('No music found matching "Nothing Matches".');
         $response->assertDontSee('Kind Of Blue');
     }
 

@@ -153,6 +153,68 @@ final class AdminRecoveredReleasesTest extends TestCase
         }
     }
 
+    public function test_the_admin_menu_renders_every_link_and_marks_recovered_releases_active(): void
+    {
+        $html = (string) $this->actingAs($this->admin())->get('/admin/recovered-releases')->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/<div class="space-y-2 px-4">(.*?)\n<\/div>/s', $html, $menu));
+
+        preg_match_all('/<a href="([^"]+)"[^>]*>\s*<i class="([^"]+)"><\/i>\s*(?:<span>)?([^<]+?)\s*(?:<\/span>)?\s*<\/a>/s', $menu[1], $links, PREG_SET_ORDER);
+        $rendered = array_map(static fn (array $link): array => [html_entity_decode($link[1]), $link[3]], $links);
+
+        $this->assertSame([
+            [route('admin.index'), 'Dashboard'],
+            [url('/admin/user-list'), 'User List'],
+            [url('/admin/role-list'), 'Roles'],
+            [url('/admin/user-role-history'), 'Role History'],
+            [url('/admin/promotions'), 'Promotions'],
+            [url('/admin/deleted-users'), 'Deleted Users'],
+            [route('admin.gdpr-requests.index'), 'GDPR Requests'],
+            [url('/admin/invitations'), 'Invitations'],
+            [url('/admin/payment-list'), 'Payments'],
+            [url('/admin/content-list'), 'Content List'],
+            [url('/admin/content-add'), 'Add Content'],
+            [url('/admin/comments-list'), 'Comments'],
+            [url('/admin/release-list'), 'Release List'],
+            [route('admin.recovered-releases'), 'Recovered Releases'],
+            [url('/admin/release-reports'), 'Release Reports'],
+            [url('/admin/failrel-list'), 'Failed Releases'],
+            [url('/admin/category-list'), 'Categories'],
+            [url('/admin/movie-list'), 'Movie List'],
+            [url('/admin/movie-add'), 'Add Movie'],
+            [url('/admin/show-list'), 'TV Shows List'],
+            [url('/admin/show-add'), 'Add TV Show'],
+            [url('/admin/anidb-list'), 'AniDB List'],
+            [url('/admin/game-list'), 'Game List'],
+            [url('/admin/console-list'), 'Console List'],
+            [url('/admin/music-list'), 'Music List'],
+            [url('/admin/book-list'), 'Book List'],
+            [url('/admin/predb'), 'PreDB'],
+            [url('/admin/binaryblacklist-list'), 'Binary Blacklist'],
+            [url('/admin/category_regexes-list'), 'Category Regexes'],
+            [url('/admin/collection_regexes-list'), 'Collection Regexes'],
+            [url('/admin/release_naming_regexes-list'), 'Release Naming Regexes'],
+            [url('/admin/group-list'), 'All Groups'],
+            [url('/admin/group-list-active'), 'Active Groups'],
+            [url('/admin/group-list-inactive'), 'Inactive Groups'],
+            [url('/admin/group-bulk'), 'Bulk Add Groups'],
+            [route('admin.settings.index'), 'Settings'],
+            [route('admin.registrations.index'), 'Registrations'],
+            [route('admin.backups.index'), 'Backups'],
+            [url('/admin/site-stats'), 'Statistics'],
+            [route('admin.status.index'), 'Site Status'],
+            [route('admin.logs.index'), 'Logs'],
+            [url(config('horizon.path', 'horizon')), 'Horizon'],
+        ], $rendered);
+
+        $this->assertMatchesRegularExpression(
+            '/<a href="'.preg_quote(route('admin.recovered-releases'), '/').'"\s+aria-current="page"\s+class="block py-2 px-3 rounded transition bg-primary-500\/15 dark:bg-primary-500\/15 text-primary-300 dark:text-primary-300">/',
+            $menu[1],
+        );
+        $this->assertSame(1, substr_count($menu[1], 'aria-current="page"'));
+        $this->assertStringContainsString('<i class="fas fa-flag text-red-500 mr-1"></i> Release Reports', $menu[1]);
+        $this->assertSame(1, preg_match_all('/x-data="adminSubmenu"\s+x-init="open = true"/', $menu[1]), 'Only the Releases submenu opens on this page.');
+    }
+
     #[DataProvider('nonAdminRoles')]
     public function test_non_admins_cannot_access_recovered_releases(string $role): void
     {

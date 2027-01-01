@@ -22,20 +22,7 @@
         <div class="auth-card rounded-xl shadow-xl overflow-hidden">
             <div class="auth-card-body">
                 <!-- Error Messages -->
-                @if(isset($errors) && $errors->any())
-                    <div class="mb-4 p-4 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700">
-                        <div class="flex items-start">
-                            <i class="fas fa-exclamation-circle text-red-600 dark:text-red-400 mr-3 mt-0.5"></i>
-                            <div class="flex-1">
-                                <ul class="text-sm text-red-700 dark:text-red-300 list-disc list-inside">
-                                    @foreach($errors->all() as $error)
-                                        <li>{{ $error }}</li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                @endif
+                @include('partials.auth-errors')
 
                 <!-- Reset Form -->
                 <form method="POST" action="{{ route('forgottenpassword') }}" class="space-y-6">

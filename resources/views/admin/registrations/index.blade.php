@@ -17,24 +17,13 @@
             : 'border border-slate-400/30 bg-slate-600 text-white shadow-sm dark:border-slate-300/20 dark:bg-slate-500 dark:text-slate-950';
     };
     $periodDoneClasses = 'border border-cyan-500/30 bg-cyan-600 text-white shadow-sm dark:border-cyan-300/20 dark:bg-cyan-500 dark:text-slate-950';
-    $primaryButtonClasses = 'inline-flex items-center rounded-lg border border-accent-surface bg-accent-surface px-4 py-2 text-sm font-medium text-accent-on shadow-sm transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:border-primary-300/20 dark:bg-accent-surface-dark dark:hover:bg-primary-400 dark:focus:ring-offset-gray-900 dark:text-accent-on-dark';
-    $secondaryButtonClasses = 'inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:border-gray-500 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 dark:focus:ring-offset-gray-900';
     $editButtonClasses = 'inline-flex items-center rounded-md border border-sky-700 bg-sky-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 dark:border-sky-300/20 dark:bg-sky-500 dark:text-white dark:hover:bg-sky-400 dark:focus:ring-offset-gray-900';
     $toggleButtonClasses = 'inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500 px-3 py-1.5 text-xs font-medium text-slate-950 shadow-sm transition hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:border-amber-200/20 dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300 dark:focus:ring-offset-gray-900';
     $deleteButtonClasses = 'inline-flex items-center rounded-md border border-rose-700 bg-rose-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 dark:border-rose-300/20 dark:bg-rose-500 dark:text-white dark:hover:bg-rose-400 dark:focus:ring-offset-gray-900';
 @endphp
 
 <div class="space-y-6">
-    @if($errors->any())
-        <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200">
-            <p class="font-medium">Please fix the following issues:</p>
-            <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    <x-admin.form-errors />
 
     <x-admin.card>
         <x-admin.page-header
@@ -113,9 +102,7 @@
                               placeholder="Example: opening signups for the weekend after maintenance.">{{ old('note') }}</textarea>
                 </x-form.group>
 
-                <button type="submit" class="{{ $primaryButtonClasses }}">
-                    <i class="fas fa-save mr-2"></i>Save Manual Status
-                </button>
+                <x-button type="submit" icon="fas fa-save">Save Manual Status</x-button>
             </form>
         </x-admin.card>
 
@@ -179,15 +166,10 @@
                 </label>
 
                 <div class="flex flex-wrap items-center gap-3">
-                    <button type="submit" class="{{ $primaryButtonClasses }}">
-                        <i class="fas fa-calendar-plus mr-2"></i>{{ $editingPeriod ? 'Update Period' : 'Create Period' }}
-                    </button>
+                    <x-button type="submit" icon="fas fa-calendar-plus">{{ $editingPeriod ? 'Update Period' : 'Create Period' }}</x-button>
 
                     @if($editingPeriod)
-                        <a href="{{ route('admin.registrations.index') }}"
-                           class="{{ $secondaryButtonClasses }}">
-                            <i class="fas fa-xmark mr-2"></i>Cancel Edit
-                        </a>
+                        <x-button-link href="{{ route('admin.registrations.index') }}" variant="secondary" icon="fas fa-xmark">Cancel Edit</x-button-link>
                     @endif
                 </div>
             </form>
@@ -195,17 +177,18 @@
     </div>
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        @foreach([
+            ['past' => false, 'periods' => $currentPeriods, 'heading' => 'Current & Upcoming Open Periods', 'blurb' => 'Active and upcoming registration windows stay here until their end time.', 'emptyIcon' => 'fas fa-calendar-plus', 'emptyMessage' => 'No current or upcoming open-registration periods are scheduled.'],
+            ['past' => true, 'periods' => $pastPeriods, 'heading' => 'Past Open Periods', 'blurb' => 'Completed registration windows move here automatically and are marked as done.', 'emptyIcon' => 'fas fa-clock', 'emptyMessage' => 'No past open-registration periods have been recorded yet.'],
+        ] as $list)
         <x-admin.card>
             <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-700">
-                <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Current &amp; Upcoming Open Periods</h2>
-                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Active and upcoming registration windows stay here until their end time.</p>
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $list['heading'] }}</h2>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $list['blurb'] }}</p>
             </div>
 
-            @if($currentPeriods->isEmpty())
-                <div class="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
-                    <i class="fas fa-calendar-plus mb-3 text-3xl"></i>
-                    <p>No current or upcoming open-registration periods are scheduled.</p>
-                </div>
+            @if($list['periods']->isEmpty())
+                <x-admin.empty-state :icon="$list['emptyIcon']" :title="$list['emptyMessage']" />
             @else
                 <x-admin.data-table>
                     <x-slot:head>
@@ -217,20 +200,26 @@
                         <x-admin.th>Actions</x-admin.th>
                     </x-slot:head>
 
-                            @foreach($currentPeriods as $period)
+                            @foreach($list['periods'] as $period)
                                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
                                     <td class="px-6 py-4 align-top">
                                         <p class="font-medium text-gray-900 dark:text-gray-100">{{ $period->name }}</p>
-                                        @if($registrationStatus['active_period'] && $registrationStatus['active_period']->id === $period->id)
+                                        @if(! $list['past'] && $registrationStatus['active_period'] && $registrationStatus['active_period']->id === $period->id)
                                             <span class="mt-2 inline-flex items-center justify-center rounded-full border border-primary-500/30 bg-accent-surface px-2.5 py-1.5 text-xs font-semibold text-accent-on shadow-sm dark:border-primary-300/20 dark:bg-accent-surface-dark dark:text-accent-on-dark">
                                                 Active Right Now
                                             </span>
                                         @endif
                                     </td>
                                     <td class="px-6 py-4 align-top">
-                                        <span class="inline-flex min-w-20 items-center justify-center rounded-full px-3 py-1.5 text-xs font-semibold {{ $periodStatusClasses($period->is_enabled) }}">
-                                            {{ $period->is_enabled ? 'Enabled' : 'Disabled' }}
-                                        </span>
+                                        @if($list['past'])
+                                            <span class="inline-flex min-w-20 items-center justify-center rounded-full px-3 py-1.5 text-xs font-semibold {{ $periodDoneClasses }}">
+                                                Done
+                                            </span>
+                                        @else
+                                            <span class="inline-flex min-w-20 items-center justify-center rounded-full px-3 py-1.5 text-xs font-semibold {{ $periodStatusClasses($period->is_enabled) }}">
+                                                {{ $period->is_enabled ? 'Enabled' : 'Disabled' }}
+                                            </span>
+                                        @endif
                                     </td>
                                     <td class="px-6 py-4 align-top text-sm text-gray-700 dark:text-gray-300">
                                         <p>{{ formatDateTime($period->starts_at) }}</p>
@@ -249,28 +238,30 @@
                                                 <i class="fas fa-pen mr-1.5"></i>Edit
                                             </a>
 
-                                            <form method="POST"
-                                                  action="{{ route('admin.registrations.periods.toggle', $period) }}"
-                                                  x-data="confirmForm"
-                                                  data-message="{{ $period->is_enabled
-                                                      ? "Disable the scheduled open period '{$period->name}'? If it is currently active, registrations will fall back to the manual baseline."
-                                                      : "Enable the scheduled open period '{$period->name}'? If the current time is within its window, registrations may open immediately." }}"
-                                                  data-title="{{ $period->is_enabled ? 'Disable Scheduled Period' : 'Enable Scheduled Period' }}"
-                                                  data-type="{{ $period->is_enabled ? 'warning' : 'success' }}"
-                                                  data-confirm-text="{{ $period->is_enabled ? 'Disable' : 'Enable' }}"
-                                                  @submit.prevent="submit()">
-                                                @csrf
-                                                <button type="submit"
-                                                        class="{{ $toggleButtonClasses }}">
-                                                    <i class="fas {{ $period->is_enabled ? 'fa-pause' : 'fa-play' }} mr-1.5"></i>{{ $period->is_enabled ? 'Disable' : 'Enable' }}
-                                                </button>
-                                            </form>
+                                            @unless($list['past'])
+                                                <form method="POST"
+                                                      action="{{ route('admin.registrations.periods.toggle', $period) }}"
+                                                      x-data="confirmForm"
+                                                      data-message="{{ $period->is_enabled
+                                                          ? "Disable the scheduled open period '{$period->name}'? If it is currently active, registrations will fall back to the manual baseline."
+                                                          : "Enable the scheduled open period '{$period->name}'? If the current time is within its window, registrations may open immediately." }}"
+                                                      data-title="{{ $period->is_enabled ? 'Disable Scheduled Period' : 'Enable Scheduled Period' }}"
+                                                      data-type="{{ $period->is_enabled ? 'warning' : 'success' }}"
+                                                      data-confirm-text="{{ $period->is_enabled ? 'Disable' : 'Enable' }}"
+                                                      @submit.prevent="submit()">
+                                                    @csrf
+                                                    <button type="submit"
+                                                            class="{{ $toggleButtonClasses }}">
+                                                        <i class="fas {{ $period->is_enabled ? 'fa-pause' : 'fa-play' }} mr-1.5"></i>{{ $period->is_enabled ? 'Disable' : 'Enable' }}
+                                                    </button>
+                                                </form>
+                                            @endunless
 
                                             <form method="POST"
                                                   action="{{ route('admin.registrations.periods.destroy', $period) }}"
                                                   x-data="confirmForm"
-                                                  data-message="Delete the scheduled open period '{{ $period->name }}'? This cannot be undone."
-                                                  data-title="Delete Scheduled Period"
+                                                  data-message="{{ $list['past'] ? "Delete the past open period '{$period->name}'? This cannot be undone." : "Delete the scheduled open period '{$period->name}'? This cannot be undone." }}"
+                                                  data-title="{{ $list['past'] ? 'Delete Past Period' : 'Delete Scheduled Period' }}"
                                                   data-type="danger"
                                                   data-confirm-text="Delete"
                                                   @submit.prevent="submit()">
@@ -287,81 +278,9 @@
                             @endforeach
                 </x-admin.data-table>
             @endif
-            <div class="px-6 py-4">{{ $currentPeriods->links() }}</div>
+            <x-admin.pagination :paginator="$list['periods']" />
         </x-admin.card>
-
-        <x-admin.card>
-            <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-700">
-                <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Past Open Periods</h2>
-                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Completed registration windows move here automatically and are marked as done.</p>
-            </div>
-
-            @if($pastPeriods->isEmpty())
-                <div class="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
-                    <i class="fas fa-clock mb-3 text-3xl"></i>
-                    <p>No past open-registration periods have been recorded yet.</p>
-                </div>
-            @else
-                <x-admin.data-table>
-                    <x-slot:head>
-                        <x-admin.th>Name</x-admin.th>
-                        <x-admin.th>Status</x-admin.th>
-                        <x-admin.th>Window</x-admin.th>
-                        <x-admin.th>Notes</x-admin.th>
-                        <x-admin.th>Updated By</x-admin.th>
-                        <x-admin.th>Actions</x-admin.th>
-                    </x-slot:head>
-
-                            @foreach($pastPeriods as $period)
-                                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
-                                    <td class="px-6 py-4 align-top">
-                                        <p class="font-medium text-gray-900 dark:text-gray-100">{{ $period->name }}</p>
-                                    </td>
-                                    <td class="px-6 py-4 align-top">
-                                        <span class="inline-flex min-w-20 items-center justify-center rounded-full px-3 py-1.5 text-xs font-semibold {{ $periodDoneClasses }}">
-                                            Done
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-4 align-top text-sm text-gray-700 dark:text-gray-300">
-                                        <p>{{ formatDateTime($period->starts_at) }}</p>
-                                        <p class="mt-1 text-gray-500 dark:text-gray-400">to {{ formatDateTime($period->ends_at) }}</p>
-                                    </td>
-                                    <td class="px-6 py-4 align-top text-sm text-gray-700 dark:text-gray-300">
-                                        {{ $period->notes ? Str::limit($period->notes, 100) : '—' }}
-                                    </td>
-                                    <td class="px-6 py-4 align-top text-sm text-gray-700 dark:text-gray-300">
-                                        {{ $period->updatedByUser?->username ?? $period->createdByUser?->username ?? 'System' }}
-                                    </td>
-                                    <td class="px-6 py-4 align-top">
-                                        <div class="flex flex-wrap gap-2">
-                                            <a href="{{ route('admin.registrations.index', ['edit_period' => $period->id]) }}"
-                                               class="{{ $editButtonClasses }}">
-                                                <i class="fas fa-pen mr-1.5"></i>Edit
-                                            </a>
-
-                                            <form method="POST"
-                                                  action="{{ route('admin.registrations.periods.destroy', $period) }}"
-                                                  x-data="confirmForm"
-                                                  data-message="Delete the past open period '{{ $period->name }}'? This cannot be undone."
-                                                  data-title="Delete Past Period"
-                                                  data-type="danger"
-                                                  data-confirm-text="Delete"
-                                                  @submit.prevent="submit()">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit"
-                                                        class="{{ $deleteButtonClasses }}">
-                                                    <i class="fas fa-trash mr-1.5"></i>Delete
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
-                </x-admin.data-table>
-            @endif
-            <div class="px-6 py-4">{{ $pastPeriods->links() }}</div>
-        </x-admin.card>
+        @endforeach
     </div>
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
@@ -372,10 +291,7 @@
             </div>
 
             @if($history->isEmpty())
-                <div class="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
-                    <i class="fas fa-clock-rotate-left mb-3 text-3xl"></i>
-                    <p>No registration history has been recorded yet.</p>
-                </div>
+                <x-admin.empty-state icon="fas fa-clock-rotate-left" title="No registration history has been recorded yet." />
             @else
                 <div class="divide-y divide-gray-200 dark:divide-gray-700">
                     @foreach($history as $entry)

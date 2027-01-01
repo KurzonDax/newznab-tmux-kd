@@ -1,4 +1,4 @@
-import { fetchList, filterUrl } from './tv-list.js';
+import { filterUrl, loadInto } from './tv-list.js';
 import { rowActions } from './tv-row-actions.js';
 
 /**
@@ -126,17 +126,7 @@ export function movieFilm() {
 
         async reloadList(url) {
             window.history.replaceState(null, '', url.toString());
-            this.request?.abort();
-            const request = new AbortController();
-            this.request = request;
-            try {
-                const html = await fetchList(url, request.signal);
-                if (request.signal.aborted) return;
-                this.$refs.list.innerHTML = html;
-                this.syncBoxes();
-            } catch (error) {
-                if (error.name !== 'AbortError') window.showToast('Could not load the releases. Reload the page and try again.', 'error');
-            }
+            if (await loadInto(this, 'list', url)) this.syncBoxes();
         },
     };
 }

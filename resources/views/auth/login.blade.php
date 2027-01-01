@@ -4,19 +4,7 @@
 <div class="min-h-dvh auth-page flex items-start justify-center px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
     <div class="w-full max-w-md space-y-6 sm:space-y-8">
         <!-- Logo and Title -->
-        <div class="text-center">
-            <a href="{{ url('/') }}" class="mb-3 inline-flex items-center justify-center sm:mb-4">
-                <div class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-600 shadow-lg dark:bg-primary-700 sm:h-16 sm:w-16">
-                    <i class="fas fa-file-download text-2xl text-white sm:text-3xl"></i>
-                </div>
-            </a>
-            <h2 class="mt-3 text-3xl font-extrabold text-gray-900 dark:text-white sm:mt-4 sm:text-4xl">
-                {{ config('app.name') }}
-            </h2>
-            <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
-                Sign in to your account
-            </p>
-        </div>
+        @include('partials.auth-header', ['subtitle' => 'Sign in to your account'])
 
         <!-- Login Card -->
         <div class="auth-card rounded-xl shadow-xl overflow-hidden">
@@ -26,21 +14,7 @@
                 data-prefers-password="{{ $errors->any() ? '1' : '0' }}"
                 class="auth-card-body"
             >
-                @if($errors->any())
-                    <div class="mb-4 p-4 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700">
-                        <div class="flex items-start">
-                            <i class="fas fa-exclamation-circle text-red-600 dark:text-red-400 mr-3 mt-0.5"></i>
-                            <div class="flex-1">
-                                <p class="text-sm font-medium text-red-800 dark:text-red-200">There were some errors with your submission:</p>
-                                <ul class="mt-2 text-sm text-red-700 dark:text-red-300 list-disc list-inside">
-                                    @foreach($errors->all() as $error)
-                                        <li>{{ $error }}</li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                @endif
+                @include('partials.auth-errors', ['heading' => 'There were some errors with your submission:'])
 
                 <div x-show="!showPassword" x-cloak>
                     @include('partials.passkey-authenticate', [
@@ -130,7 +104,7 @@
                                     id="rememberme"
                                     name="rememberme"
                                     type="checkbox"
-                                    {{ old('rememberme') ? 'checked' : '' }}
+                                    @checked(old('rememberme'))
                                     class="h-4 w-4 text-primary-600 dark:text-primary-400 focus:ring-primary-500 border-gray-300 dark:border-gray-600 rounded"
                                 >
                                 <x-label for="rememberme" class="ml-2 block text-sm text-gray-700 dark:text-gray-300">
@@ -146,14 +120,7 @@
                         </div>
 
                         <!-- CAPTCHA (reCAPTCHA or Turnstile) -->
-                        @if(\App\Support\CaptchaHelper::isEnabled())
-                            <div>
-                                {!! \App\Support\CaptchaHelper::display() !!}
-                            </div>
-                            @error(\App\Support\CaptchaHelper::getResponseFieldName())
-                                <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                            @enderror
-                        @endif
+                        @include('partials.auth-captcha')
 
                         <!-- Submit Button -->
                         <div>
@@ -194,9 +161,7 @@
         </div>
 
         <!-- Additional Info -->
-        <p class="text-center text-sm text-gray-600 dark:text-gray-400">
-            &copy; {{ now()->year }} {{ config('app.name') }}. All rights reserved.
-        </p>
+        @include('partials.auth-copyright')
     </div>
 </div>
 

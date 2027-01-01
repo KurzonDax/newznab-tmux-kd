@@ -86,6 +86,30 @@ final class AdminSiteStatsProviderDownloadsTest extends TestCase
             ->assertSee('Dec 4, 2026 – Jan 2, 2027');
     }
 
+    public function test_the_three_list_cards_render_their_rows_from_the_shared_loop(): void
+    {
+        $this->providers([]);
+        DB::table('release_stats')->insert(['category' => 'TV > HD', 'count' => 1234]);
+        DB::table('signup_stats')->insert(['month' => 'December 2026', 'sort_date' => '2026-12-01', 'signups' => 5678]);
+        DB::table('role_stats')->insert(['role' => 'moderator', 'users' => 9012]);
+
+        $html = (string) $this->actingAs($this->admin())->get('/admin/site-stats')
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Recently Added', 'TV &gt; HD', '1,234',
+                'User Signups by Month', 'December 2026', '5,678',
+                'Users by Role', 'moderator', '9,012',
+            ], false)
+            ->assertDontSee('No statistics available')
+            ->getContent();
+
+        $this->assertStringContainsString('<div class="space-y-3 max-h-96 overflow-y-auto">', $html);
+        $this->assertStringContainsString('<p class="font-semibold text-gray-700 dark:text-gray-100 capitalize">moderator</p>', $html);
+        $this->assertStringContainsString('<i class="fas fa-clock text-green-100 text-lg"></i>', $html);
+        $this->assertStringContainsString('<i class="fas fa-calendar text-indigo-100 text-lg"></i>', $html);
+        $this->assertStringContainsString('<i class="fas fa-user-shield text-pink-100 text-lg"></i>', $html);
+    }
+
     /** @param list<array<string, mixed>> $providers */
     private function providers(array $providers): void
     {

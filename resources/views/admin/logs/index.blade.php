@@ -15,38 +15,35 @@
 
             <form method="GET" action="{{ route('admin.logs.index') }}" class="grid grid-cols-1 lg:grid-cols-4 gap-4">
                 <div class="lg:col-span-2">
-                    <label for="file" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Log File</label>
-                    <select id="file"
-                            name="file"
-                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-md focus:ring-primary-500 focus:border-primary-500"
-                            @disabled(empty($availableLogs))>
+                    <x-label for="file">Log File</x-label>
+                    <x-select id="file"
+                              name="file"
+                              :disabled="empty($availableLogs)">
                         @forelse($availableLogs as $log)
                             <option value="{{ $log['path'] }}" @selected($selectedFile === $log['path'])>{{ $log['path'] }}</option>
                         @empty
                             <option value="">No log files found</option>
                         @endforelse
-                    </select>
+                    </x-select>
                 </div>
 
                 <div>
-                    <label for="search" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Search</label>
-                    <input type="text"
-                           id="search"
-                           name="search"
-                           value="{{ $search }}"
-                           placeholder="Search selected log"
-                           class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                    <x-label for="search">Search</x-label>
+                    <x-input type="text"
+                             id="search"
+                             name="search"
+                             :value="$search"
+                             placeholder="Search selected log" />
                 </div>
 
                 <div>
-                    <label for="lines" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Display Count</label>
-                    <select id="lines"
-                            name="lines"
-                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-md focus:ring-primary-500 focus:border-primary-500">
+                    <x-label for="lines">Display Count</x-label>
+                    <x-select id="lines"
+                              name="lines">
                         @foreach($lineOptions as $option)
                             <option value="{{ $option }}" @selected($lines === $option)>{{ $option }}</option>
                         @endforeach
-                    </select>
+                    </x-select>
                 </div>
 
                 <div class="lg:col-span-4 flex flex-wrap gap-2">

@@ -4,52 +4,20 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-music mr-2"></i>{{ $title }}
-                </h1>
-            </div>
-        </div>
-
-        <!-- Success/Error/Warning Messages -->
-        @if(session('success'))
-            <div class="mx-6 mt-4 p-4 bg-green-50 dark:bg-green-900 border border-green-200 dark:border-green-700 rounded-lg">
-                <p class="text-green-800 dark:text-green-200">
-                    <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
-                </p>
-            </div>
-        @endif
-
-        @if(session('error'))
-            <div class="mx-6 mt-4 p-4 bg-red-50 dark:bg-red-900 border border-red-200 dark:border-red-700 rounded-lg">
-                <p class="text-red-800 dark:text-red-200">
-                    <i class="fas fa-exclamation-circle mr-2"></i>{{ session('error') }}
-                </p>
-            </div>
-        @endif
-
-        @if(session('warning'))
-            <div class="mx-6 mt-4 p-4 bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 rounded-lg">
-                <p class="text-yellow-800 dark:text-yellow-200">
-                    <i class="fas fa-exclamation-triangle mr-2"></i>{{ session('warning') }}
-                </p>
-            </div>
-        @endif
+        <x-admin.page-header :title="$title" icon="fas fa-music" />
 
         <!-- Search Form -->
-        <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+        <x-admin.filter-panel>
             <form method="GET" action="{{ url('admin/music-list') }}">
                 <div class="flex gap-2">
                     <div class="relative flex-1">
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <i class="fas fa-search text-gray-400"></i>
                         </div>
-                        <input type="text"
-                               name="musicsearch"
-                               value="{{ $lastSearch ?? '' }}"
-                               placeholder="Search by artist, album title..."
-                               class="pl-10 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        <x-input name="musicsearch"
+                                 value="{{ $lastSearch ?? '' }}"
+                                 placeholder="Search by artist, album title..."
+                                 class="pl-10" />
                     </div>
                     <x-button type="submit">Search</x-button>
                     @if(!empty($lastSearch))
@@ -57,7 +25,7 @@
                     @endif
                 </div>
             </form>
-        </div>
+        </x-admin.filter-panel>
 
         <!-- Music List Table -->
         @php
@@ -105,13 +73,13 @@
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm">
                                     @if(!empty($music->cover) && $music->cover == 1)
-                                        <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                                        <x-admin.badge tone="green">
                                             <i class="fas fa-check"></i> Yes
-                                        </span>
+                                        </x-admin.badge>
                                     @else
-                                        <span class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">
+                                        <x-admin.badge tone="red">
                                             <i class="fas fa-times"></i> No
-                                        </span>
+                                        </x-admin.badge>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -125,16 +93,8 @@
 
             <x-admin.pagination :paginator="$musicList->appends($musicSearchQuery)" />
         @else
-            <div class="px-6 py-12 text-center">
-                <i class="fas fa-music text-gray-400 text-5xl mb-4"></i>
-                <p class="text-gray-500 dark:text-gray-400 text-lg">
-                    @if(!empty($lastSearch))
-                        No music found matching "{{ $lastSearch }}".
-                    @else
-                        No music found in the database.
-                    @endif
-                </p>
-            </div>
+            @php($emptyTitle = ! empty($lastSearch) ? 'No music found matching "'.$lastSearch.'".' : 'No music found in the database.')
+            <x-admin.empty-state icon="fas fa-music" :title="$emptyTitle" />
         @endif
     </x-admin.card>
 </div>

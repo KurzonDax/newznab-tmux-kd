@@ -271,7 +271,10 @@ class AdminConsoleEditTest extends TestCase
 
     private function releaseDateInputValue(string $html): string
     {
-        $this->assertSame(1, preg_match('/<input type="date"\s+id="releasedate"\s+name="releasedate"\s+value="([^"]*)"/', $html, $match));
+        $this->assertSame(1, preg_match('/<input\b[^>]*\bid="releasedate"[^>]*>/', $html, $tag));
+        $this->assertStringContainsString('type="date"', $tag[0]);
+        $this->assertStringContainsString('name="releasedate"', $tag[0]);
+        $this->assertSame(1, preg_match('/\bvalue="([^"]*)"/', $tag[0], $match));
 
         return $match[1];
     }

@@ -4,19 +4,7 @@
     // Parts are marked for the prototype comparison (VISUAL-CONTRACT 6), never on a row that starts hidden.
     // The first chip on the page is measured as "chip base"; every other chip by its kind.
     $parts = $batch === null;
-    $chipBaseTaken = false;
-    $chipPart = function (string $name) use ($row, $chipBaseId, $parts, &$chipBaseTaken): ?string {
-        if (! $parts) {
-            return null;
-        }
-        if ($row->id === $chipBaseId && ! $chipBaseTaken) {
-            $chipBaseTaken = true;
-
-            return 'chip base';
-        }
-
-        return $name;
-    };
+    $chipPart = \App\Support\ChipParts::for($row->id, $chipBaseId, $parts);
 @endphp
 <tr data-release-row @unless($row->hasShow()) data-noshow @endunless @if($batch !== null) data-batch="{{ $batch }}" hidden @endif>
     <td @if($first && $parts) data-part="release row cell" @endif><input type="checkbox" data-select value="{{ $row->guid }}" aria-label="Select {{ $row->name }}"></td>
@@ -60,6 +48,6 @@
     <td class="tv-num">{{ $row->size }}</td>
     <td class="tv-num" title="{{ $row->dateTitle }}">{{ $row->date }}</td>
     <td>
-        @include('tv.partials.release-actions')
+        @include('movies.partials.release-actions', ['canFollow' => $row->hasShow(), 'followRoot' => 'tv', 'followId' => $row->showId, 'followTitle' => $row->showTitle, 'followNoun' => 'show'])
     </td>
 </tr>

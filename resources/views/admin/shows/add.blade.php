@@ -14,46 +14,19 @@
 <div class="space-y-6" x-data="showAddForm" data-config="{{ $configJson }}">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-            <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                <i class="fas fa-tv mr-2"></i>{{ $title }}
-            </h1>
-            <x-button-link href="{{ url('admin/show-list') }}"
-               variant="secondary"
-               icon="fas fa-arrow-left">
-                Back to TV Shows List
-            </x-button-link>
-        </div>
+        <x-admin.page-header :title="$title" icon="fas fa-tv">
+            <x-slot:actions>
+                <x-button-link href="{{ url('admin/show-list') }}"
+                   variant="secondary"
+                   icon="fas fa-arrow-left">
+                    Back to TV Shows List
+                </x-button-link>
+            </x-slot:actions>
+        </x-admin.page-header>
 
-        <!-- Flash Messages -->
-        @if(session('success'))
-            <div class="mx-6 mt-4 p-4 bg-green-50 dark:bg-green-900 border border-green-200 dark:border-green-700 rounded-lg">
-                <p class="text-green-800 dark:text-green-200">
-                    <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
-                </p>
-            </div>
-        @endif
-        @if(session('warning'))
-            <div class="mx-6 mt-4 p-4 bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 rounded-lg">
-                <p class="text-yellow-800 dark:text-yellow-200">
-                    <i class="fas fa-exclamation-triangle mr-2"></i>{{ session('warning') }}
-                </p>
-            </div>
-        @endif
-        @if(session('error'))
-            <div class="mx-6 mt-4 p-4 bg-red-50 dark:bg-red-900 border border-red-200 dark:border-red-700 rounded-lg">
-                <p class="text-red-800 dark:text-red-200">
-                    <i class="fas fa-exclamation-circle mr-2"></i>{{ session('error') }}
-                </p>
-            </div>
-        @endif
         @if($errors->any())
-            <div class="mx-6 mt-4 p-4 bg-red-50 dark:bg-red-900 border border-red-200 dark:border-red-700 rounded-lg">
-                <ul class="list-disc list-inside text-red-800 dark:text-red-200">
-                    @foreach($errors->all() as $err)
-                        <li>{{ $err }}</li>
-                    @endforeach
-                </ul>
+            <div class="mx-6 mt-4">
+                <x-admin.form-errors />
             </div>
         @endif
 
@@ -79,33 +52,30 @@
             @csrf
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                 <div class="md:col-span-3">
-                    <label for="source" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <x-label for="source">
                         Source <span class="text-red-500">*</span>
-                    </label>
-                    <select id="source" name="source" x-model="source" required
-                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                    </x-label>
+                    <x-select id="source" name="source" x-model="source" required>
                         @foreach($sources as $s)
                             <option value="{{ $s }}" @selected(old('source', 'tvdb') === $s)>{{ strtoupper($s) }}</option>
                         @endforeach
-                    </select>
+                    </x-select>
                 </div>
 
                 <div class="md:col-span-5">
-                    <label for="external_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <x-label for="external_id">
                         External ID <span class="text-red-500">*</span>
-                    </label>
-                    <input type="text" id="external_id" name="external_id" x-model="externalId" required
-                           x-bind:placeholder="placeholder"
-                           class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                    </x-label>
+                    <x-input id="external_id" name="external_id" x-model="externalId" required
+                             x-bind:placeholder="placeholder" />
                 </div>
 
                 <div class="md:col-span-2">
-                    <label for="type" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Type</label>
-                    <select id="type" name="type" x-model="type"
-                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                    <x-label for="type">Type</x-label>
+                    <x-select id="type" name="type" x-model="type">
                         <option value="0">TV</option>
                         <option value="2">Anime</option>
-                    </select>
+                    </x-select>
                 </div>
 
                 <div class="md:col-span-2 flex gap-2">

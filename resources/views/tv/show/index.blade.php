@@ -95,11 +95,6 @@
             </section>
         @endif
     </div>
-    <div class="tv-bulk" x-show="selectedCount" x-cloak>
-        <span><span x-text="selectedCount"></span> selected</span>
-        <button type="button" class="tv-button" x-on:click="downloadSelected"><i class="fas fa-download" aria-hidden="true"></i>Download NZBs</button>
-        <button type="button" class="tv-button tv-button-secondary" x-on:click="addSelectedToCart"><i class="fas fa-cart-shopping" aria-hidden="true"></i>Add to cart</button>
-        <button type="button" class="tv-button tv-button-secondary" x-on:click="clearSelection">Clear selection</button>
-    </div>
+    @include('tv.partials.bulk-bar')
 </div>
 @endsection

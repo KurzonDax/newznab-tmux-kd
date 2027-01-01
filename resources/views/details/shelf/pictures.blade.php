@@ -1,10 +1,10 @@
 @php
     /**
-     * An Other release's pictures at the top of Overview (docs/proposals/generic-release-lists/SPEC.md 6, the Adult
-     * details page's form): the preview plays the clip when there is one, else opens its image; the sample opens at
-     * full size. Nothing is printed without a picture.
+     * The pictures at the top of an Adult or Other release's Overview (docs/proposals/adult-redesign/SPEC.md 5A.3,
+     * docs/proposals/generic-release-lists/SPEC.md 6): the preview plays the clip when there is one, else opens its
+     * image; the sample opens at full size. Nothing is printed without a picture.
      *
-     * @var \App\Data\GenericReleaseRow $row
+     * @var \App\Data\AdultReleaseRow|\App\Data\GenericReleaseRow $row
      * @var array{url: string, type: string, poster: ?string}|null $clip
      * @var int|null $clipSeconds
      */

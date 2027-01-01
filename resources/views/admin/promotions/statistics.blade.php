@@ -16,96 +16,15 @@
     </div>
 
     <!-- Date Range Filter -->
-    <x-admin.card class="p-6 mb-6">
-        <form method="GET" action="{{ route('admin.promotions.statistics') }}" class="flex flex-wrap gap-4 items-end" x-data="periodFilter({{ $selectedPeriod === 'custom' ? 'true' : 'false' }})" x-ref="periodForm">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Quick Select</label>
-                <select name="period" class="form-select rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200" @change="onPeriodChange()">
-                    <option value="7days" {{ $selectedPeriod === '7days' ? 'selected' : '' }}>Last 7 Days</option>
-                    <option value="30days" {{ $selectedPeriod === '30days' ? 'selected' : '' }}>Last 30 Days</option>
-                    <option value="90days" {{ $selectedPeriod === '90days' ? 'selected' : '' }}>Last 90 Days</option>
-                    <option value="year" {{ $selectedPeriod === 'year' ? 'selected' : '' }}>Last Year</option>
-                    <option value="all" {{ $selectedPeriod === 'all' ? 'selected' : '' }}>All Time</option>
-                    <option value="custom" {{ $selectedPeriod === 'custom' ? 'selected' : '' }}>Custom Range</option>
-                </select>
-            </div>
-            <div x-show="showCustom" x-cloak class="flex gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Start Date</label>
-                    <input type="date" name="start_date" value="{{ $startDate ? formatDate($startDate) : '' }}" class="form-input rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">End Date</label>
-                    <input type="date" name="end_date" value="{{ formatDate($endDate) }}" class="form-input rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
-                </div>
-                <div>
-                    <x-button type="submit" icon="fas fa-filter">Apply</x-button>
-                </div>
-            </div>
-        </form>
-    </x-admin.card>
+    @include('admin.promotions.period-filter', ['action' => route('admin.promotions.statistics'), 'periodLabel' => 'Quick Select'])
 
     <!-- Overall Statistics Cards -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-6">
-        <x-admin.card class="p-6">
-            <div class="flex items-center">
-                <div class="shrink-0 bg-primary-100 dark:bg-primary-900 rounded-full p-3">
-                    <i class="fas fa-gift text-2xl text-primary-600 dark:text-primary-400"></i>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Total Promotions</p>
-                    <p class="text-2xl font-bold text-gray-800 dark:text-gray-200">{{ $overallStats['total_promotions'] }}</p>
-                </div>
-            </div>
-        </x-admin.card>
-
-        <x-admin.card class="p-6">
-            <div class="flex items-center">
-                <div class="shrink-0 bg-green-100 dark:bg-green-900 rounded-full p-3">
-                    <i class="fas fa-check-circle text-2xl text-green-600 dark:text-green-400"></i>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Active Promotions</p>
-                    <p class="text-2xl font-bold text-gray-800 dark:text-gray-200">{{ $overallStats['active_promotions'] }}</p>
-                </div>
-            </div>
-        </x-admin.card>
-
-        <x-admin.card class="p-6">
-            <div class="flex items-center">
-                <div class="shrink-0 bg-purple-100 dark:bg-purple-900 rounded-full p-3">
-                    <i class="fas fa-arrow-up text-2xl text-purple-600 dark:text-purple-400"></i>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Total Applications</p>
-                    <p class="text-2xl font-bold text-gray-800 dark:text-gray-200">{{ number_format($overallStats['total_applications']) }}</p>
-                </div>
-            </div>
-        </x-admin.card>
-
-        <x-admin.card class="p-6">
-            <div class="flex items-center">
-                <div class="shrink-0 bg-yellow-100 dark:bg-yellow-900 rounded-full p-3">
-                    <i class="fas fa-users text-2xl text-yellow-600 dark:text-yellow-400"></i>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Unique Users</p>
-                    <p class="text-2xl font-bold text-gray-800 dark:text-gray-200">{{ number_format($overallStats['unique_users']) }}</p>
-                </div>
-            </div>
-        </x-admin.card>
-
-        <x-admin.card class="p-6">
-            <div class="flex items-center">
-                <div class="shrink-0 bg-red-100 dark:bg-red-900 rounded-full p-3">
-                    <i class="fas fa-calendar-plus text-2xl text-red-600 dark:text-red-400"></i>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Total Days Added</p>
-                    <p class="text-2xl font-bold text-gray-800 dark:text-gray-200">{{ number_format($overallStats['total_days_added']) }}</p>
-                </div>
-            </div>
-        </x-admin.card>
+        <x-admin.stat-card icon="fas fa-gift" label="Total Promotions" tone="primary">{{ $overallStats['total_promotions'] }}</x-admin.stat-card>
+        <x-admin.stat-card icon="fas fa-check-circle" label="Active Promotions" tone="green">{{ $overallStats['active_promotions'] }}</x-admin.stat-card>
+        <x-admin.stat-card icon="fas fa-arrow-up" label="Total Applications" tone="purple">{{ number_format($overallStats['total_applications']) }}</x-admin.stat-card>
+        <x-admin.stat-card icon="fas fa-users" label="Unique Users" tone="yellow">{{ number_format($overallStats['unique_users']) }}</x-admin.stat-card>
+        <x-admin.stat-card icon="fas fa-calendar-plus" label="Total Days Added" tone="red">{{ number_format($overallStats['total_days_added']) }}</x-admin.stat-card>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
@@ -186,18 +105,14 @@
                 <i class="fas fa-list mr-2"></i>All Promotions Statistics
             </h2>
         </div>
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                <thead class="bg-gray-50 dark:bg-gray-900">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Promotion</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Applications</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Days/Application</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+        <x-admin.data-table>
+            <x-slot:head>
+                <x-admin.th>Promotion</x-admin.th>
+                <x-admin.th>Applications</x-admin.th>
+                <x-admin.th>Days/Application</x-admin.th>
+                <x-admin.th>Status</x-admin.th>
+                <x-admin.th>Actions</x-admin.th>
+            </x-slot:head>
                     @forelse($promotions as $promotion)
                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
                             <td class="px-6 py-4">
@@ -216,13 +131,13 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @if($promotion->is_active && $promotion->isCurrentlyActive())
-                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">
+                                    <x-admin.badge tone="green">
                                         <i class="fas fa-check mr-1"></i>Active
-                                    </span>
+                                    </x-admin.badge>
                                 @else
-                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                                    <x-admin.badge tone="gray">
                                         Inactive
-                                    </span>
+                                    </x-admin.badge>
                                 @endif
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -238,10 +153,8 @@
                             </td>
                         </tr>
                     @endforelse
-                </tbody>
-            </table>
-        </div>
-        <div class="px-6 py-4">{{ $promotions->links() }}</div>
+        </x-admin.data-table>
+        <x-admin.pagination :paginator="$promotions" />
     </x-admin.card>
 
     <!-- Recent Activity -->
@@ -251,18 +164,14 @@
                 <i class="fas fa-clock mr-2"></i>Recent Promotion Activity
             </h2>
         </div>
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                <thead class="bg-gray-50 dark:bg-gray-900">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">User</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Promotion</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Role</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Days Added</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Applied At</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+        <x-admin.data-table>
+            <x-slot:head>
+                <x-admin.th>User</x-admin.th>
+                <x-admin.th>Promotion</x-admin.th>
+                <x-admin.th>Role</x-admin.th>
+                <x-admin.th>Days Added</x-admin.th>
+                <x-admin.th>Applied At</x-admin.th>
+            </x-slot:head>
                     @forelse($recentActivity as $activity)
                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
@@ -290,9 +199,7 @@
                             </td>
                         </tr>
                     @endforelse
-                </tbody>
-            </table>
-        </div>
+        </x-admin.data-table>
     </x-admin.card>
 </div>
 @endsection

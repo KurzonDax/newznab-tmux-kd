@@ -71,9 +71,7 @@
                     <div class="tv-starring">{{ $label }} <span class="tv-starring-value">{{ $value }}</span></div>
                 @endforeach
                 <div class="tv-details-actions tv-show-actions">
-                    <a class="tv-details-button download-nzb" href="{{ route('getnzb.guid', $row->guid) }}" data-part="details primary button"><i class="fas fa-download" aria-hidden="true"></i>Download NZB</a>
-                    <button type="button" class="tv-details-button is-secondary" data-copy-nzb="{{ $row->guid }}" data-part="details secondary button"><i class="fas fa-link" aria-hidden="true"></i>Copy NZB link</button>
-                    <button type="button" class="tv-details-button is-secondary" data-cart="{{ $row->guid }}" data-cart-label aria-pressed="{{ $row->inCart ? 'true' : 'false' }}" title="{{ $row->inCart ? 'In cart · click to remove' : 'Add to cart' }}"><i class="fas fa-cart-shopping" aria-hidden="true"></i><span class="tv-state-label"><span class="is-off">Add to cart</span><span class="is-on">In cart</span></span></button>
+                    @include('details.shelf.actions', ['row' => $row])
                     @foreach($links as $label => $url)
                         <a class="tv-details-button is-secondary" href="{{ $dereferrer.$url }}" target="_blank" rel="noopener noreferrer">{{ $label }}<i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></a>
                     @endforeach
@@ -90,12 +88,7 @@
                 @include('details.console.releases')
             </section>
         @endif
-        @if($similar !== [])
-            <section class="tv-siblings tv-similar-releases" aria-labelledby="similar-releases-heading" data-similar-releases>
-                <h2 id="similar-releases-heading">Similar releases</h2>
-                @include('details.shelf.table', ['rows' => $similar, 'current' => null, 'sortable' => 'data-similar-sort', 'sort' => 'posted', 'ascending' => false])
-            </section>
-        @endif
+        @include('details.shelf.similar', ['similar' => $similar])
     </div>
 </div>
 @endsection

@@ -10,14 +10,6 @@
         </x-page-header>
     </x-panel>
 
-    @if(session('success'))
-        <div class="rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-900/20">
-            <p class="text-green-800 dark:text-green-200">
-                <i class="fas fa-check-circle mr-2" aria-hidden="true"></i>{{ session('success') }}
-            </p>
-        </div>
-    @endif
-
     {{-- isset(): this view is also rendered directly in tests, outside the session-error middleware. --}}
     @php($validationErrors = isset($errors) ? $errors->all() : [])
     @if($validationErrors !== [])

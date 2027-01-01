@@ -4,36 +4,7 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                <i class="fas fa-edit mr-2"></i>{{ $title }}
-            </h1>
-        </div>
-
-        <!-- Success/Error/Warning Messages -->
-        @if(session('success'))
-            <div class="mx-6 mt-4 p-4 bg-green-50 dark:bg-green-900 border border-green-200 dark:border-green-700 rounded-lg">
-                <p class="text-green-800 dark:text-green-200">
-                    <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
-                </p>
-            </div>
-        @endif
-
-        @if(session('error'))
-            <div class="mx-6 mt-4 p-4 bg-red-50 dark:bg-red-900 border border-red-200 dark:border-red-700 rounded-lg">
-                <p class="text-red-800 dark:text-red-200">
-                    <i class="fas fa-exclamation-circle mr-2"></i>{{ session('error') }}
-                </p>
-            </div>
-        @endif
-
-        @if(session('warning'))
-            <div class="mx-6 mt-4 p-4 bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 rounded-lg">
-                <p class="text-yellow-800 dark:text-yellow-200">
-                    <i class="fas fa-exclamation-triangle mr-2"></i>{{ session('warning') }}
-                </p>
-            </div>
-        @endif
+        <x-admin.page-header :title="$title" icon="fas fa-edit" />
 
         <!-- Edit Movie Form -->
         <form method="POST" action="{{ url('admin/movie-edit') }}" enctype="multipart/form-data" class="p-6">
@@ -46,18 +17,16 @@
                 <div class="space-y-6">
                     <!-- Cover Image -->
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label>
                             Cover Image
-                        </label>
+                        </x-label>
                         <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4">
                             @php
                                 $imdbid = $movie['imdbid'] ?? $movie->imdbid ?? '';
-                                $coverPath = public_path('covers/movies/' . $imdbid . '-cover.webp');
-                                $legacyCoverPath = public_path('covers/movies/' . $imdbid . '-cover.jpg');
-                                $hasCover = file_exists($coverPath) || file_exists($legacyCoverPath);
+                                $coverUrl = getImageAssetUrl('movies', $imdbid . '-cover');
                             @endphp
-                            @if($hasCover)
-                                <img src="{{ asset('covers/movies/' . $imdbid . (file_exists($coverPath) ? '-cover.webp' : '-cover.jpg')) }}"
+                            @if($coverUrl)
+                                <img src="{{ $coverUrl }}"
                                      alt="Movie Cover"
                                      class="w-full h-auto rounded-lg mb-3">
                             @else
@@ -76,17 +45,13 @@
 
                     <!-- Backdrop Image -->
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <x-label>
                             Backdrop Image
-                        </label>
+                        </x-label>
                         <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4">
-                            @php
-                                $backdropPath = public_path('covers/movies/' . $imdbid . '-backdrop.webp');
-                                $legacyBackdropPath = public_path('covers/movies/' . $imdbid . '-backdrop.jpg');
-                                $hasBackdrop = file_exists($backdropPath) || file_exists($legacyBackdropPath);
-                            @endphp
-                            @if($hasBackdrop)
-                                <img src="{{ asset('covers/movies/' . $imdbid . (file_exists($backdropPath) ? '-backdrop.webp' : '-backdrop.jpg')) }}"
+                            @php($backdropUrl = getImageAssetUrl('movies', $imdbid . '-backdrop'))
+                            @if($backdropUrl)
+                                <img src="{{ $backdropUrl }}"
                                      alt="Movie Backdrop"
                                      class="w-full h-auto rounded-lg mb-3">
                             @else
@@ -108,9 +73,9 @@
                 <div class="lg:col-span-2 space-y-6">
                     <!-- IMDB ID (Read-only) -->
                     <div>
-                        <label for="imdbid" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <x-label for="imdbid">
                             IMDB ID
-                        </label>
+                        </x-label>
                         <div class="flex gap-2">
                             <input type="text"
                                    id="imdbid"
@@ -129,116 +94,101 @@
 
                     <!-- Title -->
                     <div>
-                        <label for="title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <x-label for="title">
                             Title <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text"
-                               id="title"
-                               name="title"
-                               value="{{ $movie['title'] ?? $movie->title ?? '' }}"
-                               required
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input id="title"
+                                 name="title"
+                                 value="{{ $movie['title'] ?? $movie->title ?? '' }}"
+                                 required />
                     </div>
 
                     <!-- Tagline -->
                     <div>
-                        <label for="tagline" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <x-label for="tagline">
                             Tagline
-                        </label>
-                        <input type="text"
-                               id="tagline"
-                               name="tagline"
-                               value="{{ $movie['tagline'] ?? $movie->tagline ?? '' }}"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input id="tagline"
+                                 name="tagline"
+                                 value="{{ $movie['tagline'] ?? $movie->tagline ?? '' }}" />
                     </div>
 
                     <!-- Year and Rating -->
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label for="year" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="year">
                                 Year
-                            </label>
-                            <input type="number"
-                                   id="year"
-                                   name="year"
-                                   value="{{ $movie['year'] ?? $movie->year ?? '' }}"
-                                   min="1800"
-                                   max="2100"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                            </x-label>
+                            <x-input type="number"
+                                     id="year"
+                                     name="year"
+                                     value="{{ $movie['year'] ?? $movie->year ?? '' }}"
+                                     min="1800"
+                                     max="2100" />
                         </div>
                         <div>
-                            <label for="rating" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            <x-label for="rating">
                                 Rating
-                            </label>
-                            <input type="text"
-                                   id="rating"
-                                   name="rating"
-                                   value="{{ $movie['rating'] ?? $movie->rating ?? '' }}"
-                                   placeholder="e.g., 8.5"
-                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                            </x-label>
+                            <x-input id="rating"
+                                     name="rating"
+                                     value="{{ $movie['rating'] ?? $movie->rating ?? '' }}"
+                                     placeholder="e.g., 8.5" />
                         </div>
                     </div>
 
                     <!-- Genre -->
                     <div>
-                        <label for="genre" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <x-label for="genre">
                             Genre
-                        </label>
-                        <input type="text"
-                               id="genre"
-                               name="genre"
-                               value="{{ $movie['genre'] ?? $movie->genre ?? '' }}"
-                               placeholder="e.g., Action, Drama, Comedy"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input id="genre"
+                                 name="genre"
+                                 value="{{ $movie['genre'] ?? $movie->genre ?? '' }}"
+                                 placeholder="e.g., Action, Drama, Comedy" />
                     </div>
 
                     <!-- Director -->
                     <div>
-                        <label for="director" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <x-label for="director">
                             Director
-                        </label>
-                        <input type="text"
-                               id="director"
-                               name="director"
-                               value="{{ $movie['director'] ?? $movie->director ?? '' }}"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input id="director"
+                                 name="director"
+                                 value="{{ $movie['director'] ?? $movie->director ?? '' }}" />
                     </div>
 
                     <!-- Actors -->
                     <div>
-                        <label for="actors" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <x-label for="actors">
                             Actors
-                        </label>
-                        <input type="text"
-                               id="actors"
-                               name="actors"
-                               value="{{ $movie['actors'] ?? $movie->actors ?? '' }}"
-                               placeholder="Comma-separated list of actors"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input id="actors"
+                                 name="actors"
+                                 value="{{ $movie['actors'] ?? $movie->actors ?? '' }}"
+                                 placeholder="Comma-separated list of actors" />
                     </div>
 
                     <!-- Language -->
                     <div>
-                        <label for="language" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <x-label for="language">
                             Language
-                        </label>
-                        <input type="text"
-                               id="language"
-                               name="language"
-                               value="{{ $movie['language'] ?? $movie->language ?? '' }}"
-                               placeholder="e.g., English"
-                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
+                        </x-label>
+                        <x-input id="language"
+                                 name="language"
+                                 value="{{ $movie['language'] ?? $movie->language ?? '' }}"
+                                 placeholder="e.g., English" />
                     </div>
 
                     <!-- Plot -->
                     <div>
-                        <label for="plot" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <x-label for="plot">
                             Plot
-                        </label>
-                        <textarea id="plot"
-                                  name="plot"
-                                  rows="6"
-                                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">{{ $movie['plot'] ?? $movie->plot ?? '' }}</textarea>
+                        </x-label>
+                        <x-textarea id="plot"
+                                    name="plot"
+                                    rows="6"
+                                    class="w-full">{{ $movie['plot'] ?? $movie->plot ?? '' }}</x-textarea>
                     </div>
 
                     <!-- Action Buttons -->
@@ -256,130 +206,6 @@
                 </div>
             </div>
         </form>
-    </x-admin.card>
-</div>
-@endsection
-@extends('layouts.admin')
-
-@section('content')
-<div class="space-y-6">
-    <x-admin.card>
-        <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-film mr-2"></i>{{ $title }}
-                </h1>
-                <x-button-link href="{{ url('admin/movie-add') }}" icon="fas fa-plus">Add Movie</x-button-link>
-            </div>
-        </div>
-
-        <!-- Search Form -->
-        <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
-            <form method="GET" action="{{ url('admin/movie-list') }}">
-                <div class="flex gap-2">
-                    <div class="relative flex-1">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i class="fas fa-search text-gray-400"></i>
-                        </div>
-                        <input type="text"
-                               name="moviesearch"
-                               value="{{ $lastSearch ?? '' }}"
-                               placeholder="Search by IMDB ID or movie title..."
-                               class="pl-10 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
-                    </div>
-                    <x-button type="submit">Search</x-button>
-                    @if(!empty($lastSearch))
-                        <x-button-link href="{{ url('admin/movie-list') }}" variant="secondary">Clear</x-button-link>
-                    @endif
-                </div>
-            </form>
-        </div>
-
-        <!-- Movie List Table -->
-        @if(!empty($movielist) && count($movielist) > 0)
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                    <thead class="bg-gray-50 dark:bg-gray-900">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">IMDB ID</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Title</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Year</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Rating</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Genre</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Cover</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Backdrop</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                        @foreach($movielist as $movie)
-                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-200">
-                                    <a href="{{ $site['dereferrer_link'] }}https://www.imdb.com/title/tt{{ $movie->imdbid }}" target="_blank" rel="noopener noreferrer" class="text-primary-600 dark:text-primary-400 hover:underline">
-                                        {{ $movie->imdbid }}<span class="sr-only"> (opens in a new tab)</span>
-                                    </a>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="text-sm font-medium text-gray-900 dark:text-gray-200">{{ $movie->title ?? 'N/A' }}</div>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                    {{ $movie->year ?? 'N/A' }}
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                    {{ $movie->rating ?? 'N/A' }}
-                                </td>
-                                <td class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
-                                    {{ \Illuminate\Support\Str::limit($movie->genre ?? 'N/A', 30) }}
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                    @if($movie->cover == 1)
-                                        <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
-                                            <i class="fas fa-check"></i> Yes
-                                        </span>
-                                    @else
-                                        <span class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">
-                                            <i class="fas fa-times"></i> No
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                    @if($movie->backdrop == 1)
-                                        <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
-                                            <i class="fas fa-check"></i> Yes
-                                        </span>
-                                    @else
-                                        <span class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">
-                                            <i class="fas fa-times"></i> No
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                    <a href="{{ url('admin/movie-edit?id=' . $movie->imdbid) }}" class="text-primary-600 dark:text-primary-400 hover:text-primary-900 mr-3">
-                                        <i class="fas fa-edit"></i> Edit
-                                    </a>
-                                    <a href="{{ url('admin/movie-edit?id=' . $movie->imdbid . '&update=1') }}" class="text-green-600 dark:text-green-400 hover:text-green-900" title="Update from TMDB">
-                                        <i class="fas fa-refresh"></i> Update
-                                    </a>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @else
-            <div class="px-6 py-12 text-center">
-                <i class="fas fa-film text-gray-400 text-5xl mb-4"></i>
-                <p class="text-gray-500 dark:text-gray-400 text-lg">
-                    @if(!empty($lastSearch))
-                        No movies found matching "{{ $lastSearch }}".
-                    @else
-                        No movies found in the database.
-                    @endif
-                </p>
-                <x-button-link href="{{ url('admin/movie-add') }}" class="mt-4" icon="fas fa-plus">Add Your First Movie</x-button-link>
-            </div>
-        @endif
     </x-admin.card>
 </div>
 @endsection

@@ -4,16 +4,13 @@
 <div class="space-y-6">
     <x-admin.card>
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-                    <i class="fas fa-gamepad mr-2"></i>{{ $title }}
-                </h1>
-                <div class="text-sm text-gray-600 dark:text-gray-400">
+        <x-admin.page-header :title="$title" icon="fas fa-gamepad">
+            <x-slot:actions>
+                <span class="text-sm text-gray-600 dark:text-gray-400">
                     Total: {{ $consoleList->total() }} games
-                </div>
-            </div>
-        </div>
+                </span>
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <!-- Console Table -->
         <x-admin.data-table>
@@ -30,13 +27,9 @@
                     @forelse($consoleList as $console)
                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
                             <td class="px-6 py-4 whitespace-nowrap">
-                                @php
-                                    $coverPath = public_path('covers/console/' . $console->id . '.webp');
-                                    $legacyCoverPath = public_path('covers/console/' . $console->id . '.jpg');
-                                    $hasCover = file_exists($coverPath) || file_exists($legacyCoverPath);
-                                @endphp
-                                @if($hasCover)
-                                    <img src="{{ asset('covers/console/' . $console->id . (file_exists($coverPath) ? '.webp' : '.jpg')) }}"
+                                @php($consoleCover = getImageAssetUrl('console', (string) $console->id))
+                                @if($consoleCover)
+                                    <img src="{{ $consoleCover }}"
                                          alt="{{ $console->title }}"
                                          class="h-16 w-12 object-cover rounded shadow"
                                          loading="lazy">
@@ -121,9 +114,7 @@
         </x-admin.data-table>
 
         <!-- Pagination -->
-        <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700">
-            {{ $consoleList->links() }}
-        </div>
+        <x-admin.pagination :paginator="$consoleList" />
     </x-admin.card>
 </div>
 @endsection

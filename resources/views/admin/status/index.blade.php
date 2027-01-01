@@ -66,11 +66,11 @@
                         <form action="{{ route('admin.status.update-service', $svc) }}" method="post" class="space-y-2">
                             @csrf
                             <label for="status-{{ $svc->id }}" class="sr-only">Update status</label>
-                            <select id="status-{{ $svc->id }}" name="status" class="w-full rounded-md border border-gray-300 bg-white text-gray-900 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                            <x-select id="status-{{ $svc->id }}" name="status" class="text-sm">
                                 @foreach(ServiceStatusEnum::cases() as $opt)
                                     <option value="{{ $opt->value }}" @selected($svc->status === $opt)>{{ $opt->label() }}</option>
                                 @endforeach
-                            </select>
+                            </x-select>
                             <x-button type="submit" class="w-full">
                                 Update
                             </x-button>
@@ -141,11 +141,7 @@
                 @endforelse
             </x-admin.data-table>
         </div>
-        @if($incidents->hasPages())
-            <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
-                {{ $incidents->links() }}
-            </div>
-        @endif
+        <x-admin.pagination :paginator="$incidents" />
     </x-admin.card>
 </div>
 @endsection
