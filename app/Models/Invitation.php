@@ -67,16 +67,6 @@ class Invitation extends Model // @phpstan-ignore missingType.iterableValue
     ];
 
     /**
-     * @var array<string, mixed>
-     */
-    protected $dates = [ // @phpstan-ignore property.defaultValue
-        'expires_at',
-        'used_at',
-        'created_at',
-        'updated_at',
-    ];
-
-    /**
      * Get the user who created this invitation
      *
      * @return BelongsTo<User, $this>
@@ -228,35 +218,10 @@ class Invitation extends Model // @phpstan-ignore missingType.iterableValue
     }
 
     /**
-     * Find invitation by email
-     */
-    public static function findByEmail(string $email): ?self
-    {
-        return self::where('email', strtolower(trim($email)))->first();
-    }
-
-    /**
      * Clean up expired invitations
      */
     public static function cleanupExpired(): int
     {
         return self::expired()->active()->update(['is_active' => false]);
-    }
-
-    /**
-     * Get invitation statistics
-     *
-     * @return array<string, mixed>
-     */
-    public static function getStats(): array
-    {
-        return [
-            'total' => self::count(),
-            'active' => self::active()->count(),
-            'valid' => self::valid()->count(),
-            'expired' => self::expired()->count(),
-            'used' => self::used()->count(),
-            'unused' => self::unused()->count(),
-        ];
     }
 }

@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * App\Models\ReleaseNfo.
  *
  * @property int $releases_id FK to releases.id
  * @property mixed|null $nfo
- * @property-read Release $release
  *
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\ReleaseNfo whereNfo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\ReleaseNfo whereReleasesId($value)
@@ -30,22 +28,12 @@ class ReleaseNfo extends Model
      */
     public $timestamps = false;
 
-    protected $dateFormat = false;
-
     protected $primaryKey = 'releases_id';
 
     /**
      * @var array<string>
      */
     protected $guarded = [];
-
-    /**
-     * @return BelongsTo<Release, $this>
-     */
-    public function release(): BelongsTo
-    {
-        return $this->belongsTo(Release::class, 'releases_id');
-    }
 
     /**
      * @return Model|null|static

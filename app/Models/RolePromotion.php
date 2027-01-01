@@ -68,24 +68,6 @@ class RolePromotion extends Model // @phpstan-ignore missingType.iterableValue
     }
 
     /**
-     * Scope to get only valid (non-expired) promotions
-     */
-    public function scopeValid(mixed $query): mixed
-    {
-        $now = Carbon::now();
-
-        return $query->where('is_active', true)
-            ->where(function ($q) use ($now) {
-                $q->whereNull('end_date')
-                    ->orWhere('end_date', '>=', $now);
-            })
-            ->where(function ($q) use ($now) {
-                $q->whereNull('start_date')
-                    ->orWhere('start_date', '<=', $now);
-            });
-    }
-
-    /**
      * Get custom roles (excluding system roles)
      */
     public static function getCustomRoles(): mixed

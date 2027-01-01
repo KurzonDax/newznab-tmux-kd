@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\MusicIdentity;
 
 use App\Facades\Search;
+use App\Models\DecisionModelCriteria;
 use App\Models\DecisionModelDecision;
 use App\Models\Release;
 use App\Models\ReleaseAudioEvidence;
@@ -148,8 +149,8 @@ final class MusicAlbumPickTest extends TestCase
         $this->assertSame(['Electronic', 'Ambient'], $this->genresOf(self::GROUP_B));
         $this->assertDatabaseHas('release_music_renames', ['release_music_identification_id' => $stored->id, 'outcome' => 'declined', 'reason' => 'score_below_minimum']);
 
-        $row = DecisionModelDecision::query()->with('criteria')->sole();
-        $this->assertSame('music_album_check', $row->criteria?->use_case);
+        $row = DecisionModelDecision::query()->sole();
+        $this->assertSame('music_album_check', DecisionModelCriteria::query()->find($row->decision_model_criteria_id)?->use_case);
         $this->assertSame(['release_music_identification', $stored->id, 'apply', true, null], [$row->subject_type, $row->subject_id, $row->mode, $row->applied, $row->failure_reason]);
         $this->assertSame(['release_name' => 'Example Artist - Example Album FLAC', 'files' => ['01 - First Light.flac', '02 - Last Light.flac']], $row->state);
         $this->assertSame([

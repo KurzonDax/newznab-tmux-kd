@@ -5,14 +5,11 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 class Payment extends Model
 {
-    use HasFactory; // @phpstan-ignore missingType.generics
-
     protected $guarded = [];
 
     /** Stored from BTCPay webhook payload.payment.status; duplicate checks use Settled. */

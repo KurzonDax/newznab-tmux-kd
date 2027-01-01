@@ -6,14 +6,11 @@ namespace App\Models;
 
 use App\Services\NameFixing\NameFixingService;
 use App\Services\ObfuscationRecovery\RecoveryIdentityPolicy;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Mhor\MediaInfo\Container\MediaInfoContainer;
 
 class MediaInfo extends Model
 {
-    use HasFactory; // @phpstan-ignore missingType.generics
-
     protected $guarded = [];
 
     public static function addData(mixed $id, MediaInfoContainer $xmlArray): void

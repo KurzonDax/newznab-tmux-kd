@@ -21,7 +21,6 @@ use Illuminate\Support\Facades\Log;
  * @property \Carbon\Carbon|null $created_at
  * @property \Carbon\Carbon|null $updated_at
  * @property bool $passworded
- * @property-read Release $release
  *
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\ReleaseFile whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\ReleaseFile whereName($value)
@@ -41,8 +40,6 @@ use Illuminate\Support\Facades\Log;
  */
 class ReleaseFile extends Model
 {
-    protected $dateFormat = false;
-
     /**
      * @var array<string>
      */
@@ -52,14 +49,6 @@ class ReleaseFile extends Model
      * @var string
      */
     protected $primaryKey = 'releases_id';
-
-    /**
-     * @return BelongsTo<mixed>
-     */
-    public function release(): \Illuminate\Database\Eloquent\Relations\BelongsTo // @phpstan-ignore class.notFound, missingType.generics, return.phpDocType
-    {
-        return $this->belongsTo(Release::class, 'releases_id');
-    }
 
     /**
      * Scope to filter release files that look like NFO files.
@@ -87,14 +76,6 @@ class ReleaseFile extends Model
     public function scopeNfoFilesWithContent(Builder $query): Builder
     {
         return $query->nfoFiles()->where('size', '>', 0);
-    }
-
-    public static function getByGuid(mixed $guid): mixed
-    {
-        return self::query()
-            ->join('releases', 'releases.id', '=', 'release_files.releases_id')
-            ->where('releases.guid', $guid)
-            ->orderBy('release_files.name')->get();
     }
 
     /**

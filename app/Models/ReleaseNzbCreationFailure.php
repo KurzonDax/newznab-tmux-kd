@@ -6,7 +6,6 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $releases_id
@@ -14,7 +13,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $last_error
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * @property-read Release $release
  */
 class ReleaseNzbCreationFailure extends Model
 {
@@ -31,11 +29,5 @@ class ReleaseNzbCreationFailure extends Model
     protected function casts(): array
     {
         return ['attempts' => 'integer'];
-    }
-
-    /** @return BelongsTo<Release, $this> */
-    public function release(): BelongsTo
-    {
-        return $this->belongsTo(Release::class, 'releases_id');
     }
 }

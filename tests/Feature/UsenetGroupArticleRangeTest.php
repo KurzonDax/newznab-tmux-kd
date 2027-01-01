@@ -209,9 +209,6 @@ class UsenetGroupArticleRangeTest extends TestCase
 
     public function test_article_range_updates_bind_the_php_clock_and_keep_monotonic_boundaries(): void
     {
-        $this->assertSame(1, UsenetGroup::advanceLastRecord(1, 1_100, (int) strtotime('2026-08-17 10:00:00')));
-        $this->assertSame(0, UsenetGroup::advanceLastRecord(1, 1_050, (int) strtotime('2026-08-17 09:00:00')));
-
         Carbon::setTestNow('2026-08-17 14:31:00');
 
         $this->assertSame(1, UsenetGroup::rewindFirstRecord(1, 300, (int) strtotime('2026-08-08 07:00:00')));
@@ -221,8 +218,6 @@ class UsenetGroupArticleRangeTest extends TestCase
 
         $this->assertSame(300, $group->first_record);
         $this->assertSame('2026-08-08 07:00:00', $group->first_record_postdate);
-        $this->assertSame(1_100, $group->last_record);
-        $this->assertSame('2026-08-17 10:00:00', $group->last_record_postdate);
         $this->assertSame('2026-08-17 14:31:00', $group->last_updated);
     }
 

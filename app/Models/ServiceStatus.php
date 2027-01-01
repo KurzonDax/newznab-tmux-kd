@@ -6,7 +6,6 @@ namespace App\Models;
 
 use App\Enums\ServiceStatusEnum;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -55,14 +54,5 @@ class ServiceStatus extends Model
             'is_enabled' => 'boolean',
             'uptime_percentage' => 'decimal:2',
         ];
-    }
-
-    /**
-     * @return BelongsToMany<ServiceIncident, $this>
-     */
-    public function incidents(): BelongsToMany
-    {
-        return $this->belongsToMany(ServiceIncident::class, 'service_incident_service_status')
-            ->withTimestamps();
     }
 }

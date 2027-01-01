@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\DecisionModelCriteria;
 use App\Models\DecisionModelDecision;
 use App\Services\Categorization\Arbitration\CategoryArbiter;
 use App\Services\Categorization\CategorizationService;
@@ -140,10 +141,11 @@ final class DecisionModelCategoryArbitrationTest extends TestCase
         $this->assertArrayNotHasKey('pipeline_categories_id', $result);
         Http::assertSentCount(2);
 
-        $row = DecisionModelDecision::query()->with('criteria')->sole();
+        $row = DecisionModelDecision::query()->sole();
         $this->assertSame($row->id, $result['decision_id']);
-        $this->assertSame('category_arbitration', $row->criteria?->use_case);
-        $this->assertSame(self::CRITERIA_VERSION, $row->criteria?->version);
+        $criteria = DecisionModelCriteria::query()->find($row->decision_model_criteria_id);
+        $this->assertSame('category_arbitration', $criteria?->use_case);
+        $this->assertSame(self::CRITERIA_VERSION, $criteria?->version);
         $this->assertSame(['release', 4107, 'shadow', false, null], [
             $row->subject_type, $row->subject_id, $row->mode, $row->applied, $row->failure_reason,
         ]);

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,7 +16,6 @@ use Illuminate\Support\Facades\DB;
  * @property string $request
  * @property string $timestamp
  * @property int|null $count Computed count from aggregate queries
- * @property-read User $user
  *
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\UserRequest whereHosthash($value)
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\UserRequest whereId($value)
@@ -34,11 +32,6 @@ use Illuminate\Support\Facades\DB;
 class UserRequest extends Model
 {
     /**
-     * @var string
-     */
-    protected $dateFormat = false;
-
-    /**
      * @var bool
      */
     public $timestamps = false;
@@ -47,14 +40,6 @@ class UserRequest extends Model
      * @var list<string>
      */
     protected $fillable = ['id', 'users_id', 'request', 'hosthash', 'timestamp'];
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'users_id');
-    }
 
     /**
      * Get the quantity of API requests in the last day for the users_id.

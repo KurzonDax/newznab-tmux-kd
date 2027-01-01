@@ -5,14 +5,11 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 class UserActivityStat extends Model
 {
-    use HasFactory; // @phpstan-ignore missingType.generics
-
     protected $guarded = [];
 
     protected $casts = [
@@ -50,66 +47,6 @@ class UserActivityStat extends Model
             ['stat_date' => $statDate],
             $values,
         );
-    }
-
-    /**
-     * Get download stats for the last N days
-     *
-     * @return array<string, mixed>
-     */
-    public static function getDownloadsPerDay(int $days = 30): array
-    {
-        $startDate = Carbon::now()->subDays($days - 1)->format('Y-m-d');
-
-        $stats = self::query()
-            ->select('stat_date', 'downloads_count')
-            ->where('stat_date', '>=', $startDate)
-            ->orderBy('stat_date', 'asc')
-            ->get()
-            ->keyBy('stat_date');
-
-        // Fill in missing days with zero counts
-        $result = [];
-        for ($i = $days - 1; $i >= 0; $i--) {
-            $date = Carbon::now()->subDays($i)->format('Y-m-d');
-            $stat = $stats->get($date);
-            $result[] = [
-                'date' => Carbon::parse($date)->format('M d'),
-                'count' => $stat ? $stat->downloads_count : 0,
-            ];
-        }
-
-        return $result;
-    }
-
-    /**
-     * Get API hits stats for the last N days
-     *
-     * @return list<array<string, int|string>>
-     */
-    public static function getApiHitsPerDay(int $days = 30): array
-    {
-        $startDate = Carbon::now()->subDays($days - 1)->format('Y-m-d');
-
-        $stats = self::query()
-            ->select('stat_date', 'api_hits_count')
-            ->where('stat_date', '>=', $startDate)
-            ->orderBy('stat_date', 'asc')
-            ->get()
-            ->keyBy('stat_date');
-
-        // Fill in missing days with zero counts
-        $result = [];
-        for ($i = $days - 1; $i >= 0; $i--) {
-            $date = Carbon::now()->subDays($i)->format('Y-m-d');
-            $stat = $stats->get($date);
-            $result[] = [
-                'date' => Carbon::parse($date)->format('M d'),
-                'count' => $stat ? $stat->api_hits_count : 0,
-            ];
-        }
-
-        return $result;
     }
 
     /**

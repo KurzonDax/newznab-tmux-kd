@@ -6,8 +6,6 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * App\Models\ConsoleInfo.
@@ -77,29 +75,5 @@ class ConsoleInfo extends Model
             'critic_score' => 'integer',
             'user_score' => 'integer',
         ];
-    }
-
-    // ========================================
-    // Relationships
-    // ========================================
-
-    /**
-     * Get the genre for the console info.
-     *
-     * @return BelongsTo<Genre, $this>
-     */
-    public function genre(): BelongsTo
-    {
-        return $this->belongsTo(Genre::class, 'genres_id');
-    }
-
-    /**
-     * Get the releases for the console info.
-     *
-     * @return HasMany<Release, $this>
-     */
-    public function releases(): HasMany
-    {
-        return $this->hasMany(Release::class, 'consoleinfo_id');
     }
 }

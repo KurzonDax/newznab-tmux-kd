@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * App\Models\DnzbFailure.
@@ -13,8 +12,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $release_id
  * @property int $users_id
  * @property int $failed
- * @property-read Release $release
- * @property-read User $user
  *
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\DnzbFailure whereFailed($value)
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\DnzbFailure whereReleaseId($value)
@@ -47,25 +44,4 @@ class DnzbFailure extends Model
      * @var array<string>
      */
     protected $guarded = [];
-
-    /**
-     * @return BelongsTo<Release, $this>
-     */
-    public function release(): BelongsTo
-    {
-        return $this->belongsTo(Release::class, 'release_id');
-    }
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'users_id');
-    }
-
-    public static function getCount(): int
-    {
-        return self::query()->count('release_id');
-    }
 }

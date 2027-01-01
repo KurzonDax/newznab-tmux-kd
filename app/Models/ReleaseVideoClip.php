@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -25,7 +24,6 @@ use Illuminate\Support\Carbon;
  * @property int|null $bytes
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * @property-read Release|null $release
  *
  * @mixin \Eloquent
  *
@@ -94,13 +92,5 @@ class ReleaseVideoClip extends Model
     public function clipMimeType(): ?string
     {
         return self::servedMimeType($this->clipExtension(), $this->mime, self::VIDEO_MIME_TYPES);
-    }
-
-    /**
-     * @return BelongsTo<Release, $this>
-     */
-    public function release(): BelongsTo
-    {
-        return $this->belongsTo(Release::class, 'releases_id');
     }
 }

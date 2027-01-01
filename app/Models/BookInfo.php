@@ -6,7 +6,6 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * App\Models\BookInfo.
@@ -64,53 +63,4 @@ class BookInfo extends Model
      * @var array<string>
      */
     protected $guarded = [];
-
-    /**
-     * Get the releases associated with this book.
-     *
-     * @return HasMany<Release, $this>
-     */
-    public function releases(): HasMany
-    {
-        return $this->hasMany(Release::class, 'bookinfo_id');
-    }
-
-    /**
-     * Get the cover image path.
-     */
-    public function getCoverPath(): string
-    {
-        if ((int) $this->id <= 0) {
-            return '';
-        }
-
-        return storage_path('covers/book/'.$this->id.'.webp');
-    }
-
-    /**
-     * Check if cover image exists.
-     */
-    public function hasCoverImage(): bool
-    {
-        $coverPath = $this->getCoverPath();
-        if ($coverPath === '') {
-            return false;
-        }
-
-        $legacyPath = preg_replace('/\.webp$/', '.jpg', $coverPath);
-
-        return file_exists($coverPath) || (is_string($legacyPath) && file_exists($legacyPath));
-    }
-
-    /**
-     * Get the cover URL.
-     */
-    public function getCoverUrl(): ?string
-    {
-        if ((int) $this->id <= 0 || ! $this->cover || ! $this->hasCoverImage()) {
-            return null;
-        }
-
-        return getImageAssetUrl('book', (string) $this->id);
-    }
 }

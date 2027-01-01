@@ -146,9 +146,10 @@ final class MusicAlbumCheckTest extends TestCase
 
         $this->check();
 
-        $row = DecisionModelDecision::query()->with('criteria')->sole();
-        $this->assertSame('music_album_check', $row->criteria?->use_case);
-        $this->assertSame(app(MusicAlbumCheckUseCase::class)->criteriaVersion(), $row->criteria?->version);
+        $row = DecisionModelDecision::query()->sole();
+        $criteria = DecisionModelCriteria::query()->find($row->decision_model_criteria_id);
+        $this->assertSame('music_album_check', $criteria?->use_case);
+        $this->assertSame(app(MusicAlbumCheckUseCase::class)->criteriaVersion(), $criteria?->version);
         $this->assertSame(['release_music_identification', $id, 'shadow', false, null], [
             $row->subject_type, $row->subject_id, $row->mode, $row->applied, $row->failure_reason,
         ]);

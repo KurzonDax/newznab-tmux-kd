@@ -4,15 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** @property list<string>|null $recovery_codes */
 class PasswordSecurity extends Model
 {
-    use HasFactory; // @phpstan-ignore missingType.generics
-
     /** @var list<string> */
     protected $hidden = ['google2fa_secret', 'recovery_codes'];
 
@@ -30,13 +26,5 @@ class PasswordSecurity extends Model
             'google2fa_enable' => 'boolean',
             'recovery_codes' => 'array',
         ];
-    }
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
     }
 }

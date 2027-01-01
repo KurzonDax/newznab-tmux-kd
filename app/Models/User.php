@@ -60,12 +60,6 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $lastdownload
  * @property int $invites
  * @property int|null $invitedby
- * @property bool $movieview
- * @property bool $xxxview
- * @property bool $musicview
- * @property bool $consoleview
- * @property bool $bookview
- * @property bool $gameview
  * @property string|null $saburl
  * @property string|null $sabapikey
  * @property bool|null $sabapikeytype
@@ -102,15 +96,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int|null $count Computed count from aggregate queries
  * @property int|null $daily_api_count Computed daily API request count
  * @property int|null $daily_download_count Computed daily download count
- * @property-read Collection<int, ReleaseComment> $comments
  * @property-read Collection<int, UserDownload> $downloads
- * @property-read Collection<int, DnzbFailure> $failedReleases
- * @property-read Collection<int, Invitation> $invitations
- * @property-read Collection<int, UsersRelease> $releases
  * @property-read Collection<int, UserRequest> $requests
- * @property-read Collection<int, UserSerie> $series
- * @property-read Collection<int, RolePromotionStat> $promotionStats
- * @property-read Collection<int, UserRoleHistory> $roleHistory
  * @property-read Collection<int, Passkey> $passkeys
  * @property-read Role|null $role
  * @property-read Role|null $pendingRole
@@ -120,9 +107,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @method static Builder|User whereEmail(string $value)
  * @method static Builder|User whereApiToken(string $value)
  * @method static Builder|User whereResetguid(string $value)
- * @method static Builder|User active()
  * @method static Builder|User verified()
- * @method static Builder|User withRole(int|string $role)
  * @method static Builder|User expired()
  */
 final class User extends Authenticatable implements CanResetPasswordContract, HasPasskeys, MustVerifyEmailContract
@@ -185,12 +170,6 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
             'updated_at' => 'datetime',
             'password' => 'hashed',
             'view_prefs' => 'array',
-            'movieview' => 'boolean',
-            'xxxview' => 'boolean',
-            'musicview' => 'boolean',
-            'consoleview' => 'boolean',
-            'bookview' => 'boolean',
-            'gameview' => 'boolean',
             'sabapikeytype' => 'boolean',
             'sabpriority' => 'boolean',
             'verified' => 'boolean',
@@ -265,62 +244,6 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
     }
 
     /**
-     * @return HasMany<UsersRelease, $this>
-     */
-    public function releases(): HasMany
-    {
-        return $this->hasMany(UsersRelease::class, 'users_id');
-    }
-
-    /**
-     * @return HasMany<UserSerie, $this>
-     */
-    public function series(): HasMany
-    {
-        return $this->hasMany(UserSerie::class, 'users_id');
-    }
-
-    /**
-     * @return HasMany<Invitation, $this>
-     */
-    public function invitations(): HasMany
-    {
-        return $this->hasMany(Invitation::class, 'invited_by');
-    }
-
-    /**
-     * @return HasMany<DnzbFailure, $this>
-     */
-    public function failedReleases(): HasMany
-    {
-        return $this->hasMany(DnzbFailure::class, 'users_id');
-    }
-
-    /**
-     * @return HasMany<ReleaseComment, $this>
-     */
-    public function comments(): HasMany
-    {
-        return $this->hasMany(ReleaseComment::class, 'users_id');
-    }
-
-    /**
-     * @return HasMany<RolePromotionStat, $this>
-     */
-    public function promotionStats(): HasMany
-    {
-        return $this->hasMany(RolePromotionStat::class);
-    }
-
-    /**
-     * @return HasMany<UserRoleHistory, $this>
-     */
-    public function roleHistory(): HasMany
-    {
-        return $this->hasMany(UserRoleHistory::class);
-    }
-
-    /**
      * @return HasOne<PasswordSecurity, $this>
      */
     public function passwordSecurity(): HasOne
@@ -348,33 +271,7 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
         return $this->downloads();
     }
 
-    public function release(): HasMany // @phpstan-ignore missingType.generics
-    {
-        return $this->releases();
-    }
-
-    public function invitation(): HasMany // @phpstan-ignore missingType.generics
-    {
-        return $this->invitations();
-    }
-
-    public function comment(): HasMany // @phpstan-ignore missingType.generics
-    {
-        return $this->comments();
-    }
-
     // ===== Query Scopes =====
-
-    /**
-     * Scope to get active (non-disabled) users.
-     *
-     * @param  Builder<User>  $query
-     * @return Builder<User>
-     */
-    public function scopeActive(Builder $query): Builder
-    {
-        return $query->where('roles_id', '!=', UserRole::DISABLED->value);
-    }
 
     /**
      * Scope to get verified users.
@@ -407,7 +304,6 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
         return $this->forceFill([
             'email_verified_at' => now(),
             'verified' => true,
-            'verification_token' => null,
         ])->save();
     }
 
@@ -419,7 +315,6 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
         return $this->forceFill([
             'email_verified_at' => null,
             'verified' => false,
-            'verification_token' => null,
         ])->save();
     }
 
@@ -433,21 +328,6 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
     public function sendEmailVerificationNotification(): void
     {
         $this->notify(new VerifyEmailBranded);
-    }
-
-    /**
-     * Scope to filter users by role.
-     *
-     * @param  Builder<User>  $query
-     * @return Builder<User>
-     */
-    public function scopeWithRole(Builder $query, int|string $role): Builder
-    {
-        if (is_numeric($role)) {
-            return $query->where('roles_id', (int) $role);
-        }
-
-        return $query->whereHas('role', fn (Builder $q) => $q->where('name', $role));
     }
 
     /**
@@ -482,16 +362,6 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
     {
         return Attribute::make(
             get: fn (): string => trim("{$this->firstname} {$this->lastname}") ?: $this->username,
-        );
-    }
-
-    /**
-     * Check if user has admin privileges.
-     */
-    protected function isAdmin(): Attribute // @phpstan-ignore missingType.generics
-    {
-        return Attribute::make(
-            get: fn (): bool => $this->roles_id === UserRole::ADMIN->value,
         );
     }
 
@@ -714,30 +584,6 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
     // ===== Static Query Methods =====
 
     /**
-     * Get count of users matching filters.
-     */
-    public static function getCount(
-        ?string $role = null,
-        ?string $username = '',
-        ?string $host = '',
-        ?string $email = '',
-        ?string $createdFrom = '',
-        ?string $createdTo = '',
-        ?string $verified = '',
-    ): int {
-        return self::adminListBaseQuery([
-            'role' => (string) $role,
-            'username' => (string) $username,
-            'host' => (string) $host,
-            'email' => (string) $email,
-            'created_from' => (string) $createdFrom,
-            'created_to' => (string) $createdTo,
-            'verified' => (string) $verified,
-        ])
-            ->count();
-    }
-
-    /**
      * Find user by email.
      */
     public static function findByEmail(string $email): ?static
@@ -776,12 +622,6 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
         int $role,
         ?string $notes,
         int $invites,
-        int $movieview,
-        int $musicview,
-        int $gameview,
-        int $xxxview,
-        int $consoleview,
-        int $bookview,
         string $style = 'None',
     ): int {
         $user = self::findOrFail($id);
@@ -793,12 +633,6 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
             'roles_id' => $role,
             'notes' => substr($notes ?? '', 0, 255),
             'invites' => $invites,
-            'movieview' => $movieview,
-            'musicview' => $musicview,
-            'gameview' => $gameview,
-            'xxxview' => $xxxview,
-            'consoleview' => $consoleview,
-            'bookview' => $bookview,
             'style' => $style,
             'rate_limit' => $roleModel?->rate_limit ?? 60, // @phpstan-ignore nullsafe.neverNull
             ...($email ? ['email' => trim($email)] : []),
@@ -977,37 +811,17 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
                 $pendingRoleTotalDays = $pendingRoleBaseDays + $pendingRolePromotionDays;
                 $pendingRoleExpiryDate = Carbon::parse($pendingStartDate)->addDays($pendingRoleTotalDays);
 
-                Log::info('Existing pending role detected - calculating new stacking start date', [
-                    'pendingRoleId' => $pendingRole->id,
-                    'pendingRoleName' => $pendingRole->name,
-                    'pendingStartDate' => $pendingStartDate->toDateTimeString(),
-                    'pendingRoleBaseDays' => $pendingRoleBaseDays,
-                    'pendingRolePromotionDays' => $pendingRolePromotionDays,
-                    'pendingRoleExpiryDate' => $pendingRoleExpiryDate->toDateTimeString(),
-                ]);
-
                 // Use the pending role's expiry date as the new stacking start date
                 if ($pendingRoleExpiryDate->isFuture()) {
                     $stackingStartDate = $pendingRoleExpiryDate;
                 }
             }
         } else {
-            // No pending role - use the latest of oldExpiryDate and currentExpiryDate
-            Log::info('No pending role - comparing old and current expiry dates', [
-                'oldExpiryDate' => $oldExpiryDate?->toDateTimeString(),
-                'currentExpiryDate' => $currentExpiryDate->toDateTimeString(),
-            ]);
-
-            // Use the greater of the two dates if old expiry exists and is in the future
+            // No pending role - use the old expiry date if it is in the future and later than the current one
             if ($oldExpiryDate !== null && $oldExpiryDate->isFuture() && $oldExpiryDate->gt($currentExpiryDate)) {
                 $stackingStartDate = $oldExpiryDate;
             }
         }
-
-        Log::info('Final stacking start date selected', [
-            'stackingStartDate' => $stackingStartDate->toDateTimeString(),
-            'hadPendingRole' => $user->hasPendingRole(),
-        ]);
 
         $baseDays = self::resolveRoleDurationDays($roleModel, $addYears);
         $promotionDays = ! in_array($roleModel->name, self::PROMOTION_EXCLUDED_ROLES, true) && $applyPromotions
@@ -1260,44 +1074,6 @@ final class User extends Authenticatable implements CanResetPasswordContract, Ha
         );
 
         SendAccountExpiredEmail::dispatch($user)->onQueue('emails');
-    }
-
-    /**
-     * Get paginated user list with filters.
-     *
-     * @return Collection<int, static>
-     */
-    public static function getRange(
-        int|false $start,
-        int $offset,
-        string $orderBy,
-        ?string $userName = '',
-        ?string $email = '',
-        ?string $host = '',
-        ?string $role = '',
-        ?string $createdFrom = '',
-        ?string $createdTo = '',
-        ?string $verified = '',
-    ): Collection {
-        $order = self::getBrowseOrder($orderBy);
-
-        return self::adminListBaseQuery([
-            'username' => (string) $userName,
-            'email' => (string) $email,
-            'host' => (string) $host,
-            'role' => (string) $role,
-            'created_from' => (string) $createdFrom,
-            'created_to' => (string) $createdTo,
-            'verified' => (string) $verified,
-        ])
-            ->withCount([
-                'requests as daily_api_count' => fn (Builder $q) => $q->where('timestamp', '>', now()->subDay()),
-                'downloads as daily_download_count' => fn (Builder $q) => $q->where('timestamp', '>', now()->subDay()),
-            ])
-            ->with('roles:id,name')
-            ->orderBy($order[0], $order[1])
-            ->when($start !== false, fn (Builder $q) => $q->offset($start)->limit($offset))
-            ->get();
     }
 
     /**

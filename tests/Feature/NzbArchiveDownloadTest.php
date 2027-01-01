@@ -89,7 +89,7 @@ final class NzbArchiveDownloadTest extends TestCase
         $this->assertEqualsCanonicalizing(['<nzb>Release 1</nzb>', '<nzb>Release 2</nzb>', '<nzb>Release 3</nzb>'], array_values($entries));
         $this->assertSame(3, $user->fresh()->grabs);
         $this->assertSame(3, UserDownload::getDownloadRequests($user->id));
-        $this->assertEqualsCanonicalizing(array_slice($ids, 0, 3), UserDownload::getDownloadRequestsForUser($user->id)->pluck('releases_id')->all());
+        $this->assertEqualsCanonicalizing(array_slice($ids, 0, 3), DB::table('user_downloads')->where('users_id', $user->id)->pluck('releases_id')->all());
         $this->assertSame([0, 1, 1, 1], DB::table('releases')->orderBy('grabs')->pluck('grabs')->all());
         $this->assertSame([$ids[3]], DB::table('users_releases')->pluck('releases_id')->all());
     }

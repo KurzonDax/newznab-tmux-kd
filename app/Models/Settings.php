@@ -84,11 +84,6 @@ class Settings extends Model
     protected $guarded = [];
 
     /**
-     * @var Collection<int, mixed>
-     */
-    protected static ?\Illuminate\Support\Collection $settingsCollection = null; // @phpstan-ignore generics.notGeneric, property.phpDocType, missingType.generics
-
-    /**
      * Get the value attribute and convert empty strings to null and numeric strings to numbers.
      *
      * @param  string  $value
@@ -265,12 +260,7 @@ class Settings extends Model
     {
         app()->forgetInstance(SiteViewSettings::class);
         Cache::forget(SiteViewSettings::CACHE_KEY);
-        Cache::forget('site_settings');
-        Cache::forget('site_settings_array');
-        Cache::forget('site_settings_converted');
         Cache::forget(ApiCapabilitiesService::V1_CACHE_KEY);
         Cache::forget(ApiCapabilitiesService::V2_CACHE_KEY);
-
-        self::$settingsCollection = null;
     }
 }

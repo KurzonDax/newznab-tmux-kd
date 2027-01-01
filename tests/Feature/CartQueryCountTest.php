@@ -51,8 +51,8 @@ class CartQueryCountTest extends TestCase
         $releaseIdsByGuid = $this->createReleases(12);
         $guids = array_keys($releaseIdsByGuid);
 
-        UsersRelease::addCart($user->id, $releaseIdsByGuid[$guids[0]]);
-        UsersRelease::addCart($otherUserId, $releaseIdsByGuid[$guids[1]]);
+        UsersRelease::addCartForReleases($user->id, [$releaseIdsByGuid[$guids[0]]]);
+        UsersRelease::addCartForReleases($otherUserId, [$releaseIdsByGuid[$guids[1]]]);
 
         $controller = new CartController;
         $controller->userdata = $user;
@@ -80,10 +80,8 @@ class CartQueryCountTest extends TestCase
         $releaseIdsByGuid = $this->createReleases(5);
         $guids = array_keys($releaseIdsByGuid);
 
-        foreach ($releaseIdsByGuid as $releaseId) {
-            UsersRelease::addCart($userId, $releaseId);
-            UsersRelease::addCart($otherUserId, $releaseId);
-        }
+        UsersRelease::addCartForReleases($userId, array_values($releaseIdsByGuid));
+        UsersRelease::addCartForReleases($otherUserId, array_values($releaseIdsByGuid));
 
         $counts = $this->countQueriesPerTable(function () use ($guids, $userId, &$deleted): void {
             $deleted = UsersRelease::delCartByGuid($guids, $userId);

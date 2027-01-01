@@ -7,7 +7,6 @@ namespace App\Models;
 use Database\Factories\ReleaseAudioEvidenceTrackFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One observed audio artifact belonging to an immutable evidence revision.
@@ -33,7 +32,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $fingerprint_hash
  * @property int|null $fingerprint_algorithm
  * @property string|null $fingerprint_generator_version
- * @property-read ReleaseAudioEvidence|null $evidence
  *
  * @mixin \Eloquent
  */
@@ -64,11 +62,5 @@ class ReleaseAudioEvidenceTrack extends Model
             'whole_duration_reliable' => 'boolean',
             'fingerprint_algorithm' => 'integer',
         ];
-    }
-
-    /** @return BelongsTo<ReleaseAudioEvidence, $this> */
-    public function evidence(): BelongsTo
-    {
-        return $this->belongsTo(ReleaseAudioEvidence::class, 'release_audio_evidence_id');
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -41,7 +40,6 @@ use Illuminate\Support\Carbon;
  * @property bool $has_spectrogram
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * @property-read Release|null $release
  *
  * @mixin \Eloquent
  *
@@ -149,13 +147,5 @@ class ReleaseAudioTag extends Model
     public function playablePreviewMimeType(): ?string
     {
         return $this->has_preview ? $this->previewMimeType() : null;
-    }
-
-    /**
-     * @return BelongsTo<Release, $this>
-     */
-    public function release(): BelongsTo
-    {
-        return $this->belongsTo(Release::class, 'releases_id');
     }
 }

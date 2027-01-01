@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * App\Models\UsersRelease.
@@ -17,8 +15,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $releases_id FK to releases.id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * @property-read Release $release
- * @property-read User $user
  *
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\UsersRelease whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\UsersRelease whereId($value)
@@ -34,43 +30,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class UsersRelease extends Model
 {
-    protected $dateFormat = false;
-
     /**
      * @var array<string>
      */
     protected $guarded = ['id'];
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'users_id');
-    }
-
-    /**
-     * @return BelongsTo<Release, $this>
-     */
-    public function release(): BelongsTo
-    {
-        return $this->belongsTo(Release::class, 'releases_id');
-    }
-
-    /**
-     * @return int|Builder
-     */
-    public static function addCart(mixed $uid, mixed $releaseid) // @phpstan-ignore missingType.generics
-    {
-        return self::query()->insertGetId(
-            [
-                'users_id' => $uid,
-                'releases_id' => $releaseid,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]
-        );
-    }
 
     /**
      * Add multiple releases to a user's cart in one insert statement.

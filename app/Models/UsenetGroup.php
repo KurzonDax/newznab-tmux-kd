@@ -13,10 +13,8 @@ use App\Services\Releases\ReleaseManagementService;
 use App\Support\FrontierPostdate;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +41,6 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $description
  * @property-read RootCategory|null $obfuscatedDefaultRoot
  * @property-read RootCategory|null $forcedRoot
- * @property-read Collection|Release[] $release
  *
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\UsenetGroup whereActive($value)
  * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\UsenetGroup whereBackfill($value)
@@ -96,16 +93,6 @@ class UsenetGroup extends Model
     protected static $cbpm = ['collections', 'binaries', 'parts', 'missed_parts']; // @phpstan-ignore property.defaultValue
 
     /**
-     * @var array<string, mixed>
-     */
-    protected static $cbppTableNames;
-
-    /**
-     * @var bool
-     */
-    protected $allasmgr;
-
-    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -115,14 +102,6 @@ class UsenetGroup extends Model
             'obfuscated_default_root_categories_id' => 'integer',
             'forced_root_categories_id' => 'integer',
         ];
-    }
-
-    /**
-     * @return HasMany<Release, $this>
-     */
-    public function release(): HasMany
-    {
-        return $this->hasMany(Release::class, 'groups_id');
     }
 
     /**
@@ -149,18 +128,6 @@ class UsenetGroup extends Model
             'backfill_settled_at' => null,
             'last_updated' => now(),
         ]);
-    }
-
-    public static function advanceLastRecord(int $id, int $lastRecord, int $lastRecordTimestamp): int
-    {
-        return self::query()
-            ->whereKey($id)
-            ->where('last_record', '<', $lastRecord)
-            ->update([
-                'last_record_postdate' => self::dateTimeFromTimestamp($lastRecordTimestamp),
-                'last_record' => $lastRecord,
-                'last_updated' => now(),
-            ]);
     }
 
     /**

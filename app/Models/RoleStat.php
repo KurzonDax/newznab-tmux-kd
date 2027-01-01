@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Permission\Models\Role;
 
 class RoleStat extends Model
 {
-    use HasFactory; // @phpstan-ignore missingType.generics
-
     protected $guarded = [];
 
     public static function insertUsersByRole(): void
