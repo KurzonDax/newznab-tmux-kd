@@ -8,7 +8,6 @@ use App\Data\MovieFilmHeader;
 use App\Data\MovieFilmPageFilters;
 use App\Data\MovieReleaseRow;
 use App\Models\Release;
-use App\Models\ReleaseVideoClip;
 
 /**
  * The Movies release details page (docs/proposals/movies-redesign/SPEC.md 5C): the release as a
@@ -41,7 +40,8 @@ final class MovieReleaseDetails
             'film' => $film,
             'category' => $category,
             'starring' => $film === null ? [] : array_slice($film->cast, 0, self::STARRING_LIMIT, true),
-            'clip' => $this->clip($release),
+            // the shared loader (ReleasePreviewDataLoader), run by the controller, has marked the release's clip
+            'clip' => ReleaseRowFacts::clip($release, (string) $release->guid),
             'facts' => ReleaseDetailsFacts::grid($release, $row, $category),
             'predb' => ReleaseDetailsFacts::predb((int) $release->predb_id),
             'similar' => $this->similar($release, $exclusions, $row->filmId),
@@ -112,25 +112,5 @@ final class MovieReleaseDetails
         $ids = $this->search->searchSimilarMovies((int) $release->id, (string) $release->searchname, $exclusions, $filmId);
 
         return $ids === [] ? [] : $this->rows->load($ids, false);
-    }
-
-    /**
-     * The Preview chip's player (the video preview, as today's preview modal plays it) and its
-     * poster (ReleaseRowFacts::clipPoster()), or null.
-     *
-     * @return array{url: string, type: string, poster: ?string}|null
-     */
-    private function clip(Release $release): ?array
-    {
-        if ((int) $release->videostatus !== 1) {
-            return null;
-        }
-        $clip = ReleaseVideoClip::query()->where('releases_id', $release->id)->first(['releases_id', 'extension', 'mime']);
-
-        return [
-            'url' => route('preview.video', $release->guid),
-            'type' => $clip?->clipMimeType() ?? ReleaseVideoClip::VIDEO_MIME_TYPES['ogv'],
-            'poster' => ReleaseRowFacts::clipPoster((string) $release->guid),
-        ];
     }
 }

@@ -44,7 +44,7 @@ final class RecoveryRetention
         if ($limit < 1 || $limit > 1000) {
             throw new InvalidArgumentException('invalid_retention_batch');
         }
-        $cutoff = now()->subHours(min($config->retentionHours, 876000));
+        $cutoff = now()->subHours($config->boundedRetentionHours());
 
         return DB::transaction(function () use ($cutoff, $limit): array {
             $rows = DB::table('obfuscation_recovery_headers')->where('first_observed_at', '<=', $cutoff)
@@ -78,8 +78,7 @@ final class RecoveryRetention
             $bundleIds = $rows->pluck('bundle_id')->merge($discovered->pluck('id'))->filter()->unique()->sort()->values()->all();
             foreach ($bundleIds as $id) {
                 $bundle = DB::table('obfuscation_recovery_bundles')->where('id', $id)->lockForUpdate()->first();
-                if ($bundle === null || ($bundle->manifest_verified_at !== null && $bundle->sealed_plan !== null
-                    && in_array($bundle->state, ['ready', 'publishing', 'published'], true))) {
+                if ($bundle === null || (new RecoveryFrontierRebuild)->sealed($bundle)) {
                     continue;
                 }
                 if (! in_array($bundle->state, RecoveryOwnership::INACTIVE_STATES, true)) {

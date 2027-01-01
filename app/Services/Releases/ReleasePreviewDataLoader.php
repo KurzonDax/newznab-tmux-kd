@@ -19,14 +19,7 @@ final class ReleasePreviewDataLoader
      */
     public function load(iterable $releases): void
     {
-        $rowsByReleaseId = [];
-
-        foreach ($releases as $release) {
-            $releaseId = (int) ($release->id ?? 0);
-            if ($releaseId > 0) {
-                $rowsByReleaseId[$releaseId] = $release;
-            }
-        }
+        $rowsByReleaseId = ReleaseMediaInfoAvailabilityLoader::rowsByReleaseId($releases);
 
         if ($rowsByReleaseId === []) {
             return;

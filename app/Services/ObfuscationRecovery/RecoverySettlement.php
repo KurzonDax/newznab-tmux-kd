@@ -32,8 +32,8 @@ final class RecoverySettlement
             return 'unknown_capture_gap';
         }
         $scopeDigest = RecoveryPositiveCoverage::scope($epoch, $group, $generation);
-        $leftDate = Carbon::parse($firstPostdate, 'UTC')->subMinutes(120)->format('Y-m-d H:i:s');
-        $rightDate = Carbon::parse($lastPostdate, 'UTC')->addMinutes(120)->format('Y-m-d H:i:s');
+        $leftDate = Carbon::parse($firstPostdate, 'UTC')->subMinutes(RecoveryFrontierRequirement::WITNESS_MARGIN_MINUTES)->format('Y-m-d H:i:s');
+        $rightDate = Carbon::parse($lastPostdate, 'UTC')->addMinutes(RecoveryFrontierRequirement::WITNESS_MARGIN_MINUTES)->format('Y-m-d H:i:s');
         $conflicts = DB::table('obfuscation_recovery_frontier_conflicts')->where('scope_digest', $scopeDigest);
         $legacy = (new RecoveryFrontierRequirement)->legacy(DB::connection(), $scopeDigest, $firstArticle, $lastArticle, $left, $right);
         $contradictions = (clone $conflicts)->where('kind', 'contradiction')->whereBetween('first_article', [$firstArticle, $lastArticle]);

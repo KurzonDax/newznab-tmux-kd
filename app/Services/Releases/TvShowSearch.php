@@ -30,7 +30,7 @@ final class TvShowSearch
         if ($text === '') {
             return ['shows' => [], 'people' => []];
         }
-        $pattern = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $text).'%';
+        $pattern = MovieFilmSearch::likePattern($text);
 
         return ['shows' => $this->shows($text, $pattern, $exclusions), 'people' => mb_strlen($text) < 2 ? [] : $this->people($pattern, $exclusions)];
     }

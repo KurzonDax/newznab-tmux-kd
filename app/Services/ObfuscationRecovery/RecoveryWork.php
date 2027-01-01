@@ -154,6 +154,21 @@ final class RecoveryWork
         }, 1);
     }
 
+    /** The outcome for a claim whose reservation was refused, or null when neither obsolescence nor capacity explains it. */
+    public function unreservedOutcome(RecoveryWorkClaim $claim, RecoverySlots $slots, RecoverySlot $slot): ?string
+    {
+        if (! $this->heartbeat($claim)) {
+            return 'obsolete';
+        }
+        if (! $slots->canStart($slot, RecoveryConfig::fromSettings())) {
+            $this->defer($claim);
+
+            return 'capacity_pending';
+        }
+
+        return null;
+    }
+
     public function complete(RecoveryWorkClaim $claim, string $result = 'completed'): bool
     {
         return DB::transaction(function () use ($claim, $result): bool {

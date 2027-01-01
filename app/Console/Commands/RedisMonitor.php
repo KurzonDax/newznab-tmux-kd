@@ -90,9 +90,9 @@ class RedisMonitor extends Command
         $this->table(
             ['Metric', 'Value'],
             [
-                ['Used Memory', $this->formatBytes($stats['used_memory'])],
-                ['Peak Memory', $this->formatBytes($stats['used_memory_peak'])],
-                ['RSS Memory', $this->formatBytes($stats['used_memory_rss'])],
+                ['Used Memory', RedisMonitorService::formatBytes($stats['used_memory'])],
+                ['Peak Memory', RedisMonitorService::formatBytes($stats['used_memory_peak'])],
+                ['RSS Memory', RedisMonitorService::formatBytes($stats['used_memory_rss'])],
                 ['Fragmentation Ratio', $stats['mem_fragmentation_ratio']],
             ]
         );
@@ -133,21 +133,5 @@ class RedisMonitor extends Command
                 ['Evicted Keys', number_format($stats['evicted_keys'])],
             ]
         );
-    }
-
-    /**
-     * Format bytes into human-readable string.
-     */
-    protected function formatBytes(int $bytes): string
-    {
-        if ($bytes >= 1073741824) {
-            return sprintf('%.2f GB', $bytes / 1073741824);
-        } elseif ($bytes >= 1048576) {
-            return sprintf('%.2f MB', $bytes / 1048576);
-        } elseif ($bytes >= 1024) {
-            return sprintf('%.2f KB', $bytes / 1024);
-        }
-
-        return $bytes.' B';
     }
 }

@@ -62,7 +62,7 @@ final class RecoveryProcessing
 
                 continue;
             }
-            $maximum = $plan->algorithm === RecoveryAlgorithm::Rar || $plan->multiMediaInventory() ? 2097152 : 4194304;
+            $maximum = $plan->enrichmentFileByteLimit();
             $prefix = $this->reader->readRecords($records[$file->identity], $file, $maximum);
             $outcome = 'cached_anchor_available';
             $reason = null;
@@ -89,7 +89,7 @@ final class RecoveryProcessing
                 $outcome = $file->format === 'mp4' ? 'metadata_outside_bounded_head' : 'bounded_head_unavailable';
             }
             if (in_array($outcome, ['archive_listing_unavailable', 'archive_head_unavailable', 'metadata_outside_bounded_head', 'bounded_head_unavailable'], true)) {
-                $unresolved[] = ['file_id' => $file->identity, 'needed_bytes' => min($maximum, max(716800, strlen($prefix->data) + 1)), 'outcome' => $outcome];
+                $unresolved[] = ['file_id' => $file->identity, 'needed_bytes' => min($maximum, max(RecoveryFilePlan::CHUNK_BYTES, strlen($prefix->data) + 1)), 'outcome' => $outcome];
             }
             $inspection->mutate(fn (): int => $row->update(['enrichment_outcome' => $outcome, 'enrichment_reason' => $reason, 'updated_at' => now()]));
         }

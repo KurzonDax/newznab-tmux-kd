@@ -8,6 +8,7 @@ use App\Enums\NzbParseFailure;
 use App\Models\Release;
 use App\Models\ReleaseAudioEvidence;
 use App\Models\ReleaseAudioTag;
+use App\Services\AdditionalProcessing\AudioTagExtractor;
 use App\Services\AdditionalProcessing\NzbContentParser;
 use App\Services\AdditionalProcessing\PostedFileClassifier;
 use App\Services\AudioProcessing\DTO\AudioEvidenceFile;
@@ -122,7 +123,7 @@ final readonly class AudioEvidenceSynthesizer
                 continue;
             }
 
-            $kind = $this->sidecarKind($filename);
+            $kind = AudioEvidenceRecorder::sidecarKind($filename);
             if ($kind !== null) {
                 $sidecars[] = [
                     'source' => 'release_file',
@@ -136,16 +137,6 @@ final readonly class AudioEvidenceSynthesizer
         }
 
         return [$audioFiles, $manifest, $sidecars];
-    }
-
-    private function sidecarKind(string $filename): ?string
-    {
-        return match (true) {
-            PostedFileClassifier::matchesTerminalExtension($filename, '\\.CUE') => 'cue',
-            PostedFileClassifier::matchesTerminalExtension($filename, '\\.(M3U|M3U8|PLS)') => 'playlist',
-            PostedFileClassifier::matchesTerminalExtension($filename, '\\.LOG') => 'eac_log',
-            default => null,
-        };
     }
 
     /**
@@ -218,11 +209,11 @@ final readonly class AudioEvidenceSynthesizer
     {
         $candidates = [];
         foreach ($rawTags as $key => $value) {
-            if (is_array($value) && $this->normalizeKey((string) $key) === 'extra') {
+            if (is_array($value) && AudioTagExtractor::normalizeKey((string) $key) === 'extra') {
                 foreach ($value as $nestedKey => $nestedValue) {
                     $text = $this->text($nestedValue);
                     if ($text !== null) {
-                        $candidates[$this->normalizeKey((string) $nestedKey)] ??= $text;
+                        $candidates[AudioTagExtractor::normalizeKey((string) $nestedKey)] ??= $text;
                     }
                 }
 
@@ -231,7 +222,7 @@ final readonly class AudioEvidenceSynthesizer
 
             $text = $this->text($value);
             if ($text !== null) {
-                $candidates[$this->normalizeKey((string) $key)] ??= $text;
+                $candidates[AudioTagExtractor::normalizeKey((string) $key)] ??= $text;
             }
         }
 
@@ -283,11 +274,6 @@ final readonly class AudioEvidenceSynthesizer
         return $uuid !== null && preg_match(self::UUID_PATTERN, $uuid) === 1
             ? strtolower($uuid)
             : null;
-    }
-
-    private function normalizeKey(string $key): string
-    {
-        return strtolower((string) preg_replace('/[^a-z0-9]/i', '', $key));
     }
 
     private function text(mixed $value): ?string

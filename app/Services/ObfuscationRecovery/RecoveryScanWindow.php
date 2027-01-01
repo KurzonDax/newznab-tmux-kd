@@ -17,7 +17,7 @@ final class RecoveryScanWindow
         $connection->table('obfuscation_recovery_scan_windows')->insertOrIgnore([
             'scan_id' => $context->scanId, 'groups_id' => $context->groupId, 'source_epoch' => $context->sourceEpoch,
             'capture_generation' => $context->generation, 'requested_first' => $context->first, 'requested_last' => $context->last,
-            'next_gap_at' => now()->addMinutes(2), 'expires_at' => now()->addHours(min(876000, $config->retentionHours)), 'created_at' => now(),
+            'next_gap_at' => now()->addMinutes(2), 'expires_at' => now()->addHours($config->boundedRetentionHours()), 'created_at' => now(),
         ]);
     }
 }

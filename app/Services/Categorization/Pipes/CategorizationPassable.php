@@ -77,20 +77,28 @@ class CategorizationPassable
         string $categorizerName,
         ?string $suppressedBy = null,
     ): void {
+        $this->recordDebugResult($result, $categorizerName);
+
+        if ($this->debug && $suppressedBy !== null) {
+            $this->allResults[$categorizerName]['suppressed_by'] = $suppressedBy;
+        }
+
+        if ($suppressedBy === null && $result->isSuccessful() && $result->shouldOverride($this->bestResult)) {
+            $this->bestResult = $result;
+        }
+    }
+
+    /**
+     * Record a result under the categorizer's name when debugging.
+     */
+    public function recordDebugResult(CategorizationResult $result, string $categorizerName): void
+    {
         if ($this->debug) {
             $this->allResults[$categorizerName] = [
                 'category_id' => $result->categoryId,
                 'confidence' => $result->confidence,
                 'matched_by' => $result->matchedBy,
             ];
-
-            if ($suppressedBy !== null) {
-                $this->allResults[$categorizerName]['suppressed_by'] = $suppressedBy;
-            }
-        }
-
-        if ($suppressedBy === null && $result->isSuccessful() && $result->shouldOverride($this->bestResult)) {
-            $this->bestResult = $result;
         }
     }
 

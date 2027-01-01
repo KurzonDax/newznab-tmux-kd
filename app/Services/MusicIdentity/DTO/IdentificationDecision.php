@@ -45,25 +45,7 @@ final readonly class IdentificationDecision
     /** The same decision, reached after consulting fingerprint lookups at the given time. */
     public function withAcoustIdLookedUpAt(DateTimeInterface $lookedUpAt): self
     {
-        return new self(
-            status: $this->status,
-            score: $this->score,
-            band: $this->band,
-            acceptedIdentity: $this->acceptedIdentity,
-            reasons: $this->reasons,
-            candidates: $this->candidates,
-            runnerUpMargin: $this->runnerUpMargin,
-            algorithmVersion: $this->algorithmVersion,
-            resolverVersion: $this->resolverVersion,
-            normalizerVersion: $this->normalizerVersion,
-            scorerVersion: $this->scorerVersion,
-            policyVersion: $this->policyVersion,
-            operationalError: $this->operationalError,
-            acceptedText: $this->acceptedText,
-            acoustIdLookedUpAt: $lookedUpAt,
-            releaseGroupGenres: $this->releaseGroupGenres,
-            albumPick: $this->albumPick,
-        );
+        return new self(...[...get_object_vars($this), 'acoustIdLookedUpAt' => $lookedUpAt]);
     }
 
     /**

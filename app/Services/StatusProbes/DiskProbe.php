@@ -16,9 +16,9 @@ class DiskProbe implements ServiceProbeInterface
 
     public function probe(): ProbeResult
     {
-        $mountPoints = (array) config('status-probes.disk.mount_points', ['/']);
-        $warningThresholdGb = (float) config('status-probes.disk.warning_threshold_gb', 5.0);
-        $criticalThresholdGb = (float) config('status-probes.disk.critical_threshold_gb', 1.0);
+        $mountPoints = (array) config('status-probes.disk.mount_points');
+        $warningThresholdGb = (float) config('status-probes.disk.warning_threshold_gb');
+        $criticalThresholdGb = (float) config('status-probes.disk.critical_threshold_gb');
 
         $lowestFreeGb = null;
         $worstMount = null;

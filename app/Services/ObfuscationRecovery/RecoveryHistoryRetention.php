@@ -19,7 +19,7 @@ final class RecoveryHistoryRetention
         if ($limit < 1 || $limit > 1000) {
             throw new InvalidArgumentException('invalid_history_retention_batch');
         }
-        $cutoff = now()->subHours(min($config->retentionHours, 876000))->subHour();
+        $cutoff = now()->subHours($config->boundedRetentionHours())->subHour();
         $report = [];
         foreach (['scans' => 'id', 'scan_batches' => 'scan_id'] as $table => $key) {
             $query = DB::table('obfuscation_recovery_'.$table)->where('created_at', '<', $cutoff);
@@ -31,7 +31,7 @@ final class RecoveryHistoryRetention
         $report['compacted_incomplete_scans'] = $incomplete->whereIn('id', $ids)->update([
             'date_points' => null, 'date_conflicts' => null, 'invalid_date_articles' => null,
         ]);
-        $markerCutoff = now()->subHours(2 * min($config->retentionHours, 876000));
+        $markerCutoff = now()->subHours(2 * $config->boundedRetentionHours());
         $report['expired_markers'] = 0;
         for ($batch = 0; $batch < self::MARKER_BATCHES; $batch++) {
             $deleted = DB::table('obfuscation_recovery_expired_headers')->where('first_observed_at', '<', $markerCutoff)
@@ -119,7 +119,7 @@ final class RecoveryHistoryRetention
         }
 
         return ['empty' => $date === null, 'header_article' => $header === null ? null : (int) $header->article_number,
-            'postdate' => ($date === null ? now('UTC')->subHours(min($config->retentionHours, 876000)) : Carbon::parse($date, 'UTC'))
+            'postdate' => ($date === null ? now('UTC')->subHours($config->boundedRetentionHours()) : Carbon::parse($date, 'UTC'))
                 ->subDay()->format('Y-m-d H:i:s')];
     }
 

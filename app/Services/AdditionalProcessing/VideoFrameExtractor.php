@@ -53,14 +53,14 @@ class VideoFrameExtractor
         ?callable $commandRunner = null,
     ) {
         $this->commandRunner = $commandRunner === null
-            ? Closure::fromCallable([$this, 'runProcess'])
+            ? Closure::fromCallable([self::class, 'runProcess'])
             : Closure::fromCallable($commandRunner);
     }
 
     public function probeDecodableDuration(string $videoPath): ?float
     {
         $result = ($this->commandRunner)([
-            $this->ffmpegBinary(),
+            $this->config->ffmpegBinary(),
             '-hide_banner',
             '-nostdin',
             '-v',
@@ -201,7 +201,7 @@ class VideoFrameExtractor
         foreach ($widths as $width) {
             file_put_contents($streamPath, $stream->rebuiltSettings($width, self::MOOVLESS_PROBE_ROWS, $picInitQp).$firstGroup);
             $output = ($this->commandRunner)([
-                $this->ffmpegBinary(),
+                $this->config->ffmpegBinary(),
                 '-hide_banner',
                 '-nostdin',
                 '-v',
@@ -266,7 +266,7 @@ class VideoFrameExtractor
         }
 
         return ($this->commandRunner)([
-            $this->ffmpegBinary(),
+            $this->config->ffmpegBinary(),
             '-hide_banner',
             '-nostdin',
             '-v',
@@ -295,7 +295,7 @@ class VideoFrameExtractor
     private function frameCommands(string $videoPath, string $framePath, ?float $duration): array
     {
         $base = [
-            $this->ffmpegBinary(),
+            $this->config->ffmpegBinary(),
             '-y',
             '-hide_banner',
             '-nostdin',
@@ -320,16 +320,9 @@ class VideoFrameExtractor
         return $commands;
     }
 
-    private function ffmpegBinary(): string
-    {
-        return is_string($this->config->ffmpegPath) && $this->config->ffmpegPath !== ''
-            ? $this->config->ffmpegPath
-            : 'ffmpeg';
-    }
-
     private function timeoutSeconds(): int
     {
-        return $this->config->timeoutSeconds > 0 ? $this->config->timeoutSeconds : 60;
+        return $this->config->toolTimeoutSeconds();
     }
 
     /**
@@ -393,9 +386,11 @@ class VideoFrameExtractor
     }
 
     /**
+     * Run a command and return its stdout and stderr, also when the run throws.
+     *
      * @param  list<string>  $command
      */
-    private function runProcess(array $command, int $timeoutSeconds): string
+    public static function runProcess(array $command, int $timeoutSeconds): string
     {
         $process = new Process($command);
         $process->setTimeout($timeoutSeconds);

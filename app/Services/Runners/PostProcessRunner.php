@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Runners;
 
+use App\Models\Release;
 use App\Models\Settings;
 use App\Services\AdditionalProcessing\AdditionalCandidateQuery;
 use App\Services\AdditionalProcessing\AdditionalProcessingOrchestrator;
@@ -17,6 +18,7 @@ use App\Services\MetadataProcessing\NfoProcessingCandidateQuery;
 use App\Services\MusicIdentity\ResolveReleaseMusicIdentity;
 use App\Services\TempWorkspaceService;
 use App\Services\TvProcessing\TvProcessingCandidateQuery;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -107,13 +109,10 @@ class PostProcessRunner extends BaseRunner
             return;
         }
 
+        $command = static fn (object $task): array => [PHP_BINARY, 'artisan', 'postprocess:guid', $task->type, substr((string) $task->id, 0, 1)];
+
         if ((bool) config('nntmux.stream_fork_output', false) === true) {
-            $commands = [];
-            foreach ($tasks as $task) {
-                $char = substr((string) $task->id, 0, 1);
-                $commands[] = [PHP_BINARY, 'artisan', 'postprocess:guid', $task->type, $char];
-            }
-            $this->runStreamingCommands($commands, $maxProcesses, $desc);
+            $this->runStreamingCommands(array_map($command, $tasks), $maxProcesses, $desc);
 
             return;
         }
@@ -123,80 +122,32 @@ class PostProcessRunner extends BaseRunner
 
         if ($count <= 1 || $maxProcesses <= 1) {
             foreach ($tasks as $task) {
-                $char = substr((string) $task->id, 0, 1);
-                $command = [PHP_BINARY, 'artisan', 'postprocess:guid', $task->type, $char];
-                echo $this->executeCommand($command);
+                echo $this->executeCommand($command($task));
                 cli()->primary('Finished task for '.$desc);
             }
 
             return;
         }
 
-        $batches = array_chunk($tasks, max(1, $maxProcesses));
-
-        foreach ($batches as $batchIndex => $batch) {
-            $runTasks = [];
-            foreach ($batch as $idx => $task) {
-                $char = substr((string) $task->id, 0, 1);
-                $command = [PHP_BINARY, 'artisan', 'postprocess:guid', $task->type, $char];
-                $runTasks[$idx] = $this->taskForCommand($command);
-            }
-
-            try {
-                $results = $this->runConcurrentTasks($runTasks);
-
-                foreach ($results as $output) {
-                    echo $output;
-                    cli()->primary('Finished task for '.$desc);
-                }
-            } catch (\Throwable $e) {
-                Log::error('Postprocess mixed batch failed: '.$e->getMessage());
-                cli()->error('Batch '.($batchIndex + 1).' failed: '.$e->getMessage());
-            }
-        }
+        $this->runCommandBatches(
+            $tasks,
+            $maxProcesses,
+            $command,
+            static fn () => cli()->primary('Finished task for '.$desc),
+            'Postprocess mixed batch failed:',
+        );
     }
 
     /**
+     * The distinct first characters of the candidates' GUIDs, at most 16.
+     *
+     * @param  Builder<Release>  $candidates
      * @return array<int, object{id: string}>
      */
-    private function getBooksBuckets(int $lookupMode): array
+    private function guidBuckets(Builder $candidates, string $column = 'leftguid'): array
     {
-        $bucketExpr = $this->guidBucketExpression();
-
-        return BookProcessingCandidateQuery::query(lookupMode: $lookupMode)
-            ->selectRaw($bucketExpr.' AS id')
-            ->distinct()
-            ->limit(16)
-            ->toBase()
-            ->get()
-            ->all();
-    }
-
-    /**
-     * @return array<int, object{id: string}>
-     */
-    private function getConsoleBuckets(int $lookupMode): array
-    {
-        $bucketExpr = $this->guidBucketExpression();
-
-        return ConsoleProcessingCandidateQuery::query(lookupMode: $lookupMode)
-            ->selectRaw($bucketExpr.' AS id')
-            ->distinct()
-            ->limit(16)
-            ->toBase()
-            ->get()
-            ->all();
-    }
-
-    /**
-     * @return array<int, object{id: string}>
-     */
-    private function getGamesBuckets(int $lookupMode): array
-    {
-        $bucketExpr = $this->guidBucketExpression();
-
-        return GameProcessingCandidateQuery::query(lookupMode: $lookupMode)
-            ->selectRaw($bucketExpr.' AS id')
+        return $candidates
+            ->selectRaw($this->guidBucketExpression($column).' AS id')
             ->distinct()
             ->limit(16)
             ->toBase()
@@ -385,14 +336,7 @@ class PostProcessRunner extends BaseRunner
             return;
         }
 
-        $bucketExpr = $this->guidBucketExpression('r.leftguid');
-        $queue = NfoProcessingCandidateQuery::query(lookupMode: $lookupMode)
-            ->selectRaw($bucketExpr.' AS id')
-            ->distinct()
-            ->limit(16)
-            ->toBase()
-            ->get()
-            ->all();
+        $queue = $this->guidBuckets(NfoProcessingCandidateQuery::query(lookupMode: $lookupMode), 'r.leftguid');
 
         $maxProcesses = (int) Settings::settingValue('nfothreads');
         $this->runPostProcess($queue, $maxProcesses, 'nfo', 'nfo postprocessing');
@@ -475,16 +419,17 @@ class PostProcessRunner extends BaseRunner
             return;
         }
 
+        // Use the pipelined TV command for each GUID bucket
+        $command = static function (object $release): array {
+            $char = isset($release->id) ? substr((string) $release->id, 0, 1) : '';
+            $renamed = isset($release->renamed) ? $release->renamed : '';
+
+            return [PHP_BINARY, 'artisan', 'postprocess:tv-pipeline', $char, ...($renamed ? [(string) $renamed] : []), '--mode=pipeline'];
+        };
+
         // If streaming is enabled, run commands with real-time output
         if ((bool) config('nntmux.stream_fork_output', false) === true) {
-            $commands = [];
-            foreach ($releases as $release) {
-                $char = isset($release->id) ? substr((string) $release->id, 0, 1) : '';
-                $renamed = isset($release->renamed) ? $release->renamed : '';
-                // Use the pipelined TV command
-                $commands[] = [PHP_BINARY, 'artisan', 'postprocess:tv-pipeline', $char, ...($renamed ? [(string) $renamed] : []), '--mode=pipeline'];
-            }
-            $this->runStreamingCommands($commands, $maxProcesses, $desc);
+            $this->runStreamingCommands(array_map($command, $releases), $maxProcesses, $desc);
 
             return;
         }
@@ -492,31 +437,13 @@ class PostProcessRunner extends BaseRunner
         $count = count($releases);
         $this->headerStart('postprocess: '.$desc, $count, $maxProcesses);
 
-        // Process in batches using Laravel's native Concurrency facade
-        $batches = array_chunk($releases, max(1, $maxProcesses));
-
-        foreach ($batches as $batchIndex => $batch) {
-            $tasks = [];
-            foreach ($batch as $idx => $release) {
-                $char = isset($release->id) ? substr((string) $release->id, 0, 1) : '';
-                $renamed = isset($release->renamed) ? $release->renamed : '';
-                // Use the pipelined TV command for each GUID bucket
-                $command = [PHP_BINARY, 'artisan', 'postprocess:tv-pipeline', $char, ...($renamed ? [(string) $renamed] : []), '--mode=pipeline'];
-                $tasks[$idx] = $this->taskForCommand($command);
-            }
-
-            try {
-                $results = $this->runConcurrentTasks($tasks);
-
-                foreach ($results as $taskIdx => $output) {
-                    echo $output;
-                    cli()->primary('Finished task for '.$desc);
-                }
-            } catch (\Throwable $e) {
-                Log::error('TV pipeline batch failed: '.$e->getMessage());
-                cli()->error('Batch '.($batchIndex + 1).' failed: '.$e->getMessage());
-            }
-        }
+        $this->runCommandBatches(
+            $releases,
+            $maxProcesses,
+            $command,
+            static fn () => cli()->primary('Finished task for '.$desc),
+            'TV pipeline batch failed:',
+        );
     }
 
     /**
@@ -547,14 +474,7 @@ class PostProcessRunner extends BaseRunner
             return;
         }
 
-        $bucketExpr = $this->guidBucketExpression();
-        $queue = AnimeProcessingCandidateQuery::query(lookupMode: $lookupMode)
-            ->selectRaw($bucketExpr.' AS id')
-            ->distinct()
-            ->limit(16)
-            ->toBase()
-            ->get()
-            ->all();
+        $queue = $this->guidBuckets(AnimeProcessingCandidateQuery::query(lookupMode: $lookupMode));
 
         $maxProcesses = (int) Settings::settingValue('postthreadsnon');
         $this->runPostProcess($queue, $maxProcesses, 'anime', 'anime postprocessing');
@@ -575,7 +495,7 @@ class PostProcessRunner extends BaseRunner
             return;
         }
 
-        $queue = $this->getBooksBuckets($lookupMode);
+        $queue = $this->guidBuckets(BookProcessingCandidateQuery::query(lookupMode: $lookupMode));
 
         $maxProcesses = (int) Settings::settingValue('postthreadsamazon');
         $this->runPostProcess($queue, $maxProcesses, 'books', 'books postprocessing');
@@ -619,7 +539,7 @@ class PostProcessRunner extends BaseRunner
             return;
         }
 
-        $queue = $this->getConsoleBuckets($lookupMode);
+        $queue = $this->guidBuckets(ConsoleProcessingCandidateQuery::query(lookupMode: $lookupMode));
         $maxProcesses = (int) Settings::settingValue('postthreadsamazon');
         $this->runPostProcess($queue, $maxProcesses, 'console', 'console postprocessing');
     }
@@ -639,7 +559,7 @@ class PostProcessRunner extends BaseRunner
             return;
         }
 
-        $queue = $this->getGamesBuckets($lookupMode);
+        $queue = $this->guidBuckets(GameProcessingCandidateQuery::query(lookupMode: $lookupMode));
         $maxProcesses = (int) Settings::settingValue('postthreadsamazon');
         $this->runPostProcess($queue, $maxProcesses, 'games', 'games postprocessing');
     }
@@ -651,18 +571,18 @@ class PostProcessRunner extends BaseRunner
 
         $bookLookupMode = (int) Settings::settingValue('lookupbooks');
         if ($bookLookupMode > 0) {
-            foreach ($this->getBooksBuckets($bookLookupMode) as $row) {
+            foreach ($this->guidBuckets(BookProcessingCandidateQuery::query(lookupMode: $bookLookupMode)) as $row) {
                 $tasks[] = (object) ['type' => 'books', 'id' => (string) $row->id];
             }
         }
 
         $gameLookupMode = (int) Settings::settingValue('lookupgames');
         if ($gameLookupMode > 0) {
-            foreach ($this->getConsoleBuckets($gameLookupMode) as $row) {
+            foreach ($this->guidBuckets(ConsoleProcessingCandidateQuery::query(lookupMode: $gameLookupMode)) as $row) {
                 $tasks[] = (object) ['type' => 'console', 'id' => (string) $row->id];
             }
 
-            foreach ($this->getGamesBuckets($gameLookupMode) as $row) {
+            foreach ($this->guidBuckets(GameProcessingCandidateQuery::query(lookupMode: $gameLookupMode)) as $row) {
                 $tasks[] = (object) ['type' => 'games', 'id' => (string) $row->id];
             }
         }

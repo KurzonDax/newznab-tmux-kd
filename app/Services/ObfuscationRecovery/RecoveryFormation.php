@@ -9,6 +9,14 @@ use InvalidArgumentException;
 
 final class RecoveryFormation
 {
+    public const int RUN_GAP_MS = 3000;
+
+    public const int MEDIA_BUNDLE_GAP_MS = 30000;
+
+    public const int CANDIDATE_SPAN_CAP_MS = 21600000;
+
+    public const int CANDIDATE_COUNT_CAP = 500000;
+
     /** @param iterable<object> $rows Ordered by advertised total, timestamp, bytewise Message-ID.
      * @return Generator<int, array<string,mixed>>
      */
@@ -36,7 +44,7 @@ final class RecoveryFormation
             if ($previousStart !== null && $run['start_ms'] < $previousStart) {
                 throw new InvalidArgumentException('unsorted_recovery_runs');
             }
-            if ($bundle !== [] && $run['start_ms'] > $end + 30000) {
+            if ($bundle !== [] && $run['start_ms'] > $end + self::MEDIA_BUNDLE_GAP_MS) {
                 yield $bundle;
                 $bundle = [];
                 $end = null;
@@ -46,7 +54,7 @@ final class RecoveryFormation
                 throw new InvalidArgumentException('candidate_count_cap');
             }
             $end = max($end ?? 0, $run['end_ms']);
-            if ($end - $bundle[0]['start_ms'] > 21600000) {
+            if ($end - $bundle[0]['start_ms'] > self::CANDIDATE_SPAN_CAP_MS) {
                 throw new InvalidArgumentException('candidate_span_cap');
             }
             $previousStart = $run['start_ms'];
@@ -73,7 +81,7 @@ final class RecoveryFormation
                     throw new InvalidArgumentException('unsorted_recovery_headers');
                 }
             }
-            if ($run !== null && ($partition !== $run['partition'] || $timestamp - $run['end_ms'] > 3000)) {
+            if ($run !== null && ($partition !== $run['partition'] || $timestamp - $run['end_ms'] > self::RUN_GAP_MS)) {
                 $run['membership_digest'] = hash_final($digest);
                 yield $this->classify($run, $media);
                 $run = null;
@@ -115,8 +123,8 @@ final class RecoveryFormation
     {
         $run['state'] = match (true) {
             $run['metadata_conflict'] => 'metadata_conflict',
-            $run['observed_count'] > 500000 => 'candidate_count_cap',
-            $run['end_ms'] - $run['start_ms'] > 21600000 => 'candidate_span_cap',
+            $run['observed_count'] > self::CANDIDATE_COUNT_CAP => 'candidate_count_cap',
+            $run['end_ms'] - $run['start_ms'] > self::CANDIDATE_SPAN_CAP_MS => 'candidate_span_cap',
             ! $media => 'candidate',
             $run['observed_count'] < $run['advertised_total'] => 'short',
             $run['observed_count'] > $run['advertised_total'] => 'overfull',

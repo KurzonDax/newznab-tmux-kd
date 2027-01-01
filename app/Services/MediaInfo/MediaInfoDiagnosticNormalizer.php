@@ -22,30 +22,11 @@ final class MediaInfoDiagnosticNormalizer
      */
     public function normalize(array $attributes): array
     {
-        $raw = [];
         $filtered = false;
         $truncated = false;
         $remainingKeys = self::MAX_KEYS;
 
-        foreach ($attributes as $key => $value) {
-            if ($remainingKeys === 0) {
-                $truncated = true;
-                break;
-            }
-            $remainingKeys--;
-
-            $normalizedKey = strtolower((string) $key);
-            if ($this->isSensitiveKey($normalizedKey)) {
-                $filtered = true;
-
-                continue;
-            }
-
-            $normalized = $this->normalizeValue($value, $filtered, $truncated, $remainingKeys, 1);
-            if ($normalized !== null) {
-                $raw[$normalizedKey] = $normalized;
-            }
-        }
+        $raw = $this->normalizeArray($attributes, $filtered, $truncated, $remainingKeys, 0);
 
         while ($raw !== [] && strlen((string) json_encode($raw)) > self::MAX_JSON_BYTES) {
             array_pop($raw);
@@ -84,28 +65,7 @@ final class MediaInfoDiagnosticNormalizer
                 return '[truncated]';
             }
 
-            $values = [];
-            foreach ($value as $key => $item) {
-                if ($remainingKeys === 0) {
-                    $truncated = true;
-                    break;
-                }
-                $remainingKeys--;
-
-                $normalizedKey = is_int($key) ? $key : strtolower((string) $key);
-                if (is_string($normalizedKey) && $this->isSensitiveKey($normalizedKey)) {
-                    $filtered = true;
-
-                    continue;
-                }
-
-                $normalized = $this->normalizeValue($item, $filtered, $truncated, $remainingKeys, $depth + 1);
-                if ($normalized !== null) {
-                    $values[$normalizedKey] = $normalized;
-                }
-            }
-
-            return $values;
+            return $this->normalizeArray($value, $filtered, $truncated, $remainingKeys, $depth);
         }
 
         if (is_string($value)) {
@@ -124,5 +84,40 @@ final class MediaInfoDiagnosticNormalizer
         }
 
         return is_scalar($value) || $value === null ? $value : null;
+    }
+
+    /**
+     * @param  array<mixed>  $value
+     * @return array<mixed>
+     */
+    private function normalizeArray(
+        array $value,
+        bool &$filtered,
+        bool &$truncated,
+        int &$remainingKeys,
+        int $depth,
+    ): array {
+        $values = [];
+        foreach ($value as $key => $item) {
+            if ($remainingKeys === 0) {
+                $truncated = true;
+                break;
+            }
+            $remainingKeys--;
+
+            $normalizedKey = is_int($key) ? $key : strtolower((string) $key);
+            if (is_string($normalizedKey) && $this->isSensitiveKey($normalizedKey)) {
+                $filtered = true;
+
+                continue;
+            }
+
+            $normalized = $this->normalizeValue($item, $filtered, $truncated, $remainingKeys, $depth + 1);
+            if ($normalized !== null) {
+                $values[$normalizedKey] = $normalized;
+            }
+        }
+
+        return $values;
     }
 }

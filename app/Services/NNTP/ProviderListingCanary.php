@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\NNTP;
 
-use App\Models\Settings;
 use App\Models\UsenetGroup;
+use App\Services\Binaries\BinariesConfig;
 use DariusIII\NetNntp\Error as NntpError;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -44,9 +44,6 @@ final class ProviderListingCanary
     private const string MULTI_SEGMENT = '/\(\d+\/\d{2,}\)/';
 
     private const int RETENTION_DAYS = 30;
-
-    /** maxmssgs fallback, as the binaries pass resolves it. */
-    private const int DEFAULT_BATCH = 20_000;
 
     public function __construct(private readonly ArticleTimeLocator $locator) {}
 
@@ -163,7 +160,7 @@ final class ProviderListingCanary
             $from = $this->locator->locate($referenceNntp, $groupQ, $sampleTime->copy()->subHours(self::REFERENCE_HOURS)->getTimestamp());
             $to = $this->locator->locate($referenceNntp, $groupQ, $sampleTime->copy()->addHours(self::REFERENCE_HOURS)->getTimestamp());
             $listed = [];
-            $batch = $this->batchSize();
+            $batch = BinariesConfig::messageBufferFromSettings();
             for ($first = $from; $first <= $to; $first += $batch) {
                 // Only the id set is kept; one batch of parsed lines at a time.
                 foreach ($this->xover($referenceNntp, $reference, $group->name, $first, min($to, $first + $batch - 1)) as $line) {
@@ -217,12 +214,5 @@ final class ProviderListingCanary
         }
 
         return \is_array($lines) ? array_values(array_filter($lines, 'is_array')) : [];
-    }
-
-    private function batchSize(): int
-    {
-        $batch = (int) Settings::settingValue('maxmssgs');
-
-        return $batch < 1 ? self::DEFAULT_BATCH : $batch;
     }
 }

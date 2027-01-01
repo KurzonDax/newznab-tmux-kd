@@ -11,6 +11,7 @@ use App\Services\AdditionalProcessing\ClipHardware\ClipHardwareEncoderRegistry;
 use App\Services\AdditionalProcessing\Config\ProcessingConfiguration;
 use App\Services\AdditionalProcessing\ConsoleOutputService;
 use App\Services\AdditionalProcessing\MediaExtractionService;
+use App\Services\AdditionalProcessing\MediaTools;
 use App\Services\AdditionalProcessing\NzbContentParser;
 use App\Services\AdditionalProcessing\PayloadSniffer;
 use App\Services\AdditionalProcessing\ReleaseFileManager;
@@ -146,6 +147,7 @@ class AdditionalProcessingServiceProvider extends ServiceProvider
                 $app->make(MediaInfoRefinementService::class),
                 clipEncoder: $app->make(VideoClipEncoder::class),
                 mediaInfoSnapshots: $app->make(MediaInfoSnapshotWriter::class),
+                mediaTools: $app->make(MediaTools::class),
             );
         });
 

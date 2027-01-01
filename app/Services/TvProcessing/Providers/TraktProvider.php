@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\TvProcessing\Providers;
 
 use App\Enums\ImageAssetProfile;
-use App\Models\Video;
 use App\Services\ReleaseImageService;
 use App\Services\TraktService;
 use App\Services\TvProcessing\TagFreeShowLookup;
@@ -23,11 +22,6 @@ class TraktProvider extends AbstractTvProvider
     public TraktService $client;
 
     public int $time;
-
-    /**
-     * @string URL for show poster art
-     */
-    public string $posterUrl = '';
 
     /**
      * The URL to grab the TV fanart.
@@ -153,12 +147,7 @@ class TraktProvider extends AbstractTvProvider
                         if ($episodeNo === 'all') {
                             // Set the video ID and leave episode 0
                             $this->setVideoIdFound($videoId, $row['id'], 0);
-                            if ($this->echooutput) {
-                                cli()->primaryOver('    → ');
-                                cli()->headerOver($this->truncateTitle($release['cleanname']));
-                                cli()->primaryOver(' → ');
-                                cli()->primary('Full Season matched');
-                            }
+                            $this->outputFullSeasonMatch($release['cleanname']);
                             $matched++;
 
                             continue;
@@ -184,27 +173,13 @@ class TraktProvider extends AbstractTvProvider
                         if ($episode !== false && is_numeric($episode) && $episode > 0) {
                             // Mark the releases video and episode IDs
                             $this->setVideoIdFound($videoId, $row['id'], $episode);
-                            if ($this->echooutput) {
-                                cli()->primaryOver('    → ');
-                                cli()->headerOver($this->truncateTitle($release['cleanname']));
-                                cli()->primaryOver(' S');
-                                cli()->warningOver(sprintf('%02d', $seasonNo));
-                                cli()->primaryOver('E');
-                                cli()->warningOver(sprintf('%02d', $episodeNo));
-                                cli()->primaryOver(' ✓ ');
-                                cli()->primary('MATCHED (Trakt)');
-                            }
+                            $this->outputEpisodeMatch($release['cleanname'], $seasonNo, $episodeNo, $release['airdate'], 'Trakt', withAirdate: false);
                             $matched++;
                         } else {
                             // Processing failed, set the episode ID to the next processing group
                             $this->setVideoIdFound($videoId, $row['id'], 0);
                             app(TvEpisodeRevisitService::class)->settleFinalFailure((int) $row['id'], parsedInfo: $release);
-                            if ($this->echooutput) {
-                                cli()->primaryOver('    → ');
-                                cli()->alternateOver($this->truncateTitle($release['cleanname']));
-                                cli()->primaryOver(' → ');
-                                cli()->warning('Episode not found');
-                            }
+                            $this->outputEpisodeNotFound($release['cleanname'], $release['airdate'], withAirdate: false);
                         }
                     } else {
                         // Processing failed, set the episode ID to the next processing group
@@ -267,19 +242,7 @@ class TraktProvider extends AbstractTvProvider
             return;
         }
 
-        $this->setVideoNotFound(parent::NO_MATCH_FOUND, $row['id']);
-    }
-
-    /**
-     * Truncate title for display purposes.
-     */
-    protected function truncateTitle(string $title, int $maxLength = 45): string
-    {
-        if (mb_strlen($title) <= $maxLength) {
-            return $title;
-        }
-
-        return mb_substr($title, 0, $maxLength - 3).'...';
+        $this->setVideoNotFound(TvEpisodeRevisitService::NO_MATCH_FOUND, $row['id']);
     }
 
     /**
@@ -288,30 +251,6 @@ class TraktProvider extends AbstractTvProvider
     public function getBanner(mixed $videoID, mixed $siteId): bool
     {
         return false;
-    }
-
-    /**
-     * Get all external IDs for a video from the database.
-     *
-     * @param  int  $videoId  The local video ID
-     * @return array<string, mixed> Array of external IDs: ['trakt' => X, 'tmdb' => Y, 'tvdb' => Z, 'imdb' => W]
-     */
-    protected function getAllSiteIdsFromVideoID(int $videoId): array
-    {
-        $result = Video::query()
-            ->where('id', $videoId)
-            ->first(['trakt', 'tmdb', 'tvdb', 'imdb']);
-
-        if ($result === null) {
-            return ['trakt' => 0, 'tmdb' => 0, 'tvdb' => 0, 'imdb' => ''];
-        }
-
-        return [
-            'trakt' => (int) ($result->trakt ?? 0),
-            'tmdb' => (int) ($result->tmdb ?? 0),
-            'tvdb' => (int) ($result->tvdb ?? 0),
-            'imdb' => (string) ($result->imdb ?? ''),
-        ];
     }
 
     protected function runEpisodeListDownload(int $siteId, int $videoId): void
@@ -340,7 +279,7 @@ class TraktProvider extends AbstractTvProvider
 
         // If we have a video ID, get all available external IDs for fallback
         if ($videoId > 0) {
-            $ids = $this->getAllSiteIdsFromVideoID($videoId);
+            $ids = $this->getAllSiteIdsFromVideoID($videoId, ['trakt', 'tmdb', 'tvdb', 'imdb']);
             // Ensure the provided siteId is used as the Trakt ID if available
             if ((int) $siteId > 0) {
                 $ids['trakt'] = (int) $siteId;

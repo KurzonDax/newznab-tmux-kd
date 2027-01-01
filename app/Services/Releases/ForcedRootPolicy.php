@@ -81,6 +81,16 @@ final class ForcedRootPolicy
         return $this->select($primaryGroupId, $groups);
     }
 
+    /**
+     * Whether a category stays inside the root the release's groups force, if any.
+     */
+    public function allowsCategory(int|string $primaryGroupId, int $releaseId, int $categoryId): bool
+    {
+        $forcedRoot = $this->selectForRelease($primaryGroupId, $releaseId);
+
+        return $forcedRoot === null || Category::rootCategoryFor($categoryId) === $forcedRoot;
+    }
+
     public function selectForCollection(object $collection): ?int
     {
         $names = DB::table('collection_groups')->where('collections_id', $collection->id)->pluck('group_name')->all();

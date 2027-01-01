@@ -145,7 +145,7 @@ final class RecoveryFrontierRebuild
                 continue;
             }
             $position = max((int) $window->requested_first, min($cursor, (int) $window->requested_last));
-            $partition = intdiv($position - 1, 20000) * 20000 + 1;
+            $partition = RecoveryFrontierAllowance::partitionStart($position);
             $interval = (new RecoveryFrontierEvidence)->interval(DB::connection(), $bundle, $position, $sealed);
             if ($interval === null) {
                 $unresolved = 'frontier_boundary_unavailable';

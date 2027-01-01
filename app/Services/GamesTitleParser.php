@@ -104,10 +104,6 @@ class GamesTitleParser
         // Token-based cleanup for version sequences
         $name = $this->cleanVersionTokens($name);
 
-        // Remove spaced-out version sequences
-        $name = (string) preg_replace('/(?:^|\s)v\d+(?:\s+\d+){1,}(?=$|\s)/i', ' ', $name);
-        $name = (string) preg_replace('/(?:^|\s)\d+(?:\s+\d+){2,}(?=$|\s)/', ' ', $name);
-
         // Collapse multiple spaces and trim
         $name = (string) preg_replace('/\s{2,}/', ' ', $name);
         $name = trim($name, " \t\n\r\0\x0B-_");
@@ -221,7 +217,7 @@ class GamesTitleParser
     /**
      * Compute similarity between two strings.
      */
-    public function computeSimilarity(string $a, string $b): float
+    public static function computeSimilarity(string $a, string $b): float
     {
         if ($a === $b) {
             return 100.0;

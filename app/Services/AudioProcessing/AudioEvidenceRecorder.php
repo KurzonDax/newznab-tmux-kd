@@ -231,7 +231,7 @@ final class AudioEvidenceRecorder
         $sidecars = [];
         foreach ($archiveMembers as $index => $member) {
             $filename = (string) ($member['name'] ?? '');
-            $kind = $this->sidecarKind($filename);
+            $kind = self::sidecarKind($filename);
             if ($kind === null) {
                 continue;
             }
@@ -382,7 +382,10 @@ final class AudioEvidenceRecorder
         return mb_strtolower($dot === false || $dot === 0 ? $base : substr($base, 0, $dot));
     }
 
-    private function sidecarKind(string $filename): ?string
+    /**
+     * The sidecar kind a posted filename names: cue, playlist or eac_log.
+     */
+    public static function sidecarKind(string $filename): ?string
     {
         return match (true) {
             PostedFileClassifier::matchesTerminalExtension($filename, '\\.CUE') => 'cue',
@@ -636,7 +639,7 @@ final class AudioEvidenceRecorder
      */
     private function filenameHints(string $filename): array
     {
-        $path = str_replace('\\', '/', $this->cleanFilename($filename));
+        $path = str_replace('\\', '/', self::cleanFilename($filename));
         $discNumber = null;
         if (preg_match('~(?:^|/)(?:cd|disc)[ ._-]?(\d{1,3})(?:/|$)~i', $path, $discMatch) === 1) {
             $discNumber = (int) $discMatch[1];
@@ -666,7 +669,7 @@ final class AudioEvidenceRecorder
 
     private function sourcePath(string $filename): ?string
     {
-        $path = str_replace('\\', '/', $this->cleanFilename($filename));
+        $path = str_replace('\\', '/', self::cleanFilename($filename));
         $directory = dirname($path);
 
         return $directory === '.' ? null : mb_substr($directory, 0, 512);
@@ -674,7 +677,7 @@ final class AudioEvidenceRecorder
 
     private function filenameKey(string $filename): string
     {
-        return mb_strtolower(trim(str_replace('\\', '/', $this->cleanFilename($filename)), '/'));
+        return mb_strtolower(trim(str_replace('\\', '/', self::cleanFilename($filename)), '/'));
     }
 
     private function basenameKey(string $filename): string
@@ -682,7 +685,11 @@ final class AudioEvidenceRecorder
         return basename($this->filenameKey($filename));
     }
 
-    private function cleanFilename(string $filename): string
+    /**
+     * The filename inside a posted subject: the last quoted name, else the
+     * subject without its yEnc suffix and surrounding quotes.
+     */
+    public static function cleanFilename(string $filename): string
     {
         if (preg_match_all('/"([^"]+)"/', $filename, $matches) > 0) {
             return trim((string) $matches[1][array_key_last($matches[1])]);

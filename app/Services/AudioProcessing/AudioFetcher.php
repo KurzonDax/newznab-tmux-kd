@@ -250,7 +250,18 @@ final class AudioFetcher
      */
     private function nzbMessageIds(array $nzbContents, int $ordinal): array
     {
-        $segments = $nzbContents[$ordinal - 1]['segments'] ?? null;
+        return self::messageIds($nzbContents[$ordinal - 1] ?? []);
+    }
+
+    /**
+     * The non-empty message ids of one parsed NZB entry, in posted order.
+     *
+     * @param  array<string, mixed>  $entry
+     * @return list<string>
+     */
+    public static function messageIds(array $entry): array
+    {
+        $segments = $entry['segments'] ?? null;
 
         return array_values(array_filter(
             array_map('strval', is_array($segments) ? $segments : []),
@@ -581,13 +592,12 @@ final class AudioFetcher
                             );
 
                             if ($inspection['result'] !== null) {
-                                $shortDuration = $this->shortCompleteAudioDuration($inspection['result']);
-                                if ($shortDuration !== null) {
-                                    $shortAudioCandidates[] = [
-                                        'result' => $inspection['result'],
-                                        'duration' => $shortDuration,
-                                    ];
-                                    $excludedAudioEntries[$this->audioEntryKey($entryName)] = true;
+                                if ($this->queueShortAudioCandidate(
+                                    $inspection['result'],
+                                    $entryName,
+                                    $shortAudioCandidates,
+                                    $excludedAudioEntries,
+                                )) {
                                     unset($extractionProgress[$entryName]);
                                     $activeEntry = null;
                                     $carvedPath = null;
@@ -602,38 +612,23 @@ final class AudioFetcher
                                     continue;
                                 }
 
-                                if ($shortAudioCandidates !== [] && ! $inspection['result']->succeeded()) {
-                                    return $this->takeLongestShortAudioCandidate($shortAudioCandidates);
-                                }
-
-                                $this->deleteShortAudioCandidates($shortAudioCandidates);
                                 $keepCarvedPath = $inspection['result']->succeeded();
 
-                                return $inspection['result'];
+                                return $this->settleAudioResult($inspection['result'], $shortAudioCandidates);
                             }
 
-                            $previousProgress = $extractionProgress[$entryName] ?? null;
-                            if ($this->extractionStoppedProgressing(
-                                $previousProgress,
-                                $inspection['fragmentBytes'],
-                                $inspection['decodableSeconds'],
+                            $stopped = $this->recordExtractionProgress(
+                                $extractionProgress,
+                                $entryName,
+                                $inspection,
                                 $volumeIndex,
+                                $fetchedSegments,
+                                $shortAudioCandidates,
                                 allowByteOnlyAcrossVolumes: true,
-                            )) {
-                                if ($shortAudioCandidates !== []) {
-                                    return $this->takeLongestShortAudioCandidate($shortAudioCandidates);
-                                }
-
-                                return AudioFetchResult::failed(
-                                    'Archive extraction stopped progressing after '.$fetchedSegments.' fetched segments.'
-                                );
+                            );
+                            if ($stopped !== null) {
+                                return $stopped;
                             }
-
-                            $extractionProgress[$entryName] = [
-                                'fragmentBytes' => $inspection['fragmentBytes'],
-                                'decodableSeconds' => $inspection['decodableSeconds'],
-                                'volume' => $volumeIndex,
-                            ];
 
                             break;
                         }
@@ -696,15 +691,15 @@ final class AudioFetcher
                             $inspection['fragmentBytes'],
                             $inspection['decodableSeconds'],
                         );
+                        $entryName = (string) $entry['name'];
                         if ($inspection['result'] !== null) {
-                            $shortDuration = $this->shortCompleteAudioDuration($inspection['result']);
-                            if ($shortDuration !== null) {
-                                $shortAudioCandidates[] = [
-                                    'result' => $inspection['result'],
-                                    'duration' => $shortDuration,
-                                ];
-                                $excludedAudioEntries[$this->audioEntryKey((string) $entry['name'])] = true;
-                                unset($extractionProgress[(string) $entry['name']]);
+                            if ($this->queueShortAudioCandidate(
+                                $inspection['result'],
+                                $entryName,
+                                $shortAudioCandidates,
+                                $excludedAudioEntries,
+                            )) {
+                                unset($extractionProgress[$entryName]);
                                 $activeEntry = null;
 
                                 if (count($shortAudioCandidates) === 2) {
@@ -714,37 +709,20 @@ final class AudioFetcher
                                 continue;
                             }
 
-                            if ($shortAudioCandidates !== [] && ! $inspection['result']->succeeded()) {
-                                return $this->takeLongestShortAudioCandidate($shortAudioCandidates);
-                            }
-
-                            $this->deleteShortAudioCandidates($shortAudioCandidates);
-
-                            return $inspection['result'];
+                            return $this->settleAudioResult($inspection['result'], $shortAudioCandidates);
                         }
 
-                        $entryName = (string) $entry['name'];
-                        $previousProgress = $extractionProgress[$entryName] ?? null;
-                        if ($this->extractionStoppedProgressing(
-                            $previousProgress,
-                            $inspection['fragmentBytes'],
-                            $inspection['decodableSeconds'],
+                        $stopped = $this->recordExtractionProgress(
+                            $extractionProgress,
+                            $entryName,
+                            $inspection,
                             $volumeIndex,
-                        )) {
-                            if ($shortAudioCandidates !== []) {
-                                return $this->takeLongestShortAudioCandidate($shortAudioCandidates);
-                            }
-
-                            return AudioFetchResult::failed(
-                                'Archive extraction stopped progressing after '.$fetchedSegments.' fetched segments.'
-                            );
+                            $fetchedSegments,
+                            $shortAudioCandidates,
+                        );
+                        if ($stopped !== null) {
+                            return $stopped;
                         }
-
-                        $extractionProgress[$entryName] = [
-                            'fragmentBytes' => $inspection['fragmentBytes'],
-                            'decodableSeconds' => $inspection['decodableSeconds'],
-                            'volume' => $volumeIndex,
-                        ];
 
                         break;
                     }
@@ -811,14 +789,12 @@ final class AudioFetcher
                                 break;
                             }
 
-                            $shortDuration = $this->shortCompleteAudioDuration($inspection['result']);
-                            if ($shortDuration !== null) {
-                                $shortAudioCandidates[] = [
-                                    'result' => $inspection['result'],
-                                    'duration' => $shortDuration,
-                                ];
-                                $excludedAudioEntries[$this->audioEntryKey((string) $entry['name'])] = true;
-
+                            if ($this->queueShortAudioCandidate(
+                                $inspection['result'],
+                                (string) $entry['name'],
+                                $shortAudioCandidates,
+                                $excludedAudioEntries,
+                            )) {
                                 if (count($shortAudioCandidates) === 2) {
                                     return $this->takeLongestShortAudioCandidate($shortAudioCandidates);
                                 }
@@ -826,13 +802,7 @@ final class AudioFetcher
                                 continue;
                             }
 
-                            if ($shortAudioCandidates !== [] && ! $inspection['result']->succeeded()) {
-                                return $this->takeLongestShortAudioCandidate($shortAudioCandidates);
-                            }
-
-                            $this->deleteShortAudioCandidates($shortAudioCandidates);
-
-                            return $inspection['result'];
+                            return $this->settleAudioResult($inspection['result'], $shortAudioCandidates);
                         }
                     }
 
@@ -907,13 +877,12 @@ final class AudioFetcher
                         deleteWhenTooShort: false,
                     );
                     if ($inspection['result'] !== null) {
-                        $shortDuration = $this->shortCompleteAudioDuration($inspection['result']);
-                        if ($shortDuration !== null) {
-                            $shortAudioCandidates[] = [
-                                'result' => $inspection['result'],
-                                'duration' => $shortDuration,
-                            ];
-                            $excludedAudioEntries[$this->audioEntryKey($name)] = true;
+                        if ($this->queueShortAudioCandidate(
+                            $inspection['result'],
+                            $name,
+                            $shortAudioCandidates,
+                            $excludedAudioEntries,
+                        )) {
                             $carvedPath = null;
                             $carvedName = null;
                             $carvedVolumeIndex = null;
@@ -935,22 +904,9 @@ final class AudioFetcher
                             continue;
                         }
 
-                        if ($shortAudioCandidates !== [] && ! $inspection['result']->succeeded()) {
-                            if (File::isFile($carvedPath)) {
-                                File::delete($carvedPath);
-                            }
-                            $carvedPath = null;
-                            $carvedName = null;
-                            $carvedVolumeIndex = null;
-                            $carvedVolumeStartBytes = 0;
-
-                            return $this->takeLongestShortAudioCandidate($shortAudioCandidates);
-                        }
-
-                        $this->deleteShortAudioCandidates($shortAudioCandidates);
                         $keepCarvedPath = $inspection['result']->succeeded();
 
-                        return $inspection['result'];
+                        return $this->settleAudioResult($inspection['result'], $shortAudioCandidates);
                     }
 
                     $volumeIndex++;
@@ -1427,6 +1383,94 @@ final class AudioFetcher
         $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION)) ?: 'audio';
 
         return $tmpPath.'audio-entry-'.hash('sha256', $name).'.'.$extension;
+    }
+
+    /**
+     * Queue a complete but shorter-than-preview result as a short-audio
+     * candidate and exclude its entry from the next search. Returns false,
+     * queueing nothing, when the result is not such a short audio file.
+     *
+     * @param  list<array{result: AudioFetchResult, duration: float}>  $candidates
+     * @param  array<string, true>  $excludedAudioEntries
+     */
+    private function queueShortAudioCandidate(
+        AudioFetchResult $result,
+        string $entryName,
+        array &$candidates,
+        array &$excludedAudioEntries,
+    ): bool {
+        $shortDuration = $this->shortCompleteAudioDuration($result);
+        if ($shortDuration === null) {
+            return false;
+        }
+
+        $candidates[] = [
+            'result' => $result,
+            'duration' => $shortDuration,
+        ];
+        $excludedAudioEntries[$this->audioEntryKey($entryName)] = true;
+
+        return true;
+    }
+
+    /**
+     * The result to return for an inspected entry that is not a short
+     * candidate: the longest queued short candidate when this entry failed,
+     * otherwise this result, with the queued candidates deleted.
+     *
+     * @param  list<array{result: AudioFetchResult, duration: float}>  $candidates
+     */
+    private function settleAudioResult(AudioFetchResult $result, array &$candidates): AudioFetchResult
+    {
+        if ($candidates !== [] && ! $result->succeeded()) {
+            return $this->takeLongestShortAudioCandidate($candidates);
+        }
+
+        $this->deleteShortAudioCandidates($candidates);
+
+        return $result;
+    }
+
+    /**
+     * Record an entry's extraction progress, or settle the fetch when it
+     * stopped progressing: the longest queued short candidate, else a failure.
+     *
+     * @param  array<string, array{fragmentBytes: int, decodableSeconds: float, volume: int}>  $extractionProgress
+     * @param  array{fragmentBytes: int, decodableSeconds: float}  $inspection
+     * @param  list<array{result: AudioFetchResult, duration: float}>  $shortAudioCandidates
+     */
+    private function recordExtractionProgress(
+        array &$extractionProgress,
+        string $entryName,
+        array $inspection,
+        int $volumeIndex,
+        int $fetchedSegments,
+        array &$shortAudioCandidates,
+        bool $allowByteOnlyAcrossVolumes = false,
+    ): ?AudioFetchResult {
+        if ($this->extractionStoppedProgressing(
+            $extractionProgress[$entryName] ?? null,
+            $inspection['fragmentBytes'],
+            $inspection['decodableSeconds'],
+            $volumeIndex,
+            $allowByteOnlyAcrossVolumes,
+        )) {
+            if ($shortAudioCandidates !== []) {
+                return $this->takeLongestShortAudioCandidate($shortAudioCandidates);
+            }
+
+            return AudioFetchResult::failed(
+                'Archive extraction stopped progressing after '.$fetchedSegments.' fetched segments.'
+            );
+        }
+
+        $extractionProgress[$entryName] = [
+            'fragmentBytes' => $inspection['fragmentBytes'],
+            'decodableSeconds' => $inspection['decodableSeconds'],
+            'volume' => $volumeIndex,
+        ];
+
+        return null;
     }
 
     /**

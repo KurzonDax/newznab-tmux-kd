@@ -34,24 +34,19 @@ class BinariesRunner extends BaseRunner
             return;
         }
 
+        $commands = [];
+        foreach ($work as $group) {
+            $commands[$group->name] = [PHP_BINARY, 'artisan', 'update:binaries', $group->name, (string) $group->max];
+        }
+
         // Streaming mode
         if ((bool) config('nntmux.stream_fork_output', false) === true) {
-            $commands = [];
-            foreach ($work as $group) {
-                $commands[] = [PHP_BINARY, 'artisan', 'update:binaries', $group->name, (string) $group->max];
-            }
             $this->runStreamingCommands($commands, $maxProcesses, 'binaries');
 
             return;
         }
 
         $this->headerStart('binaries', $count, $maxProcesses);
-
-        // Build commands array for parallel execution
-        $commands = [];
-        foreach ($work as $group) {
-            $commands[$group->name] = [PHP_BINARY, 'artisan', 'update:binaries', $group->name, (string) $group->max];
-        }
 
         // Process using parallel commands with configurable timeout
         $results = $this->runParallelCommands($commands, $maxProcesses);
@@ -108,12 +103,13 @@ class BinariesRunner extends BaseRunner
         }
         $queues = $this->buildSafeBinariesQueue($groups, $maxHeaders, $maxMessages, $ingested, $secondaryRanges);
 
+        $commands = [];
+        foreach ($queues as $idx => $queue) {
+            $commands[$idx] = $this->buildDnrArguments($queue);
+        }
+
         // Streaming mode
         if ((bool) config('nntmux.stream_fork_output', false) === true) {
-            $commands = [];
-            foreach ($queues as $queue) {
-                $commands[] = $this->buildDnrArguments($queue);
-            }
             $this->runStreamingCommands($commands, $maxProcesses, 'safe_binaries');
 
             return;
@@ -121,12 +117,9 @@ class BinariesRunner extends BaseRunner
 
         $this->headerStart('safe_binaries', count($queues), $maxProcesses);
 
-        // Build commands array with group info for parallel execution
-        $commands = [];
         $groupMapping = [];
         foreach ($queues as $idx => $queue) {
             preg_match('/alt\..+/i', $queue, $hit);
-            $commands[$idx] = $this->buildDnrArguments($queue);
             $groupMapping[$idx] = $hit[0] ?? '';
         }
 
@@ -278,58 +271,51 @@ class BinariesRunner extends BaseRunner
             $rangesByGroup[] = [$group->groupname, $this->subtractRanges($ranges, $ingestedRanges[$group->groupname] ?? [])];
         }
 
-        for ($rangeIndex = 0; ; $rangeIndex++) {
-            $rangeAdded = false;
-            foreach ($rangesByGroup as [$groupName, $ranges]) {
-                if (! isset($ranges[$rangeIndex])) {
-                    continue;
-                }
-
-                [$start, $end] = $ranges[$rangeIndex];
-                $queues[$queueIndex] = sprintf(
-                    'get_range  binaries  %s  %s  %s  %s',
-                    $groupName,
-                    $start,
-                    $end,
-                    $queueIndex,
-                );
-                $queueIndex++;
-                $rangeAdded = true;
-            }
-
-            if (! $rangeAdded) {
-                break;
-            }
-        }
+        $this->appendRangesRoundRobin($queues, $queueIndex, array_map(
+            static fn (array $entry): array => ['group' => $entry[0], 'ranges' => $entry[1], 'provider' => null],
+            $rangesByGroup,
+        ));
 
         // Secondary providers' ranges start after every provider-1 entry, so provider 1 keeps
         // the head of each pass.
+        $this->appendRangesRoundRobin($queues, $queueIndex, $secondaryRanges);
+
+        return $queues;
+    }
+
+    /**
+     * Queue a get_range entry per range, taking the next range of each list in turn until every
+     * list is spent. A provider, when given, is appended as the entry's seventh field.
+     *
+     * @param  array<int, string>  $queues
+     * @param  list<array{group: string, ranges: list<array{int, int}>, provider?: string|null}>  $lists
+     */
+    private function appendRangesRoundRobin(array &$queues, int &$queueIndex, array $lists): void
+    {
         for ($rangeIndex = 0; ; $rangeIndex++) {
             $rangeAdded = false;
-            foreach ($secondaryRanges as $entry) {
+            foreach ($lists as $entry) {
                 if (! isset($entry['ranges'][$rangeIndex])) {
                     continue;
                 }
 
                 [$start, $end] = $entry['ranges'][$rangeIndex];
+                $provider = $entry['provider'] ?? null;
                 $queues[$queueIndex] = sprintf(
-                    'get_range  binaries  %s  %s  %s  %s  %s',
+                    'get_range  binaries  %s  %s  %s  %s',
                     $entry['group'],
                     $start,
                     $end,
                     $queueIndex,
-                    $entry['provider'],
-                );
+                ).($provider === null ? '' : '  '.$provider);
                 $queueIndex++;
                 $rangeAdded = true;
             }
 
             if (! $rangeAdded) {
-                break;
+                return;
             }
         }
-
-        return $queues;
     }
 
     /**

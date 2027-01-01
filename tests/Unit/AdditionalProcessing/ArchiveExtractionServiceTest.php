@@ -138,6 +138,36 @@ class ArchiveExtractionServiceTest extends TestCase
     }
 
     #[Test]
+    public function it_returns_the_bytes_an_external_tool_extracts_and_leaves_no_temp_files(): void
+    {
+        $archiveInfo = Mockery::mock(ArchiveInfo::class);
+        $archiveInfo->shouldReceive('setExternalClients');
+        $archiveInfo->shouldReceive('setData')->once()->with('ARCHIVE', true)->andReturn(false);
+        $tmpPath = $this->makeTempDirectory('archive-external-tool').'/';
+        $commands = [];
+
+        $service = new ArchiveExtractionService(
+            $this->makeConfig(['unrarPath' => '/usr/bin/unrar']),
+            $archiveInfo,
+            Mockery::mock(Par2Info::class),
+            function (string $command) use (&$commands): string {
+                $commands[] = $command;
+                preg_match_all('/"([^"]*)"/', $command, $quoted);
+                $extractDir = (string) end($quoted[1]);
+                file_put_contents($extractDir.'cover.jpg', 'EXTRACTED-BYTES');
+
+                return '';
+            },
+        );
+
+        $this->assertSame('EXTRACTED-BYTES', $service->extractSpecificFile('ARCHIVE', 'cover.jpg', $tmpPath));
+        $this->assertCount(1, $commands);
+        $this->assertStringContainsString('"'.$tmpPath.'archive_', $commands[0]);
+        $this->assertSame([], glob($tmpPath.'archive_*') ?: []);
+        $this->assertSame([], glob($tmpPath.'extract_*') ?: []);
+    }
+
+    #[Test]
     public function it_inspects_an_archive_once_when_extracting_multiple_candidates(): void
     {
         $archiveInfo = Mockery::mock(ArchiveInfo::class);

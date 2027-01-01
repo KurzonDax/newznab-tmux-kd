@@ -37,7 +37,7 @@ final class TvShowWall
      */
     public function options(array $exclusions): array
     {
-        return Cache::remember($this->cacheKey('tv_shows_options', '', $exclusions), $this->ttl(), function () use ($exclusions): array {
+        return Cache::remember(BandReleaseList::visibleCacheKey('tv_shows_options', '', $exclusions, $this->releases->showPasswords()), BandReleaseList::visibleCacheTtl(), function () use ($exclusions): array {
             $shows = $this->shows(new TvShowFilters, $exclusions)
                 ->selectRaw('v.id, t.original_language, t.networks_id, t.content_rating_us, '.self::PREMIERED.' AS premiered')->get();
             $listed = $decades = $languages = $networks = $ratings = [];
@@ -101,7 +101,7 @@ final class TvShowWall
     /** @param list<int> $exclusions */
     public function count(TvShowFilters $filters, array $exclusions): int
     {
-        return (int) Cache::remember($this->cacheKey('tv_shows_count', $filters->countKey(), $exclusions), $this->ttl(),
+        return (int) Cache::remember(BandReleaseList::visibleCacheKey('tv_shows_count', $filters->countKey(), $exclusions, $this->releases->showPasswords()), BandReleaseList::visibleCacheTtl(),
             fn (): int => $this->shows($filters, $exclusions)->count());
     }
 
@@ -184,9 +184,7 @@ final class TvShowWall
 
     public function personName(int $id): ?string
     {
-        $name = DB::table('people')->where('id', $id)->value('name');
-
-        return is_string($name) ? $name : null;
+        return MovieFilmWall::personName($id);
     }
 
     /**
@@ -273,18 +271,5 @@ final class TvShowWall
         }
 
         return $query->select('videos_id')->selectRaw($aggregate.' AS sort_key')->where('videos_id', '>', 0)->groupBy('videos_id');
-    }
-
-    /** @param list<int> $exclusions */
-    private function cacheKey(string $prefix, string $filters, array $exclusions): string
-    {
-        sort($exclusions);
-
-        return $prefix.':'.ReleaseBrowseService::cacheVersion().':'.md5($filters.'|'.implode(',', $exclusions).'|'.$this->releases->showPasswords());
-    }
-
-    private function ttl(): \DateTimeInterface
-    {
-        return now()->addMinutes(max(1, (int) config('nntmux.cache_expiry_short', 5)) * 2);
     }
 }

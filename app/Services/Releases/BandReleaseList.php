@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\DB;
 abstract class BandReleaseList
 {
     /** How long the counts that steer the index choice and order the menus are kept. */
-    protected const int MENU_SECONDS = 3600;
+    public const int MENU_SECONDS = 3600;
 
     /** The band's covering count index; it holds no `is_imported`. */
     protected const string BAND_COUNT_INDEX = 'ix_releases_band_count';
@@ -94,13 +94,31 @@ abstract class BandReleaseList
     public function count(ReleaseListFilters $filters, array $exclusions): int
     {
         sort($exclusions);
-        $password = $this->releases->showPasswords();
-        $key = $this->countCachePrefix().'_count:'.ReleaseBrowseService::cacheVersion().':'.md5($filters->countKey().'|'.implode(',', $exclusions).'|'.$password);
-        $minutes = max(1, (int) config('nntmux.cache_expiry_short', 5)) * 2;
+        $key = self::visibleCacheKey($this->countCachePrefix().'_count', $filters->countKey(), $exclusions, $this->releases->showPasswords());
 
-        return (int) Cache::remember($key, now()->addMinutes($minutes), fn (): int => $this->subtractsImported($filters)
+        return (int) Cache::remember($key, self::visibleCacheTtl(), fn (): int => $this->subtractsImported($filters)
             ? $this->countVisible($filters->withCompletion(null), $exclusions) - $this->countVisible($filters->withCompletion(ReleaseListFilters::IMPORTED_ONLY), $exclusions)
             : $this->countVisible($filters, $exclusions));
+    }
+
+    /**
+     * The cache key of a read that depends on what the viewer may see (the lists' and the film and
+     * show walls' counts, the show wall's menus): the prefix, the browse cache version, and a hash
+     * of the filters' key, the sorted exclusions and the password setting.
+     *
+     * @param  list<int>  $exclusions
+     */
+    public static function visibleCacheKey(string $prefix, string $filters, array $exclusions, string $password): string
+    {
+        sort($exclusions);
+
+        return $prefix.':'.ReleaseBrowseService::cacheVersion().':'.md5($filters.'|'.implode(',', $exclusions).'|'.$password);
+    }
+
+    /** How long such a read is cached: twice the short cache expiry. */
+    public static function visibleCacheTtl(): \DateTimeInterface
+    {
+        return now()->addMinutes(max(1, (int) config('nntmux.cache_expiry_short', 5)) * 2);
     }
 
     /**
@@ -328,7 +346,7 @@ abstract class BandReleaseList
             static fn (Builder $none) => $none->selectRaw('1')->from('release_audio_languages as an')->whereColumn('an.releases_id', 'releases.id')));
     }
 
-    protected function isMariaDb(): bool
+    public static function isMariaDb(): bool
     {
         return in_array(DB::getDriverName(), ['mysql', 'mariadb'], true);
     }

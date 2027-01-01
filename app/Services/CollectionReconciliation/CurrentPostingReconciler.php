@@ -29,7 +29,7 @@ final class CurrentPostingReconciler
             return null;
         }
         $queries = new PopulationQuery;
-        $envelope = $queries->sourceWindow($source, 1800);
+        $envelope = $queries->sourceWindow($source, PostingResolver::POSTING_TOLERANCE_SECONDS);
         if ($envelope === null) {
             return null;
         }

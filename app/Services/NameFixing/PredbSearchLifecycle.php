@@ -12,10 +12,10 @@ class PredbSearchLifecycle
 {
     public function rearmForBackfillWindow(CarbonInterface $oldest, CarbonInterface $newest): int
     {
-        $from = ($oldest->lessThanOrEqualTo($newest) ? $oldest : $newest)
+        $from = $newest->min($oldest)
             ->toImmutable()
             ->subDay();
-        $to = ($oldest->greaterThan($newest) ? $oldest : $newest)
+        $to = $oldest->max($newest)
             ->toImmutable()
             ->addDay();
 

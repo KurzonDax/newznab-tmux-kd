@@ -79,28 +79,7 @@ class IRCScraper extends IRCClient
                 $this->_ignoredChannels = [];
             }
         } else {
-            $this->_ignoredChannels = [
-                '#a.b.cd.image' => false,
-                '#a.b.console.ps3' => false,
-                '#a.b.dvd' => false,
-                '#a.b.erotica' => false,
-                '#a.b.flac' => false,
-                '#a.b.foreign' => false,
-                '#a.b.games.nintendods' => false,
-                '#a.b.inner-sanctum' => false,
-                '#a.b.moovee' => false,
-                '#a.b.movies.divx' => false,
-                '#a.b.sony.psp' => false,
-                '#a.b.sounds.mp3.complete_cd' => false,
-                '#a.b.teevee' => false,
-                '#a.b.games.wii' => false,
-                '#a.b.warez' => false,
-                '#a.b.games.xbox360' => false,
-                '#pre@corrupt' => false,
-                '#scnzb' => false,
-                '#tvnzb' => false,
-                'srrdb' => false,
-            ];
+            $this->_ignoredChannels = [];
         }
 
         if (config('irc_settings.scrape_irc_category_ignore') !== '') {
@@ -332,44 +311,26 @@ class IRCScraper extends IRCClient
             echo '[DEBUG] PRE not in database, proceeding with insert...'.PHP_EOL;
         }
 
-        $query = 'INSERT INTO predb (';
-
-        $query .= (! empty($this->_curPre['size']) ? 'size, ' : '');
-        $query .= (! empty($this->_curPre['category']) ? 'category, ' : '');
-        $query .= (! empty($this->_curPre['source']) ? 'source, ' : '');
-        $query .= (! empty($this->_curPre['reason']) ? 'nukereason, ' : '');
-        $query .= (! empty($this->_curPre['files']) ? 'files, ' : '');
-        $query .= (! empty($this->_curPre['reqid']) ? 'requestid, ' : '');
-        $query .= (! empty($this->_curPre['group_id']) ? 'groups_id, ' : '');
-        $query .= (! empty($this->_curPre['nuked']) ? 'nuked, ' : '');
-        $query .= (! empty($this->_curPre['filename']) ? 'filename, ' : '');
-
-        $query .= 'predate, title) VALUES (';
-
-        $query .= (! empty($this->_curPre['size']) ? escapeString($this->_curPre['size']).', ' : '');
-        $query .= (! empty($this->_curPre['category']) ? escapeString($this->_curPre['category']).', ' : '');
-        $query .= (! empty($this->_curPre['source']) ? escapeString($this->_curPre['source']).', ' : '');
-        $query .= (! empty($this->_curPre['reason']) ? escapeString($this->_curPre['reason']).', ' : '');
-        $query .= (! empty($this->_curPre['files']) ? escapeString($this->_curPre['files']).', ' : '');
-        $query .= (! empty($this->_curPre['reqid']) ? $this->_curPre['reqid'].', ' : '');
-        $query .= (! empty($this->_curPre['group_id']) ? $this->_curPre['group_id'].', ' : '');
-        $query .= (! empty($this->_curPre['nuked']) ? $this->_curPre['nuked'].', ' : '');
-        $query .= (! empty($this->_curPre['filename']) ? escapeString($this->_curPre['filename']).', ' : '');
-        $query .= (! empty($this->_curPre['predate']) ? $this->_curPre['predate'].', ' : 'NOW(), ');
-
-        $query .= '%s)';
+        $row = array_filter([
+            'size' => $this->_curPre['size'] ?? null,
+            'category' => $this->_curPre['category'] ?? null,
+            'source' => $this->_curPre['source'] ?? null,
+            'nukereason' => $this->_curPre['reason'] ?? null,
+            'files' => $this->_curPre['files'] ?? null,
+            'requestid' => $this->_curPre['reqid'] ?? null,
+            'groups_id' => $this->_curPre['group_id'] ?? null,
+            'nuked' => $this->_curPre['nuked'] ?? null,
+            'filename' => $this->_curPre['filename'] ?? null,
+        ]);
+        $row['predate'] = DB::raw(! empty($this->_curPre['predate']) ? $this->_curPre['predate'] : 'NOW()');
+        $row['title'] = $this->_curPre['title'];
 
         if ($this->_debug && ! $this->_silent) {
-            echo '[DEBUG] Executing SQL: '.substr($query, 0, 100).'...'.PHP_EOL;
+            echo '[DEBUG] Inserting PRE: '.$this->_curPre['title'].PHP_EOL;
         }
 
         try {
-            DB::insert(
-                sprintf(
-                    $query,
-                    escapeString($this->_curPre['title'])
-                )
-            );
+            DB::table('predb')->insert($row);
 
             $lastId = DB::connection()->getPdo()->lastInsertId();
 
@@ -406,32 +367,27 @@ class IRCScraper extends IRCClient
             return;
         }
 
-        $query = 'UPDATE predb SET ';
+        $set = array_filter([
+            'size' => $this->_curPre['size'] ?? null,
+            'source' => $this->_curPre['source'] ?? null,
+            'files' => $this->_curPre['files'] ?? null,
+            'nukereason' => $this->_curPre['reason'] ?? null,
+            'requestid' => $this->_curPre['reqid'] ?? null,
+            'groups_id' => $this->_curPre['group_id'] ?? null,
+            'predate' => ! empty($this->_curPre['predate']) ? DB::raw($this->_curPre['predate']) : null,
+            'nuked' => $this->_curPre['nuked'] ?? null,
+            'filename' => $this->_curPre['filename'] ?? null,
+            'category' => empty($this->_oldPre['category']) ? ($this->_curPre['category'] ?? null) : null,
+        ]);
 
-        $query .= (! empty($this->_curPre['size']) ? 'size = '.escapeString($this->_curPre['size']).', ' : '');
-        $query .= (! empty($this->_curPre['source']) ? 'source = '.escapeString($this->_curPre['source']).', ' : '');
-        $query .= (! empty($this->_curPre['files']) ? 'files = '.escapeString($this->_curPre['files']).', ' : '');
-        $query .= (! empty($this->_curPre['reason']) ? 'nukereason = '.escapeString($this->_curPre['reason']).', ' : '');
-        $query .= (! empty($this->_curPre['reqid']) ? 'requestid = '.$this->_curPre['reqid'].', ' : '');
-        $query .= (! empty($this->_curPre['group_id']) ? 'groups_id = '.$this->_curPre['group_id'].', ' : '');
-        $query .= (! empty($this->_curPre['predate']) ? 'predate = '.$this->_curPre['predate'].', ' : '');
-        $query .= (! empty($this->_curPre['nuked']) ? 'nuked = '.$this->_curPre['nuked'].', ' : '');
-        $query .= (! empty($this->_curPre['filename']) ? 'filename = '.escapeString($this->_curPre['filename']).', ' : '');
-        $query .= (
-            (empty($this->_oldPre['category']) && ! empty($this->_curPre['category']))
-                ? 'category = '.escapeString($this->_curPre['category']).', '
-                : ''
-        );
-
-        if ($query === 'UPDATE predb SET ') {
+        if ($set === []) {
             return;
         }
 
-        $query .= 'title = '.escapeString($this->_curPre['title']);
-        $query .= ' WHERE title = '.escapeString($this->_curPre['title']);
+        $set['title'] = $this->_curPre['title'];
 
         // Execute the update and then fetch the affected row ID by title.
-        DB::update($query);
+        DB::table('predb')->where('title', $this->_curPre['title'])->update($set);
 
         // Look up the predb row ID by title for indexing backends.
         $predbId = Predb::query()->where('title', $this->_curPre['title'])->value('id');

@@ -101,7 +101,7 @@ final class RecoveryStorage
             $expected[$hash] = [$file, $projection, $index + 1];
         }
         foreach ($existing as $binary) {
-            $hash = DB::getDriverName() === 'sqlite' ? $binary->binaryhash : bin2hex($binary->binaryhash);
+            $hash = RecoveryCbpVerifier::binaryHash($binary);
             $entry = $expected[$hash] ?? null;
             if ($entry === null || $binary->name !== '"'.$entry[0]->displayName.'" yEnc'
                 || (int) $binary->totalparts !== $entry[0]->totalParts || (int) $binary->filenumber !== $entry[2]) {

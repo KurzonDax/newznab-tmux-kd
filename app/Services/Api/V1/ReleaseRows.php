@@ -54,24 +54,11 @@ final class ReleaseRows
             return 0;
         }
 
-        $totalRows = $this->value($rows[0], '_totalrows');
+        $totalRows = data_get($rows[0], '_totalrows');
         if ($totalRows !== null) {
             return (int) $totalRows;
         }
 
         return \count($rows);
-    }
-
-    private function value(mixed $row, string $key): mixed
-    {
-        if (\is_array($row) && \array_key_exists($key, $row)) {
-            return $row[$key];
-        }
-
-        if (\is_object($row) && isset($row->{$key})) {
-            return $row->{$key};
-        }
-
-        return null;
     }
 }

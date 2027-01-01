@@ -115,6 +115,11 @@ final class UserActivityStatsTest extends TestCase
 
         $perMinute = $service->getApiHitsPerMinute(60);
         $this->assertSame(2, $perMinute[59]['count']);
+
+        $downloadsPerMinute = $service->getDownloadsPerMinute(60);
+        $this->assertCount(60, $downloadsPerMinute);
+        $this->assertSame(['time' => '14:36', 'count' => 1], $downloadsPerMinute[58]);
+        $this->assertSame(['time' => '14:37', 'count' => 0], $downloadsPerMinute[59]);
     }
 
     public function test_daily_rollup_remains_stable_after_raw_rows_are_pruned(): void

@@ -57,9 +57,9 @@ final class RecoveryArtifacts
                 hash_update($context, $chunk);
                 $bytes += $length;
                 $block .= $chunk;
-                while (strlen($block) >= 65536) {
-                    $blocks[] = hash('sha256', substr($block, 0, 65536));
-                    $block = substr($block, 65536);
+                while (strlen($block) >= RecoveryArtifactJournal::BLOCK_BYTES) {
+                    $blocks[] = hash('sha256', substr($block, 0, RecoveryArtifactJournal::BLOCK_BYTES));
+                    $block = substr($block, RecoveryArtifactJournal::BLOCK_BYTES);
                 }
             }
             if (! fflush($stream) || ! fsync($stream)) {
@@ -186,20 +186,20 @@ final class RecoveryArtifacts
             if (fstat($stream)['size'] !== $artifact->bytes) {
                 throw new RuntimeException('artifact_integrity_failure');
             }
-            $start = intdiv($offset, 65536) * 65536;
+            $start = intdiv($offset, RecoveryArtifactJournal::BLOCK_BYTES) * RecoveryArtifactJournal::BLOCK_BYTES;
             $end = min($artifact->bytes, $offset + $maximum);
             if (fseek($stream, $start) !== 0) {
                 throw new RuntimeException('artifact_read_failed');
             }
             while ($start < $end) {
-                $block = fread($stream, 65536);
+                $block = fread($stream, RecoveryArtifactJournal::BLOCK_BYTES);
                 $digest = $this->journal->block($artifact->digest, $start);
                 if ($block === false || $digest === null || ! hash_equals($digest, hash('sha256', $block))) {
                     throw new RuntimeException('artifact_integrity_failure');
                 }
                 $skip = max(0, $offset - $start);
                 yield substr($block, $skip, min(strlen($block) - $skip, $end - $start - $skip));
-                $start += 65536;
+                $start += RecoveryArtifactJournal::BLOCK_BYTES;
             }
         } finally {
             fclose($stream);

@@ -30,6 +30,9 @@ class TvShowAdder
 {
     public const SUPPORTED_SOURCES = ['tvdb', 'tvmaze', 'tmdb', 'trakt', 'imdb'];
 
+    /** The sources with their own show ids, and the name their errors use. */
+    private const SHOW_SOURCE_LABELS = ['tvdb' => 'TVDB', 'tvmaze' => 'TVMaze', 'tmdb' => 'TMDB', 'trakt' => 'Trakt'];
+
     /**
      * Resolve + persist. Returns metadata about the operation.
      *
@@ -77,32 +80,16 @@ class TvShowAdder
         $source = strtolower(trim($source));
         $id = $this->normalizeId($source, $id);
 
-        switch ($source) {
-            case 'tvdb':
-                $provider = new TvdbProvider;
-                $show = $this->fetchTvdb($provider, (int) $id);
-
-                return $show ? $provider->formatShowInfo($show) : null;
-            case 'tvmaze':
-                $provider = new TvMazeProvider;
-                $show = $this->fetchTvMaze((int) $id, 'tvmaze');
-
-                return $show ? $provider->formatShowInfo($show) : null;
-            case 'tmdb':
-                $provider = new TmdbProvider;
-                $show = $this->fetchTmdb((int) $id);
-
-                return $show ? $provider->formatShowInfo($show) : null;
-            case 'trakt':
-                $provider = new TraktProvider;
-                $show = $this->fetchTrakt($id);
-
-                return $show ? $provider->formatShowInfo($show) : null;
-            case 'imdb':
-                return $this->previewImdb($id);
+        if ($source === 'imdb') {
+            return $this->previewImdb($id);
+        }
+        if (! isset(self::SHOW_SOURCE_LABELS[$source])) {
+            return null;
         }
 
-        return null;
+        [$provider, $show] = $this->lookupShow($source, $id);
+
+        return $show ? $provider->formatShowInfo($show) : null;
     }
 
     /**
@@ -112,18 +99,57 @@ class TvShowAdder
     {
         switch ($source) {
             case 'tvdb':
-                return $this->addViaTvdb((int) $id, $type);
             case 'tvmaze':
-                return $this->addViaTvMaze((int) $id, $type);
             case 'tmdb':
-                return $this->addViaTmdb((int) $id, $type);
+                return $this->addVia($source, (int) $id, $type);
             case 'trakt':
-                return $this->addViaTrakt($id, $type);
+                return $this->addVia($source, $id, $type);
             case 'imdb':
                 return $this->addViaImdb($id, $type);
         }
 
         throw new InvalidArgumentException("Unsupported external source: {$source}");
+    }
+
+    /**
+     * Construct the source's provider and fetch the show; the show is null when none was found.
+     *
+     * @return array{AbstractTvProvider, mixed}
+     */
+    private function lookupShow(string $source, int|string $id): array
+    {
+        switch ($source) {
+            case 'tvdb':
+                $provider = new TvdbProvider;
+
+                return [$provider, $this->fetchTvdb($provider, (int) $id)];
+            case 'tvmaze':
+                return [new TvMazeProvider, $this->fetchTvMaze((int) $id, 'tvmaze')];
+            case 'tmdb':
+                return [new TmdbProvider, $this->fetchTmdb((int) $id)];
+            case 'trakt':
+                return [new TraktProvider, $this->fetchTrakt($id)];
+        }
+
+        throw new InvalidArgumentException("Unsupported external source: {$source}");
+    }
+
+    /**
+     * Resolve and persist a show by the id of a source with its own show ids.
+     *
+     * @return array{videoId: int, existed: bool, source: string, externalId: string, title: ?string}
+     */
+    private function addVia(string $source, int|string $id, int $type): array
+    {
+        [$provider, $show] = $this->lookupShow($source, $id);
+        if ($show === null) {
+            throw new RuntimeException('No '.self::SHOW_SOURCE_LABELS[$source]." show found for ID {$id}.");
+        }
+
+        $data = $provider->formatShowInfo($show);
+        $data['type'] = $type;
+
+        return $this->persist($provider, $data, $source, (string) $id);
     }
 
     // -------------------------------------------------------------------------
@@ -163,23 +189,6 @@ class TvShowAdder
         ];
     }
 
-    /**
-     * @return array{videoId: int, existed: bool, source: string, externalId: string, title: ?string}
-     */
-    private function addViaTvdb(int $tvdbId, int $type): array
-    {
-        $provider = new TvdbProvider;
-        $show = $this->fetchTvdb($provider, $tvdbId);
-        if ($show === null) {
-            throw new RuntimeException("No TVDB show found for ID {$tvdbId}.");
-        }
-
-        $data = $provider->formatShowInfo($show);
-        $data['type'] = $type;
-
-        return $this->persist($provider, $data, 'tvdb', (string) $tvdbId);
-    }
-
     // -------------------------------------------------------------------------
     // TVMaze
     // -------------------------------------------------------------------------
@@ -204,23 +213,6 @@ class TvShowAdder
         }
 
         return is_array($show) ? $show : null;
-    }
-
-    /**
-     * @return array{videoId: int, existed: bool, source: string, externalId: string, title: ?string}
-     */
-    private function addViaTvMaze(int $tvmazeId, int $type): array
-    {
-        $provider = new TvMazeProvider;
-        $show = $this->fetchTvMaze($tvmazeId, 'tvmaze');
-        if ($show === null) {
-            throw new RuntimeException("No TVMaze show found for ID {$tvmazeId}.");
-        }
-
-        $data = $provider->formatShowInfo($show);
-        $data['type'] = $type;
-
-        return $this->persist($provider, $data, 'tvmaze', (string) $tvmazeId);
     }
 
     // -------------------------------------------------------------------------
@@ -261,23 +253,6 @@ class TvShowAdder
         return $show;
     }
 
-    /**
-     * @return array{videoId: int, existed: bool, source: string, externalId: string, title: ?string}
-     */
-    private function addViaTmdb(int $tmdbId, int $type): array
-    {
-        $provider = new TmdbProvider;
-        $show = $this->fetchTmdb($tmdbId);
-        if ($show === null) {
-            throw new RuntimeException("No TMDB show found for ID {$tmdbId}.");
-        }
-
-        $data = $provider->formatShowInfo($show);
-        $data['type'] = $type;
-
-        return $this->persist($provider, $data, 'tmdb', (string) $tmdbId);
-    }
-
     // -------------------------------------------------------------------------
     // Trakt
     // -------------------------------------------------------------------------
@@ -295,23 +270,6 @@ class TvShowAdder
         $show = $client->getShowSummary((string) $id, 'full');
 
         return is_array($show) && ! empty($show['ids']) ? $show : null;
-    }
-
-    /**
-     * @return array{videoId: int, existed: bool, source: string, externalId: string, title: ?string}
-     */
-    private function addViaTrakt(int|string $traktId, int $type): array
-    {
-        $provider = new TraktProvider;
-        $show = $this->fetchTrakt($traktId);
-        if ($show === null) {
-            throw new RuntimeException("No Trakt show found for ID {$traktId}.");
-        }
-
-        $data = $provider->formatShowInfo($show);
-        $data['type'] = $type;
-
-        return $this->persist($provider, $data, 'trakt', (string) $traktId);
     }
 
     // -------------------------------------------------------------------------
@@ -390,7 +348,7 @@ class TvShowAdder
                 if ($found !== null) {
                     $tmdbId = TmdbClient::getInt($found, 'id');
                     if ($tmdbId > 0) {
-                        return $this->addViaTmdb($tmdbId, $type);
+                        return $this->addVia('tmdb', $tmdbId, $type);
                     }
                 }
             }
@@ -406,7 +364,7 @@ class TvShowAdder
                 $resultRows = is_array($results) ? array_values($results) : [];
                 $firstResult = $resultRows[0] ?? null;
                 if (is_array($firstResult) && ! empty($firstResult['show']['ids']['trakt'])) {
-                    return $this->addViaTrakt((int) $firstResult['show']['ids']['trakt'], $type);
+                    return $this->addVia('trakt', (int) $firstResult['show']['ids']['trakt'], $type);
                 }
             }
         } catch (\Throwable $e) {

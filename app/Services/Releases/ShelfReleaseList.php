@@ -62,6 +62,30 @@ abstract class ShelfReleaseList extends BandReleaseList
     }
 
     /**
+     * A Genre menu (the Audio and Console lists') with the ticked genres it does not list yet,
+     * in A to Z order before Unknown.
+     *
+     * @param  array<int|string, string>  $menu
+     * @param  list<int|string>  $ticked
+     * @param  string  $unknownKey  the menu's Unknown value
+     * @param  \Closure(list<int>): array<int, string>  $names  the names of the genre ids the menu lacks, by id
+     * @return array<int|string, string>
+     */
+    protected static function withTickedGenres(array $menu, array $ticked, string $unknownKey, \Closure $names): array
+    {
+        $missing = array_values(array_diff(array_filter($ticked, 'is_int'), array_keys($menu)));
+        if ($missing === []) {
+            return $menu;
+        }
+        $unknown = array_key_exists($unknownKey, $menu) ? [$unknownKey => $menu[$unknownKey]] : [];
+        unset($menu[$unknownKey]);
+        $menu += $names($missing);
+        uksort($menu, static fn (int|string $a, int|string $b): int => [mb_strtolower($menu[$a]), $a] <=> [mb_strtolower($menu[$b]), $b]);
+
+        return $menu + $unknown;
+    }
+
+    /**
      * @param  ShelfReleaseFilters  $filters
      * @param  list<int>  $exclusions
      */
@@ -100,7 +124,7 @@ abstract class ShelfReleaseList extends BandReleaseList
     }
 
     /** The LIKE pattern of names containing the text, escaped with '!'. */
-    protected static function likeContaining(string $search): string
+    public static function likeContaining(string $search): string
     {
         return '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
     }

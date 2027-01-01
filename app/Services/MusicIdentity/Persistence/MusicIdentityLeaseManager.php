@@ -63,7 +63,7 @@ final class MusicIdentityLeaseManager
 
             $identification->forceFill([
                 'lease_token' => $workerToken,
-                'lease_expires_at' => $this->leaseExpiry(),
+                'lease_expires_at' => MusicIdentityConfiguration::leaseExpiry(),
             ])->save();
 
             return $identification->fresh();
@@ -82,7 +82,7 @@ final class MusicIdentityLeaseManager
                     ->orWhere('lease_expires_at', '>', now());
             });
 
-        $heldLease->update(['lease_expires_at' => $this->leaseExpiry()]);
+        $heldLease->update(['lease_expires_at' => MusicIdentityConfiguration::leaseExpiry()]);
 
         return $heldLease->exists();
     }
@@ -106,19 +106,14 @@ final class MusicIdentityLeaseManager
             'feature_contributions' => [],
             'attempt_count' => 0,
             'lease_token' => $workerToken,
-            'lease_expires_at' => $this->leaseExpiry(),
+            'lease_expires_at' => MusicIdentityConfiguration::leaseExpiry(),
             'next_attempt_at' => null,
-            'resolver_version' => (string) config('music-identity.resolver_version', 'resolver-v1'),
-            'normalizer_version' => (string) config('music-identity.normalizer_version', 'normalizer-v1'),
-            'scorer_version' => (string) config('music-identity.scorer_version', 'whole-release-v1'),
-            'policy_version' => (string) config('music-identity.policy_version', 'shadow-v1'),
+            'resolver_version' => MusicIdentityConfiguration::resolverVersion(),
+            'normalizer_version' => MusicIdentityConfiguration::normalizerVersion(),
+            'scorer_version' => MusicIdentityConfiguration::scorerVersion(),
+            'policy_version' => MusicIdentityConfiguration::policyVersion(),
             'supersedes_id' => $supersedesId,
             'decided_at' => null,
         ];
-    }
-
-    private function leaseExpiry(): \DateTimeInterface
-    {
-        return now()->addSeconds(max(1, (int) config('music-identity.lease_seconds', 300)));
     }
 }

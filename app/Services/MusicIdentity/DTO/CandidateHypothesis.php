@@ -15,22 +15,35 @@ final readonly class CandidateHypothesis
 
     public function distinctRecordingSupport(): int
     {
-        return count($this->recordingIds());
+        return self::distinctRecordingSupportOf($this->signals);
+    }
+
+    /**
+     * How many distinct recordings the signals name.
+     *
+     * @param  list<CandidateSignal>  $signals
+     */
+    public static function distinctRecordingSupportOf(array $signals): int
+    {
+        return count(self::recordingIds($signals));
     }
 
     public function uniqueRecordingId(): ?string
     {
-        $recordingIds = $this->recordingIds();
+        $recordingIds = self::recordingIds($this->signals);
 
         return count($recordingIds) === 1 ? $recordingIds[0] : null;
     }
 
-    /** @return list<string> */
-    private function recordingIds(): array
+    /**
+     * @param  list<CandidateSignal>  $signals
+     * @return list<string>
+     */
+    private static function recordingIds(array $signals): array
     {
         $recordingIds = array_filter(array_map(
             static fn (CandidateSignal $signal): ?string => $signal->identity->recordingId,
-            $this->signals,
+            $signals,
         ));
 
         return array_values(array_unique($recordingIds));
@@ -38,9 +51,19 @@ final readonly class CandidateHypothesis
 
     public function independentEvidenceSupport(): int
     {
+        return self::independentEvidenceSupportOf($this->signals);
+    }
+
+    /**
+     * How many distinct provenance families the signals come from.
+     *
+     * @param  list<CandidateSignal>  $signals
+     */
+    public static function independentEvidenceSupportOf(array $signals): int
+    {
         return count(array_unique(array_map(
             static fn (CandidateSignal $signal): string => $signal->provenanceFamily,
-            $this->signals,
+            $signals,
         )));
     }
 

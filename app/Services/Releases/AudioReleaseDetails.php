@@ -314,7 +314,7 @@ final class AudioReleaseDetails
     }
 
     /** A tag value as written, or null when it is missing or empty. */
-    private static function text(mixed $value): ?string
+    public static function text(mixed $value): ?string
     {
         return $value === null || trim((string) $value) === '' ? null : (string) $value;
     }

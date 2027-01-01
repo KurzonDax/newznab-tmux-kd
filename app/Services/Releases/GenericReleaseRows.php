@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Releases;
 
 use App\Data\AdultReleaseRow;
+use App\Data\AudioReleaseRow;
 use App\Data\GenericReleaseRow;
 use App\Data\ReleaseEntityData;
 use App\Data\ReleaseRowData;
@@ -69,8 +70,8 @@ final class GenericReleaseRows
             $listen = (bool) ($release->has_audio_preview ?? false) ? [
                 'url' => route('preview.audio', $facts['guid']),
                 'type' => (string) $release->audio_preview_mime,
-                'title' => self::text($release->audio_preview_title ?? null),
-                'artist' => self::text($release->audio_preview_artist ?? null),
+                'title' => AudioReleaseDetails::text($release->audio_preview_title ?? null),
+                'artist' => AudioReleaseDetails::text($release->audio_preview_artist ?? null),
                 'seconds' => $tag?->preview_seconds === null ? null : (int) $tag->preview_seconds,
             ] : null;
 
@@ -176,12 +177,7 @@ final class GenericReleaseRows
      */
     private function albumCovers(array $releases): array
     {
-        $ids = [];
-        foreach ($releases as $release) {
-            if (Category::rootCategoryFor((int) $release->categories_id) === Category::MUSIC_ROOT) {
-                $ids[] = (int) $release->id;
-            }
-        }
+        $ids = self::audioIds($releases);
 
         return $ids === [] ? [] : $this->covers->urlsFor($this->identities->forReleases($ids));
     }
@@ -224,18 +220,31 @@ final class GenericReleaseRows
      */
     private function audioTags(array $releases): Collection
     {
-        $ids = [];
-        foreach ($releases as $release) {
-            if (Category::rootCategoryFor((int) $release->categories_id) === Category::MUSIC_ROOT) {
-                $ids[] = (int) $release->id;
-            }
-        }
+        $ids = self::audioIds($releases);
         if ($ids === []) {
             return collect();
         }
 
         return DB::table('release_audio_tags')->whereIn('releases_id', $ids)
             ->get(['releases_id', 'album', 'album_performer', 'performer', 'recorded_year', 'preview_seconds'])->keyBy('releases_id');
+    }
+
+    /**
+     * The ids of the Audio rows.
+     *
+     * @param  list<object>  $releases
+     * @return list<int>
+     */
+    private static function audioIds(array $releases): array
+    {
+        $ids = [];
+        foreach ($releases as $release) {
+            if (Category::rootCategoryFor((int) $release->categories_id) === Category::MUSIC_ROOT) {
+                $ids[] = (int) $release->id;
+            }
+        }
+
+        return $ids;
     }
 
     /**
@@ -267,17 +276,11 @@ final class GenericReleaseRows
     /** The Audio list's music line (AudioReleaseRow::musicLine()): "Artist – Album · Year", the parts the tags lack left out. */
     private static function musicLine(object $tag): string
     {
-        $artist = self::text($tag->album_performer) ?? self::text($tag->performer) ?? '';
-        $line = implode(' – ', array_filter([$artist, self::text($tag->album) ?? ''], static fn (string $part): bool => $part !== ''));
-        $year = self::text($tag->recorded_year);
-
-        return $line === '' || $year === null ? $line : $line.' · '.$year;
-    }
-
-    /** A tag value as written, or null when it is missing or empty. */
-    private static function text(mixed $value): ?string
-    {
-        return $value === null || trim((string) $value) === '' ? null : (string) $value;
+        return AudioReleaseRow::musicLineOf(
+            AudioReleaseDetails::text($tag->album_performer) ?? AudioReleaseDetails::text($tag->performer) ?? '',
+            AudioReleaseDetails::text($tag->album) ?? '',
+            AudioReleaseDetails::text($tag->recorded_year) ?? '',
+        );
     }
 
     /** @param list<string> $parts */

@@ -92,25 +92,16 @@ final class TvEpisodeRevisitService
 
         $postdate = Carbon::parse((string) $release->postdate);
 
-        if (((int) $release->videos_id <= 0 && ! $ambiguous)
+        $final = ((int) $release->videos_id <= 0 && ! $ambiguous)
             || $postdate->lt(TvProcessingCandidateQuery::revisitWindowCutoff())
-            || (! $ambiguous && ! $this->episodeCouldStillBeListed((int) $release->videos_id, $parsedInfo))) {
-            $updates = [
-                'tv_episodes_id' => self::NO_MATCH_FOUND,
+            || (! $ambiguous && ! $this->episodeCouldStillBeListed((int) $release->videos_id, $parsedInfo));
+
+        $updates = $final
+            ? ['tv_episodes_id' => self::NO_MATCH_FOUND]
+            : [
+                'tv_episodes_id' => TvProcessingCandidateQuery::FIRST_PROVIDER_STATUS,
+                'tv_episode_lookup_attempted_at' => now(),
             ];
-            if ($ambiguous) {
-                $updates['videos_id'] = 0;
-            }
-
-            $release->newQuery()->whereKey($releaseId)->whereRaw(RecoveryIdentityPolicy::singleItemSql())->whereRaw(BundleIdentity::singleItemSql())->update($updates);
-
-            return;
-        }
-
-        $updates = [
-            'tv_episodes_id' => TvProcessingCandidateQuery::FIRST_PROVIDER_STATUS,
-            'tv_episode_lookup_attempted_at' => now(),
-        ];
         if ($ambiguous) {
             $updates['videos_id'] = 0;
         }

@@ -73,6 +73,15 @@ class SteamService
         'PREMIUM EDITION', 'LEGENDARY EDITION', 'STANDARD EDITION', 'DIGITAL EDITION',
     ];
 
+    /** Edition phrases that cleanTitle() and stripEditionTags() remove, compound phrases first. */
+    private const array EDITION_PATTERNS = [
+        '/\b(Game\s+of\s+the\s+Year)[\s._-]*(Edition)?\b/i',
+        '/\bGOTY[\s._-]*(Edition)?\b/i',
+        '/\b(Definitive|Deluxe|Ultimate|Complete|Enhanced|Special|Collectors?|Gold|Premium|Legendary|Standard|Digital)[\s._-]*(Edition)?\b/i',
+        '/\b(Remastered|HD[\s._-]*Remaster|Directors?[\s._-]*Cut|Anniversary)[\s._-]*(Edition)?\b/i',
+        '/\bEdition\b/i', // Remove standalone "Edition"
+    ];
+
     protected const array RELEASE_TAGS = [
         'REPACK', 'RIP', 'ISO', 'PROPER', 'UPDATE', 'DLC', 'INCL', 'MULTI', 'CRACK',
         'CRACKFIX', 'FIX', 'PATCH', 'HOTFIX', 'BETA', 'ALPHA', 'DEMO', 'PREORDER',
@@ -841,24 +850,8 @@ class SteamService
         $title = (string) preg_replace($groupPattern, '', $title);
 
         // Remove edition tags (multi-word patterns first)
-        $editionPatterns = [
-            '/\b(Game\s+of\s+the\s+Year)[\s._-]*(Edition)?\b/i',
-            '/\bGOTY[\s._-]*(Edition)?\b/i',
-            '/\b(Definitive|Deluxe|Ultimate|Complete|Enhanced|Special|Collectors?|Gold|Premium|Legendary|Standard|Digital)[\s._-]*(Edition)?\b/i',
-            '/\b(Remastered|HD[\s._-]*Remaster|Directors?[\s._-]*Cut|Anniversary)[\s._-]*(Edition)?\b/i',
-            '/\bEdition\b/i', // Remove standalone "Edition"
-        ];
-        foreach ($editionPatterns as $pattern) {
+        foreach (self::EDITION_PATTERNS as $pattern) {
             $title = (string) preg_replace($pattern, ' ', $title);
-        }
-
-        // Remove standalone edition tags
-        foreach (self::EDITION_TAGS as $tag) {
-            // Skip tags already handled above
-            if (stripos($tag, 'EDITION') !== false) {
-                continue;
-            }
-            $title = (string) preg_replace('/\b'.preg_quote($tag, '/').'\b/i', ' ', $title);
         }
 
         // Remove release tags
@@ -976,14 +969,7 @@ class SteamService
     protected function stripEditionTags(string $title): string
     {
         // Remove compound edition phrases first
-        $compoundPatterns = [
-            '/\b(Game\s+of\s+the\s+Year)[\s._-]*(Edition)?\b/i',
-            '/\bGOTY[\s._-]*(Edition)?\b/i',
-            '/\b(Definitive|Deluxe|Ultimate|Complete|Enhanced|Special|Collectors?|Gold|Premium|Legendary|Standard|Digital)[\s._-]*(Edition)?\b/i',
-            '/\b(Remastered|HD[\s._-]*Remaster|Directors?[\s._-]*Cut|Anniversary)[\s._-]*(Edition)?\b/i',
-            '/\bEdition\b/i', // Remove standalone "Edition"
-        ];
-        foreach ($compoundPatterns as $pattern) {
+        foreach (self::EDITION_PATTERNS as $pattern) {
             $title = (string) preg_replace($pattern, ' ', $title);
         }
 
@@ -1053,23 +1039,11 @@ class SteamService
     /**
      * Tokenize a string.
      *
-     * @return array<string, mixed>
+     * @return list<string>
      */
     protected function tokenize(string $s): array
     {
-        $parts = preg_split('/\s+/u', mb_strtolower($s)) ?: [];
-        $seen = [];
-        $out = [];
-        foreach ($parts as $p) {
-            $p = trim($p);
-            if ($p === '' || isset($seen[$p])) {
-                continue;
-            }
-            $seen[$p] = true;
-            $out[] = $p;
-        }
-
-        return $out;
+        return array_values(array_unique(preg_split('/\s+/u', mb_strtolower($s), -1, PREG_SPLIT_NO_EMPTY) ?: []));
     }
 
     /**

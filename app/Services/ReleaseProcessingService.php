@@ -46,6 +46,7 @@ use App\Support\Data\ProcessReleasesSettings;
 use App\Support\Data\ReleaseCreationResult;
 use App\Support\Data\ReleaseDeleteStats;
 use App\Support\DatabaseClock;
+use App\Support\ElapsedTimeFormatter;
 use App\Support\ReleaseRepairingContext;
 use App\Support\SchemaCapabilities;
 use Closure;
@@ -90,6 +91,9 @@ final class ReleaseProcessingService
         CollectionFileCheckStatus::ZeroPart->value,
         10,
     ];
+
+    /** Waiting states a quiet collection is stale-promoted from, including the undeclared legacy 10. */
+    private const array STALE_PROMOTABLE_STATUSES = [0, 1, 10];
 
     private bool $echoCLI;
 
@@ -754,6 +758,7 @@ final class ReleaseProcessingService
                 [...$collectionIds, ...$collectionIds]
             );
 
+            $stalePromotable = implode(', ', self::STALE_PROMOTABLE_STATUSES);
             DB::update(
                 "UPDATE collections c
                  LEFT JOIN (
@@ -768,14 +773,14 @@ final class ReleaseProcessingService
                      -- stale-promoted release it is short of files.
                      c.totalfiles = CASE
                         WHEN ({$quiet['sql']})
-                         AND c.filecheck IN (0, 1, 10)
+                         AND c.filecheck IN ({$stalePromotable})
                         THEN COALESCE(a.currentfiles, 0) ELSE c.totalfiles END,
                      c.filecheck = CASE
                         WHEN c.totalfiles > 0
                          AND COALESCE(a.currentfiles, 0) IN (c.totalfiles, c.totalfiles + 1)
                          AND COALESCE(a.completefiles, 0) >= c.totalfiles THEN ?
                         WHEN ({$quiet['sql']})
-                         AND c.filecheck IN (0, 1, 10) THEN ?
+                         AND c.filecheck IN ({$stalePromotable}) THEN ?
                         ELSE c.filecheck END
                  WHERE c.id IN ({$idPlaceholders}) AND c.filecheck IN ({$statusPlaceholders})",
                 [
@@ -837,7 +842,7 @@ final class ReleaseProcessingService
                     ->where('id', $collectionId)
                     ->whereRaw($quiet['sql'], $quiet['bindings'])
                     ->exists()
-                    && \in_array((int) $collection->filecheck, [0, 1, 10], true);
+                    && \in_array((int) $collection->filecheck, self::STALE_PROMOTABLE_STATUSES, true);
                 $totalFiles = $stale ? (int) $aggregate->currentfiles : (int) $collection->totalfiles;
                 $ready = $totalFiles > 0
                     && \in_array((int) $aggregate->currentfiles, [$totalFiles, $totalFiles + 1], true)
@@ -909,36 +914,21 @@ final class ReleaseProcessingService
 
             $effectiveMinSize = max($groupMinSize, $this->settings->minSizeToFormRelease);
             if ($effectiveMinSize > 0) {
-                $ids = Collection::query()->tap(static fn ($query) => RecoveryCollectionOwnership::exclude($query))->tap(static fn ($query) => CollectionOwnership::exclude($query))
-                    ->where('filecheck', CollectionFileCheckStatus::Sized->value)
-                    ->where('groups_id', (int) $grpID['id'])
-                    ->when($collectionIds !== null, static fn ($query) => $query->whereIn('id', $collectionIds))
-                    ->when($collectionIds !== null && in_array(DB::getDriverName(), ['mysql', 'mariadb'], true),
-                        static fn ($query) => $query->forceIndex('PRIMARY'))
+                $ids = $this->sizedCollections((int) $grpID['id'], $collectionIds)
                     ->where('filesize', '>', 0)
                     ->where('filesize', '<', $effectiveMinSize);
                 $stats['minSize'] += $this->deleteCollectionQueryInBatches($ids, 'Min-size cleanup');
             }
 
             if ($this->settings->maxSizeToFormRelease > 0) {
-                $ids = Collection::query()->tap(static fn ($query) => RecoveryCollectionOwnership::exclude($query))->tap(static fn ($query) => CollectionOwnership::exclude($query))
-                    ->where('filecheck', CollectionFileCheckStatus::Sized->value)
-                    ->where('groups_id', (int) $grpID['id'])
-                    ->when($collectionIds !== null, static fn ($query) => $query->whereIn('id', $collectionIds))
-                    ->when($collectionIds !== null && in_array(DB::getDriverName(), ['mysql', 'mariadb'], true),
-                        static fn ($query) => $query->forceIndex('PRIMARY'))
+                $ids = $this->sizedCollections((int) $grpID['id'], $collectionIds)
                     ->where('filesize', '>', $this->settings->maxSizeToFormRelease);
                 $stats['maxSize'] += $this->deleteCollectionQueryInBatches($ids, 'Max-size cleanup');
             }
 
             $effectiveMinFiles = max($groupMinFiles, $this->settings->minFilesToFormRelease);
             if ($effectiveMinFiles > 0) {
-                $ids = Collection::query()->tap(static fn ($query) => RecoveryCollectionOwnership::exclude($query))->tap(static fn ($query) => CollectionOwnership::exclude($query))
-                    ->where('filecheck', CollectionFileCheckStatus::Sized->value)
-                    ->where('groups_id', (int) $grpID['id'])
-                    ->when($collectionIds !== null, static fn ($query) => $query->whereIn('id', $collectionIds))
-                    ->when($collectionIds !== null && in_array(DB::getDriverName(), ['mysql', 'mariadb'], true),
-                        static fn ($query) => $query->forceIndex('PRIMARY'))
+                $ids = $this->sizedCollections((int) $grpID['id'], $collectionIds)
                     ->where('filesize', '>', 0)
                     ->where('totalfiles', '<', $effectiveMinFiles);
                 $stats['minFiles'] += $this->deleteCollectionQueryInBatches($ids, 'Min-files cleanup');
@@ -1283,9 +1273,11 @@ final class ReleaseProcessingService
             : [['id' => $groupID]];
 
         foreach ($groupIDs as $grpID) {
-            $this->deleteReleasesUnderMinSize($grpID['id'], $stats);
+            $this->deleteReleasesUnderGroupMinimum($grpID['id'], $stats, 'minsizetoformrelease', 'size',
+                $this->settings->minSizeToFormRelease, 'deleteReleasesUnderMinSize', 'minSize');
             $this->deleteReleasesOverMaxSize($grpID['id'], $stats);
-            $this->deleteReleasesUnderMinFiles($grpID['id'], $stats);
+            $this->deleteReleasesUnderGroupMinimum($grpID['id'], $stats, 'minfilestoformrelease', 'totalpart',
+                $this->settings->minFilesToFormRelease, 'deleteReleasesUnderMinFiles', 'minFiles');
         }
 
         $this->outputReleaseDeleteByGroupStats($stats, $startTime);
@@ -1361,14 +1353,25 @@ final class ReleaseProcessingService
     /** @param list<int>|null $collectionIds */
     private function hasSizedCollections(int $groupId, ?array $collectionIds = null): bool
     {
+        return $this->sizedCollections($groupId, $collectionIds)
+            ->where('filesize', '>', 0)
+            ->exists();
+    }
+
+    /**
+     * Sized collections of one group that neither recovery nor an artifact owns.
+     *
+     * @param  list<int>|null  $collectionIds
+     * @return EloquentBuilder<Collection>
+     */
+    private function sizedCollections(int $groupId, ?array $collectionIds): EloquentBuilder
+    {
         return Collection::query()->tap(static fn ($query) => RecoveryCollectionOwnership::exclude($query))->tap(static fn ($query) => CollectionOwnership::exclude($query))
             ->where('filecheck', CollectionFileCheckStatus::Sized->value)
             ->where('groups_id', $groupId)
             ->when($collectionIds !== null, static fn ($query) => $query->whereIn('id', $collectionIds))
             ->when($collectionIds !== null && in_array(DB::getDriverName(), ['mysql', 'mariadb'], true),
-                static fn ($query) => $query->forceIndex('PRIMARY'))
-            ->where('filesize', '>', 0)
-            ->exists();
+                static fn ($query) => $query->forceIndex('PRIMARY'));
     }
 
     /** @param Builder|EloquentBuilder<Collection> $query */
@@ -1431,24 +1434,34 @@ final class ReleaseProcessingService
     // ========================================================================
 
     /**
+     * Deletes the group's releases whose release column is under the larger of the group's
+     * minimum column and the site minimum.
+     *
      * @param  array<string, mixed>  $stats
      */
-    private function deleteReleasesUnderMinSize(int|string $groupId, array &$stats): void
-    {
+    private function deleteReleasesUnderGroupMinimum(
+        int|string $groupId,
+        array &$stats,
+        string $groupColumn,
+        string $releaseColumn,
+        int $siteMinimum,
+        string $reason,
+        string $statKey,
+    ): void {
         $releases = $this->releaseSweepQuery()
             ->where('releases.groups_id', $groupId)
             ->join('usenet_groups', 'usenet_groups.id', '=', 'releases.groups_id')
             ->whereRaw(
-                'GREATEST(IFNULL(usenet_groups.minsizetoformrelease, 0), ?) > 0 '.
-                'AND releases.size < GREATEST(IFNULL(usenet_groups.minsizetoformrelease, 0), ?)',
-                [$this->settings->minSizeToFormRelease, $this->settings->minSizeToFormRelease]
+                "GREATEST(IFNULL(usenet_groups.{$groupColumn}, 0), ?) > 0 ".
+                "AND releases.{$releaseColumn} < GREATEST(IFNULL(usenet_groups.{$groupColumn}, 0), ?)",
+                [$siteMinimum, $siteMinimum]
             )
             ->select(['releases.*'])
             ->get();
 
         foreach ($releases as $release) {
-            if ($this->deleteSingleRelease($release, 'deleteReleasesUnderMinSize')) {
-                $stats['minSize']++;
+            if ($this->deleteSingleRelease($release, $reason)) {
+                $stats[$statKey]++;
             }
         }
     }
@@ -1475,29 +1488,6 @@ final class ReleaseProcessingService
         }
     }
 
-    /**
-     * @param  array<string, mixed>  $stats
-     */
-    private function deleteReleasesUnderMinFiles(int|string $groupId, array &$stats): void
-    {
-        $releases = $this->releaseSweepQuery()
-            ->where('releases.groups_id', $groupId)
-            ->join('usenet_groups', 'usenet_groups.id', '=', 'releases.groups_id')
-            ->whereRaw(
-                'GREATEST(IFNULL(usenet_groups.minfilestoformrelease, 0), ?) > 0 '.
-                'AND releases.totalpart < GREATEST(IFNULL(usenet_groups.minfilestoformrelease, 0), ?)',
-                [$this->settings->minFilesToFormRelease, $this->settings->minFilesToFormRelease]
-            )
-            ->select(['releases.*'])
-            ->get();
-
-        foreach ($releases as $release) {
-            if ($this->deleteSingleRelease($release, 'deleteReleasesUnderMinFiles')) {
-                $stats['minFiles']++;
-            }
-        }
-    }
-
     private function deleteReleasesOverRetention(ReleaseDeleteStats $stats): ReleaseDeleteStats
     {
         if (! $this->settings->hasRetentionCleanup()) {
@@ -1507,20 +1497,11 @@ final class ReleaseProcessingService
         $cutoff = now()->subDays($this->settings->releaseRetentionDays);
 
         // Retention is the one sweep that also removes kept releases.
-        $this->releaseSweepQuery(includeKept: true)
+        $query = $this->releaseSweepQuery(includeKept: true)
             ->where('postdate', '<', $cutoff)
-            ->select(['releases.*'])
-            ->chunkById(self::BATCH_SIZE, function ($releases) use (&$stats): bool {
-                foreach ($releases as $release) {
-                    if ($this->deleteSingleRelease($release, 'deleteReleasesOverRetention', includeKept: true)) {
-                        $stats = $stats->increment('retention');
-                    }
-                }
+            ->select(['releases.*']);
 
-                return true;
-            });
-
-        return $stats;
+        return $this->deleteReleasesInChunks($query, 'deleteReleasesOverRetention', 'retention', $stats, includeKept: true);
     }
 
     private function deletePasswordedReleases(ReleaseDeleteStats $stats): ReleaseDeleteStats
@@ -1529,7 +1510,7 @@ final class ReleaseProcessingService
             return $stats;
         }
 
-        $this->releaseSweepQuery()
+        $query = $this->releaseSweepQuery()
             ->where(function (EloquentBuilder $query): void {
                 $query->where('passwordstatus', '=', ReleaseBrowseService::PASSWD_RAR)
                     ->orWhereIn('id', function ($fileQuery): void {
@@ -1538,18 +1519,9 @@ final class ReleaseProcessingService
                             ->where('passworded', '=', ReleaseBrowseService::PASSWD_RAR);
                     });
             })
-            ->select(['releases.*'])
-            ->chunkById(self::BATCH_SIZE, function ($releases) use (&$stats): bool {
-                foreach ($releases as $release) {
-                    if ($this->deleteSingleRelease($release, 'deletePasswordedReleases')) {
-                        $stats = $stats->increment('password');
-                    }
-                }
+            ->select(['releases.*']);
 
-                return true;
-            });
-
-        return $stats;
+        return $this->deleteReleasesInChunks($query, 'deletePasswordedReleases', 'password', $stats);
     }
 
     private function deleteCrossPostedReleases(ReleaseDeleteStats $stats): ReleaseDeleteStats
@@ -1623,20 +1595,11 @@ final class ReleaseProcessingService
 
         $categoryIds = $disabledCategories->pluck('id')->toArray();
 
-        $this->releaseSweepQuery()
+        $query = $this->releaseSweepQuery()
             ->whereIn('categories_id', $categoryIds)
-            ->select(['releases.*'])
-            ->chunkById(self::BATCH_SIZE, function ($releases) use (&$stats): bool {
-                foreach ($releases as $release) {
-                    if ($this->deleteSingleRelease($release, 'deleteDisabledCategoryReleases')) {
-                        $stats = $stats->increment('disabledCategory');
-                    }
-                }
+            ->select(['releases.*']);
 
-                return true;
-            });
-
-        return $stats;
+        return $this->deleteReleasesInChunks($query, 'deleteDisabledCategoryReleases', 'disabledCategory', $stats);
     }
 
     private function deleteCategoryMinSizeReleases(ReleaseDeleteStats $stats): ReleaseDeleteStats
@@ -1647,20 +1610,12 @@ final class ReleaseProcessingService
             ->get();
 
         foreach ($categories as $category) {
-            $this->releaseSweepQuery()
+            $query = $this->releaseSweepQuery()
                 ->where('categories_id', (int) $category->id)
                 ->where('size', '<', (int) $category->minsize) // @phpstan-ignore property.notFound
                 ->select(['releases.*'])
-                ->limit(1000)
-                ->chunkById(self::BATCH_SIZE, function ($releases) use (&$stats): bool {
-                    foreach ($releases as $release) {
-                        if ($this->deleteSingleRelease($release, 'deleteCategoryMinSizeReleases')) {
-                            $stats = $stats->increment('categoryMinSize');
-                        }
-                    }
-
-                    return true;
-                });
+                ->limit(1000);
+            $stats = $this->deleteReleasesInChunks($query, 'deleteCategoryMinSizeReleases', 'categoryMinSize', $stats);
         }
 
         return $stats;
@@ -1694,22 +1649,14 @@ final class ReleaseProcessingService
                 ->where('genre_id', (int) $genre->id) // @phpstan-ignore property.notFound
                 ->select(['id']);
 
-            $this->releaseSweepQuery()
+            $query = $this->releaseSweepQuery()
                 ->joinSub(
                     $musicInfoQuery,
                     'mi',
                     static fn ($join) => $join->on('releases.musicinfo_id', '=', 'mi.id')
                 )
-                ->select(['releases.*'])
-                ->chunkById(self::BATCH_SIZE, function ($releases) use (&$stats): bool {
-                    foreach ($releases as $release) {
-                        if ($this->deleteSingleRelease($release, 'deleteDisabledGenreReleases')) {
-                            $stats = $stats->increment('disabledGenre');
-                        }
-                    }
-
-                    return true;
-                }, 'releases.id');
+                ->select(['releases.*']);
+            $stats = $this->deleteReleasesInChunks($query, 'deleteDisabledGenreReleases', 'disabledGenre', $stats, column: 'releases.id');
         }
 
         return $stats;
@@ -1720,38 +1667,48 @@ final class ReleaseProcessingService
         if ($this->settings->miscOtherRetentionHours > 0) {
             $cutoff = now()->subHours($this->settings->miscOtherRetentionHours);
 
-            $this->releaseSweepQuery()
+            $query = $this->releaseSweepQuery()
                 ->where('categories_id', Category::OTHER_MISC)
                 ->where('adddate', '<=', $cutoff)
-                ->select(['releases.*'])
-                ->chunkById(self::BATCH_SIZE, function ($releases) use (&$stats): bool {
-                    foreach ($releases as $release) {
-                        if ($this->deleteSingleRelease($release, 'deleteMiscReleases')) {
-                            $stats = $stats->increment('miscOther');
-                        }
-                    }
-
-                    return true;
-                });
+                ->select(['releases.*']);
+            $stats = $this->deleteReleasesInChunks($query, 'deleteMiscReleases', 'miscOther', $stats);
         }
 
         if ($this->settings->miscHashedRetentionHours > 0) {
             $cutoff = now()->subHours($this->settings->miscHashedRetentionHours);
 
-            $this->releaseSweepQuery()
+            $query = $this->releaseSweepQuery()
                 ->where('categories_id', Category::OTHER_HASHED)
                 ->where('adddate', '<=', $cutoff)
-                ->select(['releases.*'])
-                ->chunkById(self::BATCH_SIZE, function ($releases) use (&$stats): bool {
-                    foreach ($releases as $release) {
-                        if ($this->deleteSingleRelease($release, 'deleteMiscReleases')) {
-                            $stats = $stats->increment('miscHashed');
-                        }
-                    }
-
-                    return true;
-                });
+                ->select(['releases.*']);
+            $stats = $this->deleteReleasesInChunks($query, 'deleteMiscReleases', 'miscHashed', $stats);
         }
+
+        return $stats;
+    }
+
+    /**
+     * Deletes every release the builder selects, chunk by chunk, counting each deletion under the stat key.
+     *
+     * @param  EloquentBuilder<Release>  $query
+     */
+    private function deleteReleasesInChunks(
+        EloquentBuilder $query,
+        string $reason,
+        string $statKey,
+        ReleaseDeleteStats $stats,
+        bool $includeKept = false,
+        ?string $column = null,
+    ): ReleaseDeleteStats {
+        $query->chunkById(self::BATCH_SIZE, function ($releases) use (&$stats, $reason, $statKey, $includeKept): bool {
+            foreach ($releases as $release) {
+                if ($this->deleteSingleRelease($release, $reason, includeKept: $includeKept)) {
+                    $stats = $stats->increment($statKey);
+                }
+            }
+
+            return true;
+        }, $column);
 
         return $stats;
     }
@@ -1859,31 +1816,8 @@ final class ReleaseProcessingService
         }
 
         $elapsed = now()->diffInSeconds($startTime, true);
-        $timeStr = $this->formatElapsedTime($elapsed);
+        $timeStr = ElapsedTimeFormatter::format($elapsed);
         cli()->info("      {$prefix}: {$timeStr}");
-    }
-
-    private function formatElapsedTime(int|float $seconds): string
-    {
-        if ($seconds < 1) {
-            return sprintf('%dms', (int) ($seconds * 1000));
-        }
-
-        if ($seconds < 60) {
-            return sprintf('%.1fs', $seconds);
-        }
-
-        $minutes = floor($seconds / 60);
-        $remainingSeconds = $seconds % 60;
-
-        if ($minutes < 60) {
-            return sprintf('%dm %ds', $minutes, (int) $remainingSeconds);
-        }
-
-        $hours = floor($minutes / 60);
-        $remainingMinutes = $minutes % 60;
-
-        return sprintf('%dh %dm', $hours, $remainingMinutes);
     }
 
     private function outputProgress(int $current, int $total, string $action): void
@@ -1922,7 +1856,7 @@ final class ReleaseProcessingService
             cli()->warning('  Duplicates skipped: '.number_format($dupes));
         }
         cli()->info('  Processing cycles: '.number_format($iterations));
-        cli()->info('  Total time: '.$this->formatElapsedTime($elapsed));
+        cli()->info('  Total time: '.ElapsedTimeFormatter::format($elapsed));
         echo PHP_EOL;
     }
 

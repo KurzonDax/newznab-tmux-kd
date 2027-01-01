@@ -10,8 +10,7 @@ final class RecoveryVerifiedMembership
 {
     private function plan(object $bundle): ?RecoveryPlan
     {
-        if ($bundle->profile !== RecoveryAlgorithm::Media->value || $bundle->sealed_plan === null
-            || $bundle->manifest_verified_at === null || ! in_array($bundle->state, ['ready', 'publishing', 'published'], true)) {
+        if ($bundle->profile !== RecoveryAlgorithm::Media->value || ! (new RecoveryFrontierRebuild)->sealed($bundle)) {
             return null;
         }
 
@@ -30,8 +29,8 @@ final class RecoveryVerifiedMembership
             if (! isset($row['advertised_total'], $row['message_id'], $row['article_number'])) {
                 return false;
             }
-            if ((int) $row['embedded_timestamp_ms'] < (int) $bundle->start_ms - 30000
-                || (int) $row['embedded_timestamp_ms'] > (int) $bundle->end_ms + 30000) {
+            if ((int) $row['embedded_timestamp_ms'] < (int) $bundle->start_ms - RecoveryFormation::MEDIA_BUNDLE_GAP_MS
+                || (int) $row['embedded_timestamp_ms'] > (int) $bundle->end_ms + RecoveryFormation::MEDIA_BUNDLE_GAP_MS) {
                 continue;
             }
             if ((int) $row['embedded_timestamp_ms'] < (int) $bundle->start_ms

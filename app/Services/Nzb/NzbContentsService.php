@@ -225,15 +225,7 @@ class NzbContentsService
             return $nfoMessageId;
         }
 
-        // If NFO check was requested but nothing suitable was found
-        if ($nfoCheck && $nfoMessageId === null) {
-            // Update status to indicate no NFO was found in the NZB structure
-            Release::query()->where('id', $relID)->update(['nfostatus' => NfoService::NFO_NONFO]);
-
-            return false;
-        }
-
-        // If NFO check was not requested, the function's primary goal might be just completion/PAR2 update.
+        // No NFO found, or no NFO check requested; getNfoFromNzb() records the no-NFO verdict.
         return false;
     }
 

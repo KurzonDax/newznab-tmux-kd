@@ -17,12 +17,12 @@ final class ReconciliationLimits
 
     public function hourBytes(): int
     {
-        return $this->bytes('reconciliation_hourly_mib', (int) config('collection-reconciliation.hour_bytes', 268435456));
+        return $this->bytes('reconciliation_hourly_mib', (int) config('collection-reconciliation.hour_bytes'));
     }
 
     public function dayBytes(): int
     {
-        return $this->bytes('reconciliation_daily_mib', (int) config('collection-reconciliation.day_bytes', 2147483648));
+        return $this->bytes('reconciliation_daily_mib', (int) config('collection-reconciliation.day_bytes'));
     }
 
     private function bytes(string $key, int $fallback): int

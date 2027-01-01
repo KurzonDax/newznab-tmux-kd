@@ -10,6 +10,9 @@ use App\Services\Categorization\ReleaseContext;
 
 abstract class AbstractCategorizer implements CategorizerInterface
 {
+    /** A WEB-DL or WEBRip source tag. */
+    protected const string WEB_DL_REGEX = '/web[._ -]dl|web-?rip/i';
+
     protected int $priority = 50;
 
     public function getPriority(): int

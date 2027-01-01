@@ -19,7 +19,7 @@ class Client
      */
     public function request(string $endpoint, string $query, bool $fresh = false): array
     {
-        $cacheLifetime = max(0, (int) config('igdb.cache_lifetime', 86400));
+        $cacheLifetime = max(0, (int) config('igdb.cache_lifetime'));
         $cacheKey = 'igdb:query:'.md5($endpoint.'|'.$query);
 
         if ($cacheLifetime > 0 && ! $fresh) {
@@ -32,7 +32,7 @@ class Client
 
         // Through the provider gateway, which allows IGDB four requests a minute across workers.
         $response = app(ProviderGateway::class)->http('igdb')
-            ->baseUrl(rtrim((string) config('igdb.base_url', 'https://api.igdb.com/v4'), '/'))
+            ->baseUrl(rtrim((string) config('igdb.base_url'), '/'))
             ->withHeaders([
                 'Accept' => 'application/json',
                 'Client-ID' => $this->getClientId(),
@@ -85,7 +85,7 @@ class Client
 
         $response = Http::asForm()
             ->timeout(15)
-            ->post((string) config('igdb.token_url', 'https://id.twitch.tv/oauth2/token'), [
+            ->post((string) config('igdb.token_url'), [
                 'client_id' => $this->getClientId(),
                 'client_secret' => $clientSecret,
                 'grant_type' => 'client_credentials',

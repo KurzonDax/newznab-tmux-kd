@@ -8,6 +8,8 @@ use InvalidArgumentException;
 
 final readonly class RecoveryPlan
 {
+    public const int PLANNED_PART_CAP = 500000;
+
     /** @param list<RecoveryFilePlan> $files
      * @param  list<string>  $evidenceIds
      */
@@ -58,7 +60,7 @@ final readonly class RecoveryPlan
             }
             $totals[$file->totalParts] = true;
         }
-        if ($indexes !== 1 || $parts > 500000) {
+        if ($indexes !== 1 || $parts > self::PLANNED_PART_CAP) {
             throw new InvalidArgumentException('invalid_inventory_counts');
         }
     }
@@ -101,6 +103,11 @@ final readonly class RecoveryPlan
     public function multiMediaInventory(): bool
     {
         return $this->algorithm === RecoveryAlgorithm::Media && $this->protectedFiles() > 1;
+    }
+
+    public function enrichmentFileByteLimit(): int
+    {
+        return $this->algorithm === RecoveryAlgorithm::Rar || $this->multiMediaInventory() ? 2097152 : 4194304;
     }
 
     /** @return array<string, mixed> */

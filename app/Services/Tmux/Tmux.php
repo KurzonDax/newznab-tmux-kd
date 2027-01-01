@@ -226,31 +226,6 @@ class Tmux
         return (float) $usec + (float) $sec;
     }
 
-    public function decodeSize(int|float $bytes): string
-    {
-        // Handle zero case
-        if ($bytes === 0) {
-            return '0 B';
-        }
-
-        // Handle negative values
-        if ($bytes < 0) {
-            return '-'.$this->decodeSize(abs($bytes));
-        }
-
-        // Add more size units (PB, EB)
-        $types = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB'];
-        $index = 0;
-
-        // Use while loop instead of foreach for more efficiency
-        while ($bytes >= 1024.0 && $index < count($types) - 1) {
-            $bytes /= 1024.0;
-            $index++;
-        }
-
-        return round($bytes, 2).' '.$types[$index];
-    }
-
     /**
      * @throws \Exception
      */

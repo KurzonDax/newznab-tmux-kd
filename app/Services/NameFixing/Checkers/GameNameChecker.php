@@ -54,20 +54,7 @@ class GameNameChecker extends AbstractNameChecker
      */
     public function check(object $release, string $textstring): ?NameFixResult
     {
-        // Try console patterns first
-        foreach (GamePatterns::getConsolePatterns() as $patternName => $pattern) {
-            if (preg_match($pattern, $textstring, $matches)) {
-                return NameFixResult::fromMatch(
-                    newName: $matches[0],
-                    method: $this->formatMethod($patternName),
-                    checkerName: $this->getName(),
-                    confidence: 0.90,
-                );
-            }
-        }
-
-        // Then try PC patterns with special handling
-        foreach (GamePatterns::getPCPatterns() as $patternName => $pattern) {
+        foreach ([...GamePatterns::getConsolePatterns(), ...GamePatterns::getPCPatterns()] as $patternName => $pattern) {
             if (preg_match($pattern, $textstring, $matches)) {
                 $newName = $matches[0];
 
@@ -85,7 +72,6 @@ class GameNameChecker extends AbstractNameChecker
                     newName: $newName,
                     method: $this->formatMethod($patternName),
                     checkerName: $this->getName(),
-                    confidence: 0.85,
                 );
             }
         }

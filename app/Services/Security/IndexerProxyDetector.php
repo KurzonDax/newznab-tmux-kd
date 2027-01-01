@@ -217,7 +217,7 @@ final class IndexerProxyDetector
      */
     private function indexerRefererPatterns(): array
     {
-        $configured = config('nntmux.proxy_detection_indexer_referer_patterns', '');
+        $configured = config('nntmux.proxy_detection_indexer_referer_patterns');
 
         if (is_array($configured)) {
             $patterns = $configured;
@@ -243,26 +243,26 @@ final class IndexerProxyDetector
 
     private function enabled(): bool
     {
-        return (bool) config('nntmux.proxy_detection_enabled', false);
+        return (bool) config('nntmux.proxy_detection_enabled');
     }
 
     private function threshold(): int
     {
-        return (int) config('nntmux.proxy_detection_threshold', 50);
+        return (int) config('nntmux.proxy_detection_threshold');
     }
 
     private function windowSeconds(): int
     {
-        return (int) config('nntmux.proxy_detection_window_seconds', 3600);
+        return (int) config('nntmux.proxy_detection_window_seconds');
     }
 
     private function ratioMin(): float
     {
-        return (float) config('nntmux.proxy_detection_ratio_min', 0.8);
+        return (float) config('nntmux.proxy_detection_ratio_min');
     }
 
     private function minSearches(): int
     {
-        return (int) config('nntmux.proxy_detection_min_searches', 20);
+        return (int) config('nntmux.proxy_detection_min_searches');
     }
 }

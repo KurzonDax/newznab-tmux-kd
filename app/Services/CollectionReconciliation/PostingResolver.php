@@ -9,6 +9,10 @@ use UnexpectedValueException;
 /** Membership proof shared by pending collections and historical NZB inventories. */
 final class PostingResolver
 {
+    public const int POSTING_TOLERANCE_SECONDS = 1800;
+
+    public const int MAX_POPULATION_FILES = 1024;
+
     /**
      * @param  list<PostingFile>  $files  Full bounded population, never a truncated query.
      * @param  array<string, string>  $heads  Exact message ID => independently acquired HEAD.
@@ -17,7 +21,7 @@ final class PostingResolver
      */
     public function resolve(array $files, array $heads, array $metadata, array $probes = []): PostingDecision
     {
-        if (count($files) > 1024 || count(array_unique(array_column($files, 'sourceId'))) > 256) {
+        if (count($files) > self::MAX_POPULATION_FILES || count(array_unique(array_column($files, 'sourceId'))) > PopulationQuery::LIMIT) {
             return new PostingDecision([], 0, null, '', [], [], 'population_limit');
         }
         $bases = array_values(array_filter($files, static fn (PostingFile $file): bool => $file->isBasePar2()));
@@ -41,11 +45,11 @@ final class PostingResolver
         foreach ($files as $file) {
             try {
                 if (! $file->hasCompleteSegments() || $file->total !== $base->total || $file->group !== $base->group
-                    || abs($file->date - $base->date) > 1800) {
+                    || abs($file->date - $base->date) > self::POSTING_TOLERANCE_SECONDS) {
                     throw new UnexpectedValueException('incompatible_inventory');
                 }
                 $head = SourceEnvelope::validate($heads[$file->firstArticle()] ?? '', $file);
-                if ($head->poster !== $envelope->poster || abs($head->date - $envelope->date) > 1800) {
+                if ($head->poster !== $envelope->poster || abs($head->date - $envelope->date) > self::POSTING_TOLERANCE_SECONDS) {
                     throw new UnexpectedValueException('different_poster');
                 }
                 if ($file->isPar2()) {

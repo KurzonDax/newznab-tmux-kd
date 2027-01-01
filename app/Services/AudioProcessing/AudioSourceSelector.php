@@ -35,10 +35,10 @@ final class AudioSourceSelector
                 continue;
             }
 
-            $segments = $this->segments($file);
+            $segments = AudioFetcher::messageIds($file);
             $evidenceFiles[] = new AudioEvidenceFile(
                 ordinal: $index + 1,
-                filename: $this->filename($title),
+                filename: AudioEvidenceRecorder::cleanFilename($title),
                 segmentCount: count($segments),
                 kind: $this->evidenceKind($title),
                 facts: array_filter([
@@ -74,13 +74,13 @@ final class AudioSourceSelector
 
         foreach ($nzbContents as $file) {
             $title = (string) ($file['title'] ?? '');
-            $segments = $this->segments($file);
+            $segments = AudioFetcher::messageIds($file);
 
             if ($title === '') {
                 continue;
             }
 
-            $sidecarKind = $this->sidecarKind($title);
+            $sidecarKind = AudioEvidenceRecorder::sidecarKind($title);
             if ($sidecarKind !== null) {
                 continue;
             }
@@ -136,7 +136,7 @@ final class AudioSourceSelector
 
     private function evidenceKind(string $title): string
     {
-        $sidecar = $this->sidecarKind($title);
+        $sidecar = AudioEvidenceRecorder::sidecarKind($title);
         if ($sidecar !== null) {
             return $sidecar;
         }
@@ -152,46 +152,5 @@ final class AudioSourceSelector
         return PostedFileClassifier::matchesTerminalExtension($title, AudioProcessingConfiguration::IGNORED_FILE_REGEX)
             ? 'ignored'
             : 'other';
-    }
-
-    /**
-     * @param  array<string, mixed>  $file
-     * @return list<string>
-     */
-    private function segments(array $file): array
-    {
-        $segments = $file['segments'] ?? [];
-        if (! is_array($segments)) {
-            return [];
-        }
-
-        $messageIds = [];
-        foreach (array_values($segments) as $segment) {
-            $messageId = (string) $segment;
-            if ($messageId !== '') {
-                $messageIds[] = $messageId;
-            }
-        }
-
-        return $messageIds;
-    }
-
-    private function filename(string $title): string
-    {
-        if (preg_match_all('/"([^"]+)"/', $title, $matches) > 0) {
-            return trim((string) $matches[1][array_key_last($matches[1])]);
-        }
-
-        return trim((string) preg_replace('/\s+yEnc(?:\s.*)?$/i', '', $title), " \t\n\r\0\x0B\"");
-    }
-
-    private function sidecarKind(string $title): ?string
-    {
-        return match (true) {
-            PostedFileClassifier::matchesTerminalExtension($title, '\\.CUE') => 'cue',
-            PostedFileClassifier::matchesTerminalExtension($title, '\\.(M3U|M3U8|PLS)') => 'playlist',
-            PostedFileClassifier::matchesTerminalExtension($title, '\\.LOG') => 'eac_log',
-            default => null,
-        };
     }
 }

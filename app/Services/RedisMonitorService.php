@@ -331,9 +331,9 @@ class RedisMonitorService
 
         // Memory Usage
         $buffer .= $this->printSection('Memory Usage');
-        $buffer .= $this->printRow('Used Memory', $this->formatBytes($stats['used_memory']), self::CYAN);
-        $buffer .= $this->printRow('Peak Memory', $this->formatBytes($stats['used_memory_peak']), self::YELLOW);
-        $buffer .= $this->printRow('RSS Memory', $this->formatBytes($stats['used_memory_rss']), self::WHITE);
+        $buffer .= $this->printRow('Used Memory', self::formatBytes($stats['used_memory']), self::CYAN);
+        $buffer .= $this->printRow('Peak Memory', self::formatBytes($stats['used_memory_peak']), self::YELLOW);
+        $buffer .= $this->printRow('RSS Memory', self::formatBytes($stats['used_memory_rss']), self::WHITE);
         $buffer .= $this->printRow('Fragmentation Ratio', (string) $stats['mem_fragmentation_ratio'], self::WHITE);
 
         if ($stats['maxmemory'] > 0) {
@@ -497,7 +497,7 @@ class RedisMonitorService
     /**
      * Format bytes into human-readable string.
      */
-    protected function formatBytes(int $bytes): string
+    public static function formatBytes(int $bytes): string
     {
         if ($bytes >= 1073741824) {
             return sprintf('%.2f GB', $bytes / 1073741824);

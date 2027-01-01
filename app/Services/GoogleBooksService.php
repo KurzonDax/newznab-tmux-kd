@@ -225,7 +225,7 @@ class GoogleBooksService
             'url' => (string) ($volumeInfo['infoLink'] ?? ''),
             'salesrank' => '',
             'publisher' => (string) ($volumeInfo['publisher'] ?? ''),
-            'publishdate' => $this->normalizePublishDate($volumeInfo['publishedDate'] ?? null),
+            'publishdate' => self::normalizePublishDate($volumeInfo['publishedDate'] ?? null),
             'pages' => isset($volumeInfo['pageCount']) && is_numeric($volumeInfo['pageCount']) ? (string) ((int) $volumeInfo['pageCount']) : '',
             'overview' => strip_tags((string) ($volumeInfo['description'] ?? '')),
             'genre' => implode(', ', $categories),
@@ -234,7 +234,7 @@ class GoogleBooksService
         ];
     }
 
-    private function normalizePublishDate(mixed $date): ?string
+    public static function normalizePublishDate(mixed $date): ?string
     {
         if (! is_string($date) || trim($date) === '') {
             return null;

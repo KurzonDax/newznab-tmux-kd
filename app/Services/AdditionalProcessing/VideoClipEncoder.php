@@ -112,7 +112,7 @@ class VideoClipEncoder
                 [...$this->threadArguments(), ...$hardwareArguments->inputArguments],
                 [
                     ...$this->threadArguments(),
-                    ...$this->hardwareOutputArguments(
+                    ...$this->softwareTranscodeArguments->outputArguments(
                         $hardwareArguments->outputArguments,
                         $hasAudio,
                         $previewTargetSeconds,
@@ -251,23 +251,6 @@ class VideoClipEncoder
     }
 
     /**
-     * @param  list<string>  $hardwareArguments
-     * @return list<string>
-     */
-    private function hardwareOutputArguments(array $hardwareArguments, bool $hasAudio, int $targetSeconds): array
-    {
-        if ($hasAudio) {
-            $hardwareArguments = [...$hardwareArguments, '-c:a', 'aac', '-b:a', '128k'];
-        }
-
-        if ($targetSeconds > 0) {
-            $hardwareArguments = [...$hardwareArguments, '-t', (string) $targetSeconds];
-        }
-
-        return [...$hardwareArguments, '-movflags', '+faststart'];
-    }
-
-    /**
      * Placed before -i it caps the decoder; after -i, the encoder.
      *
      * @return list<string>
@@ -394,15 +377,8 @@ class VideoClipEncoder
      */
     private function probeStreams(string $sourcePath, string $ffmpegBinary, int $timeoutSeconds): ?array
     {
-        try {
-            $output = ($this->commandRunner)([
-                $ffmpegBinary,
-                '-hide_banner',
-                '-nostdin',
-                '-i',
-                $sourcePath,
-            ], $timeoutSeconds);
-        } catch (Throwable) {
+        $output = $this->probeInput($sourcePath, $ffmpegBinary, $timeoutSeconds);
+        if ($output === null) {
             return null;
         }
 
@@ -426,8 +402,26 @@ class VideoClipEncoder
      */
     private function probeOutput(string $path, string $ffmpegBinary, int $timeoutSeconds): array
     {
+        $output = $this->probeInput($path, $ffmpegBinary, $timeoutSeconds);
+        if ($output === null) {
+            return ['video_stream' => false, 'duration_seconds' => null];
+        }
+
+        $duration = VideoHeadProbe::parseDuration($output);
+
+        return [
+            'video_stream' => preg_match(self::VIDEO_STREAM_PATTERN, $output) === 1,
+            'duration_seconds' => $duration === null ? null : (int) round($duration),
+        ];
+    }
+
+    /**
+     * The `ffmpeg -i` report for $path, or null when the probe throws.
+     */
+    private function probeInput(string $path, string $ffmpegBinary, int $timeoutSeconds): ?string
+    {
         try {
-            $output = ($this->commandRunner)([
+            return ($this->commandRunner)([
                 $ffmpegBinary,
                 '-hide_banner',
                 '-nostdin',
@@ -435,20 +429,8 @@ class VideoClipEncoder
                 $path,
             ], $timeoutSeconds);
         } catch (Throwable) {
-            return ['video_stream' => false, 'duration_seconds' => null];
+            return null;
         }
-
-        $durationSeconds = null;
-        if (preg_match('/Duration:\s*(\d{1,3}):(\d{2}):(\d{2}(?:\.\d+)?)/i', $output, $matches) === 1) {
-            $durationSeconds = (int) round(((float) $matches[1] * 3600)
-                + ((float) $matches[2] * 60)
-                + (float) $matches[3]);
-        }
-
-        return [
-            'video_stream' => preg_match(self::VIDEO_STREAM_PATTERN, $output) === 1,
-            'duration_seconds' => $durationSeconds,
-        ];
     }
 
     /**
@@ -467,7 +449,7 @@ class VideoClipEncoder
     private function runProcess(array $command, int $timeoutSeconds): string
     {
         $process = new Process($command);
-        $process->setTimeout($timeoutSeconds > 0 ? $timeoutSeconds : 60);
+        $process->setTimeout($timeoutSeconds);
         $process->run();
 
         if (($command[1] ?? null) === '-y' && ! $process->isSuccessful()) {

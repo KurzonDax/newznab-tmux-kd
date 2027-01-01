@@ -9,6 +9,7 @@ use App\Models\UserActivityStat;
 use App\Models\UserDownload;
 use App\Models\UserRequest;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class UserStatsService
@@ -80,30 +81,7 @@ class UserStatsService
      */
     public function getDownloadsPerMinute(int $minutes = 60): array
     {
-        $startTime = Carbon::now()->subMinutes($minutes);
-        $minuteExpression = $this->minuteBucketExpression();
-
-        $downloads = UserDownload::query()
-            ->selectRaw($minuteExpression.' as minute, COUNT(*) as count')
-            ->where('timestamp', '>=', $startTime)
-            ->groupByRaw($minuteExpression)
-            ->orderBy('minute', 'asc')
-            ->get()
-            ->keyBy('minute');
-
-        // Fill in missing minutes with zero counts (O(n) instead of firstWhere O(n^2))
-        $result = [];
-        for ($i = $minutes - 1; $i >= 0; $i--) {
-            $time = Carbon::now()->subMinutes($i);
-            $minuteKey = $time->format('Y-m-d H:i:00');
-            $found = $downloads->get($minuteKey);
-            $result[] = [
-                'time' => $time->format('H:i'),
-                'count' => $found ? (int) $found->count : 0,
-            ];
-        }
-
-        return $result;
+        return $this->countsPerMinute(UserDownload::query(), $minutes);
     }
 
     /**
@@ -151,11 +129,23 @@ class UserStatsService
      */
     public function getApiHitsPerMinute(int $minutes = 60): array
     {
+        // Track actual API requests from user_requests table
+        return $this->countsPerMinute(UserRequest::query(), $minutes);
+    }
+
+    /**
+     * Rows per minute of the query's `timestamp` over the last N minutes, oldest first, with a
+     * zero for every minute that has none.
+     *
+     * @param  Builder<UserDownload>|Builder<UserRequest>  $query
+     * @return list<array<string, int|string>>
+     */
+    private function countsPerMinute(Builder $query, int $minutes): array
+    {
         $startTime = Carbon::now()->subMinutes($minutes);
         $minuteExpression = $this->minuteBucketExpression();
 
-        // Track actual API requests from user_requests table
-        $apiHits = UserRequest::query()
+        $counts = $query
             ->selectRaw($minuteExpression.' as minute, COUNT(*) as count')
             ->where('timestamp', '>=', $startTime)
             ->groupByRaw($minuteExpression)
@@ -168,7 +158,7 @@ class UserStatsService
         for ($i = $minutes - 1; $i >= 0; $i--) {
             $time = Carbon::now()->subMinutes($i);
             $minuteKey = $time->format('Y-m-d H:i:00');
-            $found = $apiHits->get($minuteKey);
+            $found = $counts->get($minuteKey);
             $result[] = [
                 'time' => $time->format('H:i'),
                 'count' => $found ? (int) $found->count : 0,

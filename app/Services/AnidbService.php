@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\DB;
 class AnidbService
 {
     /**
-     * Which stored title the admin edit form shows, and therefore the one it writes back.
+     * Which stored title is preferred: the one the admin edit form shows and writes back,
+     * and the one getAnimeInfo() returns.
      */
     private const TITLE_PREFERENCE = "CASE WHEN lang = 'en' THEN 1 WHEN lang = 'x-jat' THEN 2 ELSE 3 END";
 
@@ -209,11 +210,7 @@ class AnidbService
 				FROM anidb_titles AS at
 				LEFT JOIN anidb_info AS ai USING (anidbid)
 				WHERE at.anidbid = %d
-				ORDER BY CASE
-					WHEN at.lang = "en" THEN 1
-					WHEN at.lang = "x-jat" THEN 2
-					ELSE 3
-				END
+				ORDER BY '.self::TITLE_PREFERENCE.'
 				LIMIT 1',
                 $anidbID
             )

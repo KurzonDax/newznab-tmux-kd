@@ -77,7 +77,7 @@ class MiscPipe extends AbstractCategorizationPipe
     {
         if ($context->routeObfuscatedNames &&
             $context->obfuscatedDefaultRootCategoryId !== null &&
-            $this->isRoutableObfuscatedResult($result)) {
+            GroupObfuscatedRoutingPipe::isRoutableObfuscatedMatch($result->matchedBy)) {
             return false;
         }
 
@@ -94,11 +94,5 @@ class MiscPipe extends AbstractCategorizationPipe
         }
 
         return false;
-    }
-
-    private function isRoutableObfuscatedResult(CategorizationResult $result): bool
-    {
-        return str_starts_with($result->matchedBy, 'obfuscated_')
-            || str_starts_with($result->matchedBy, 'gibberish_');
     }
 }

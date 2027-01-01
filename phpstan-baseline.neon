@@ -411,7 +411,7 @@ parameters:
 		-
 			message: '#^Unable to resolve the template type TValue in call to function collect$#'
 			identifier: argument.templateType
-			count: 6
+			count: 1
 			path: app/Services/FanartTvService.php
 
 		-
@@ -621,7 +621,7 @@ parameters:
 		-
 			message: '#^Call to function is_int\(\) with string\|null will always evaluate to false\.$#'
 			identifier: function.impossibleType
-			count: 3
+			count: 1
 			path: app/Services/Releases/ReleaseSearchService.php
 
 		-
@@ -668,12 +668,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Services\\SteamService\:\:getDLCList\(\) should return array\<string, mixed\> but returns list\<array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/SteamService.php
-
-		-
-			message: '#^Method App\\Services\\SteamService\:\:tokenize\(\) should return array\<string, mixed\> but returns list\<string\>\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Services/SteamService.php

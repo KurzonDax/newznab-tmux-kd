@@ -31,11 +31,7 @@ class InvitationService
         }
 
         // Calculate how many invites are currently "in use" (pending/active)
-        $activeInvitations = Invitation::where('invited_by', $invitedBy)
-            ->where('is_active', true)
-            ->where('used_at', null)
-            ->where('expires_at', '>', now())
-            ->count();
+        $activeInvitations = Invitation::where('invited_by', $invitedBy)->valid()->count();
 
         // Check if user has invites available (total invites - active pending invitations)
         $availableInvites = $user->invites - $activeInvitations;

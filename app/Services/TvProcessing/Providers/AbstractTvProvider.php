@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\TvProcessing\Providers;
 
+use App\Enums\ImageAssetProfile;
 use App\Models\Category;
 use App\Models\Release;
 use App\Models\Settings;
@@ -12,7 +13,10 @@ use App\Models\TvInfo;
 use App\Models\Video;
 use App\Services\CollectionReconciliation\BundleIdentity;
 use App\Services\ObfuscationRecovery\RecoveryIdentityPolicy;
+use App\Services\ReleaseImageService;
 use App\Services\Releases\ReleaseBrowseService;
+use App\Services\TmdbClient;
+use App\Services\TraktService;
 use App\Services\TvProcessing\TvProcessingCandidateQuery;
 use App\Services\TvProcessing\TvShowDetails;
 use App\Support\TitleYearName;
@@ -51,13 +55,13 @@ abstract class AbstractTvProvider extends BaseVideoProvider
     // Television Sources
     protected const SOURCE_NONE = 0;   // No Scrape source
 
-    protected const SOURCE_TVDB = 1;   // Scrape source was TVDB
+    public const SOURCE_TVDB = 1;   // Scrape source was TVDB
 
-    protected const SOURCE_TVMAZE = 2;   // Scrape source was TVMAZE
+    public const SOURCE_TVMAZE = 2;   // Scrape source was TVMAZE
 
-    protected const SOURCE_TMDB = 3;   // Scrape source was TMDB
+    public const SOURCE_TMDB = 3;   // Scrape source was TMDB
 
-    protected const SOURCE_TRAKT = 4;   // Scrape source was Trakt
+    public const SOURCE_TRAKT = 4;   // Scrape source was Trakt
 
     protected const SOURCE_IMDB = 5;   // Scrape source was IMDB
 
@@ -73,8 +77,6 @@ abstract class AbstractTvProvider extends BaseVideoProvider
 
     protected const PROCESS_TRAKT = -3;   // Process Trakt Fourth
 
-    protected const NO_MATCH_FOUND = -6;   // Failed All Methods
-
     protected const FAILED_PARSE = -100; // Failed Parsing
 
     public const NO_EPISODE = 'none';
@@ -85,6 +87,11 @@ abstract class AbstractTvProvider extends BaseVideoProvider
      * @string Path to Save Images
      */
     public string $imgSavePath;
+
+    /**
+     * URL for show poster art.
+     */
+    public string $posterUrl = '';
 
     /**
      * @var array<string, mixed> Site ID columns for TV
@@ -128,11 +135,33 @@ abstract class AbstractTvProvider extends BaseVideoProvider
     abstract public function getEpisodeInfo(int|string $siteId, int|string $series, int|string $episode): array|bool;
 
     /**
-     * Retrieve poster image for TV episode from site using its API.
+     * Save the poster at posterUrl for the video and mark its cover found; returns 1 when saved.
      *
      * @param  int  $videoId  ID from videos table.
      */
-    abstract public function getPoster(int $videoId): int;
+    public function getPoster(int $videoId): int
+    {
+        $ri = new ReleaseImageService;
+
+        $hasCover = 0;
+
+        // Try to get the Poster
+        if (! empty($this->posterUrl)) {
+            $hasCover = (int) $ri->saveRemoteImage(
+                (string) $videoId,
+                $this->posterUrl,
+                $this->imgSavePath,
+                ImageAssetProfile::Original,
+            )->success;
+
+            // Mark it retrieved if we saved an image
+            if ($hasCover === 1) {
+                $this->setCoverFound($videoId);
+            }
+        }
+
+        return $hasCover;
+    }
 
     /**
      * Retrieve info of TV programme from site using it's API.
@@ -1230,6 +1259,161 @@ abstract class AbstractTvProvider extends BaseVideoProvider
         }
 
         return true;
+    }
+
+    /**
+     * The video's external IDs in the given columns: numeric IDs as int, the IMDb ID as a string,
+     * and 0 or '' for a video that does not exist.
+     *
+     * @param  list<string>  $columns
+     * @return array<string, int|string>
+     */
+    protected function getAllSiteIdsFromVideoID(int $videoId, array $columns = ['tmdb', 'tvdb', 'imdb']): array
+    {
+        $result = Video::query()
+            ->where('id', $videoId)
+            ->first($columns);
+
+        $ids = [];
+        foreach ($columns as $column) {
+            $value = $result?->getAttribute($column);
+            $ids[$column] = $column === 'imdb' ? (string) ($value ?? '') : (int) ($value ?? 0);
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Look up TMDB and Trakt IDs using TVDB ID and IMDB ID. Without $tmdbByImdb, TMDB is asked
+     * by the TVDB ID only.
+     *
+     * @param  int  $tvdbId  TVDB show ID
+     * @param  int|string  $imdbId  IMDB ID (numeric, without 'tt' prefix)
+     * @return array<string, mixed> ['tmdb' => int, 'trakt' => int]
+     */
+    protected function lookupExternalIds(int $tvdbId, int|string $imdbId, bool $tmdbByImdb = true): array
+    {
+        $result = ['tmdb' => 0, 'trakt' => 0];
+
+        try {
+            // Try to get TMDB ID via TMDB's find endpoint
+            $tmdbClient = app(TmdbClient::class);
+            if ($tmdbClient->isConfigured()) {
+                // Try TVDB ID first
+                if ($tvdbId > 0) {
+                    $tmdbIds = $tmdbClient->lookupTvShowIds($tvdbId, 'tvdb');
+                    if ($tmdbIds !== null) {
+                        $result['tmdb'] = $tmdbIds['tmdb'] ?? 0;
+                    }
+                }
+                // Try IMDB ID if TMDB not found
+                if ($tmdbByImdb && $result['tmdb'] === 0 && ! empty($imdbId) && imdb_id_is_valid($imdbId)) {
+                    $tmdbIds = $tmdbClient->lookupTvShowIds($imdbId, 'imdb');
+                    if ($tmdbIds !== null) {
+                        $result['tmdb'] = $tmdbIds['tmdb'] ?? 0;
+                    }
+                }
+            }
+
+            // Try to get Trakt ID via Trakt's search endpoint
+            $traktService = app(TraktService::class);
+            if ($traktService->isConfigured()) {
+                // Try TVDB ID first
+                if ($tvdbId > 0) {
+                    $traktIds = $traktService->lookupShowIds($tvdbId, 'tvdb');
+                    if ($traktIds !== null && ! empty($traktIds['trakt'])) {
+                        $result['trakt'] = (int) $traktIds['trakt'];
+                        // Also get TMDB if we didn't find it above
+                        if ($result['tmdb'] === 0 && ! empty($traktIds['tmdb'])) {
+                            $result['tmdb'] = (int) $traktIds['tmdb'];
+                        }
+
+                        return $result;
+                    }
+                }
+
+                // Try IMDB ID as fallback
+                if (! empty($imdbId) && imdb_id_is_valid($imdbId)) {
+                    $traktIds = $traktService->lookupShowIds($imdbId, 'imdb');
+                    if ($traktIds !== null && ! empty($traktIds['trakt'])) {
+                        $result['trakt'] = (int) $traktIds['trakt'];
+                        if ($result['tmdb'] === 0 && ! empty($traktIds['tmdb'])) {
+                            $result['tmdb'] = (int) $traktIds['tmdb'];
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            // Silently fail - external ID lookup is optional enrichment
+        }
+
+        return $result;
+    }
+
+    /**
+     * Print the full-season match line.
+     */
+    protected function outputFullSeasonMatch(string $cleanName): void
+    {
+        if (! $this->echooutput) {
+            return;
+        }
+
+        cli()->primaryOver('    → ');
+        cli()->headerOver($this->truncateTitle($cleanName));
+        cli()->primaryOver(' → ');
+        cli()->primary('Full Season matched');
+    }
+
+    /**
+     * Print the episode match line. Without $withAirdate the season and episode are always
+     * printed; with it they are printed when both are set, otherwise the airdate when there is one.
+     */
+    protected function outputEpisodeMatch(
+        string $cleanName,
+        ?string $seriesNo,
+        ?string $episodeNo,
+        mixed $airdate,
+        string $providerName,
+        bool $withAirdate,
+    ): void {
+        if (! $this->echooutput) {
+            return;
+        }
+
+        cli()->primaryOver('    → ');
+        cli()->headerOver($this->truncateTitle($cleanName));
+        if (! $withAirdate || ($seriesNo !== '' && $episodeNo !== '')) {
+            cli()->primaryOver(' S');
+            cli()->warningOver(sprintf('%02d', $seriesNo));
+            cli()->primaryOver('E');
+            cli()->warningOver(sprintf('%02d', $episodeNo));
+        } elseif (! empty($airdate)) {
+            cli()->primaryOver(' | ');
+            cli()->warningOver((string) $airdate);
+        }
+        cli()->primaryOver(' ✓ ');
+        cli()->primary('MATCHED ('.$providerName.')');
+    }
+
+    /**
+     * Print the line for a show whose episode was not found; with $withAirdate it carries the
+     * airdate when there is one.
+     */
+    protected function outputEpisodeNotFound(string $cleanName, mixed $airdate, bool $withAirdate): void
+    {
+        if (! $this->echooutput) {
+            return;
+        }
+
+        cli()->primaryOver('    → ');
+        cli()->alternateOver($this->truncateTitle($cleanName));
+        if ($withAirdate && ! empty($airdate)) {
+            cli()->primaryOver(' | ');
+            cli()->warningOver((string) $airdate);
+        }
+        cli()->primaryOver(' → ');
+        cli()->warning('Episode not found');
     }
 
     /**

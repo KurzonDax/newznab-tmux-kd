@@ -30,7 +30,7 @@ class FileNameCleaner
      *
      * @var list<string>
      */
-    private const IGNORABLE_NAME_PATTERNS = [
+    public const IGNORABLE_NAME_PATTERNS = [
         '/^(?:audio|video)[._-]?ts$/i',
         '/^vts[._-]?\d{1,2}[._-]?\d{1,2}$/i',
         '/^\d{1,3}$/',
@@ -258,16 +258,7 @@ class FileNameCleaner
         $formatted = $this->extractNzbSplitName($formatted) ?? $formatted;
 
         // Remove common media/archive extensions while keeping scene separators.
-        $formatted = preg_replace(self::VIDEO_EXTENSIONS, '', $formatted) ?? $formatted;
-        $formatted = preg_replace(self::AUDIO_EXTENSIONS, '', $formatted) ?? $formatted;
-        $formatted = preg_replace(self::IMAGE_EXTENSIONS, '', $formatted) ?? $formatted;
-        $formatted = preg_replace(self::EBOOK_EXTENSIONS, '', $formatted) ?? $formatted;
-        $formatted = preg_replace(self::GAMEAPP_EXTENSIONS, '', $formatted) ?? $formatted;
-        $formatted = preg_replace(self::SUBTITLE_EXTENSIONS, '', $formatted) ?? $formatted;
-
-        foreach (self::ARCHIVE_PATTERNS as $pattern) {
-            $formatted = preg_replace($pattern, '', $formatted) ?? $formatted;
-        }
+        $formatted = $this->stripKnownFileExtension($formatted);
 
         $formatted = preg_replace('/[.\-_ ](?:part|vol|r)\d+(?:\+\d+)?$/i', '', $formatted) ?? $formatted;
         $formatted = trim($formatted, " .-_\t\r\n");

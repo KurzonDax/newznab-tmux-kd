@@ -207,15 +207,15 @@ final class AudioTagExtractor
     {
         $candidates = [];
         foreach ($attributes as $key => $value) {
-            if (is_array($value) && $this->normalizeKey((string) $key) === 'extra') {
+            if (is_array($value) && self::normalizeKey((string) $key) === 'extra') {
                 foreach ($value as $extraKey => $extraValue) {
-                    $candidates[$this->normalizeKey((string) $extraKey)] ??= $this->text($extraValue);
+                    $candidates[self::normalizeKey((string) $extraKey)] ??= $this->text($extraValue);
                 }
 
                 continue;
             }
 
-            $candidates[$this->normalizeKey((string) $key)] ??= $this->text($value);
+            $candidates[self::normalizeKey((string) $key)] ??= $this->text($value);
         }
 
         return $candidates;
@@ -325,7 +325,7 @@ final class AudioTagExtractor
 
     private function describesFileLocation(string $key): bool
     {
-        $normalized = $this->normalizeKey($key);
+        $normalized = self::normalizeKey($key);
 
         foreach (self::PATH_ATTRIBUTE_PREFIXES as $prefix) {
             if (str_starts_with($normalized, $prefix)) {
@@ -336,7 +336,10 @@ final class AudioTagExtractor
         return false;
     }
 
-    private function normalizeKey(string $key): string
+    /**
+     * A tag key reduced to lower-case letters and digits.
+     */
+    public static function normalizeKey(string $key): string
     {
         return strtolower((string) preg_replace('/[^a-z0-9]/i', '', $key));
     }

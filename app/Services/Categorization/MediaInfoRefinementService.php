@@ -72,7 +72,7 @@ final class MediaInfoRefinementService
         $audio = AudioData::query()->where('releases_id', $releaseId)->orderBy('audioid')->first()?->toArray();
         $decision = $this->decisionFor($categoryId, $video, $audio);
 
-        if ($decision !== null && ! $this->respectsForcedRootCategory((int) $groupId, $releaseId, $decision->categoryId)) {
+        if ($decision !== null && ! $this->forcedRootPolicy->allowsCategory((int) $groupId, $releaseId, $decision->categoryId)) {
             return null;
         }
 
@@ -107,22 +107,6 @@ final class MediaInfoRefinementService
         }
 
         return $decision;
-    }
-
-    /**
-     * A release pinned to a root by any associated group must stay in that root.
-     * The audio branch maps XXX_OTHER to MUSIC_*, and the video branch maps
-     * MUSIC_OTHER to MOVIE_*; either would quietly undo the selected forced root.
-     */
-    private function respectsForcedRootCategory(int $groupId, int $releaseId, int $targetCategoryId): bool
-    {
-        $forcedRootCategoryId = $this->forcedRootPolicy->selectForRelease($groupId, $releaseId);
-
-        if ($forcedRootCategoryId === null) {
-            return true;
-        }
-
-        return Category::rootCategoryFor($targetCategoryId) === (int) $forcedRootCategoryId;
     }
 
     /**

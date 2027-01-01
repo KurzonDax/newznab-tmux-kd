@@ -128,6 +128,14 @@ class TmuxLayoutBuilder
             $this->getPaneDisplayName('update_releases'),
         );
 
+        $this->buildSharedWindows();
+    }
+
+    /**
+     * Windows 1 onward, the same in every layout mode.
+     */
+    private function buildSharedWindows(): void
+    {
         // Window 1: Fix names + Remove crap
         $fixNames = $this->createWindowPane(
             1,
@@ -174,7 +182,6 @@ class TmuxLayoutBuilder
         // Additional windows (optional monitoring tools)
         $this->createRecoveryWindow();
         $this->createOptionalWindows();
-
     }
 
     /**
@@ -191,52 +198,7 @@ class TmuxLayoutBuilder
             $this->getPaneDisplayName('update_releases'),
         );
 
-        // Window 1: Utils (Fix names + Remove crap)
-        $fixNames = $this->createWindowPane(
-            1,
-            ' Utils',
-            TmuxPaneRole::FixNames,
-            $this->getPaneDisplayName('fixReleaseNames'),
-        );
-        $this->splitHorizontal(
-            $fixNames,
-            50,
-            TmuxPaneRole::RemoveCrap,
-            $this->getPaneDisplayName('removeCrapReleases'),
-        );
-
-        // Window 2: Postprocessing
-        $additional = $this->createWindowPane(
-            2,
-            ' Post',
-            TmuxPaneRole::PostAdditional,
-            $this->getPaneDisplayName('postprocessing_additional'),
-        );
-        $this->splitHorizontal(
-            $additional,
-            50,
-            TmuxPaneRole::PostMovies,
-            $this->getPaneDisplayName('postprocessing_movies'),
-        );
-        $tv = $this->splitVertical(
-            $additional,
-            67,
-            TmuxPaneRole::PostTv,
-            $this->getPaneDisplayName('postprocessing_tv'),
-        );
-        $this->splitVertical(
-            $tv,
-            50,
-            TmuxPaneRole::PostMetadata,
-            $this->getPaneDisplayName('postprocessing_amazon'),
-        );
-
-        // Window 3: IRC Scraper
-        $this->createIRCScraperWindow();
-
-        $this->createRecoveryWindow();
-        $this->createOptionalWindows();
-
+        $this->buildSharedWindows();
     }
 
     protected function createRecoveryWindow(): void
@@ -275,47 +237,21 @@ class TmuxLayoutBuilder
     {
         $windowIndex = 5;
 
-        // htop
-        if ((int) Settings::settingValue('htop') === 1 && $this->commandExists('htop')) {
-            $pane = $this->createWindowPane($windowIndex, $this->getPaneDisplayName('htop'), TmuxPaneRole::Htop, $this->getPaneDisplayName('htop'));
-            $this->requireSuccess($this->paneManager->respawnPane($pane, 'htop'), 'respawn htop pane');
-            $windowIndex++;
-        }
-
-        // nmon
-        if ((int) Settings::settingValue('nmon') === 1 && $this->commandExists('nmon')) {
-            $pane = $this->createWindowPane($windowIndex, $this->getPaneDisplayName('nmon'), TmuxPaneRole::Nmon, $this->getPaneDisplayName('nmon'));
-            $this->requireSuccess($this->paneManager->respawnPane($pane, 'nmon -t'), 'respawn nmon pane');
-            $windowIndex++;
-        }
-
-        // vnstat
-        if ((int) Settings::settingValue('vnstat') === 1 && $this->commandExists('vnstat')) {
-            $vnstat = $this->monitoringCommand('vnstat', 'vnstat_args');
-            $pane = $this->createWindowPane($windowIndex, $this->getPaneDisplayName('vnstat'), TmuxPaneRole::Vnstat, $this->getPaneDisplayName('vnstat'));
-            $this->requireSuccess($this->paneManager->respawnPane($pane, 'watch -n10 '.escapeshellarg($vnstat)), 'respawn vnstat pane');
-            $windowIndex++;
-        }
-
-        // tcptrack
-        if ((int) Settings::settingValue('tcptrack') === 1 && $this->commandExists('tcptrack')) {
-            $pane = $this->createWindowPane($windowIndex, $this->getPaneDisplayName('tcptrack'), TmuxPaneRole::Tcptrack, $this->getPaneDisplayName('tcptrack'));
-            $this->requireSuccess($this->paneManager->respawnPane($pane, $this->monitoringCommand('tcptrack', 'tcptrack_args')), 'respawn tcptrack pane');
-            $windowIndex++;
-        }
-
-        // bwm-ng
-        if ((int) Settings::settingValue('bwmng') === 1 && $this->commandExists('bwm-ng')) {
-            $pane = $this->createWindowPane($windowIndex, $this->getPaneDisplayName('bwm-ng'), TmuxPaneRole::BandwidthMonitor, $this->getPaneDisplayName('bwm-ng'));
-            $this->requireSuccess($this->paneManager->respawnPane($pane, 'bwm-ng'), 'respawn bwm-ng pane');
-            $windowIndex++;
-        }
-
-        // mytop
-        if ((int) Settings::settingValue('mytop') === 1 && $this->commandExists('mytop')) {
-            $pane = $this->createWindowPane($windowIndex, $this->getPaneDisplayName('mytop'), TmuxPaneRole::Mytop, $this->getPaneDisplayName('mytop'));
-            $this->requireSuccess($this->paneManager->respawnPane($pane, 'mytop -u'), 'respawn mytop pane');
-            $windowIndex++;
+        // setting, binary (also the window name and the error label), role, command
+        $tools = [
+            ['htop', 'htop', TmuxPaneRole::Htop, static fn (): string => 'htop'],
+            ['nmon', 'nmon', TmuxPaneRole::Nmon, static fn (): string => 'nmon -t'],
+            ['vnstat', 'vnstat', TmuxPaneRole::Vnstat, fn (): string => 'watch -n10 '.escapeshellarg($this->monitoringCommand('vnstat', 'vnstat_args'))],
+            ['tcptrack', 'tcptrack', TmuxPaneRole::Tcptrack, fn (): string => $this->monitoringCommand('tcptrack', 'tcptrack_args')],
+            ['bwmng', 'bwm-ng', TmuxPaneRole::BandwidthMonitor, static fn (): string => 'bwm-ng'],
+            ['mytop', 'mytop', TmuxPaneRole::Mytop, static fn (): string => 'mytop -u'],
+        ];
+        foreach ($tools as [$setting, $binary, $role, $command]) {
+            if ((int) Settings::settingValue($setting) === 1 && $this->commandExists($binary)) {
+                $pane = $this->createWindowPane($windowIndex, $this->getPaneDisplayName($binary), $role, $this->getPaneDisplayName($binary));
+                $this->requireSuccess($this->paneManager->respawnPane($pane, $command()), "respawn {$binary} pane");
+                $windowIndex++;
+            }
         }
 
         // redis monitoring
@@ -325,18 +261,17 @@ class TmuxLayoutBuilder
 
             $pane = $this->createWindowPane($windowIndex, $this->getPaneDisplayName('redis'), TmuxPaneRole::Redis, $this->getPaneDisplayName('redis'));
 
+            $redisHost = config('database.redis.default.host', '127.0.0.1');
+            $redisPort = config('database.redis.default.port', 6379);
+
             // Check if custom args provided for simple redis-cli output
             if ($redisArguments !== '' && $this->commandExists('redis-cli')) {
-                $redisHost = config('database.redis.default.host', '127.0.0.1');
-                $redisPort = config('database.redis.default.port', 6379);
                 $redisCommand = 'redis-cli -h '.escapeshellarg((string) $redisHost)
                     .' -p '.escapeshellarg((string) $redisPort)
                     .' '.$redisArguments;
                 $this->requireSuccess($this->paneManager->respawnPane($pane, "watch -n{$refreshInterval} -c ".escapeshellarg($redisCommand)), 'respawn Redis pane');
             } else {
                 // Use PHP-based Redis monitor service
-                $redisHost = config('database.redis.default.host', '127.0.0.1');
-                $redisPort = config('database.redis.default.port', 6379);
                 $artisan = escapeshellarg(base_path('artisan'));
 
                 // Determine how to connect to Redis

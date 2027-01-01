@@ -299,7 +299,7 @@ final class CollectionAdmission
             }
             $snapshot = ['id' => (int) $id, 'group' => (int) $collection->groups_id, 'poster' => (string) $collection->fromname,
                 'date' => (int) strtotime($collection->date), 'total' => (int) $collection->declaredfiles,
-                'family' => strtr((string) array_key_first($families), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'),
+                'family' => strtolower((string) array_key_first($families)),
                 'files' => $files, 'head' => $collection->last_seen_head_postdate ?? null,
                 'tail' => $collection->last_seen_tail_postdate ?? null, 'seen' => $collection->last_seen_at ?? null];
             $snapshot['revision'] = hash('sha256', json_encode($snapshot, JSON_THROW_ON_ERROR));
@@ -323,7 +323,7 @@ final class CollectionAdmission
                 }
                 $members = array_filter($snapshots, static fn (array $source): bool => $source['group'] === $baseSource['group']
                     && $source['poster'] === $baseSource['poster'] && $source['total'] === $baseSource['total']
-                    && $source['family'] === $baseSource['family'] && abs($source['date'] - $baseSource['date']) <= 1800);
+                    && $source['family'] === $baseSource['family'] && abs($source['date'] - $baseSource['date']) <= PostingResolver::POSTING_TOLERANCE_SECONDS);
                 $ordinals = [];
                 $baseCount = 0;
                 $payload = false;

@@ -288,7 +288,12 @@ final class ReleaseClaimant
             }
 
             return $winners
-                ->select(self::selectableColumns($columns, $supportsClaims))
+                ->select(self::selectableColumns(
+                    $columns,
+                    $supportsClaims,
+                    self::CLAIMED_AT_COLUMN,
+                    self::CLAIM_TOKEN_COLUMN,
+                ))
                 ->orderByRaw(self::idOrderExpression($ids))
                 ->get();
         }, 3);
@@ -370,14 +375,27 @@ final class ReleaseClaimant
             return;
         }
 
+        self::clearClaimColumns($releaseId, $token, self::CLAIMED_AT_COLUMN, self::CLAIM_TOKEN_COLUMN);
+    }
+
+    /**
+     * Null one claim column pair on a release, only while $token (when
+     * given) still owns it. The caller checks that the columns exist.
+     */
+    public static function clearClaimColumns(
+        int $releaseId,
+        ?string $token,
+        string $claimedAtColumn,
+        string $claimTokenColumn,
+    ): void {
         $query = Release::query()->where('id', $releaseId);
         if ($token !== null && $token !== '') {
-            $query->where(self::CLAIM_TOKEN_COLUMN, $token);
+            $query->where($claimTokenColumn, $token);
         }
 
         $query->update([
-            self::CLAIMED_AT_COLUMN => null,
-            self::CLAIM_TOKEN_COLUMN => null,
+            $claimedAtColumn => null,
+            $claimTokenColumn => null,
         ]);
     }
 
@@ -453,11 +471,18 @@ final class ReleaseClaimant
     }
 
     /**
+     * The requested columns, without the claim column pair when the schema
+     * has no claim columns.
+     *
      * @param  list<string>  $columns
      * @return list<string>
      */
-    private static function selectableColumns(array $columns, bool $supportsClaims): array
-    {
+    public static function selectableColumns(
+        array $columns,
+        bool $supportsClaims,
+        string $claimedAtColumn,
+        string $claimTokenColumn,
+    ): array {
         if ($supportsClaims || $columns === ['*']) {
             return $columns;
         }
@@ -465,16 +490,18 @@ final class ReleaseClaimant
         return array_values(array_filter(
             $columns,
             static fn (string $column): bool => ! in_array($column, [
-                self::CLAIMED_AT_COLUMN,
-                self::CLAIM_TOKEN_COLUMN,
+                $claimedAtColumn,
+                $claimTokenColumn,
             ], true),
         ));
     }
 
     /**
+     * An ORDER BY expression that keeps rows in the order of $ids.
+     *
      * @param  list<int>  $ids
      */
-    private static function idOrderExpression(array $ids): string
+    public static function idOrderExpression(array $ids): string
     {
         if (DB::getDriverName() !== 'sqlite') {
             return 'FIELD(id, '.implode(',', $ids).')';

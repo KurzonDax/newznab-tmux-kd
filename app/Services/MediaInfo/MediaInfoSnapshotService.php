@@ -166,7 +166,7 @@ final class MediaInfoSnapshotService implements MediaInfoSnapshotWriter
             'source_id' => $this->modeValue($track->get('id')),
             'stream_order' => $this->scalarString($track->get('streamorder')),
             'title' => $this->scalarString($track->get('title')),
-            'language' => $this->languageValue($track->get('language')),
+            'language' => $this->scalarString($track->get('language')),
             'format' => $this->modeValue($track->get('format')),
             'codec' => $this->modeValue($track->get('codec_id')),
             'is_default' => $this->booleanValue($track->get('default')),
@@ -261,15 +261,6 @@ final class MediaInfoSnapshotService implements MediaInfoSnapshotWriter
     private function modeValue(mixed $value): ?string
     {
         return $value instanceof Mode ? $this->boundString($value->getFullName()) : $this->scalarString($value);
-    }
-
-    private function languageValue(mixed $value): ?string
-    {
-        if (is_array($value)) {
-            $value = end($value);
-        }
-
-        return $this->scalarString($value);
     }
 
     private function booleanValue(mixed $value): ?bool

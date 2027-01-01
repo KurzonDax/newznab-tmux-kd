@@ -26,7 +26,7 @@ final class RecoveryComponents
         for ($pass = 0; $pass <= 256; $pass++) {
             $rows = DB::table('obfuscation_recovery_runs')->where('source_epoch', $seed->source_epoch)->where('groups_id', $seed->groups_id)
                 ->where('capture_generation', $seed->capture_generation)->where('profile', $seed->profile)->where('active', true)
-                ->whereBetween('start_ms', [max(0, $first - 21630000), $last + 30000])->where('end_ms', '>=', max(0, $first - 30000))
+                ->whereBetween('start_ms', [max(0, $first - (RecoveryFormation::CANDIDATE_SPAN_CAP_MS + RecoveryFormation::MEDIA_BUNDLE_GAP_MS)), $last + RecoveryFormation::MEDIA_BUNDLE_GAP_MS])->where('end_ms', '>=', max(0, $first - RecoveryFormation::MEDIA_BUNDLE_GAP_MS))
                 ->orderBy('start_ms')->orderBy('id')->limit(257)->get();
             if ($rows->count() > 256) {
                 throw new InvalidArgumentException('candidate_count_cap');
@@ -36,7 +36,7 @@ final class RecoveryComponents
             }
             $nextFirst = min($first, (int) $rows->min('start_ms'));
             $nextLast = max($last, (int) $rows->max('end_ms'));
-            if ($nextLast - $nextFirst > 21600000) {
+            if ($nextLast - $nextFirst > RecoveryFormation::CANDIDATE_SPAN_CAP_MS) {
                 throw new InvalidArgumentException('candidate_span_cap');
             }
             if ($nextFirst === $first && $nextLast === $last) {

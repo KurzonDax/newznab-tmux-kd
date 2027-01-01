@@ -112,15 +112,12 @@ final class NzbUploadManifestService
         ?string $releaseGuid,
         ?string $error = null,
     ): void {
-        $manifestPath = dirname($nzbPath).DIRECTORY_SEPARATOR.self::FILENAME;
-        if (! $this->filesystem->isFile($manifestPath)) {
+        $found = $this->manifestBesideNzb($nzbPath);
+        if ($found === null) {
             return;
         }
 
-        $manifest = $this->read($manifestPath);
-        if (! hash_equals($manifest['nzb']['filename'], basename($nzbPath))) {
-            throw new RuntimeException("NZB path does not match its upload manifest: {$nzbPath}");
-        }
+        [$manifestPath, $manifest] = $found;
 
         if ($status === NzbImportStatus::Inserted) {
             if ($releaseId === null || $releaseGuid === null || $releaseGuid === '') {
@@ -149,9 +146,27 @@ final class NzbUploadManifestService
 
     public function shouldImportNzb(string $nzbPath): bool
     {
+        $found = $this->manifestBesideNzb($nzbPath);
+        if ($found === null) {
+            return true;
+        }
+
+        return in_array($found[1]['state'], [self::STATE_STAGED, self::STATE_NZB_FAILED], true);
+    }
+
+    /**
+     * The path and contents of the upload manifest in the NZB's directory,
+     * or null when there is none.
+     *
+     * @return array{0: string, 1: array<string, mixed>}|null
+     *
+     * @throws RuntimeException When the manifest names a different NZB.
+     */
+    private function manifestBesideNzb(string $nzbPath): ?array
+    {
         $manifestPath = dirname($nzbPath).DIRECTORY_SEPARATOR.self::FILENAME;
         if (! $this->filesystem->isFile($manifestPath)) {
-            return true;
+            return null;
         }
 
         $manifest = $this->read($manifestPath);
@@ -159,7 +174,7 @@ final class NzbUploadManifestService
             throw new RuntimeException("NZB path does not match its upload manifest: {$nzbPath}");
         }
 
-        return in_array($manifest['state'], [self::STATE_STAGED, self::STATE_NZB_FAILED], true);
+        return [$manifestPath, $manifest];
     }
 
     public function recordNfoOutcome(string $manifestPath, bool $imported, ?string $error = null): void
