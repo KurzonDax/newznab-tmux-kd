@@ -62,7 +62,7 @@ class AdminSettingsController extends BasePageController
             'meta_title' => $current->title.' Settings',
             'section' => $current,
             'sections' => $this->registry->sections(),
-            'stages' => PipelineStage::strip(),
+            'stages' => PipelineStage::cases(),
             'roots' => RootCategory::query()->orderBy('id')->get(),
             'searchQuery' => $query,
             'searchResults' => $this->registry->search($query),

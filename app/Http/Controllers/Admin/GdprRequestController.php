@@ -58,7 +58,7 @@ class GdprRequestController extends BasePageController
             ->when($status !== '', fn ($query) => $query->where('status', $status))
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'processing' THEN 1 WHEN 'completed' THEN 2 WHEN 'rejected' THEN 3 ELSE 4 END")
             ->orderByDesc('created_at')
-            ->paginate((int) config('nntmux.items_per_page', 25))
+            ->paginate((int) config('nntmux.items_per_page'))
             ->withQueryString();
 
         $this->viewData = array_merge($this->viewData, [

@@ -13,15 +13,6 @@ class AdminReleaseListRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $search = $this->input('search');
-
-        $this->merge([
-            'search' => is_string($search) ? trim($search) : $search,
-        ]);
-    }
-
     /**
      * @return array<string, list<string>>
      */

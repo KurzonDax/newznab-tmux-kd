@@ -62,7 +62,7 @@ class ContentController extends BasePageController
         } else {
             // Show front page content
             $content = $this->getFrontPageContent()->all();
-            $index = $this->getIndexContent();
+            $index = $content[0] ?? null;
             $isFront = true;
             $meta_title = filled($index?->title) ? $index->title : 'Contents page';
             $meta_keywords = $index->metakeywords ?? 'contents';
@@ -97,7 +97,7 @@ class ContentController extends BasePageController
     private function home(Request $request): View
     {
         $user = $this->userdata;
-        $exclusions = array_values(array_map('intval', (array) $user->categoryexclusions));
+        $exclusions = $this->exclusions($user);
         $preferences = app(HomeShelfPreferences::class);
         $viewable = $preferences->viewable($user);
         $fragment = $request->query('_fragment');
@@ -177,16 +177,5 @@ class ContentController extends BasePageController
     protected function getFrontPageContent(): Collection
     {
         return Content::frontPage()->get();
-    }
-
-    /**
-     * Get index content metadata.
-     */
-    protected function getIndexContent(): ?Content
-    {
-        return Content::active()
-            ->ofType(Content::TYPE_INDEX)
-            ->ordered()
-            ->first();
     }
 }

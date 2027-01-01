@@ -132,12 +132,8 @@ class UserActivityObserver
      */
     public function forceDeleted(User $user): void
     {
-        $deletedBy = auth()->user()?->username ?? 'System'; // @phpstan-ignore nullsafe.neverNull
-
-        // Check if user is deleting their own account
-        if (auth()->check() && auth()->id() === $user->id) {
-            $deletedBy = 'Self';
-        }
+        // forceDelete() fires "deleting" first, whose handler stored who deleted the account
+        $deletedBy = $user->deleted_by;
 
         // Log permanent deletion
         UserActivity::create([

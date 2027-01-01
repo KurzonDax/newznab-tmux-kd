@@ -80,7 +80,7 @@ class BlockAbusiveServices
         $userAgent = $request->userAgent() ?? '';
 
         // Check for blocked User-Agents
-        if ($this->isBlockedUserAgent($userAgent)) {
+        if ($this->matchesAnyUserAgentPattern($userAgent, $this->blockedUserAgents)) {
             Log::warning('Blocked abusive User-Agent', [
                 'ip' => $ip,
                 'user_agent' => $userAgent,
@@ -147,22 +147,6 @@ class BlockAbusiveServices
         }
 
         return $next($request);
-    }
-
-    /**
-     * Check if the User-Agent matches any blocked patterns.
-     */
-    protected function isBlockedUserAgent(string $userAgent): bool
-    {
-        $lowerUserAgent = strtolower($userAgent);
-
-        foreach ($this->blockedUserAgents as $pattern) {
-            if (str_contains($lowerUserAgent, strtolower($pattern))) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

@@ -13,6 +13,7 @@ use App\Enums\ReleaseResolution;
  */
 final readonly class ShelfReleaseRow
 {
+    use ReleaseRowFileCount;
     use ReleaseRowParts;
 
     /**
@@ -54,16 +55,4 @@ final readonly class ShelfReleaseRow
         public string $categoryPath,
         public int $categoryId,
     ) {}
-
-    /** Whether the release has a stored file count; without one the details page reads "Files" and "—". */
-    public function hasFileCount(): bool
-    {
-        return $this->files > 0;
-    }
-
-    /** The file count as the details page shows it: "—" when none is stored. */
-    public function filesShown(): string
-    {
-        return $this->hasFileCount() ? (string) $this->files : '—';
-    }
 }

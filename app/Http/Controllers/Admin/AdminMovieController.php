@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Facades\Search;
 use App\Http\Controllers\BasePageController;
 use App\Models\MovieInfo;
 use App\Models\Release;
@@ -88,15 +87,9 @@ class AdminMovieController extends BasePageController
 
             if ($movieInfo) {
                 // Link any existing releases to this movie
-                $forUpdate = Release::query()->where('imdbid', $id)->get(['id']);
-                if ($forUpdate !== null && $forUpdate->count() > 0) {
-                    $movieInfoId = MovieInfo::query()->where('imdbid', $id)->first(['id']);
-                    if ($movieInfoId !== null) {
-                        foreach ($forUpdate as $rel) {
-                            Release::query()->where('id', $rel->id)->update(['movieinfo_id' => $movieInfoId->id]);
-                            Search::updateRelease((int) $rel->id);
-                        }
-                    }
+                $movieInfoId = MovieInfo::query()->where('imdbid', $id)->value('id');
+                if ($movieInfoId !== null) {
+                    $this->linkReleases((string) $id, (int) $movieInfoId);
                 }
 
                 return redirect()->to('/admin/movie-list')
@@ -204,10 +197,7 @@ class AdminMovieController extends BasePageController
                     // From the text as saved (update() skips empty fields and cuts genre), so
                     // the rows and the text agree.
                     app(MovieCredits::class)->syncFromText((int) $movieInfo->id, (string) $movieInfo->genre, (string) $movieInfo->director, (string) $movieInfo->actors);
-                    Release::query()->where('imdbid', $id)->update(['movieinfo_id' => $movieInfo->id]);
-                    ReleaseSearchIndexSync::forIds(
-                        Release::query()->where('imdbid', $id)->pluck('id')
-                    );
+                    $this->linkReleases((string) $id, (int) $movieInfo->id);
                 }
 
                 return redirect()->to('admin/movie-list')
@@ -220,5 +210,12 @@ class AdminMovieController extends BasePageController
         }
 
         return view('admin.movies.edit', compact('title'))->with('movie', $mov);
+    }
+
+    /** Points every release with this IMDb id at the film and reindexes each one. */
+    private function linkReleases(string $imdbId, int $movieInfoId): void
+    {
+        Release::query()->where('imdbid', $imdbId)->update(['movieinfo_id' => $movieInfoId]);
+        ReleaseSearchIndexSync::forIds(Release::query()->where('imdbid', $imdbId)->pluck('id'));
     }
 }

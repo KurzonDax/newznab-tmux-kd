@@ -105,6 +105,31 @@ class AdminContentControllerTest extends TestCase
         $this->assertSame('/about/', $content->url);
     }
 
+    public function test_admin_content_submit_stores_the_text_fields_trimmed(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        /** @var Authenticatable $authenticatedAdmin */
+        $authenticatedAdmin = $admin;
+
+        $this->actingAs($authenticatedAdmin)->post(route('admin.content-add'), [
+            'action' => '  submit  ',
+            'title' => "  Padded title \t",
+            'url' => '  about  ',
+            'body' => '<p>Body</p>',
+            'metadescription' => '  About page  ',
+            'metakeywords' => ' about,nntmux ',
+            'contenttype' => Content::TYPE_USEFUL,
+            'status' => Content::STATUS_ENABLED,
+            'role' => Content::ROLE_EVERYONE,
+        ])->assertSessionHas('success', 'Content created successfully');
+
+        $content = Content::query()->firstOrFail();
+        $this->assertSame('Padded title', $content->title);
+        $this->assertSame('/about/', $content->url);
+        $this->assertSame('About page', $content->metadescription);
+        $this->assertSame('about,nntmux', $content->metakeywords);
+    }
+
     public function test_home_page_renders_html_when_no_front_page_content_exists(): void
     {
         $user = $this->createUserWithRole('User');

@@ -127,6 +127,70 @@ class AdminRegexesControllerTest extends TestCase
             ->assertSee('value="'.$collectionRegexId.'"', false);
     }
 
+    public function test_admin_regex_add_pages_show_their_ordinal_default(): void
+    {
+        $this->actingAs($this->createUserWithRole('Admin'));
+
+        // Release Naming replaces its defaults with ['status' => 1], so `'' ?? 0` never runs and
+        // the ordinal reads 0; Collection and Category keep their '' ordinal.
+        foreach (['release_naming' => '0', 'collection' => '', 'category' => ''] as $type => $ordinal) {
+            $content = $this->get(route('admin.'.$type.'_regexes-edit'))->assertOk()->getContent();
+            $this->assertIsString($content);
+            $this->assertSame(1, preg_match('/name="ordinal"[^>]*value="([^"]*)"/s', $content, $match), $type);
+            $this->assertSame($ordinal, $match[1], $type);
+        }
+    }
+
+    public function test_admin_regex_submit_adds_a_regex_and_returns_to_the_list(): void
+    {
+        $this->actingAs($this->createUserWithRole('Admin'));
+
+        foreach (['release_naming', 'collection'] as $type) {
+            $this->post(route('admin.'.$type.'_regexes-edit'), [
+                'action' => 'submit',
+                'group_regex' => 'alt\\.binaries\\.'.$type,
+                'regex' => '/'.$type.'/i',
+                'description' => '',
+                'ordinal' => '5',
+                'status' => '1',
+            ])->assertRedirect('admin/'.$type.'_regexes-list');
+
+            $row = DB::table($type.'_regexes')->where('regex', '/'.$type.'/i')->first();
+            $this->assertNotNull($row, $type);
+            $this->assertSame('', $row->description, $type.': an empty description is stored as an empty string');
+            $this->assertSame(5, (int) $row->ordinal, $type);
+        }
+
+        $this->post(route('admin.category_regexes-edit'), [
+            'action' => 'submit',
+            'group_regex' => 'alt\\.binaries\\.movies',
+            'regex' => '/category/i',
+            'description' => 'A category regex',
+            'ordinal' => '7',
+            'categories_id' => '1',
+            'status' => '1',
+        ])->assertRedirect('admin/category_regexes-list');
+
+        $row = DB::table('category_regexes')->where('regex', '/category/i')->first();
+        $this->assertNotNull($row);
+        $this->assertSame('A category regex', $row->description);
+        $this->assertSame(1, (int) $row->categories_id);
+    }
+
+    public function test_admin_regex_submit_refuses_an_empty_regex_and_shows_the_form_again(): void
+    {
+        $this->actingAs($this->createUserWithRole('Admin'));
+
+        foreach (['release_naming', 'collection', 'category'] as $type) {
+            $this->post(route('admin.'.$type.'_regexes-edit'), [
+                'action' => 'submit',
+                'group_regex' => 'alt\\.binaries\\.x',
+                'regex' => '',
+                'ordinal' => '1',
+            ])->assertOk()->assertSee('Regex cannot be empty');
+        }
+    }
+
     public function test_admin_regex_edit_pages_return_404_for_invalid_query_ids(): void
     {
         $admin = $this->createUserWithRole('Admin');

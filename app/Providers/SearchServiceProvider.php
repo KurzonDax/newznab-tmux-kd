@@ -18,16 +18,8 @@ class SearchServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Merge the search configuration
-        $this->mergeConfigFrom(
-            base_path('config/search.php'),
-            'search'
-        );
-
         // Register the SearchService as a singleton (Manager pattern)
-        $this->app->singleton(SearchService::class, function (Application $app) {
-            return new SearchService($app);
-        });
+        $this->app->singleton(SearchService::class);
 
         // Bind the interface to the SearchService
         $this->app->singleton(SearchServiceInterface::class, function (Application $app) {
@@ -40,11 +32,7 @@ class SearchServiceProvider extends ServiceProvider
         });
 
         // Register individual drivers as singletons for direct access
-        $this->app->singleton(ManticoreSearchDriver::class, function (Application $app) {
-            $config = config('search.drivers.manticore', []);
-
-            return new ManticoreSearchDriver($config);
-        });
+        $this->app->singleton(ManticoreSearchDriver::class);
 
         // Register aliases (using prefixed names to avoid conflicts with other packages)
         $this->app->alias(SearchService::class, 'search');

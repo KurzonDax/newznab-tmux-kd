@@ -163,18 +163,6 @@ class Content extends Model
     }
 
     /**
-     * Get content type label.
-     */
-    public function getContentTypeLabel(): string
-    {
-        return match ($this->contenttype) {
-            self::TYPE_USEFUL => 'Useful Link',
-            self::TYPE_INDEX => 'Homepage',
-            default => 'Unknown',
-        };
-    }
-
-    /**
      * Check if content is active.
      */
     public function isActive(): bool

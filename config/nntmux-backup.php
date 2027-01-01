@@ -3,12 +3,6 @@
 declare(strict_types=1);
 
 return [
-    'working_tables' => [
-        'binaries',
-        'collections',
-        'missed_parts',
-        'parts',
-    ],
     'working_patterns' => [
         '/^(?:multigroup_)?(?:binaries|collections|missed_parts|parts)(?:_\d+)?$/',
     ],
@@ -16,20 +10,12 @@ return [
         'cache',
         'cache_locks',
         'database_backups',
-        'download_stats',
         'failed_jobs',
-        'grab_stats',
         'jobs',
         'job_batches',
-        'release_stats',
-        'request_logs',
-        'role_stats',
         'sessions',
-        'signup_stats',
         'system_metrics',
         'user_activities',
-        'user_activity_stats',
-        'user_activity_stats_hourly',
     ],
     'throwaway_patterns' => [
         '/^pulse_/',

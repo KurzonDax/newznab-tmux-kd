@@ -9,7 +9,6 @@ use App\Services\GenreService;
 use App\Services\MusicService;
 use App\Services\ReleaseImageService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 
 class AdminMusicController extends BasePageController
 {
@@ -49,20 +48,10 @@ class AdminMusicController extends BasePageController
 
             switch ($action) {
                 case 'submit':
-                    $coverDirectory = storage_path('covers/music/');
-                    $imageService = app(ReleaseImageService::class);
-
-                    if ($request->hasFile('cover') && $request->file('cover')->isValid()) {
-                        $imageService->saveUploadedImage((string) $id, $request->file('cover'), $coverDirectory);
-                    }
-
-                    $cover = (int) $imageService->imageExists($coverDirectory, (string) $id);
+                    $cover = $this->savedCover($request, app(ReleaseImageService::class), storage_path('covers/music/'), $id);
                     $salesrank = $this->nullableIntegerInput($request, 'salesrank');
                     $genreId = $this->nullableIntegerInput($request, 'genre');
-                    $releasedateInput = $this->scalarInput($request, 'releasedate');
-                    $releasedate = ($releasedateInput === '' || ! strtotime($releasedateInput))
-                        ? $this->storedAttribute($mus, 'releasedate')
-                        : Carbon::parse($releasedateInput)->toDateTimeString();
+                    $releasedate = $this->submittedDate($request, $mus, 'releasedate');
 
                     $music->update(
                         $id,

@@ -67,10 +67,4 @@ final class MovieReleasesController extends BasePageController
 
         return response()->json($search->find(is_string($text) ? $text : '', $this->exclusions()));
     }
-
-    /** @return list<int> */
-    private function exclusions(): array
-    {
-        return array_values(array_map('intval', (array) $this->userdata->categoryexclusions));
-    }
 }

@@ -19,6 +19,7 @@ use Symfony\Component\Process\Process;
 use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -91,6 +92,25 @@ final class NzbArchiveDownloadTest extends TestCase
         $this->assertEqualsCanonicalizing(array_slice($ids, 0, 3), UserDownload::getDownloadRequestsForUser($user->id)->pluck('releases_id')->all());
         $this->assertSame([0, 1, 1, 1], DB::table('releases')->orderBy('grabs')->pluck('grabs')->all());
         $this->assertSame([$ids[3]], DB::table('users_releases')->pluck('releases_id')->all());
+    }
+
+    public function test_a_single_download_with_del_removes_only_that_release_from_the_basket(): void
+    {
+        $tables = ProductionTables::fromAuthority();
+        foreach (['releases_groups', 'videos', 'tv_info', 'tv_episodes'] as $table) {
+            $tables->create($table);
+        }
+        $user = $this->browserUser();
+        $kept = $this->release('Kept Release', ['guid' => md5('kept')]);
+        $taken = $this->release('Taken Release', ['guid' => md5('taken')]);
+        DB::table('users_releases')->insert([['users_id' => $user->id, 'releases_id' => $kept], ['users_id' => $user->id, 'releases_id' => $taken]]);
+        file_put_contents($this->nzbDirectory.'/'.md5('taken').'.nzb.gz', gzencode('<nzb>Taken Release</nzb>'));
+        $request = Request::create('/getnzb', 'GET', ['id' => md5('taken'), 'del' => '1']);
+        $request->attributes->set(GetNzbController::REQUEST_USER_ATTRIBUTE, $user);
+
+        app(GetNzbController::class)->getNzb($request);
+
+        $this->assertSame([$kept], DB::table('users_releases')->pluck('releases_id')->map(static fn (mixed $id): int => (int) $id)->all());
     }
 
     public function test_archive_preserves_colliding_names_and_sanitizes_paths(): void

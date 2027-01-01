@@ -48,7 +48,7 @@ class AudioProcessingServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        $this->app->singleton(AudioProcessingConfiguration::class, fn (): AudioProcessingConfiguration => new AudioProcessingConfiguration);
+        $this->app->singleton(AudioProcessingConfiguration::class);
 
         $this->app->singleton(MediaTools::class, function ($app): MediaTools {
             $config = $app->make(ProcessingConfiguration::class);
@@ -56,8 +56,8 @@ class AudioProcessingServiceProvider extends ServiceProvider
             return new MediaTools($config->timeoutSeconds, $config->mediaInfoPath);
         });
 
-        $this->app->singleton(AudioSourceSelector::class, fn (): AudioSourceSelector => new AudioSourceSelector);
-        $this->app->singleton(AudioEvidenceRecorder::class, fn (): AudioEvidenceRecorder => new AudioEvidenceRecorder);
+        $this->app->singleton(AudioSourceSelector::class);
+        $this->app->singleton(AudioEvidenceRecorder::class);
         $this->app->singleton(AudioEvidenceSynthesizer::class, fn ($app): AudioEvidenceSynthesizer => new AudioEvidenceSynthesizer(
             $app->make(NzbContentParser::class),
             $app->make(AudioSourceSelector::class),

@@ -132,4 +132,20 @@ class BackupTableClassifierTest extends TestCase
             Schema::swap($builder);
         }
     }
+
+    public function test_tables_named_only_by_patterns_keep_their_tier(): void
+    {
+        $classifier = new BackupTableClassifier;
+
+        foreach (['binaries', 'collections', 'missed_parts', 'parts'] as $table) {
+            $this->assertSame('working', $classifier->tierFor($table), $table);
+        }
+
+        foreach ([
+            'download_stats', 'grab_stats', 'release_stats', 'request_logs', 'role_stats',
+            'signup_stats', 'user_activity_stats', 'user_activity_stats_hourly',
+        ] as $table) {
+            $this->assertSame('throwaway', $classifier->tierFor($table), $table);
+        }
+    }
 }

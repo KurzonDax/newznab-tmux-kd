@@ -166,6 +166,33 @@ class AudioPreviewControllerTest extends TestCase
         $this->get(route('preview.audio', 'abc123'))->assertRedirect(route('login'));
     }
 
+    public function test_it_looks_in_the_configured_root_then_storage_then_public_covers(): void
+    {
+        $this->seedPreview('abc123', 'mp3', 'audio/mpeg', 'configured');
+        $storage = $this->makeTempDirectory('nntmux-storage');
+        $public = $this->makeTempDirectory('nntmux-public');
+        foreach ([$storage => 'storage', $public => 'public'] as $root => $contents) {
+            mkdir($root.'/covers/audiosample', 0775, true);
+            file_put_contents($root.'/covers/audiosample/abc123.mp3', $contents);
+        }
+        $storagePath = $this->app->storagePath();
+        $publicPath = $this->app->publicPath();
+        $this->app->useStoragePath($storage);
+        $this->app->usePublicPath($public);
+        $user = $this->verifiedUser();
+
+        try {
+            $this->assertSame('configured', $this->actingAs($user)->get(route('preview.audio', 'abc123'))->streamedContent());
+            unlink($this->coversRoot.'/audiosample/abc123.mp3');
+            $this->assertSame('storage', $this->actingAs($user)->get(route('preview.audio', 'abc123'))->streamedContent());
+            unlink($storage.'/covers/audiosample/abc123.mp3');
+            $this->assertSame('public', $this->actingAs($user)->get(route('preview.audio', 'abc123'))->streamedContent());
+        } finally {
+            $this->app->useStoragePath($storagePath);
+            $this->app->usePublicPath($publicPath);
+        }
+    }
+
     private function seedPreview(
         string $guid,
         string $extension,

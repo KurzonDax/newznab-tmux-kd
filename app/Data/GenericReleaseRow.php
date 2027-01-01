@@ -15,6 +15,7 @@ use App\Enums\ReleaseResolution;
  */
 final readonly class GenericReleaseRow
 {
+    use ReleaseRowFileCount;
     use ReleaseRowParts {
         hasChips as private hasReleaseChips;
     }
@@ -88,14 +89,6 @@ final readonly class GenericReleaseRow
         return $this->hasReleaseChips() || $this->clip !== null || $this->listen !== null || $this->reports > 0 || $this->publicResponses > 0;
     }
 
-    /** The Listen chip's title (AudioReleaseRow::listenTitle()): "Play the 30-second preview", or "Play the preview" with no length stored. */
-    public function listenTitle(): string
-    {
-        $seconds = $this->listen['seconds'] ?? null;
-
-        return $seconds === null ? 'Play the preview' : 'Play the '.$seconds.'-second preview';
-    }
-
     /** The hover title of a preview or sample picture, as the Adult list words it (AdultReleaseRow's row). */
     public function pictureTitle(): string
     {
@@ -121,17 +114,5 @@ final readonly class GenericReleaseRow
     public function reportedLabel(): string
     {
         return $this->reports > 1 ? 'Reported ('.$this->reports.')' : 'Reported';
-    }
-
-    /** Whether the release has a stored file count; without one the details page reads "Files" and "—". */
-    public function hasFileCount(): bool
-    {
-        return $this->files > 0;
-    }
-
-    /** The file count as the details page shows it: "—" when none is stored. */
-    public function filesShown(): string
-    {
-        return $this->hasFileCount() ? (string) $this->files : '—';
     }
 }

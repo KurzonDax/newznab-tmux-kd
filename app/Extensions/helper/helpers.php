@@ -213,6 +213,25 @@ if (! function_exists('realDuration')) {
     }
 }
 
+if (! function_exists('coverRoots')) {
+    /**
+     * The covers roots, searched in this order: the configured covers root (which may lie
+     * outside both defaults), then storage/covers, then public/covers.
+     *
+     * @return list<string>
+     */
+    function coverRoots(): array
+    {
+        $configuredRoot = config('nntmux_settings.covers_path');
+
+        return array_values(array_unique(array_filter([
+            is_string($configuredRoot) && $configuredRoot !== '' ? rtrim($configuredRoot, '/\\') : null,
+            storage_path('covers'),
+            public_path('covers'),
+        ], static fn (mixed $root): bool => is_string($root) && $root !== '')));
+    }
+}
+
 if (! function_exists('resolveImageAssetFilename')) {
     /**
      * Resolve the real on-disk extension before publishing an image URL.
@@ -227,12 +246,7 @@ if (! function_exists('resolveImageAssetFilename')) {
             return null;
         }
 
-        $configuredRoot = config('nntmux_settings.covers_path');
-        $roots = array_values(array_unique(array_filter([
-            is_string($configuredRoot) && $configuredRoot !== '' ? rtrim($configuredRoot, '/\\') : null,
-            storage_path('covers'),
-            public_path('covers'),
-        ], static fn (mixed $root): bool => is_string($root) && $root !== '')));
+        $roots = coverRoots();
         $basenames = array_values(array_unique([$basename, ...$alternateBasenames]));
 
         foreach ($extensions as $extension) {
@@ -372,6 +386,23 @@ if (! function_exists('csp_nonce')) {
     }
 }
 
+if (! function_exists('userTimezoneDate')) {
+    /**
+     * Parse a database date/time (a naive value stored in the app timezone) into the authenticated
+     * user's timezone, when the user has one set. Throws as Carbon::parse() does; callers catch.
+     */
+    function userTimezoneDate(string $date): Carbon
+    {
+        $carbon = Carbon::parse($date, config('app.timezone'));
+
+        if (Auth::check() && Auth::user()->timezone) {
+            $carbon->setTimezone(Auth::user()->timezone);
+        }
+
+        return $carbon;
+    }
+}
+
 if (! function_exists('userDate')) {
     /**
      * Format a date/time string according to the authenticated user's timezone
@@ -387,16 +418,7 @@ if (! function_exists('userDate')) {
         }
 
         try {
-            // Database datetimes are naive values stored in the app timezone.
-            $appTimezone = config('app.timezone', 'UTC');
-            $carbon = Carbon::parse($date, $appTimezone);
-
-            // If user is authenticated and has a timezone set, convert to it
-            if (Auth::check() && Auth::user()->timezone) {
-                $carbon->setTimezone(Auth::user()->timezone);
-            }
-
-            return $carbon->format($format);
+            return userTimezoneDate($date)->format($format);
         } catch (Exception $e) {
             return $date;
         }
@@ -417,16 +439,7 @@ if (! function_exists('userDateDiffForHumans')) {
         }
 
         try {
-            // Database datetimes are naive values stored in the app timezone.
-            $appTimezone = config('app.timezone', 'UTC');
-            $carbon = Carbon::parse($date, $appTimezone);
-
-            // If user is authenticated and has a timezone set, convert to it
-            if (Auth::check() && Auth::user()->timezone) {
-                $carbon->setTimezone(Auth::user()->timezone);
-            }
-
-            return $carbon->diffForHumans();
+            return userTimezoneDate($date)->diffForHumans();
         } catch (Exception $e) {
             return $date;
         }
@@ -516,15 +529,15 @@ if (! function_exists('streamSslContextOptions')) {
      */
     function streamSslContextOptions(bool $forceIgnore = false): array
     {
-        $cafile = config('nntmux_ssl.ssl_cafile', '');
-        $capath = config('nntmux_ssl.ssl_capath', '');
+        $cafile = config('nntmux_ssl.ssl_cafile');
+        $capath = config('nntmux_ssl.ssl_capath');
         $hasCustomCerts = $cafile !== '' || $capath !== '';
 
         // Base options - either insecure (no certs configured) or configured
         $options = [
-            'verify_peer' => ! $forceIgnore && $hasCustomCerts && config('nntmux_ssl.ssl_verify_peer', false),
-            'verify_peer_name' => ! $forceIgnore && $hasCustomCerts && config('nntmux_ssl.ssl_verify_host', false),
-            'allow_self_signed' => $forceIgnore ? true : config('nntmux_ssl.ssl_allow_self_signed', true),
+            'verify_peer' => ! $forceIgnore && $hasCustomCerts && config('nntmux_ssl.ssl_verify_peer'),
+            'verify_peer_name' => ! $forceIgnore && $hasCustomCerts && config('nntmux_ssl.ssl_verify_host'),
+            'allow_self_signed' => $forceIgnore ? true : config('nntmux_ssl.ssl_allow_self_signed'),
         ];
 
         // Add certificate paths if configured
@@ -753,66 +766,51 @@ if (! function_exists('cli')) {
 
                 public function debug(string $str, bool $newline = false): void
                 {
-                    if ($newline) {
-                        \Termwind\render('<br/>');
-                    }
-                    \Termwind\render("<div class='text-gray'>{$str}</div>");
+                    $this->line('text-gray', $str, $newline);
                 }
 
                 public function info(string $str, bool $newline = false): void
                 {
-                    if ($newline) {
-                        \Termwind\render('<br/>');
-                    }
-                    \Termwind\render("<div class='text-magenta'>{$str}</div>");
+                    $this->line('text-magenta', $str, $newline);
                 }
 
                 public function notice(string $str, bool $newline = false): void
                 {
-                    if ($newline) {
-                        \Termwind\render('<br/>');
-                    }
-                    \Termwind\render("<div class='text-blue'>{$str}</div>");
+                    $this->line('text-blue', $str, $newline);
                 }
 
                 public function warning(string $str, bool $newline = false): void
                 {
-                    if ($newline) {
-                        \Termwind\render('<br/>');
-                    }
-                    \Termwind\render("<div class='text-yellow'>{$str}</div>");
+                    $this->line('text-yellow', $str, $newline);
                 }
 
                 public function error(string $str, bool $newline = false): void
                 {
-                    if ($newline) {
-                        \Termwind\render('<br/>');
-                    }
-                    \Termwind\render("<div class='text-red'>{$str}</div>");
+                    $this->line('text-red', $str, $newline);
                 }
 
                 public function primary(string $str, bool $newline = false): void
                 {
-                    if ($newline) {
-                        \Termwind\render('<br/>');
-                    }
-                    \Termwind\render("<div class='text-green'>{$str}</div>");
+                    $this->line('text-green', $str, $newline);
                 }
 
                 public function header(string $str, bool $newline = false): void
                 {
-                    if ($newline) {
-                        \Termwind\render('<br/>');
-                    }
-                    \Termwind\render("<div class='text-yellow'>{$str}</div>");
+                    $this->line('text-yellow', $str, $newline);
                 }
 
                 public function alternate(string $str, bool $newline = false): void
                 {
+                    $this->line('text-magenta font-bold', $str, $newline);
+                }
+
+                /** One Termwind line in the given colour classes, after an empty line when $newline is set. */
+                private function line(string $class, string $str, bool $newline): void
+                {
                     if ($newline) {
                         \Termwind\render('<br/>');
                     }
-                    \Termwind\render("<div class='text-magenta font-bold'>{$str}</div>");
+                    \Termwind\render("<div class='{$class}'>{$str}</div>");
                 }
 
                 public function primaryOver(string $str): void

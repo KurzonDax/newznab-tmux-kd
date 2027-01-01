@@ -54,7 +54,7 @@ final class ConsoleReleaseList extends ShelfReleaseList
     /** @param ConsoleReleaseFilters $filters */
     protected function countIndex(ReleaseListFilters $filters): string
     {
-        return $filters->anyGame() ? self::GAME_INDEX : parent::countIndex($filters);
+        return $filters->anyGenreOrYear() ? self::GAME_INDEX : parent::countIndex($filters);
     }
 
     /**
@@ -63,7 +63,7 @@ final class ConsoleReleaseList extends ShelfReleaseList
      */
     public function readIndex(ReleaseListFilters $filters, array $exclusions): string
     {
-        return $filters->anyGame() ? self::GAME_INDEX : parent::readIndex($filters, $exclusions);
+        return $filters->anyGenreOrYear() ? self::GAME_INDEX : parent::readIndex($filters, $exclusions);
     }
 
     /**

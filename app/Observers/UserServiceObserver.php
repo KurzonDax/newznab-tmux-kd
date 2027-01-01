@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Observers;
 
-use App\Jobs\SendNewRegisteredAccountMail;
-use App\Jobs\SendWelcomeEmail;
+use App\Mail\NewAccountCreatedEmail;
+use App\Mail\WelcomeEmail;
 use App\Models\User;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
@@ -29,8 +30,8 @@ class UserServiceObserver
             ]
         );
         if (! empty(config('mail.from.address') && File::isFile(base_path().'/_install/install.lock'))) {
-            SendNewRegisteredAccountMail::dispatch($user)->onQueue('newreg');
-            SendWelcomeEmail::dispatch($user)->onQueue('welcomeemails');
+            Mail::to(config('mail.from.address'))->queue((new NewAccountCreatedEmail($user))->onQueue('newreg'));
+            Mail::to($user->email)->queue((new WelcomeEmail($user))->onQueue('welcomeemails'));
             $user->sendEmailVerificationNotification();
         }
     }

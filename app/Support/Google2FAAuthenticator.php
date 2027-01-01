@@ -52,21 +52,7 @@ class Google2FAAuthenticator extends Authenticator
             ! $this->getUser()->passwordSecurity->google2fa_enable ||
             ! $this->isEnabled() ||
             $this->noUserIsAuthenticated() ||
-            $this->twoFactorAuthStillValid() ||
-            $this->isDeviceTrusted();
-    }
-
-    /**
-     * Check if current device is trusted
-     */
-    protected function isDeviceTrusted(): bool
-    {
-        try {
-            return $this->trustedDeviceCookieIsValid(request()->cookie('2fa_trusted_device'));
-        } catch (\Exception $e) {
-            // Silently handle any exceptions
-            return false;
-        }
+            $this->twoFactorAuthStillValid();
     }
 
     /**
@@ -85,56 +71,8 @@ class Google2FAAuthenticator extends Authenticator
         return $secret;
     }
 
-    /**
-     * Override the parent isEnabled method to force-disable 2FA when a trusted device is detected
-     */
-    public function isEnabled()
-    {
-        // Check for trusted device cookie
-        $trustedCookie = request()->cookie('2fa_trusted_device');
-
-        if ($trustedCookie && auth()->check()) {
-            try {
-                if ($this->trustedDeviceCookieIsValid($trustedCookie)) {
-                    session([config('google2fa.session_var') => true]);
-                    session([config('google2fa.session_var').'.auth.passed_at' => time()]);
-
-                    return false;
-                }
-            } catch (\Exception $e) {
-                // Silently handle any exceptions
-            }
-        }
-
-        // Otherwise, use the parent implementation
-        return parent::isEnabled();
-    }
-
     private function trustedDeviceCookieIsValid(mixed $cookie): bool
     {
-        if (! is_string($cookie) || $cookie === '') {
-            return false;
-        }
-
-        $data = json_decode($cookie, true);
-
-        if (json_last_error() !== JSON_ERROR_NONE || ! is_array($data)) {
-            return false;
-        }
-
-        if (! isset($data['user_id'], $data['token'], $data['expires_at'])) {
-            return false;
-        }
-
-        $user = $this->getUser();
-        if ((int) $data['user_id'] !== (int) $user->id) {
-            return false;
-        }
-
-        if (time() > (int) $data['expires_at']) {
-            return false;
-        }
-
-        return TrustedDevice::findValidForUser((int) $user->id, (string) $data['token']) !== null;
+        return TrustedDevice::cookieIsValidFor($cookie, (int) $this->getUser()->id);
     }
 }

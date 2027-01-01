@@ -21,13 +21,17 @@ def session():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['reserve', 'check', 'release'])
+    parser.add_argument('action', choices=['reserve', 'check', 'release', 'exists'])
     parser.add_argument('root')
     parser.add_argument('common')
-    parser.add_argument('issue')
+    parser.add_argument('issue', nargs='?')
     parser.add_argument('--recover', action='store_true')
     args = parser.parse_args()
     directory = record_path(args.root, args.common)
+    if args.action == 'exists':
+        sys.exit(0 if directory.exists() else 1)
+    if args.issue is None:
+        parser.error('the following arguments are required: issue')
     record = directory / 'owner.json'
     expected = dict(session=session(), issue=args.issue, root=str(Path(args.root).resolve()))
     if args.action == 'reserve' and not args.recover:

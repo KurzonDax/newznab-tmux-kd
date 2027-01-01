@@ -117,7 +117,7 @@ Route::get('/covers/{type}/{filename}', [CoverController::class, 'show'])
 // applied to authenticated pages would only defeat the browser cache an <audio>
 // element leans on while seeking.
 Route::get('/preview/audio/{guid}', [AudioPreviewController::class, 'show'])
-    ->middleware(['auth', 'isVerified'])
+    ->middleware(['auth', 'verified'])
     ->withoutMiddleware(NoCacheForAuthenticatedUsers::class)
     ->name('preview.audio');
 
@@ -125,7 +125,7 @@ Route::get('/preview/audio/{guid}', [AudioPreviewController::class, 'show'])
 // release content like the audio clip above: same gate, same private cache
 // carve-out so a <video> element can seek without refetching.
 Route::get('/preview/video/{guid}', [VideoPreviewController::class, 'show'])
-    ->middleware(['auth', 'isVerified'])
+    ->middleware(['auth', 'verified'])
     ->withoutMiddleware(NoCacheForAuthenticatedUsers::class)
     ->name('preview.video');
 
@@ -167,7 +167,7 @@ Route::post('contact-us', [ContactUsController::class, 'contact']);
 
 Route::get('status', [StatusPageController::class, 'showStatusPage'])->name('status');
 
-Route::middleware(['auth', 'isVerified'])->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('account', [AccountController::class, 'show'])->name('account');
     Route::post('account/profile', [AccountController::class, 'profile'])->middleware('throttle:6,1')->name('account.profile');
     Route::post('account/password', [AccountController::class, 'password'])->middleware('throttle:6,1')->name('account.password');
@@ -204,8 +204,8 @@ Route::middleware(['auth', 'isVerified'])->group(function () {
     Route::delete('watchlist/{root}/{id}', [WatchlistController::class, 'remove'])->name('watchlist.remove');
     Route::get('watchlist', [WatchlistController::class, 'index'])->name('watchlist');
     Route::match(['GET', 'POST'], 'details/{guid}', [DetailsController::class, 'show'])->name('details');
-    Route::match(['GET', 'POST'], 'getnzb/{guid}', [GetNzbController::class, 'getNzb'])->withoutMiddleware(['auth', 'isVerified'])->name('getnzb.guid');
-    Route::match(['GET', 'POST'], 'getnzb', [GetNzbController::class, 'getNzb'])->withoutMiddleware(['auth', 'isVerified'])->name('getnzb');
+    Route::match(['GET', 'POST'], 'getnzb/{guid}', [GetNzbController::class, 'getNzb'])->withoutMiddleware(['auth', 'verified'])->name('getnzb.guid');
+    Route::match(['GET', 'POST'], 'getnzb', [GetNzbController::class, 'getNzb'])->withoutMiddleware(['auth', 'verified'])->name('getnzb');
     Route::match(['GET', 'POST'], 'rsshelp', [RssController::class, 'showRssDesc'])->name('rsshelp');
     Route::match(['GET', 'POST'], 'apihelp', [ApiHelpController::class, 'index'])->name('apihelp');
     Route::match(['GET', 'POST'], 'apiv2help', [ApiHelpController::class, 'apiv2'])->name('apiv2help');
@@ -213,7 +213,7 @@ Route::middleware(['auth', 'isVerified'])->group(function () {
     Route::match(['GET', 'POST'], 'content', [ContentController::class, 'show'])->name('content');
     Route::match(['GET', 'POST'], 'failed', [FailedReleasesController::class, 'failed'])
         ->middleware('throttle:60,1')
-        ->withoutMiddleware(['auth', 'isVerified'])
+        ->withoutMiddleware(['auth', 'verified'])
         ->name('failed');
 
     Route::middleware('clearance')->group(function () {

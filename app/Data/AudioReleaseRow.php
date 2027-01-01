@@ -15,6 +15,7 @@ use App\Enums\ReleaseResolution;
  */
 final readonly class AudioReleaseRow
 {
+    use ReleaseRowFileCount;
     use ReleaseRowParts {
         hasChips as private hasReleaseChips;
     }
@@ -78,18 +79,6 @@ final readonly class AudioReleaseRow
         return $this->hasReleaseChips() || $this->listen !== null;
     }
 
-    /** Whether the release has a stored file count; without one the details page reads "Files" and "—". */
-    public function hasFileCount(): bool
-    {
-        return $this->files > 0;
-    }
-
-    /** The file count as the details page shows it: "—" when none is stored. */
-    public function filesShown(): string
-    {
-        return $this->hasFileCount() ? (string) $this->files : '—';
-    }
-
     /**
      * The music line under the name (SPEC 5.5): "Artist – Album · Year", the parts the tags lack
      * left out; '' when the tags name neither an album nor an artist.
@@ -108,13 +97,5 @@ final readonly class AudioReleaseRow
     public function genreText(): string
     {
         return $this->genres !== '' ? $this->genres : ($this->unknownGenre ? 'Unknown' : '');
-    }
-
-    /** The Listen chip's title: "Play the 30-second preview", or "Play the preview" with no length stored. */
-    public function listenTitle(): string
-    {
-        $seconds = $this->listen['seconds'] ?? null;
-
-        return $seconds === null ? 'Play the preview' : 'Play the '.$seconds.'-second preview';
     }
 }

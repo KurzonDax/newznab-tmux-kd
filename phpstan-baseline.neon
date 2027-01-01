@@ -355,12 +355,6 @@ parameters:
 			path: app/Models/UserActivityStat.php
 
 		-
-			message: '#^Method App\\Models\\UserActivityStat\:\:getDownloadsPerHour\(\) should return array\<string, mixed\> but returns list\<array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Models/UserActivityStat.php
-
-		-
 			message: '#^Access to an undefined property TeamTeaTime\\Forum\\Models\\Post\:\:\$author_id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -607,12 +601,6 @@ parameters:
 			path: app/Services/NfoService.php
 
 		-
-			message: '#^Unable to resolve the template type TCacheValue in call to static method Illuminate\\Cache\\Repository\:\:remember\(\)$#'
-			identifier: argument.templateType
-			count: 1
-			path: app/Services/NfoService.php
-
-		-
 			message: '#^Call to function is_int\(\) with string\|null will always evaluate to false\.$#'
 			identifier: function.impossibleType
 			count: 2
@@ -803,9 +791,3 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Support/SecondaryIndexDocuments.php
-
-		-
-			message: '#^Unable to resolve the template type TCacheValue in call to static method Illuminate\\Cache\\Repository\:\:remember\(\)$#'
-			identifier: argument.templateType
-			count: 1
-			path: app/View/Composers/GlobalDataComposer.php

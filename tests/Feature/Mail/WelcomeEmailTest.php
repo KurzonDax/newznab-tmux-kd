@@ -37,7 +37,7 @@ class WelcomeEmailTest extends TestCase
         $this->assertContains(
             Queueable::class,
             class_uses_recursive(WelcomeEmail::class),
-            'WelcomeEmail must use Queueable so SendWelcomeEmail jobs can dispatch it on a queue.'
+            'WelcomeEmail must use Queueable so UserServiceObserver can queue it on welcomeemails.'
         );
     }
 }

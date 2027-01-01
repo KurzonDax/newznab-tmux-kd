@@ -224,7 +224,7 @@ class TmuxMonitorService
                 } catch (\Exception $e) {
                     logger()->error('Error collecting the standard name sweep backlog: '.$e->getMessage());
                 }
-                $distribution = DB::selectOne($this->tmux->proc_query(1, (string) config('nntmux.db_name'), ''));
+                $distribution = DB::selectOne($this->tmux->proc_query(1, $this->databaseName(), ''));
 
                 return array_intersect_key($this->runVar['counts']['now'], array_flip([
                     ...array_keys($this->categoryRanges()), 'collections_table', 'releases', 'processrenames',
@@ -352,7 +352,7 @@ class TmuxMonitorService
         }
 
         try {
-            $dbName = config('nntmux.db_name');
+            $dbName = $this->databaseName();
 
             // Process 2
             $timer2 = microtime(true);
@@ -405,7 +405,7 @@ class TmuxMonitorService
             $this->runVar['timers']['query']['tpg_time'] = microtime(true) - $timer;
 
             foreach ([4, 6] as $queryNumber) {
-                $result = DB::selectOne($this->tmux->proc_query($queryNumber, (string) config('nntmux.db_name'), ''));
+                $result = DB::selectOne($this->tmux->proc_query($queryNumber, $this->databaseName(), ''));
                 if ($result === null) {
                     continue;
                 }
@@ -684,5 +684,13 @@ class TmuxMonitorService
     public function getRunVar(): array
     {
         return $this->runVar;
+    }
+
+    /**
+     * The schema the monitor's count queries run against: the default connection's database.
+     */
+    private function databaseName(): string
+    {
+        return (string) DB::connection()->getDatabaseName();
     }
 }

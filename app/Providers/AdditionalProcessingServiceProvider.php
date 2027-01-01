@@ -48,9 +48,7 @@ class AdditionalProcessingServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Configuration is a singleton since it loads settings once
-        $this->app->singleton(ProcessingConfiguration::class, function () {
-            return new ProcessingConfiguration;
-        });
+        $this->app->singleton(ProcessingConfiguration::class);
 
         $this->app->singleton(PersistenceMetricsCollector::class);
         $this->app->singleton(ClipHardwareEncoderRegistry::class);
@@ -151,15 +149,7 @@ class AdditionalProcessingServiceProvider extends ServiceProvider
             );
         });
 
-        $this->app->singleton(ReleaseFilesArchiveFallback::class, function ($app) {
-            return new ReleaseFilesArchiveFallback(
-                $app->make(ArchiveExtractionService::class),
-                $app->make(MediaExtractionService::class),
-                $app->make(UsenetDownloadService::class),
-                $app->make(ReleaseFileManager::class),
-                $app->make(ConsoleOutputService::class),
-            );
-        });
+        $this->app->singleton(ReleaseFilesArchiveFallback::class);
 
         $this->app->singleton(ReleaseProcessor::class, function ($app) {
             return new ReleaseProcessor(
@@ -180,20 +170,10 @@ class AdditionalProcessingServiceProvider extends ServiceProvider
         });
 
         // Temp workspace service (might already be registered elsewhere)
-        $this->app->singleton(TempWorkspaceService::class, function () {
-            return new TempWorkspaceService;
-        });
+        $this->app->singleton(TempWorkspaceService::class);
 
         // Main orchestrator
-        $this->app->singleton(AdditionalProcessingOrchestrator::class, function ($app) {
-            return new AdditionalProcessingOrchestrator(
-                $app->make(ProcessingConfiguration::class),
-                $app->make(ReleaseProcessor::class),
-                $app->make(TempWorkspaceService::class),
-                $app->make(ConsoleOutputService::class),
-                $app->make(ReleaseFileManager::class),
-            );
-        });
+        $this->app->singleton(AdditionalProcessingOrchestrator::class);
     }
 
     /**

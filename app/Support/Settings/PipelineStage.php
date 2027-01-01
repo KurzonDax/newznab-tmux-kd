@@ -29,14 +29,4 @@ enum PipelineStage: string
             self::Publish => 'Publish',
         };
     }
-
-    /**
-     * The strip, in pipeline order.
-     *
-     * @return list<self>
-     */
-    public static function strip(): array
-    {
-        return [self::Ingest, self::FormReleases, self::Enrich, self::Publish];
-    }
 }

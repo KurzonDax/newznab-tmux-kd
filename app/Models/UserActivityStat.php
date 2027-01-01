@@ -159,45 +159,11 @@ class UserActivityStat extends Model
     /**
      * Get download stats per hour for the last N hours
      *
-     * @return array<string, mixed>
+     * @return list<array<string, mixed>>
      */
     public static function getDownloadsPerHour(int $hours = 168): array
     {
-        $startHour = Carbon::now()->subHours($hours - 1)->startOfHour()->format('Y-m-d H:00:00');
-
-        $stats = DB::table('user_activity_stats_hourly')
-            ->select('stat_hour', 'downloads_count')
-            ->where('stat_hour', '>=', $startHour)
-            ->orderBy('stat_hour', 'asc')
-            ->get()
-            ->keyBy('stat_hour');
-
-        // Fill in missing hours with zero counts
-        $result = [];
-        for ($i = $hours - 1; $i >= 0; $i--) {
-            $time = Carbon::now()->subHours($i)->startOfHour();
-            $hourKey = $time->format('Y-m-d H:00:00');
-            $stat = $stats->get($hourKey);
-
-            // Format label based on how recent the hour is
-            $now = Carbon::now();
-            if ($time->isToday()) {
-                $label = $time->format('H:i');
-            } elseif ($time->isYesterday()) {
-                $label = 'Yesterday '.$time->format('H:i');
-            } elseif ($time->diffInDays($now) < 7) {
-                $label = $time->format('D H:i');
-            } else {
-                $label = $time->format('M d H:i');
-            }
-
-            $result[] = [
-                'time' => $label,
-                'count' => $stat ? $stat->downloads_count : 0,
-            ];
-        }
-
-        return $result;
+        return self::hourlyCounts('downloads_count', $hours);
     }
 
     /**
@@ -207,10 +173,21 @@ class UserActivityStat extends Model
      */
     public static function getApiHitsPerHour(int $hours = 168): array
     {
+        return self::hourlyCounts('api_hits_count', $hours);
+    }
+
+    /**
+     * One hourly count column for the last N hours, oldest first, with a zero for every hour
+     * without a row.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function hourlyCounts(string $column, int $hours): array
+    {
         $startHour = Carbon::now()->subHours($hours - 1)->startOfHour()->format('Y-m-d H:00:00');
 
         $stats = DB::table('user_activity_stats_hourly')
-            ->select('stat_hour', 'api_hits_count')
+            ->select('stat_hour', $column)
             ->where('stat_hour', '>=', $startHour)
             ->orderBy('stat_hour', 'asc')
             ->get()
@@ -237,7 +214,7 @@ class UserActivityStat extends Model
 
             $result[] = [
                 'time' => $label,
-                'count' => $stat ? $stat->api_hits_count : 0,
+                'count' => $stat ? $stat->{$column} : 0,
             ];
         }
 

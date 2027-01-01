@@ -225,6 +225,38 @@ final class AccountControllerTest extends TestCase
         $this->assertStringStartsWith('<!DOCTYPE html>', ltrim($response->getContent()));
     }
 
+    public function test_invitation_resend_and_cancel_act_only_for_the_inviting_user(): void
+    {
+        (require database_path('migrations/2025_01_01_000000_create_invitations_table.php'))->up();
+        $user = $this->browserUser();
+        $status = app(RegistrationStatusService::class)->resolve();
+        $this->mock(RegistrationStatusService::class)->shouldReceive('resolve')->andReturn([...$status, 'is_invite_only' => true, 'is_closed' => false, 'is_open' => false]);
+        $own = Invitation::query()->create(['invited_by' => $user->id, 'token' => hash('sha256', 'own'), 'email' => 'own@example.test', 'expires_at' => now()->addDays(7), 'is_active' => true]);
+        $other = Invitation::query()->create(['invited_by' => $user->id + 1000, 'token' => hash('sha256', 'other'), 'email' => 'other@example.test', 'expires_at' => now()->addDays(7), 'is_active' => true]);
+        $this->partialMock(InvitationService::class, function ($mock) use ($own): void {
+            $mock->shouldReceive('resendInvitation')->once()->with($own->id)->andReturn($own);
+            $mock->shouldReceive('cancelInvitation')->once()->with($own->id)->andReturnTrue();
+        });
+        $this->actingAs($user);
+
+        $this->post(route('invitations.resend', $own->id))->assertRedirect(route('invitations.index'))->assertSessionHas('success', 'Invitation resent successfully');
+        $this->delete(route('invitations.destroy', $own->id))->assertRedirect(route('invitations.index'))->assertSessionHas('success', 'Invitation cancelled successfully');
+        // Someone else's invitation: the abort(403) is caught, so the user goes back with the error.
+        $this->post(route('invitations.resend', $other->id))->assertRedirect()->assertSessionHas('error', 'Unauthorized');
+        $this->delete(route('invitations.destroy', $other->id))->assertRedirect()->assertSessionHas('error', 'Unauthorized');
+    }
+
+    public function test_invitation_resend_and_cancel_refuse_while_invitations_are_disabled(): void
+    {
+        $user = $this->browserUser();
+        $status = app(RegistrationStatusService::class)->resolve();
+        $this->mock(RegistrationStatusService::class)->shouldReceive('resolve')->andReturn([...$status, 'is_invite_only' => false]);
+        $this->actingAs($user);
+
+        $this->post(route('invitations.resend', 1))->assertRedirect(route('invitations.index'))->assertSessionHas('error', 'Invitations are currently disabled.');
+        $this->delete(route('invitations.destroy', 1))->assertRedirect(route('invitations.index'))->assertSessionHas('error', 'Invitations are currently disabled.');
+    }
+
     public function test_public_api_help_uses_shared_page_headings_and_key_fields(): void
     {
         $this->actingAs($this->browserUser());

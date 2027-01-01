@@ -32,7 +32,7 @@ class CartController extends BasePageController
     public function index(Request $request, GenericReleaseList $list, GenericReleaseRows $rows): View|RedirectResponse
     {
         $user = $this->userdata;
-        $exclusions = array_values(array_map('intval', (array) $user->categoryexclusions));
+        $exclusions = $this->exclusions($user);
         $filters = GenericReleaseFilters::forBasket($request);
         $context = $filters->context;
         $total = $list->count($filters, $exclusions, (int) $user->id);

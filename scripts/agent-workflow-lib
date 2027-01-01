@@ -182,11 +182,7 @@ agent_load_issue_worktree_context() {
 }
 
 agent_has_checkout_owner() {
-    python3 - "$1" "$2" <<'PYTHON'
-import hashlib, pathlib, sys
-path = pathlib.Path(sys.argv[2]) / 'agent-checkouts' / hashlib.sha256(str(pathlib.Path(sys.argv[1]).resolve()).encode()).hexdigest()
-sys.exit(0 if path.exists() else 1)
-PYTHON
+    python3 "$script_directory/agent-checkout" exists "$1" "$2"
 }
 
 agent_require_no_git_operation() {

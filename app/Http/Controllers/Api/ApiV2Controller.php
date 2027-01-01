@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Api\ApiCapabilitiesService;
 use App\Services\Api\ApiQueryParameters;
 use App\Services\Api\ApiReleaseRowCache;
+use App\Services\Api\ApiSortAndMaxAge;
 use App\Services\Api\ApiUsageService;
 use App\Services\Api\ApiUserResolver;
 use App\Services\Api\V2\ApiV2Presenter;
@@ -237,34 +238,16 @@ class ApiV2Controller extends BasePageController
 
     private function parseMaxAge(Request $request): int|JsonResponse
     {
-        if (! $request->has('maxage')) {
-            return -1;
-        }
-        if ($request->isNotFilled('maxage')) {
-            return $this->jsonResponse(['error' => 'Incorrect parameter (maxage must not be empty)'], 400);
-        }
-        if (! is_numeric($request->input('maxage'))) {
-            return $this->jsonResponse(['error' => 'Incorrect parameter (maxage must be numeric)'], 400);
-        }
+        [$maxAge, $error] = ApiSortAndMaxAge::maxAge($request);
 
-        return (int) $request->input('maxage');
+        return $error === null ? $maxAge : $this->jsonResponse(['error' => $error], 400);
     }
 
     private function parseSort(Request $request): string|JsonResponse
     {
-        if (! $request->has('sort')) {
-            return 'posted_desc';
-        }
+        [$sort, $error] = ApiSortAndMaxAge::sort($request);
 
-        $sort = strtolower(trim((string) $request->input('sort')));
-        if ($sort === '') {
-            return $this->jsonResponse(['error' => 'Incorrect parameter (sort must not be empty)'], 400);
-        }
-        if (! preg_match('/^(cat|name|size|files|stats|posted)_(asc|desc)$/', $sort)) {
-            return $this->jsonResponse(['error' => 'Incorrect parameter (sort must be one of: cat_asc/desc, name_asc/desc, size_asc/desc, files_asc/desc, stats_asc/desc, posted_asc/desc)'], 400);
-        }
-
-        return $sort;
+        return $error === null ? $sort : $this->jsonResponse(['error' => $error], 400);
     }
 
     public function capabilities(Request $request): JsonResponse
@@ -352,86 +335,22 @@ class ApiV2Controller extends BasePageController
 
     public function audio(Request $request): JsonResponse|Response
     {
-        $user = $this->resolveUser($request);
-        if ($user instanceof JsonResponse) {
-            return $user;
-        }
-
-        $this->recordApiRequest($user, $request);
-
-        if ($request->has('id') && $request->isNotFilled('id')) {
-            return $this->jsonResponse(['error' => 'Incorrect parameter (id must not be empty)'], 400);
-        }
-
-        $limit = $this->queryParameters->limit($request);
-        $offset = $this->resolvePaginationOffset($request, $limit);
-        if (! is_int($offset)) {
-            return $offset;
-        }
-        $categoryID = $this->queryParameters->categories($request);
-        $maxAge = $this->parseMaxAge($request);
-        if (! is_int($maxAge)) {
-            return $maxAge;
-        }
-        $sort = $this->parseSort($request);
-        if (! is_string($sort)) {
-            return $sort;
-        }
-
-        $minSize = max(0, (int) $request->input('minsize', 0));
-        $catExclusions = User::getCachedCategoryExclusionById($user->id);
-        $groupName = $this->queryParameters->group($request);
-        $searchName = (string) $request->input('id', '');
-
-        if ($searchName === '') {
-            if ($categoryID === [-1]) {
-                $categoryID = [Category::MUSIC_ROOT];
-            }
-        }
-
-        $relData = $this->releaseRowCache->remember('v2', 'audio', [
-            'id' => $searchName,
-            'group' => $groupName,
-            'offset' => $offset,
-            'cursor' => $request->input('cursor'),
-            'limit' => $limit,
-            'sort' => $sort,
-            'category' => $categoryID,
-            'max_age' => $maxAge,
-            'min_size' => $minSize,
-            'excluded' => $catExclusions,
-        ], function () use ($searchName, $groupName, $offset, $limit, $sort, $maxAge, $catExclusions, $categoryID, $minSize) {
-            if ($searchName === '') {
-                return $this->releaseBrowseService->getBrowseRangeForApi(
-                    1,
-                    $categoryID,
-                    $offset,
-                    $limit,
-                    $sort,
-                    $maxAge,
-                    $catExclusions,
-                    $groupName,
-                    $minSize
-                );
-            }
-
-            return $this->releaseSearchService->apiMusicSearch(
-                $searchName,
-                $groupName,
-                $offset,
-                $limit,
-                $maxAge,
-                $catExclusions,
-                $categoryID,
-                $minSize,
-                $sort
-            );
-        });
-
-        return $this->buildSearchResponse($relData, $user);
+        return $this->musicOrBookSearch($request, 'audio', Category::MUSIC_ROOT, $this->releaseSearchService->apiMusicSearch(...));
     }
 
     public function books(Request $request): JsonResponse|Response
+    {
+        return $this->musicOrBookSearch($request, 'books', Category::BOOKS_ROOT, $this->releaseSearchService->apiBookSearch(...));
+    }
+
+    /**
+     * The audio and books searches: an empty search lists the root's newest releases.
+     *
+     * @param  string  $scope  the release-row cache scope
+     * @param  int  $root  the root category listed when neither a search nor a category is given
+     * @param  callable  $search  the release search's apiMusicSearch or apiBookSearch
+     */
+    private function musicOrBookSearch(Request $request, string $scope, int $root, callable $search): JsonResponse
     {
         $user = $this->resolveUser($request);
         if ($user instanceof JsonResponse) {
@@ -466,11 +385,11 @@ class ApiV2Controller extends BasePageController
 
         if ($searchName === '') {
             if ($categoryID === [-1]) {
-                $categoryID = [Category::BOOKS_ROOT];
+                $categoryID = [$root];
             }
         }
 
-        $relData = $this->releaseRowCache->remember('v2', 'books', [
+        $relData = $this->releaseRowCache->remember('v2', $scope, [
             'id' => $searchName,
             'group' => $groupName,
             'offset' => $offset,
@@ -481,7 +400,7 @@ class ApiV2Controller extends BasePageController
             'max_age' => $maxAge,
             'min_size' => $minSize,
             'excluded' => $catExclusions,
-        ], function () use ($searchName, $groupName, $offset, $limit, $sort, $maxAge, $catExclusions, $categoryID, $minSize) {
+        ], function () use ($search, $searchName, $groupName, $offset, $limit, $sort, $maxAge, $catExclusions, $categoryID, $minSize) {
             if ($searchName === '') {
                 return $this->releaseBrowseService->getBrowseRangeForApi(
                     1,
@@ -496,7 +415,7 @@ class ApiV2Controller extends BasePageController
                 );
             }
 
-            return $this->releaseSearchService->apiBookSearch(
+            return $search(
                 $searchName,
                 $groupName,
                 $offset,

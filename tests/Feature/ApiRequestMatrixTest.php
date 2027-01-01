@@ -95,6 +95,19 @@ class ApiRequestMatrixTest extends TestCase
         $response->assertSee('maxage must be numeric', false);
     }
 
+    public function test_v1_empty_sort_and_maxage_return_their_must_not_be_empty_errors(): void
+    {
+        $token = (string) DB::table('users')->value('api_token');
+
+        $response = $this->get('/api/v1/api?t=search&apikey='.$token.'&q=test&sort=');
+        $response->assertBadRequest();
+        $response->assertSee('<error code="201" description="Incorrect parameter (sort must not be empty)"/>', false);
+
+        $response = $this->get('/api/v1/api?t=search&apikey='.$token.'&q=test&maxage=');
+        $response->assertBadRequest();
+        $response->assertSee('<error code="201" description="Incorrect parameter (maxage must not be empty)"/>', false);
+    }
+
     public function test_v1_invalid_apikey_returns_xml_401_error(): void
     {
         $response = $this->get('/api/v1/api?t=search&apikey=invalid-token&q=test');
@@ -148,6 +161,18 @@ class ApiRequestMatrixTest extends TestCase
         $this->getJson('/api/v2/search?api_token='.$token.'&id=test&maxage=abc')
             ->assertStatus(400)
             ->assertJsonPath('error', 'Incorrect parameter (maxage must be numeric)');
+    }
+
+    public function test_v2_empty_sort_and_maxage_return_their_must_not_be_empty_errors(): void
+    {
+        $token = (string) DB::table('users')->value('api_token');
+
+        $this->getJson('/api/v2/search?api_token='.$token.'&id=test&sort=')
+            ->assertStatus(400)
+            ->assertJsonPath('error', 'Incorrect parameter (sort must not be empty)');
+        $this->getJson('/api/v2/search?api_token='.$token.'&id=test&maxage=')
+            ->assertStatus(400)
+            ->assertJsonPath('error', 'Incorrect parameter (maxage must not be empty)');
     }
 
     public function test_v2_search_reuses_cached_release_rows(): void

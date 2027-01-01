@@ -196,7 +196,7 @@ final class ConsoleReleasesPageTest extends TestCase
                 foreach (array_keys(ReleaseListFilters::SORTS) as $sortKey) {
                     $sort = ReleaseSort::from($sortKey);
                     $filters = new ConsoleReleaseFilters(...[...$other, 'sort' => $sort, 'genres' => $genres]);
-                    if (! $filters->anyGame()) {
+                    if (! $filters->anyGenreOrYear()) {
                         continue;
                     }
                     $expected = $this->expected($releases, $games, $filters);

@@ -67,6 +67,17 @@ use Illuminate\Support\Facades\DB;
  */
 class UsenetGroup extends Model
 {
+    /** The group stats reset() and resetall() write: the group starts over, inactive. */
+    private const array RESET_STATS = [
+        'backfill_target' => 1,
+        'first_record' => 0,
+        'first_record_postdate' => null,
+        'last_record' => 0,
+        'last_record_postdate' => null,
+        'last_updated' => null,
+        'active' => 0,
+    ];
+
     protected $dateFormat = false;
 
     /**
@@ -452,17 +463,7 @@ class UsenetGroup extends Model
         UsenetGroupProviderCursor::forget((int) $id);
 
         // Reset the group stats.
-        return self::query()->where('id', $id)->update(
-            [
-                'backfill_target' => 1,
-                'first_record' => 0,
-                'first_record_postdate' => null,
-                'last_record' => 0,
-                'last_record_postdate' => null,
-                'last_updated' => null,
-                'active' => 0,
-            ]
-        );
+        return self::query()->where('id', $id)->update(self::RESET_STATS);
     }
 
     /**
@@ -487,18 +488,7 @@ class UsenetGroup extends Model
         }
 
         // Reset the group stats.
-
-        return self::query()->update(
-            [
-                'backfill_target' => 1,
-                'first_record' => 0,
-                'first_record_postdate' => null,
-                'last_record' => 0,
-                'last_record_postdate' => null,
-                'last_updated' => null,
-                'active' => 0,
-            ]
-        );
+        return self::query()->update(self::RESET_STATS);
     }
 
     /**

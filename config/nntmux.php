@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'db_name' => env('DB_DATABASE', 'nntmux'),
     'items_per_page' => env('ITEMS_PER_PAGE', 50),
     'max_pager_results' => env('MAX_PAGER_RESULTS', 125000),
     'echocli' => env('ECHOCLI', true),

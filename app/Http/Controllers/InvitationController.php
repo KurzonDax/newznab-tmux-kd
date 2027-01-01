@@ -206,33 +206,23 @@ class InvitationController extends BasePageController
      */
     public function resend(int $id): RedirectResponse
     {
-        if (! $this->registrationStatusService->resolve()['is_invite_only']) {
-            return redirect()->route('invitations.index')->with('error', 'Invitations are currently disabled.');
-        }
-
-        try {
-            $invitation = Invitation::findOrFail($id);
-
-            // Check if user owns this invitation
-            if ($invitation->invited_by !== (int) Auth::id()) {
-                abort(403, 'Unauthorized');
-            }
-
-            $this->invitationService->resendInvitation($id);
-
-            return redirect()->route('invitations.index')
-                ->with('success', 'Invitation resent successfully');
-
-        } catch (\Exception $e) {
-            return redirect()->back()
-                ->with('error', $e->getMessage());
-        }
+        return $this->actOnOwnInvitation($id, fn () => $this->invitationService->resendInvitation($id), 'Invitation resent successfully');
     }
 
     /**
      * Cancel an invitation
      */
     public function destroy(int $id): RedirectResponse
+    {
+        return $this->actOnOwnInvitation($id, fn () => $this->invitationService->cancelInvitation($id), 'Invitation cancelled successfully');
+    }
+
+    /**
+     * Runs the action on one of the user's own invitations while invitations are on. Any failure,
+     * the refusal of someone else's invitation included, returns the user to the last page with
+     * its message.
+     */
+    private function actOnOwnInvitation(int $id, callable $action, string $success): RedirectResponse
     {
         if (! $this->registrationStatusService->resolve()['is_invite_only']) {
             return redirect()->route('invitations.index')->with('error', 'Invitations are currently disabled.');
@@ -246,10 +236,10 @@ class InvitationController extends BasePageController
                 abort(403, 'Unauthorized');
             }
 
-            $this->invitationService->cancelInvitation($id);
+            $action();
 
             return redirect()->route('invitations.index')
-                ->with('success', 'Invitation cancelled successfully');
+                ->with('success', $success);
 
         } catch (\Exception $e) {
             return redirect()->back()

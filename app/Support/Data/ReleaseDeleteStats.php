@@ -30,18 +30,7 @@ final class ReleaseDeleteStats extends Data
 
     public function increment(string $field): self
     {
-        $values = [
-            'retention' => $this->retention,
-            'password' => $this->password,
-            'duplicate' => $this->duplicate,
-            'completion' => $this->completion,
-            'disabledCategory' => $this->disabledCategory,
-            'categoryMinSize' => $this->categoryMinSize,
-            'executableDiscard' => $this->executableDiscard,
-            'disabledGenre' => $this->disabledGenre,
-            'miscOther' => $this->miscOther,
-            'miscHashed' => $this->miscHashed,
-        ];
+        $values = $this->toArray();
         if (array_key_exists($field, $values)) {
             $values[$field]++;
         }
@@ -51,15 +40,6 @@ final class ReleaseDeleteStats extends Data
 
     public function total(): int
     {
-        return $this->retention
-            + $this->password
-            + $this->duplicate
-            + $this->completion
-            + $this->disabledCategory
-            + $this->categoryMinSize
-            + $this->executableDiscard
-            + $this->disabledGenre
-            + $this->miscOther
-            + $this->miscHashed;
+        return (int) array_sum($this->toArray());
     }
 }

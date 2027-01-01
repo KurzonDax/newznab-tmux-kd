@@ -5,48 +5,23 @@ declare(strict_types=1);
 namespace App\Observers;
 
 use App\Enums\SecondarySearchIndex;
-use App\Facades\Search;
 use App\Models\MusicInfo;
 use App\Support\SecondaryIndexDocuments;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Database\Eloquent\Model;
 
 class MusicInfoObserver
 {
-    public function created(MusicInfo $musicInfo): void
+    /** @use SyncsSecondarySearchIndex<MusicInfo> */
+    use SyncsSecondarySearchIndex;
+
+    protected function searchIndex(): SecondarySearchIndex
     {
-        $this->sync($musicInfo);
+        return SecondarySearchIndex::Music;
     }
 
-    public function updated(MusicInfo $musicInfo): void
+    /** @param MusicInfo $model */
+    protected function searchDocument(Model $model): array
     {
-        $this->sync($musicInfo);
-    }
-
-    public function deleted(MusicInfo $musicInfo): void
-    {
-        try {
-            Search::deleteSecondary(SecondarySearchIndex::Music, $musicInfo->id);
-        } catch (\Throwable $e) {
-            Log::error('MusicInfoObserver: delete from search index failed', [
-                'id' => $musicInfo->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
-    }
-
-    private function sync(MusicInfo $musicInfo): void
-    {
-        try {
-            Search::insertSecondary(
-                SecondarySearchIndex::Music,
-                $musicInfo->id,
-                SecondaryIndexDocuments::music($musicInfo)
-            );
-        } catch (\Throwable $e) {
-            Log::error('MusicInfoObserver: sync to search index failed', [
-                'id' => $musicInfo->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        return SecondaryIndexDocuments::music($model);
     }
 }

@@ -90,24 +90,19 @@ class MovieInfo extends Model
     public static function getAll(string $search = ''): mixed
     {
         $expiresAt = now()->addMinutes(config('nntmux.cache_expiry_medium'));
-        $cacheKey = self::listingCacheKey($search, Paginator::resolveCurrentPage());
-        $movie = Cache::get($cacheKey);
-        if ($movie !== null) {
-            return $movie;
-        }
-        $sql = self::query()->select('*');
-        if (! empty($search)) {
-            // Search by both title and IMDB ID
-            $sql->where(function ($query) use ($search) {
-                $query->whereLike('title', '%'.$search.'%')
-                    ->orWhere('imdbid', $search);
-            });
-        }
 
-        $movie = $sql->paginate(config('nntmux.items_per_page'));
-        Cache::put($cacheKey, $movie, $expiresAt);
+        return Cache::remember(self::listingCacheKey($search, Paginator::resolveCurrentPage()), $expiresAt, static function () use ($search) {
+            $sql = self::query()->select('*');
+            if (! empty($search)) {
+                // Search by both title and IMDB ID
+                $sql->where(function ($query) use ($search) {
+                    $query->whereLike('title', '%'.$search.'%')
+                        ->orWhere('imdbid', $search);
+                });
+            }
 
-        return $movie;
+            return $sql->paginate(config('nntmux.items_per_page'));
+        });
     }
 
     /**

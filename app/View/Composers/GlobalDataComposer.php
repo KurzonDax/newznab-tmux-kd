@@ -11,12 +11,11 @@ use App\Models\Content;
 use App\Models\User;
 use App\Models\UsersRelease;
 use App\Services\Releases\WatchlistService;
+use App\Support\CacheFallback;
 use App\Support\SiteViewSettings;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class GlobalDataComposer
@@ -74,23 +73,23 @@ class GlobalDataComposer
         $viewData = [];
 
         // Cached useful links for sidebar
-        $viewData['usefulLinks'] = $this->rememberWithCacheFallback('content_useful_links', self::CACHE_TTL, function () {
+        $viewData['usefulLinks'] = CacheFallback::remember('content_useful_links', self::CACHE_TTL, function () {
             return Content::active()
                 ->ofType(Content::TYPE_USEFUL)
                 ->ordered()
                 ->get();
-        });
+        }, 'GlobalDataComposer');
 
         if (Auth::check()) {
             $userId = Auth::id();
 
             // User data with category exclusions (short cache per user)
-            $userdata = $this->rememberWithCacheFallback('composer_user_'.$userId, self::CACHE_TTL, function () use ($userId) {
+            $userdata = CacheFallback::remember('composer_user_'.$userId, self::CACHE_TTL, function () use ($userId) {
                 $user = User::find($userId);
                 $user->categoryexclusions = User::getCachedCategoryExclusionById($userId);
 
                 return $user;
-            });
+            }, 'GlobalDataComposer');
 
             // Update last login every 3 hours (outside of cache to avoid stale checks)
             if (now()->subHours(3) > $userdata->lastlogin) {
@@ -98,9 +97,9 @@ class GlobalDataComposer
             }
 
             // Cached menu categories per user (depends on their exclusions)
-            $parentcatlist = $this->rememberWithCacheFallback('menu_user_'.$userId, self::CACHE_TTL, function () use ($userdata) {
+            $parentcatlist = CacheFallback::remember('menu_user_'.$userId, self::CACHE_TTL, function () use ($userdata) {
                 return Category::getForMenu($userdata->categoryexclusions);
-            });
+            }, 'GlobalDataComposer');
 
             $viewData = array_merge($viewData, [
                 'userdata' => $userdata,
@@ -163,21 +162,5 @@ class GlobalDataComposer
         }
 
         return $roots;
-    }
-
-    /**
-     * @param  callable(): mixed  $callback
-     */
-    private function rememberWithCacheFallback(string $key, int|\DateInterval $ttl, callable $callback): mixed
-    {
-        try {
-            return Cache::remember($key, $ttl, $callback);
-        } catch (\Throwable $e) {
-            if (config('app.debug')) {
-                Log::debug('GlobalDataComposer cache bypassed: '.$e->getMessage());
-            }
-
-            return $callback();
-        }
     }
 }

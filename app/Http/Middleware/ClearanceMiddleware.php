@@ -12,6 +12,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ClearanceMiddleware
 {
+    /** The first path segments of the category pages the view permissions guard. */
+    private const array CATEGORY_PATHS = ['movies', 'console', 'books', 'audio', 'adult', 'pc', 'tv'];
+
     /**
      * Handle an incoming request.
      *
@@ -50,7 +53,7 @@ class ClearanceMiddleware
             if (strtolower($subcategoryName) !== 'all') {
                 $blockedSubcategory = $this->checkSubcategoryExclusion($user, $parentCategoryName, $subcategoryName);
                 if ($blockedSubcategory) {
-                    return $this->abortSubcategoryDisabled($blockedSubcategory);
+                    return $this->abortCategoryDisabled($blockedSubcategory);
                 }
             }
 
@@ -69,64 +72,14 @@ class ClearanceMiddleware
             return $next($request);
         }
 
-        // Movies category
-        if ($this->matchesCategoryPath($path, 'Movies')) {
-            if (! $user->hasDirectPermission('view movies')) {
-                return $this->abortCategoryDisabled('Movies');
-            }
-
-            return $next($request);
-        }
-
-        // Console category
-        if ($this->matchesCategoryPath($path, 'Console')) {
-            if (! $user->hasDirectPermission('view console')) {
-                return $this->abortCategoryDisabled('Console');
-            }
-
-            return $next($request);
-        }
-
-        // Books category
-        if ($this->matchesCategoryPath($path, 'Books')) {
-            if (! $user->hasDirectPermission('view books')) {
-                return $this->abortCategoryDisabled('Books');
-            }
-
-            return $next($request);
-        }
-
-        // Audio category
-        if ($this->matchesCategoryPath($path, 'Audio')) {
-            if (! $user->hasDirectPermission('view audio')) {
-                return $this->abortCategoryDisabled('Audio');
-            }
-
-            return $next($request);
-        }
-
-        // The Adult releases list at /adult
-        if ($this->matchesCategoryPath($path, 'adult')) {
-            if (! $user->hasDirectPermission('view adult')) {
-                return $this->abortCategoryDisabled('Adult');
-            }
-
-            return $next($request);
-        }
-
-        // PC category
-        if ($this->matchesCategoryPath($path, 'PC')) {
-            if (! $user->hasDirectPermission('view pc')) {
-                return $this->abortCategoryDisabled('PC');
-            }
-
-            return $next($request);
-        }
-
-        // TV category
-        if ($this->matchesCategoryPath($path, 'TV')) {
-            if (! $user->hasDirectPermission('view tv')) {
-                return $this->abortCategoryDisabled('TV');
+        // The category pages outside those browse forms (movies/…, tv/…, adult/…, browse/tv/a/b, …):
+        // each takes its root's view permission.
+        $segments = explode('/', strtolower($path));
+        $category = $segments[0] === 'browse' ? ($segments[1] ?? '') : $segments[0];
+        if (in_array($category, self::CATEGORY_PATHS, true)) {
+            $blockedCategory = $this->checkMainCategoryPermission($user, $category);
+            if ($blockedCategory) {
+                return $this->abortCategoryDisabled($blockedCategory);
             }
 
             return $next($request);
@@ -190,34 +143,9 @@ class ClearanceMiddleware
     }
 
     /**
-     * Check if the path matches a category pattern (case-insensitive).
-     */
-    protected function matchesCategoryPath(string $path, string $category): bool
-    {
-        $lowerPath = strtolower($path);
-        $lowerCategory = strtolower($category);
-
-        // Match: Category, Category/*, browse/Category, browse/Category/*
-        return $lowerPath === $lowerCategory
-            || str_starts_with($lowerPath, $lowerCategory.'/')
-            || $lowerPath === 'browse/'.$lowerCategory
-            || str_starts_with($lowerPath, 'browse/'.$lowerCategory.'/');
-    }
-
-    /**
      * Abort with a category disabled response.
      */
     protected function abortCategoryDisabled(string $category): Response
-    {
-        return response()->view('errors.category-disabled', [
-            'category' => $category,
-        ], 403);
-    }
-
-    /**
-     * Abort with a subcategory disabled response.
-     */
-    protected function abortSubcategoryDisabled(string $category): Response
     {
         return response()->view('errors.category-disabled', [
             'category' => $category,

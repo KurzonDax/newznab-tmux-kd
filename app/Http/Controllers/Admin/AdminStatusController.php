@@ -8,7 +8,6 @@ use App\Enums\IncidentStatusEnum;
 use App\Enums\ServiceStatusEnum;
 use App\Http\Controllers\BasePageController;
 use App\Http\Requests\Admin\StoreIncidentRequest;
-use App\Http\Requests\Admin\UpdateIncidentRequest;
 use App\Http\Requests\Admin\UpdateServiceHealthRequest;
 use App\Models\ServiceIncident;
 use App\Models\ServiceStatus;
@@ -96,7 +95,7 @@ class AdminStatusController extends BasePageController
         return view('admin.status.edit', $this->viewData);
     }
 
-    public function update(UpdateIncidentRequest $request, ServiceIncident $incident): RedirectResponse
+    public function update(StoreIncidentRequest $request, ServiceIncident $incident): RedirectResponse
     {
         $data = $request->validated();
 

@@ -38,8 +38,8 @@ final class SteamGameDataFactory
             publisher: $this->parsePublisher($data),
             developers: $this->parseDevelopers($data),
             releaseDate: $this->parseReleaseDate($data),
-            genres: $this->parseGenres($data),
-            categories: $this->parseCategories($data),
+            genres: $this->parseDescriptions($data, 'genres'),
+            categories: $this->parseDescriptions($data, 'categories'),
             metacriticScore: $data['metacritic']['score'] ?? null,
             metacriticUrl: $data['metacritic']['url'] ?? null,
             price: $this->parsePrice($data),
@@ -101,39 +101,23 @@ final class SteamGameDataFactory
     }
 
     /**
+     * The `description` of each entry of a Steam list (genres, categories), empty ones left out.
+     *
      * @param  array<string, mixed>  $data
      * @return array<int, string>
      */
-    private function parseGenres(array $data): array
+    private function parseDescriptions(array $data, string $key): array
     {
-        $genres = [];
-        if (! empty($data['genres']) && is_array($data['genres'])) {
-            foreach ($data['genres'] as $genre) {
-                if (! empty($genre['description'])) {
-                    $genres[] = (string) $genre['description'];
+        $descriptions = [];
+        if (! empty($data[$key]) && is_array($data[$key])) {
+            foreach ($data[$key] as $entry) {
+                if (! empty($entry['description'])) {
+                    $descriptions[] = (string) $entry['description'];
                 }
             }
         }
 
-        return $genres;
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<int, string>
-     */
-    private function parseCategories(array $data): array
-    {
-        $categories = [];
-        if (! empty($data['categories']) && is_array($data['categories'])) {
-            foreach ($data['categories'] as $cat) {
-                if (! empty($cat['description'])) {
-                    $categories[] = (string) $cat['description'];
-                }
-            }
-        }
-
-        return $categories;
+        return $descriptions;
     }
 
     /**

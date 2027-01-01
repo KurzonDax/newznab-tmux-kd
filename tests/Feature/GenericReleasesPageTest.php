@@ -329,8 +329,8 @@ final class GenericReleasesPageTest extends TestCase
             $this->postJson('/profile/update-view', ['root' => $root, 'sort' => 'title'])->assertOk();
         }
         $this->postJson('/profile/update-view', ['root' => 'all', 'per' => 24, 'thumbs' => true, 'view' => 'table'])->assertOk();
-        $this->assertSame('title', GenericReleaseFilters::listSort('title')->value);
-        $this->assertSame('posted', GenericReleaseFilters::listSort('grabs')->value);
+        $this->assertSame('title', GenericReleaseFilters::sort('title')->value);
+        $this->assertSame('posted', GenericReleaseFilters::sort('grabs')->value);
     }
 
     public function test_the_dropdown_filters_are_remembered_under_all_and_other_separately_and_the_search_never(): void

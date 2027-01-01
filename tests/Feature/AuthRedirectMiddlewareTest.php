@@ -69,10 +69,10 @@ class AuthRedirectMiddlewareTest extends TestCase
             ->assertRedirect('/');
     }
 
-    public function test_is_verified_alias_uses_laravels_email_verification_middleware(): void
+    public function test_verified_alias_uses_laravels_email_verification_middleware(): void
     {
         $middlewareAliases = app(Router::class)->getMiddleware();
 
-        $this->assertSame(EnsureEmailIsVerified::class, $middlewareAliases['isVerified'] ?? null);
+        $this->assertSame(EnsureEmailIsVerified::class, $middlewareAliases['verified'] ?? null);
     }
 }

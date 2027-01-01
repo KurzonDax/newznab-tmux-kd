@@ -17,6 +17,12 @@ use Illuminate\View\View;
 
 class AdminContentController extends BasePageController
 {
+    /** The content types' labels: the list's group headings and the form's Type menu. */
+    private const array CONTENT_TYPES = [
+        Content::TYPE_USEFUL => 'Useful Link',
+        Content::TYPE_INDEX => 'Homepage',
+    ];
+
     /**
      * Display list of all content.
      *
@@ -32,7 +38,7 @@ class AdminContentController extends BasePageController
                 /** @var Collection<int, Content> $items */
                 return [
                     'contenttype' => (int) $contentType,
-                    'label' => $items->first()?->getContentTypeLabel() ?? 'Unknown',
+                    'label' => self::CONTENT_TYPES[(int) $contentType] ?? 'Unknown',
                     'items' => $items,
                 ];
             })
@@ -109,11 +115,6 @@ class AdminContentController extends BasePageController
                 break;
         }
 
-        $contenttypelist = [
-            Content::TYPE_USEFUL => 'Useful Link',
-            Content::TYPE_INDEX => 'Homepage',
-        ];
-
         $rolelist = [
             Content::ROLE_EVERYONE => 'Everyone',
             Content::ROLE_LOGGED_IN => 'Logged in Users',
@@ -123,7 +124,7 @@ class AdminContentController extends BasePageController
         $this->viewData = array_merge($this->viewData, [
             'status_ids' => [Content::STATUS_ENABLED, Content::STATUS_DISABLED],
             'status_names' => ['Enabled', 'Disabled'],
-            'contenttypelist' => $contenttypelist,
+            'contenttypelist' => self::CONTENT_TYPES,
             'content' => $content,
             'rolelist' => $rolelist,
             'meta_title' => $meta_title,

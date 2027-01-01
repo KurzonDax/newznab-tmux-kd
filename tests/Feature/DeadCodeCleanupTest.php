@@ -777,10 +777,9 @@ final class DeadCodeCleanupTest extends TestCase
             $this->assertTrue(method_exists($class, $method), $class.'::'.$method);
         }
 
-        // the TV test of the clearance middleware keeps its TV operand alone
+        // the clearance middleware's category paths hold no myshows operand
         $clearance = $this->source('app/Http/Middleware/ClearanceMiddleware.php');
         $this->assertStringNotContainsString('myshows', $clearance);
-        $this->assertStringContainsString('if ($this->matchesCategoryPath($path, \'TV\')) {', $clearance);
         $noCache = $this->source('app/Http/Middleware/NoCacheForAuthenticatedUsers.php');
         $this->assertStringNotContainsString('2faVerify', $noCache);
         $this->assertContainsAll(["'2fa.verify'", "'2fa.post'"], $noCache);

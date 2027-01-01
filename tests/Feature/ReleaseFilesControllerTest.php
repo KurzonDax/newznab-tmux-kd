@@ -49,7 +49,7 @@ class ReleaseFilesControllerTest extends TestCase
     {
         $middleware = Route::getRoutes()->getByName('release.files')->gatherMiddleware();
         self::assertContains('auth', $middleware);
-        self::assertContains('isVerified', $middleware);
+        self::assertContains('verified', $middleware);
     }
 
     public function test_missing_release_and_missing_file_return_404(): void
