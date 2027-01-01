@@ -51,8 +51,6 @@ class ReleaseMusicIdentificationFactory extends Factory
             'normalizer_version' => 'normalizer-v1',
             'scorer_version' => 'whole-release-v1',
             'policy_version' => 'shadow-v1',
-            'mirror_replicated_at' => null,
-            'mirror_searched_at' => null,
             'acoustid_looked_up_at' => null,
             'supersedes_id' => null,
             'decided_at' => now(),

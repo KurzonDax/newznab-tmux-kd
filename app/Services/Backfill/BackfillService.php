@@ -275,7 +275,6 @@ final class BackfillService
     {
         $articles = $this->normalizeArticleCount($articles);
         $startTime = now();
-        $this->binaries->logIndexerStart();
 
         $shortGroupName = $this->getShortGroupName($groupArr['name']);
 

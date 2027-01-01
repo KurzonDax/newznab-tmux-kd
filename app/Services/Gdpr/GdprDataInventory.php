@@ -115,7 +115,6 @@ class GdprDataInventory
             'role_history' => ['table' => 'user_role_history', 'user_column' => 'user_id', 'order_by' => 'created_at'],
             'promotion_stats' => ['table' => 'role_promotion_stats', 'user_column' => 'user_id', 'order_by' => 'created_at'],
             'gdpr_requests' => ['user_column' => 'user_id', 'order_by' => 'created_at'],
-            'gdpr_consents' => ['user_column' => 'user_id', 'order_by' => 'created_at'],
             'gdpr_audit_logs' => ['user_column' => 'user_id', 'order_by' => 'created_at'],
         ];
     }

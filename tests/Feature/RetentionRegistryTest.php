@@ -43,8 +43,8 @@ final class RetentionRegistryTest extends TestCase
     public function test_seeded_counts_match_the_dump(): void
     {
         $this->assertCount(29, config('nntmux-retention.owners'));
-        $this->assertCount(114, config('nntmux-retention.core_tables'));
-        $this->assertCount(69, $this->registry()->cascade());
+        $this->assertCount(110, config('nntmux-retention.core_tables'));
+        $this->assertCount(68, $this->registry()->cascade());
     }
 
     private function registry(): RetentionRegistry
