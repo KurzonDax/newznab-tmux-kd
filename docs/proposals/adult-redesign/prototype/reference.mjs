@@ -1,5 +1,5 @@
 // Reference screenshots of the Adult prototype: each state in dark and light at 1600 x 1000, as webp.
-// node adreference.mjs <out-dir>   (AD_URL points at a served copy; needs Google Chrome and cwebp)
+// node reference.mjs <out-dir>   (AD_URL points at a served copy; needs Google Chrome and cwebp)
 import {spawn, execFileSync} from 'node:child_process'; import {mkdtempSync, mkdirSync, writeFileSync, unlinkSync} from 'node:fs'; import {tmpdir} from 'node:os';
 const URL_ = process.env.AD_URL || 'http://127.0.0.1:8766/adult.html', out = (process.argv[2] || '.') + '/reference', PORT = 9384;
 mkdirSync(out, {recursive: true});

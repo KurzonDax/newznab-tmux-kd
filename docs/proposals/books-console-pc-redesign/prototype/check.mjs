@@ -1,6 +1,6 @@
 // Drives headless Chrome over CDP: clicks every control on books.html / console.html / pc.html (one page, three datasets) and reports pass/fail.
 // One check per rule: the TV / Movies / Adult SPEC rules these sections inherit, and the Books / Console / PC decisions of 2026-10-01.
-// node shcheck.mjs            all three pages      PAGE=pc node shcheck.mjs      one page      (V=1 prints progress on stderr)
+// node check.mjs            all three pages      PAGE=pc node check.mjs      one page      (V=1 prints progress on stderr)
 import {spawn} from 'node:child_process';
 import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';

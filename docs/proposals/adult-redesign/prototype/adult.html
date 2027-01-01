@@ -736,18 +736,17 @@ td.num{text-align:right;white-space:nowrap} th.num{text-align:right}
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const ic=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const RES=['4K','1080p','720p','SD'], SRC=['WEB','Blu-ray','DVD','HDTV'];
+const RES=['4K','1080p','720p','SD'];
 // today's adult sub-categories in the site's order (CategoriesTableSeeder + the VR / OnlyFans migrations)
 // VR kept, OnlyFans dropped (his call 2026-09-29)
 const CAT_ORDER=['DVD','WMV','XviD','x264','HD Clips','SD Clips','UHD','VR','Packs','Imageset','SD','WEBDL','Other'];
-const state={rsort:'posted_desc',page:1,per:50,sel:new Set(),res:new Set(),src:new Set(),cat:new Set(),aud:new Set(),comp:false,q:'',dd:null,cart:new Set(),tab:'overview',
+const state={rsort:'posted_desc',page:1,per:50,sel:new Set(),res:new Set(),cat:new Set(),aud:new Set(),comp:false,q:'',dd:null,cart:new Set(),tab:'overview',
   msq:{},drel:null,ssort:{k:'posted',dir:-1}};
 const NOCACHE='?t='+Date.now();
 const store={get(k,d){try{return localStorage.getItem('nntmux.adult.'+k)||d;}catch(e){return d;}},set(k,v){try{localStorage.setItem('nntmux.adult.'+k,v);}catch(e){}}};
 let REL,BYID={},NOW,NOWALL,RX={x:{},summ:{},aud:{}},MEDIA=null,FILES=null,NFO=null,PREDB=null,SIM=null,PV=new Set(),CLIPS=new Set(),CATS=[],AUDS=[];
 
 const resChip=v=>`<span class="res r-${{'4K':'4k','1080p':'1080','720p':'720','SD':'sd'}[v]||'unk'}">${v}</span>`;
-const srcLabel=r=>r.remux?'Remux':r.src;
 const gb=b=>b>=1073741824?(b/1073741824).toFixed(b>=10737418240?1:2)+' GB':b>=1048576?Math.round(b/1048576)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const shortDate=t=>new Date(t*1000).toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'});
 const fullDate=t=>new Date(t*1000).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});
@@ -765,8 +764,8 @@ function matchRel(r){const q=state.q.trim().toLowerCase();
    &&(!state.comp||(state.comp==='imported'?X(r).imported:r.comp>=+state.comp))&&(!state.aud.size||audOf(r).some(a=>state.aud.has(a)))&&(!q||r.name.toLowerCase().includes(q));}
 // a release's audio languages (media info); none known reads Unknown, as Resolution and Source do
 const audOf=r=>RX.aud[r.id]||['Unknown'];
-const OPTS=()=>({cat:CATS.map(v=>[v,v]),res:[...RES,'Unknown'].map(v=>[v,v]),src:[...SRC,'Unknown'].map(v=>[v,v]),aud:AUDS.map(v=>[v,v])});
-const LABELS={cat:['Category','Any category'],res:['Resolution','Any resolution'],src:['Source','Any source'],aud:['Audio','Any audio']};
+const OPTS=()=>({cat:CATS.map(v=>[v,v]),res:[...RES,'Unknown'].map(v=>[v,v]),aud:AUDS.map(v=>[v,v])});
+const LABELS={cat:['Category','Any category'],res:['Resolution','Any resolution'],aud:['Audio','Any audio']};
 const anySet=()=>['cat','res','aud'].some(k=>state[k].size)||state.comp||!!state.q.trim();
 const lab=(k,v,none)=>`<span class="lab"><span class="k">${esc(k)}</span><span class="sep">: </span><span class="v${none?' any':''}">${esc(v)}</span></span>`;
 const SEARCH_NAME={cat:'categories',aud:'audio languages'};
@@ -942,8 +941,6 @@ function release(id){const h0=location.hash;
 }
 </script>
 <script>
-const dur=ms=>{if(!ms)return null;const t=Math.round(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return [h?h+' h':'',m?m+' min':'',(!h&&x)?x+' s':''].filter(Boolean).join(' ');};
-const rate=b=>!b||b<1000?null:b>=1e6?(b/1e6).toLocaleString(undefined,{maximumFractionDigits:2})+' Mb/s':Math.round(b/1000).toLocaleString()+' kb/s';
 const LANGS={en:'English',eng:'English',ko:'Korean',kor:'Korean',ja:'Japanese',jpn:'Japanese',pt:'Portuguese',por:'Portuguese',es:'Spanish',spa:'Spanish',fr:'French',fre:'French',fra:'French',de:'German',ger:'German',deu:'German',it:'Italian',ita:'Italian',nl:'Dutch',sv:'Swedish',da:'Danish',no:'Norwegian',fi:'Finnish',pl:'Polish',ru:'Russian',tr:'Turkish',ar:'Arabic',he:'Hebrew',hi:'Hindi',th:'Thai',vi:'Vietnamese',id:'Indonesian',ms:'Malay',zh:'Chinese',chi:'Chinese',zho:'Chinese',cs:'Czech',hu:'Hungarian',ro:'Romanian',el:'Greek',uk:'Ukrainian'};
 const lang=l=>{if(!l)return null;const [b,reg]=l.split(/[-_]/);const n=LANGS[b.toLowerCase()];return n?(reg?n+' ('+reg.toUpperCase()+')':n):l;};
 const VC={'AVC':'H.264','HEVC':'H.265','AV1':'AV1','MPEG Video':'MPEG-2','MPEG-4 Visual':'MPEG-4 (Xvid/DivX)','VP9':'VP9','xvid':'MPEG-4 (Xvid/DivX)'};
@@ -1092,7 +1089,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.id==='q'&&
 document.addEventListener('focusout',e=>{const m=e.target.closest?.('.msel');if(!m||!state.dd||!e.relatedTarget||m.contains(e.relatedTarget))return;state.dd=null;m.querySelector('.mmenu')?.remove();m.querySelector('[data-ddtoggle]')?.setAttribute('aria-expanded','false');});
 
 Promise.all(['ad/data.json','ad/relx.json','ad/previews.json','ad/clips.json'].map(u=>fetch(u+NOCACHE).then(r=>r.json()))).then(([d,rx,pv,cl])=>{RX=rx;PV=new Set(pv);CLIPS=new Set(cl);
-  REL=d.rel.map(a=>({id:a[0],name:a[1],size:a[2],t:a[3],comp:a[4],grabs:a[5],res:a[6],src:a[7],remux:!!a[8]}));
+  REL=d.rel.map(a=>({id:a[0],name:a[1],size:a[2],t:a[3],comp:a[4],grabs:a[5],res:a[6]}));
   REL.forEach(r=>{BYID[r.id]=r;});
   CLIPCOUNT=REL.filter(r=>X(r).clip).length;
   {const have=new Set(REL.map(catOf));CATS=CAT_ORDER.filter(c=>have.has(c));}

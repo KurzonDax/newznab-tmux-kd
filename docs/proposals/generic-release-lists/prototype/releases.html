@@ -727,7 +727,6 @@ dl.vals dd.mono{font:500 12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;
 .pvthumb .nopic{display:grid;place-items:center;gap:6px;width:200px;height:112px;background:var(--panel2);color:var(--dim);font-size:13px}
 .meta.gline{margin-top:6px}
 .dhead .gline .showlink,.dhead .gline .gameline{margin-top:0;font-size:15px}
-.rt td.cat{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .feed .rchips .orig:empty{display:none}
 </style>
 </head>
@@ -771,7 +770,6 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const ic=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DIR='rl/';
-document.title='NNTmux releases';
 // the header bar of #908: one button per category, in his order, then All. Other and All are the two drop-downs this prototype
 // serves (Other: All Other / Misc / Hashed; All: Browse by group / All Releases); the rest are placeholders
 const NAV=[['Movies'],['TV'],['Audio'],['Books'],['Console'],['PC'],['Adult'],['Other','other'],['All','all']];
@@ -786,7 +784,6 @@ let REL,BYID={},NOW,NOWALL,RX={x:{},summ:{}},ENT={},MEDIA=null,FILES=null,NFO=nu
 function renderNav(){const cur=CTX.kind==='other'?'Other':'All';
   $('#navlinks').innerHTML=NAV.map(([l,k])=>k?`<span class="nd${state.nd===k?' open':''}"><button class="l${l===cur?' on':''}" data-nd="${k}" aria-haspopup="true" aria-expanded="${state.nd===k}"${l===cur?' aria-current="page"':''}>${l}${ic('chev')}</button>${state.nd===k?`<div class="mmenu" role="menu" aria-label="${l}">${NAVMENU[k].map(([t,h,root,app])=>`<a class="mitem${root?' root':''}" role="menuitem" href="${h||'#'}"${app?` data-applink="${app}"`:''}>${t}</a>${root?'<div class="msep" role="separator"></div>':''}`).join('')}</div>`:''}</span>`:`<a class="l" href="#/" data-dummy>${l}</a>`).join('');
   $('#scope').innerHTML=['All',...NAV.slice(0,8).map(n=>n[0])].map(l=>`<option${l===cur?' selected':''}>${l}</option>`).join('');}
-const longDate=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'});
 const gb=b=>b>=1073741824?(b/1073741824).toFixed(b>=10737418240?1:2)+' GB':b>=1048576?Math.round(b/1048576)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const shortDate=t=>new Date(t*1000).toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'});
 const fullDate=t=>new Date(t*1000).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});
@@ -968,8 +965,6 @@ function release(id){const h0=location.hash;
 </script>
 <script>
 const RES=['4K','1080p','720p','SD'];
-const dur=ms=>{if(!ms)return null;const t=Math.round(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return [h?h+' h':'',m?m+' min':'',(!h&&x)?x+' s':''].filter(Boolean).join(' ');};
-const rate=b=>!b||b<1000?null:b>=1e6?(b/1e6).toLocaleString(undefined,{maximumFractionDigits:2})+' Mb/s':Math.round(b/1000).toLocaleString()+' kb/s';
 const LANGS={en:'English',eng:'English',ko:'Korean',kor:'Korean',ja:'Japanese',jpn:'Japanese',pt:'Portuguese',por:'Portuguese',es:'Spanish',spa:'Spanish',fr:'French',fre:'French',fra:'French',de:'German',ger:'German',deu:'German',it:'Italian',ita:'Italian',nl:'Dutch',sv:'Swedish',da:'Danish',no:'Norwegian',fi:'Finnish',pl:'Polish',ru:'Russian',tr:'Turkish',ar:'Arabic',he:'Hebrew',hi:'Hindi',th:'Thai',vi:'Vietnamese',id:'Indonesian',ms:'Malay',zh:'Chinese',chi:'Chinese',zho:'Chinese',cs:'Czech',hu:'Hungarian',ro:'Romanian',el:'Greek',uk:'Ukrainian'};
 const lang=l=>{if(!l)return null;const [b,reg]=l.split(/[-_]/);const n=LANGS[b.toLowerCase()];return n?(reg?n+' ('+reg.toUpperCase()+')':n):l;};
 const VC={'AVC':'H.264','HEVC':'H.265','AV1':'AV1','MPEG Video':'MPEG-2','MPEG-4 Visual':'MPEG-4 (Xvid/DivX)','VP9':'VP9','xvid':'MPEG-4 (Xvid/DivX)'};

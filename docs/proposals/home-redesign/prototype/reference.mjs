@@ -1,5 +1,5 @@
 // Reference screens of the approved home page (Shelves), both themes, 1600 px wide, into <out>/reference/<name>-<theme>.webp
-//   HM_BASE=http://localhost:8769/ node hmreference.mjs <out-dir>      (needs Google Chrome and cwebp)
+//   HM_BASE=http://localhost:8769/ node reference.mjs <out-dir>      (needs Google Chrome and cwebp)
 import {spawn, execFileSync} from 'node:child_process'; import {writeFileSync, mkdirSync, mkdtempSync, unlinkSync} from 'node:fs'; import {tmpdir} from 'node:os';
 const out = process.argv[2] || '.'; mkdirSync(`${out}/reference`, {recursive: true});
 const BASE = process.env.HM_BASE || 'http://localhost:8769/';

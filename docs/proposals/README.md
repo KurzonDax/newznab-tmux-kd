@@ -45,7 +45,7 @@ existing copy, so the classes below already mean something before the first new 
 
 Line numbers in this section are lines of
 [`generic-release-lists/prototype/releases.html`](generic-release-lists/prototype/releases.html), whose stylesheet
-is lines 10 to 732. Other copies carry most of these rules at other line numbers; older ones lack the newest rules and
+is lines 10 to 731. Other copies carry most of these rules at other line numbers; older ones lack the newest rules and
 `home-redesign/prototype/home.html` adds its own.
 
 ### Reserved classes
@@ -80,5 +80,5 @@ The stylesheet defines 263 classes. Many are short and generic, most are styled 
 | `.note` and `.panel` are page-level elements: the dim 14px note line, and the details tab panel with 20px vertical padding | `:67`, `:250` | Pick another name for a new note or panel component. |
 | `.tile` and `.tile .count` belong to the wall tile: `.count` is the badge pinned to the artwork's top-right corner | `:307`, `:312` | A count inside a new kind of tile needs its own class. |
 | `.feed` cell colours are keyed to column position in a six-column table: the 5th cell in ink, the 6th dim (an earlier rule sets the 6th to ink and is overridden) | `:620-621`, earlier rule at `:277` | A feed table with other columns must restate the colours per cell class. |
-| `href="#"` on a placeholder link changes the hash; every page routes on the hash, and the `hashchange` handler closes the open dialog | the handler at `:1059` calls `closeDialog()`; the published links at `:834` and `:865-866` are safe only because the click handler at `:1069` calls `preventDefault` | Call `preventDefault` in the click handler, or leave `href` off. |
+| `href="#"` on a placeholder link changes the hash; every page routes on the hash, and the `hashchange` handler closes the open dialog | the handler at `:1054` calls `closeDialog()`; the published links at `:831` and `:862-863` are safe only because the click handler at `:1064` calls `preventDefault` | Call `preventDefault` in the click handler, or leave `href` off. |
 | The bookmark icon fills only through one selector | `:607` `[data-watch][aria-pressed=true] svg.i.fill{fill:currentColor}` | A filled bookmark needs `data-watch` and `aria-pressed="true"` on its button and both `i` and `fill` on the `svg`; no other rule fills it. |

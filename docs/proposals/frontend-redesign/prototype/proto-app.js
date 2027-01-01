@@ -187,8 +187,7 @@
       if (S.sort==='title') rows.sort((a,b)=>a.name.localeCompare(b.name)); else rows.sort((a,b)=>a.ageH-b.ageH);
       const total=rows.length; const start=(S.page-1)*S.perPage; const slice=rows.slice(start,start+S.perPage);
       const extra = view==='cards' ? `releases · renamed and post-processed only${hidden?` (${hidden} not shown)`:''}` : 'releases';
-      const originBar = '';
-      inner = originBar + pageBar(total,S.perPage,S.page,extra) + (view==='cards'?cards(slice):table(slice,{thumbs:S.thumbs})) + bulkBar() + pageBar(total,S.perPage,S.page,extra);
+      inner = pageBar(total,S.perPage,S.page,extra) + (view==='cards'?cards(slice):table(slice,{thumbs:S.thumbs})) + bulkBar() + pageBar(total,S.perPage,S.page,extra);
     } else {
       const list = filteredEntities(root); const total=list.length; const start=(S.page-1)*S.perPage; const slice=list.slice(start,start+S.perPage);
       const letters = `<div class="letters">${['#',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l=>`<a href="#" data-act="letter" data-l="${l}" class="${S.letter===l?'on':''}">${l}</a>`).join('')}<span class="small muted" style="margin-left:auto">Jump by initial · sorts by title</span></div>`;
@@ -371,7 +370,6 @@
       case 'toast': toast(el.dataset.msg, {kind:'info', icon:'<i class="fas fa-circle-info" style="color:var(--p600)"></i>'}); break;
       case 'toast-link': toast(el.dataset.msg, {kind:'info', icon:'<i class="fas fa-circle-info" style="color:var(--p600)"></i>'}); S.sort='rating'; S.page=1; go(el.getAttribute('href')); break;
       case 'view': S.view[S.route.root||'all'] = el.dataset.v; S.page=1; S.open=-1; render(); break;
-      case 'noop': break;
       case 'size': S.size = el.dataset.s; S.open=-1; render(); break;
       case 'thumbs': S.thumbs=!S.thumbs; render(); break;
       case 'perpage': S.perPage=+el.dataset.n; S.page=1; S.open=-1; render(); break;
@@ -425,7 +423,6 @@
   S.watch['tv:'+ENT.tv.findIndex(e=>e.title==='The Bear')] = ['UHD','HD'];
   S.watch['movies:'+ENT.movies.findIndex(e=>e.title==='Blade Runner 2049')] = ['UHD'];
   S.basket.add(ENT.movies[0].releases[0].guid);
-  try { const dark = matchMedia('(prefers-color-scheme: dark)').matches; S.theme = null; } catch(e){}
   S.route = parse(); S.q = S.route.params.q && S.route.page!=='search' ? S.route.params.q : '';
   render();
 })();

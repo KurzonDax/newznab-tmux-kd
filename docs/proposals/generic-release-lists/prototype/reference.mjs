@@ -1,5 +1,5 @@
 // Reference screenshots of the generic release lists prototype: each key screen in dark and light at 1600 x 1000, as webp.
-// node rlreference.mjs <out-dir>   (writes <out-dir>/reference/; SH_BASE points at a served copy; needs Google Chrome and cwebp)
+// node reference.mjs <out-dir>   (writes <out-dir>/reference/; SH_BASE points at a served copy; needs Google Chrome and cwebp)
 import {spawn, execFileSync} from 'node:child_process'; import {mkdtempSync, mkdirSync, writeFileSync, unlinkSync} from 'node:fs'; import {tmpdir} from 'node:os';
 const BASE = process.env.SH_BASE || 'http://localhost:8766/', out = (process.argv[2] || '.') + '/reference', PORT = 9386;
 mkdirSync(out, {recursive: true});

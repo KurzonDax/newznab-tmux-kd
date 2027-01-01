@@ -1,6 +1,6 @@
 // Drives headless Chrome over CDP: clicks every control on adult.html and reports pass/fail.
 // One check per rule: the TV / Movies SPEC rules Adult inherits, and Randall's Adult decisions (ADULT-DESIGN-RECORD.md).
-// node adcheck.mjs   (V=1 prints progress on stderr)
+// node check.mjs   (V=1 prints progress on stderr)
 import {spawn} from 'node:child_process';
 import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -218,7 +218,6 @@ const before = await count();
 await js(`state.cart.add(${firstId});state.sel.add(${firstId});rerender()`); await sleep(150);
 await js(`document.querySelector('.feed tbody [data-del="${firstId}"]').click()`); await sleep(150); await js(`document.querySelector('[data-delconfirm]').click()`); await sleep(250);
 ok('delete: confirmed, the row goes and the count drops by one', await js(`!document.querySelector('.feed tbody [data-row="${firstId}"]')&&document.querySelectorAll('.feed tbody tr').length===49`) && await count() === before - 1);
-ok('delete: no row is pulled up from the next page', await js(`document.querySelectorAll('.feed tbody tr').length===49`));
 ok('delete: it leaves the cart and the selection', await js(`!state.cart.has(${firstId})&&!state.sel.has(${firstId})&&document.querySelector('#cartn').textContent===String(state.cart.size)`));
 ok('delete: a long name in the toast stays inside the window', await js(`(()=>{toast('Deleted '+'x'.repeat(240));const r=document.querySelector('#toast').getBoundingClientRect();toast('Deleted '+BYID[${firstId}].name);return r.left>=0&&r.right<=innerWidth;})()`));
 ok('delete: the toast names the deleted release', await js(`document.querySelector('#toast').textContent==='Deleted '+${JSON.stringify(firstName)}`));
@@ -231,7 +230,7 @@ await go('#/release/' + firstId); await sleep(500);
 ok('delete: its details page is gone', await js(`/not in the prototype/.test(document.querySelector('#app').textContent)`));
 const simHost = await js(`(()=>{for(const k in SIM){if((SIM[k]||[]).filter(i=>BYID[i]&&!GONE.has(+i)).length>=2&&BYID[k]&&!GONE.has(+k))return +k;}return 0;})()`);
 await go('#/release/' + simHost); await sleep(500);
-const simN = await js(`document.querySelectorAll('.tv-similar-releases tbody tr, .rt tbody tr').length`);
+const simN = await js(`document.querySelectorAll('.rt tbody tr').length`);
 ok('delete: the Similar releases table has the trashcan right of Cart', await js(`(()=>{const a=document.querySelector('.rt tbody .iconacts');if(!a)return false;const c=a.querySelector('[data-cart]').getBoundingClientRect(),x=a.querySelector('[data-del]')?.getBoundingClientRect();return !!x&&Math.abs(x.top-c.top)<1&&x.left>c.right;})()`));
 await js(`document.querySelector('.rt tbody [data-del]').click()`); await sleep(150); await js(`document.querySelector('[data-delconfirm]').click()`); await sleep(300);
 ok('delete: from Similar releases, the row goes from that table and you stay on the page', await js(`document.querySelectorAll('.rt tbody tr').length`) === simN - 1 && await js(`location.hash`) === '#/release/' + simHost);
@@ -263,7 +262,7 @@ ok('wall: buttons Download, Copy link, Cart, admin Delete in one line', await js
 ok('wall: size as the list writes it, date says Posted while sorting by Posted', await js(`${CARDS}.every(c=>{const r=BYID[c.dataset.row];return c.querySelector('.sz').textContent===gb(r.size)&&/^Posted /.test(c.querySelector('.dt').textContent);})`));
 ok('wall: newest posted first', await js(`(()=>{const t=${CARDS}.map(c=>BYID[c.dataset.row].t);return t.every((v,i)=>!i||t[i-1]>=v);})()`));
 ok('wall: no card content spills out of its card', await js(`${CARDS}.every(c=>c.scrollWidth<=c.clientWidth+1)`));
-{ const clipCard = await js(`${CARDS}.find(c=>c.querySelector('.cliptag'))?.dataset.row`), picCard = await js(`${CARDS}.find(c=>!X(BYID[c.dataset.row]).clip)?.dataset.row`);
+{ const clipCard = await js(`${CARDS}.find(c=>c.querySelector('.cliptag'))?.dataset.row`);
   if (clipCard) { await js(`document.querySelector('[data-row="${clipCard}"] .thumb').click()`); await sleep(250);
     ok('wall: clicking a clip thumbnail opens the clip dialog and stays on the wall', await js(`document.querySelector('#modal [role=dialog]')?.getAttribute('aria-label')==='Video clip'&&location.hash==='#/previews'`)); await key('Escape'); await sleep(150);
     ok('wall: closing it returns focus to the thumbnail', await js(`document.activeElement===document.querySelector('[data-row="${clipCard}"] .thumb')`)); }
@@ -273,7 +272,7 @@ ok('wall: no card content spills out of its card', await js(`${CARDS}.every(c=>c
   if (pc) { await js(`document.querySelector('[data-row="${pc}"] .thumb').click()`); await sleep(250);
     ok('wall: clicking a thumbnail without a clip opens its picture', await js(`/image$/.test(document.querySelector('#modal [role=dialog]')?.getAttribute('aria-label')||'')`)); await key('Escape'); await sleep(150); }
   else ok('wall: a no-clip card (Imageset)', false, 'none');
-  void picCard; }
+  }
 ok('wall: a filter keeps you on the wall, page 1', await js(`location.hash==='#/previews'`));
 await js(`document.querySelector('.filters .seg a[href="#/"]').click()`); await sleep(300);
 ok('switch: the list keeps the Category filter set on the wall', await js(`state.cat.has('Imageset')&&!!document.querySelector('.feed')&&document.querySelector('[data-msel=cat]').classList.contains('set')`));
