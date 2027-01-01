@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test, { mock } from 'node:test';
-import { tvImageDialog } from '../../resources/js/alpine/components/tv-dialogs-component.js';
 import { tvReleases } from '../../resources/js/alpine/components/tv-releases-component.js';
+import { imageDialog } from './fakes.js';
 
 // The Adult releases list (issue #887): the checks of docs/proposals/adult-redesign/prototype/check.mjs that live in the
 // browser — the name search, the picture's click, the Preview chip's video dialog and the table's cell colours.
@@ -92,17 +92,6 @@ test('the clear button and Escape empty the name search, keep focus in the field
     await component.clearNameSearch();
     assert.equal(requests.length, 1);
 });
-
-function imageDialog() {
-    const listeners = {};
-    const element = tag => ({ tag, children: [], append(...nodes) { this.children.push(...nodes); } });
-    globalThis.document = { addEventListener: (name, handler) => { listeners[name] = handler; }, removeEventListener() {}, createElement: element };
-    const dialog = tvImageDialog();
-    dialog.$refs = { player: { replaceChildren() {}, querySelector: () => null }, image: {} };
-    dialog.$nextTick = callback => callback();
-    dialog.init();
-    return { dialog, click: listeners.click };
-}
 
 function row(kind) {
     const chip = {

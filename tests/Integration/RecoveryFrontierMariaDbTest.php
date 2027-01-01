@@ -17,6 +17,7 @@ use App\Services\ObfuscationRecovery\RecoveryWork;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\ForksConcurrentWorkers;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ObfuscationRecovery\ChecksRetainedFrontierRebuild;
 use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
@@ -25,6 +26,7 @@ use Tests\TestCase;
 final class RecoveryFrontierMariaDbTest extends TestCase
 {
     use ChecksRetainedFrontierRebuild;
+    use ForksConcurrentWorkers;
     use IsolatedSqliteDatabase;
 
     private string $prefix;
@@ -71,7 +73,7 @@ final class RecoveryFrontierMariaDbTest extends TestCase
         $this->candidate(39000, 39001);
         $this->candidate(39002, 39003);
         $this->fragmentedHistory();
-        $this->concurrently(static function (): string {
+        $this->concurrently('frontier_fixture', 6, static function (): string {
             (new RecoveryFrontierRebuild)->step();
 
             return 'planned';
@@ -80,7 +82,7 @@ final class RecoveryFrontierMariaDbTest extends TestCase
         $this->assertSame(2, DB::table('obfuscation_recovery_frontier_targets')->count());
         $claim = app(RecoveryWork::class)->claim(RecoveryStage::Download);
         $this->assertNotNull($claim);
-        $results = $this->concurrently(static function () use ($claim): string {
+        $results = $this->concurrently('frontier_fixture', 6, static function () use ($claim): string {
             $slots = app(RecoverySlots::class);
             $slot = $slots->acquire(RecoveryConfig::fromSettings());
             if ($slot === null) {
@@ -111,7 +113,7 @@ final class RecoveryFrontierMariaDbTest extends TestCase
             for ($i = 0; $i < 6; $i++) {
                 $work->enqueueForBundle(RecoveryStage::Download, (int) $bundle->id, 1, 'index', ['message_id' => 'completed-'.$round.'-'.$i.'@fixture']);
             }
-            $this->concurrently(static function (): string {
+            $this->concurrently('frontier_fixture', 6, static function (): string {
                 (new RecoveryFrontierRebuild)->step();
                 $work = app(RecoveryWork::class);
                 $claim = $work->claim(RecoveryStage::Download);
@@ -138,7 +140,7 @@ final class RecoveryFrontierMariaDbTest extends TestCase
         DB::table('obfuscation_recovery_work')->where('id', $claim->id)->update([
             ...$prior->columns('claim_owner_'), 'claim_expires_at' => now()->subHour(),
         ]);
-        $results = $this->concurrently(static fn (): string => (string) app(RecoveryWork::class)->reclaimExpired());
+        $results = $this->concurrently('frontier_fixture', 6, static fn (): string => (string) app(RecoveryWork::class)->reclaimExpired());
         $this->assertSame(1, array_sum(array_map(intval(...), $results)));
         $this->assertSame(131072, app(RecoveryBudget::class)->spent('old-worker', 'construction'));
         $this->assertSame('worker_lost', DB::table('obfuscation_recovery_attempts')->value('outcome'));
@@ -153,7 +155,7 @@ final class RecoveryFrontierMariaDbTest extends TestCase
         $this->window(20001, 40000);
         $bundle = $this->candidate(39000, 39001);
         $this->seedInheritedHistory($bundle, 20001, 'r3_pending');
-        $results = $this->concurrently(static function (): string {
+        $results = $this->concurrently('frontier_fixture', 6, static function (): string {
             if (getmypid() % 2 === 0) {
                 (new RecoveryFrontierRebuild)->step();
             }
@@ -172,44 +174,5 @@ final class RecoveryFrontierMariaDbTest extends TestCase
         $this->assertSame(2, DB::table('obfuscation_recovery_frontier_requests')->where('outcome', 'superseded')->count());
         $this->assertSame(1, DB::table('obfuscation_recovery_frontier_requests')->whereNotNull('superseded_by')->distinct()->count('superseded_by'));
         $this->assertSame(0, DB::table('obfuscation_recovery_attempts')->count());
-    }
-
-    /** @return list<string> */
-    private function concurrently(\Closure $operation): array
-    {
-        $this->assertTrue(function_exists('pcntl_fork'));
-        $directory = $this->makeTempDirectory('frontier-race');
-        DB::disconnect('frontier_fixture');
-        $children = [];
-        for ($worker = 0; $worker < 6; $worker++) {
-            $pid = pcntl_fork();
-            $this->assertGreaterThanOrEqual(0, $pid);
-            if ($pid === 0) {
-                DB::purge('frontier_fixture');
-                try {
-                    file_put_contents($directory.'/'.$worker, $operation());
-                    exit(0);
-                } catch (\Throwable $error) {
-                    file_put_contents($directory.'/'.$worker, $error->getMessage());
-                    exit(1);
-                }
-            }
-            $children[] = $pid;
-        }
-        $results = [];
-        $statuses = [];
-        foreach ($children as $worker => $pid) {
-            pcntl_waitpid($pid, $status);
-            $result = (string) file_get_contents($directory.'/'.$worker);
-            $statuses[] = $status;
-            $results[] = $result;
-        }
-        DB::purge('frontier_fixture');
-        foreach ($statuses as $worker => $status) {
-            $this->assertTrue(pcntl_wifexited($status));
-            $this->assertSame(0, pcntl_wexitstatus($status), $results[$worker]);
-        }
-
-        return $results;
     }
 }

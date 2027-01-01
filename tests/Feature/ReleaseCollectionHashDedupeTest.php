@@ -18,41 +18,24 @@ use App\Support\Data\DuplicateAbsorbResult;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Tests\Support\CreatesReleaseFormationFixture;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class ReleaseCollectionHashDedupeTest extends TestCase
 {
+    use CreatesReleaseFormationFixture;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
-        DB::purge();
-        DB::reconnect();
-        $this->registerSqliteFunction('UNIX_TIMESTAMP', static fn (?string $value): int => strtotime((string) $value));
-        // SQLite calls `X REGEXP Y` as regexp(Y, X), and MySQL's REGEXP takes an
-        // undelimited, case-insensitive pattern — which is the shape the
-        // *_regexes tables store in `group_regex`.
-        $this->registerSqliteFunction(
-            'REGEXP',
-            static function (?string $pattern, ?string $subject): int {
-                if ($pattern === null || $pattern === '' || $subject === null) {
-                    return 0;
-                }
-                set_error_handler(static fn (): true => true);
-                $ok = @preg_match('/'.str_replace('/', '\\/', $pattern).'/i', $subject);
-                restore_error_handler();
-
-                return $ok === 1 ? 1 : 0;
-            },
-            2
-        );
+        $this->bootReleaseFormationDatabase();
 
         Search::shouldReceive('updateRelease')->zeroOrMoreTimes();
 
         $this->createTables();
-        $this->seedSettings();
+        $this->seedReleaseFormationSettings();
     }
 
     public function test_release_created_from_collection_persists_collectionhash(): void
@@ -523,21 +506,6 @@ class ReleaseCollectionHashDedupeTest extends TestCase
             'partnumber' => 1,
             'size' => 10,
         ]);
-    }
-
-    private function seedSettings(): void
-    {
-        $settings = [
-            'partretentionhours' => '1',
-            'nzbsplitlevel' => '1',
-            'check_passworded_rars' => '0',
-            'categorizeforeign' => '1',
-            'catwebdl' => '1',
-        ];
-
-        foreach ($settings as $name => $value) {
-            DB::table('settings')->insert(['name' => $name, 'value' => $value]);
-        }
     }
 
     private function createTables(): void

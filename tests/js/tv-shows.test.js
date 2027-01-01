@@ -4,16 +4,7 @@ import test from 'node:test';
 import { checkboxMenu } from '../../resources/js/alpine/components/checkbox-menu-component.js';
 import { hasFilters, tvShows } from '../../resources/js/alpine/components/tv-shows-component.js';
 import { resultItems, tvSearch } from '../../resources/js/alpine/components/tv-search-component.js';
-
-function attributes(initial = {}) {
-    const values = { ...initial };
-    return {
-        values,
-        getAttribute: name => values[name] ?? null,
-        setAttribute(name, value) { values[name] = String(value); },
-        removeAttribute(name) { delete values[name]; },
-    };
-}
+import { attributes } from './fakes.js';
 
 function browser(href) {
     const requests = [], history = [], toasts = [];

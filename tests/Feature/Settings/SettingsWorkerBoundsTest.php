@@ -6,9 +6,6 @@ namespace Tests\Feature\Settings;
 
 use App\Services\Tmux\TmuxTaskRunner;
 use App\Support\Settings\SettingsRegistry;
-use Database\Seeders\SettingsTableSeeder;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\IsolatedSqliteDatabase;
@@ -56,16 +53,7 @@ final class SettingsWorkerBoundsTest extends TestCase
     {
         parent::setUp();
         $this->bootIsolatedDatabase();
-
-        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
-
-        Cache::flush();
-
-        $this->createSettingsHubSchema();
-        (new SettingsTableSeeder)->run();
-        Cache::flush();
-
-        $this->resetGlobalComposerState();
+        $this->bootSeededSettingsHub();
     }
 
     protected function tearDown(): void
@@ -189,8 +177,7 @@ final class SettingsWorkerBoundsTest extends TestCase
         $values = [];
 
         foreach ($settingCard->settings as $definition) {
-            $stored = DB::table('settings')->where('name', $definition->key)->value('value');
-            $values[$definition->key] = $stored === null ? null : (string) $stored;
+            $values[$definition->key] = $this->storedSettingValue($definition->key);
         }
 
         return $values;

@@ -92,15 +92,6 @@ class ConsoleServiceDlcParsingTest extends TestCase
         $this->assertSame('Halo 3', $result['title']);
     }
 
-    public function test_title_with_hyphen_is_parsed_correctly(): void
-    {
-        $result = $this->service->parseTitle('Halo.3.X360-PROPER');
-
-        $this->assertIsArray($result);
-        $this->assertSame('Halo 3', $result['title']);
-        $this->assertSame('X360', $result['platform']);
-    }
-
     public function test_simple_game_title_extracts_title_and_platform(): void
     {
         $result = $this->service->parseTitle('Gears.of.War.4.X360-REPACK');

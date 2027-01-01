@@ -6,9 +6,8 @@ namespace Tests\Feature;
 
 use App\Services\AudioProcessing\AudioProcessingConfiguration;
 use App\Support\Settings\SettingsRegistry;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 /**
@@ -41,10 +40,7 @@ class AudioProcessingSettingsTest extends TestCase
         DB::purge();
         DB::reconnect();
 
-        Schema::create('settings', function (Blueprint $table): void {
-            $table->string('name')->primary();
-            $table->text('value')->nullable();
-        });
+        ProductionTables::fromAuthority()->create('settings');
     }
 
     public function test_the_migration_adds_every_setting_and_retires_the_old_one(): void

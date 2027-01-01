@@ -8,6 +8,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\CountingBackupCatalog;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class BackupListCommandTest extends TestCase
@@ -80,20 +81,7 @@ class BackupListCommandTest extends TestCase
             $table->string('name', 25)->primary();
             $table->text('value')->nullable();
         });
-        Schema::create('database_backups', function (Blueprint $table): void {
-            $table->id();
-            $table->string('set_id');
-            $table->text('path')->nullable();
-            $table->unsignedBigInteger('bytes')->nullable();
-            $table->string('sha256', 64)->nullable();
-            $table->timestamp('started_at')->nullable();
-            $table->timestamp('finished_at')->nullable();
-            $table->string('status', 20);
-            $table->string('offsite_status', 20)->nullable();
-            $table->timestamp('offsite_at')->nullable();
-            $table->text('error')->nullable();
-            $table->timestamps();
-        });
+        ProductionTables::fromAuthority()->create('database_backups');
         DB::table('settings')->insert([
             ['name' => 'categorizeforeign', 'value' => '0'],
             ['name' => 'catwebdl', 'value' => '0'],

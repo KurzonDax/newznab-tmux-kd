@@ -18,19 +18,8 @@ class VideoClipEncoderTest extends TestCase
     {
         parent::setUp();
 
-        $this->tmpPath = sys_get_temp_dir().'/nntmux-clip-'.uniqid('', true).'/';
-        mkdir($this->tmpPath, 0777, true);
+        $this->tmpPath = $this->makeTempDirectory('nntmux-clip', 0777).'/';
         file_put_contents($this->tmpPath.'source.bin', 'source video head');
-    }
-
-    protected function tearDown(): void
-    {
-        foreach (glob($this->tmpPath.'*') ?: [] as $file) {
-            @unlink($file);
-        }
-        @rmdir($this->tmpPath);
-
-        parent::tearDown();
     }
 
     public function test_h264_with_aac_is_transcoded_to_a_capped_720p_faststart_mp4(): void

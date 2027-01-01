@@ -10,16 +10,18 @@ use App\Models\ReleaseMusicIdentification;
 use App\Services\AudioProcessing\AudioRouting;
 use App\Services\MusicIdentity\Enums\IdentificationStatus;
 use App\Services\MusicIdentity\MusicIdentityCandidateQuery;
-use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\LoadsMigrationFiles;
 use Tests\TestCase;
 
 final class MusicIdentityCandidateQueryTest extends TestCase
 {
+    use LoadsMigrationFiles;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -286,16 +288,5 @@ final class MusicIdentityCandidateQueryTest extends TestCase
             'lease_token' => $leased ? 'active-worker' : null,
             'lease_expires_at' => $leased ? now()->addMinute() : null,
         ]);
-    }
-
-    private function migration(string $pattern): Migration
-    {
-        $paths = glob(database_path('migrations/'.$pattern)) ?: [];
-        $this->assertCount(1, $paths);
-
-        /** @var Migration $migration */
-        $migration = require $paths[0];
-
-        return $migration;
     }
 }

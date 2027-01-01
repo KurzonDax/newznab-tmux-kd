@@ -96,12 +96,6 @@ class ImageryDiskSkipLedgerTest extends TestCase
         });
     }
 
-    protected function tearDown(): void
-    {
-        Mockery::close();
-        parent::tearDown();
-    }
-
     public function test_a_disk_skip_settles_the_release_and_records_the_ledger_row(): void
     {
         DB::table('releases')->insert(['id' => 1, 'guid' => 'guid-1', 'categories_id' => 6010, 'haspreview' => -1]);

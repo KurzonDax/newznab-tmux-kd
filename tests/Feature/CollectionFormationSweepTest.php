@@ -41,7 +41,6 @@ class CollectionFormationSweepTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->travelBack();
         $this->tearDownIsolatedDatabase();
         parent::tearDown();
     }

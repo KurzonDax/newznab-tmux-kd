@@ -50,12 +50,6 @@ final class ProviderGatewayTest extends TestCase
         ]]);
     }
 
-    protected function tearDown(): void
-    {
-        Carbon::setTestNow();
-        parent::tearDown();
-    }
-
     #[Test]
     public function consecutive_requests_are_spaced_by_the_minimum_interval_and_a_cache_hit_waits_nothing(): void
     {

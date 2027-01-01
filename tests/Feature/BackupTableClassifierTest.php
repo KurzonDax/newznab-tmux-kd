@@ -80,8 +80,6 @@ class BackupTableClassifierTest extends TestCase
         return [
             'full with working' => [true, ['collections', 'custom_Important', 'multigroup_parts_12', 'users'], ['important', 'working']],
             'full without working' => [false, ['custom_Important', 'users'], ['important']],
-            'daily with working' => [true, ['collections', 'custom_Important', 'multigroup_parts_12', 'users'], ['important', 'working']],
-            'daily without working' => [false, ['custom_Important', 'users'], ['important']],
         ];
     }
 

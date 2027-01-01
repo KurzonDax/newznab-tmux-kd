@@ -5,20 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\MusicIdentity;
 
 use App\Facades\Search;
-use App\Models\ReleaseAudioEvidence;
 use App\Services\AudioProcessing\AudioGenres;
 use App\Services\MusicIdentity\DTO\AcceptedMusicText;
-use App\Services\MusicIdentity\DTO\AudioEvidenceSet;
-use App\Services\MusicIdentity\DTO\CandidateIdentity;
-use App\Services\MusicIdentity\DTO\DecisionReason;
-use App\Services\MusicIdentity\DTO\IdentificationDecision;
 use App\Services\MusicIdentity\Enums\AcceptedIdentityScope;
-use App\Services\MusicIdentity\Enums\IdentificationBand;
 use App\Services\MusicIdentity\Enums\IdentificationStatus;
-use App\Services\MusicIdentity\MusicIdentityRetryPolicy;
-use App\Services\MusicIdentity\Persistence\IdentificationDecisionStore;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\PersistsAcceptedAlbumDecisions;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
@@ -29,6 +22,8 @@ use Tests\TestCase;
  */
 final class AcceptedAlbumGenresTest extends TestCase
 {
+    use PersistsAcceptedAlbumDecisions;
+
     private const string GROUP = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
     private const string OTHER_GROUP = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -213,42 +208,11 @@ final class AcceptedAlbumGenresTest extends TestCase
     /** @param list<array{name: string, count: int}>|null $genres */
     private function decide(int $releaseId, IdentificationStatus $status, ?string $groupId, ?array $genres): void
     {
-        $revision = $this->revisions[$releaseId] = ($this->revisions[$releaseId] ?? 0) + 1;
-        $evidence = ReleaseAudioEvidence::query()->create([
-            'releases_id' => $releaseId, 'revision' => $revision, 'evidence_hash' => hash('sha256', $releaseId.':'.$revision),
-            'schema_version' => 1, 'provenance' => 'captured', 'release_snapshot' => [], 'archive_manifest_complete' => true,
-            'nzb_manifest' => [], 'archive_manifest' => [], 'sidecar_manifest' => [], 'captured_at' => now(),
-        ]);
-        $album = in_array($status, [IdentificationStatus::AcceptedReleaseGroup, IdentificationStatus::AcceptedEdition], true);
         $edition = $status === IdentificationStatus::AcceptedEdition;
-        $retryable = $status === IdentificationStatus::RetryableError;
-
-        (new IdentificationDecisionStore)->persist(
-            releaseId: $releaseId,
-            evidence: new AudioEvidenceSet((int) $evidence->id, (string) $evidence->evidence_hash, null, null, null, null, []),
-            decision: new IdentificationDecision(
-                status: $status,
-                score: $retryable ? 0 : 97,
-                band: $retryable ? IdentificationBand::Unresolved : IdentificationBand::Verified,
-                acceptedIdentity: match (true) {
-                    $album => new CandidateIdentity(releaseId: $edition ? self::EDITION : null, releaseGroupId: $groupId),
-                    $status === IdentificationStatus::AcceptedRecording => new CandidateIdentity(recordingId: '22222222-2222-4222-8222-000000000001'),
-                    default => null,
-                },
-                reasons: [new DecisionReason('fixture', 'fixture')],
-                candidates: [],
-                runnerUpMargin: null,
-                algorithmVersion: 'music-identity-v3',
-                resolverVersion: 'resolver-v1',
-                normalizerVersion: 'normalizer-v1',
-                scorerVersion: 'whole-release-v1',
-                policyVersion: 'shadow-v1',
-                operationalError: $retryable ? 'mirror unavailable' : null,
-                acceptedText: $album ? new AcceptedMusicText($edition ? AcceptedIdentityScope::Edition : AcceptedIdentityScope::ReleaseGroup, 'Example Album', artistCredit: 'Example Artist') : null,
-                releaseGroupGenres: $genres,
-            ),
-            nextAttemptAt: $retryable ? (new MusicIdentityRetryPolicy)->nextAttemptAt(0) : null,
-        );
+        $album = $edition || $status === IdentificationStatus::AcceptedReleaseGroup;
+        $this->persistAcceptedAlbumDecision($releaseId, $status, self::EDITION, $groupId, '22222222-2222-4222-8222-000000000001',
+            $album ? new AcceptedMusicText($edition ? AcceptedIdentityScope::Edition : AcceptedIdentityScope::ReleaseGroup, 'Example Album', artistCredit: 'Example Artist') : null,
+            $genres);
     }
 
     /** @return list<string> */

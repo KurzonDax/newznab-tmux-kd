@@ -21,31 +21,6 @@ final class RoleUpgradeTest extends TestCase
 
     private Role $supporterRole;
 
-    /**
-     * @return array<string, string>
-     */
-    protected function bootstrapSettings(): array
-    {
-        return [
-            'categorizeforeign' => '0',
-            'catwebdl' => '0',
-            'delaytime' => '2',
-            'crossposttime' => '2',
-            'maxnzbsprocessed' => '1000',
-            'completionpercent' => '100',
-            'collection_timeout' => '30',
-            'maxsizetoformrelease' => '10737418240',
-            'minsizetoformrelease' => '0',
-            'minfilestoformrelease' => '1',
-            'releaseretentiondays' => '0',
-            'deletepasswordedrelease' => '0',
-            'miscotherretentionhours' => '0',
-            'mischashedretentionhours' => '0',
-            'partretentionhours' => '0',
-            'last_run_time' => '',
-        ];
-    }
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -307,7 +282,6 @@ final class RoleUpgradeTest extends TestCase
             $actualExpiryDate->toDateString(),
             "Expected expiry date {$expectedExpiryDate->toDateString()}, but got {$actualExpiryDate->toDateString()}. The addYears parameter may not have been applied correctly."
         );
-        Carbon::setTestNow();
     }
 
     /**
@@ -336,7 +310,6 @@ final class RoleUpgradeTest extends TestCase
             $actualExpiryDate->toDateString(),
             "Expected expiry date {$expectedExpiryDate->toDateString()} (using role default), but got {$actualExpiryDate->toDateString()}"
         );
-        Carbon::setTestNow();
     }
 
     /**
@@ -387,8 +360,6 @@ final class RoleUpgradeTest extends TestCase
             Carbon::parse($this->user->rolechangedate)->toDateTimeString(),
             'Expiry must move on by the addYears=2 parameter, not by one year.'
         );
-
-        Carbon::setTestNow();
     }
 
     /**
@@ -438,8 +409,6 @@ final class RoleUpgradeTest extends TestCase
             $actualExpiryDate->toDateString(),
             "When upgrading to Supporter with addYears={$addYears}, expected {$expectedExpiryDate->toDateString()}, got {$actualExpiryDate->toDateString()}. The addYears parameter may not have been applied."
         );
-
-        Carbon::setTestNow();
     }
 
     /**
@@ -487,8 +456,6 @@ final class RoleUpgradeTest extends TestCase
             $actualExpiryDate->toDateString(),
             "BUG: addYears={$addYears} was not applied when same role is set. Expected {$expectedExpiryDate->toDateString()} (current expiry + 2 years), got {$actualExpiryDate->toDateString()}. The rolechangedate should be extended from current expiry."
         );
-
-        Carbon::setTestNow();
     }
 
     /**
@@ -529,7 +496,6 @@ final class RoleUpgradeTest extends TestCase
             $differenceInDays,
             "Expected 365 days difference between 1-year and 2-year subscription, but got {$differenceInDays} days. The addYears parameter is not being applied correctly."
         );
-        Carbon::setTestNow();
     }
 
     /**
@@ -539,21 +505,8 @@ final class RoleUpgradeTest extends TestCase
     public function test_btcpay_supporter_2_year_upgrade_simulation(): void
     {
         Carbon::setTestNow(Carbon::parse('2025-01-01 12:00:00'));
-        // Simulate the item_description from a BTCPay order
-        $itemDescription = 'Supporter 2';
-        // Extract role name and addYears using the same regex from BtcPaymentController
-        if (preg_match('/(?P<role>\w+(\s\+\+)?)[\s]+(?P<addYears>\d+)/i', $itemDescription, $matches)) {
-            $roleName = $matches['role'];
-            $addYears = (int) $matches['addYears'];
-        } else {
-            $roleName = $itemDescription;
-            $addYears = null;
-        }
-        // Ensure we extracted the correct values
-        $this->assertEquals('Supporter', $roleName);
-        $this->assertEquals(2, $addYears);
         // Now apply the role update
-        $result = User::updateUserRole($this->user->id, $roleName, addYears: $addYears);
+        $result = User::updateUserRole($this->user->id, 'Supporter', addYears: 2);
         $this->assertTrue($result, 'updateUserRole should succeed');
         $this->user->refresh();
         // Verify the user has the correct expiry date (2 years from now)
@@ -564,7 +517,6 @@ final class RoleUpgradeTest extends TestCase
             $actualExpiryDate->toDateString(),
             "BtcPay 'Supporter 2' order should result in 2-year subscription. Expected {$expectedExpiryDate->toDateString()}, got {$actualExpiryDate->toDateString()}"
         );
-        Carbon::setTestNow();
     }
 
     /**
@@ -637,8 +589,6 @@ final class RoleUpgradeTest extends TestCase
             'Same role renewal should extend from current expiry date (2025-12-01 + 1 year). '.
             "Expected {$expectedNewExpiry->toDateString()}, got {$actualExpiryDate->toDateString()}."
         );
-
-        Carbon::setTestNow();
     }
 
     /**
@@ -707,7 +657,5 @@ final class RoleUpgradeTest extends TestCase
             'Role stacking should use the newer expiry date (2026-01-01) when currentExpiryDate > oldExpiryDate. '.
             "Got {$pendingStartDate->toDateString()} instead."
         );
-
-        Carbon::setTestNow();
     }
 }

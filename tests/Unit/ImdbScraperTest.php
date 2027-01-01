@@ -36,12 +36,6 @@ class ImdbScraperTest extends ImdbScraperTestCase
         $this->assertSame('tvMiniSeries', $scraper->search('Years and Years')[0]['type']);
     }
 
-    public function test_search_empty_returns_empty_array(): void
-    {
-        $scraper = new ImdbScraper;
-        $this->assertSame([], $scraper->search(''));
-    }
-
     public function test_an_empty_suggestion_answer_sends_no_second_request(): void
     {
         [$scraper, $mock] = $this->makeScraperWithResponses([

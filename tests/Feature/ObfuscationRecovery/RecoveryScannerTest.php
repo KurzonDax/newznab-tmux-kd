@@ -14,11 +14,15 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ObfuscationRecovery\CreatesRecoveryCbpSchema;
+use Tests\Support\ObfuscationRecovery\RunsRecoveryBaselineMigrations;
 use Tests\TestCase;
 
 final class RecoveryScannerTest extends TestCase
 {
+    use CreatesRecoveryCbpSchema;
     use IsolatedSqliteDatabase;
+    use RunsRecoveryBaselineMigrations;
 
     protected function setUp(): void
     {
@@ -46,52 +50,7 @@ final class RecoveryScannerTest extends TestCase
             $table->unsignedTinyInteger('attempts')->default(0);
             $table->unique(['numberid', 'groups_id']);
         });
-        DB::statement('CREATE TABLE collections (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            subject VARCHAR(255),
-            fromname VARCHAR(255),
-            date DATETIME NULL,
-            xref TEXT DEFAULT "",
-            groups_id INT,
-            totalfiles INT,
-            declaredfiles INT NOT NULL DEFAULT 0,
-            firstarticle INT NULL,
-            lastarticle INT NULL,
-            collectionhash VARCHAR(40) UNIQUE,
-            collection_regexes_id INT,
-            dateadded DATETIME NULL,
-            last_seen_at DATETIME NULL,
-            last_seen_head_postdate DATETIME NULL,
-            last_seen_tail_postdate DATETIME NULL,
-            filecheck INT DEFAULT 0,
-            filesize INT DEFAULT 0,
-            noise VARCHAR(64) DEFAULT ""
-        )');
-        DB::statement('CREATE TABLE collection_groups (
-            collections_id INT,
-            group_name VARCHAR(255),
-            UNIQUE(collections_id, group_name)
-        )');
-        DB::statement('CREATE TABLE binaries (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            binaryhash BLOB,
-            name VARCHAR(255),
-            collections_id INT,
-            totalparts INT,
-            currentparts INT,
-            filenumber INT,
-            partsize INT,
-            partcheck INT DEFAULT 0,
-            UNIQUE(binaryhash, collections_id)
-        )');
-        DB::statement('CREATE TABLE parts (
-            binaries_id INT,
-            number INT,
-            messageid VARCHAR(255),
-            partnumber INT,
-            size INT,
-            UNIQUE(binaries_id, partnumber)
-        )');
+        $this->createRecoveryCbpSchema();
         DB::statement('CREATE TABLE collection_regexes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             group_regex VARCHAR(255),
@@ -100,12 +59,7 @@ final class RecoveryScannerTest extends TestCase
             ordinal INT DEFAULT 0,
             description VARCHAR(1000) DEFAULT ""
         )');
-        (require database_path('migrations/2026_09_07_172435_add_obfuscation_recovery_storage.php'))->up();
-        (require database_path('migrations/2026_09_13_002751_add_recovery_frontier_evidence.php'))->up();
-        (require database_path('migrations/2026_09_13_155226_add_recovery_frontier_repair_allowances.php'))->up();
-        (require database_path('migrations/2026_09_13_190549_add_recovery_frontier_request_attribution.php'))->up();
-        (require database_path('migrations/2026_09_14_110835_add_recovery_handoff_and_process_identity.php'))->up();
-        (require database_path('migrations/2026_09_18_120000_bucket_obfuscation_recovery_dirty_marks.php'))->up();
+        $this->runRecoveryBaselineMigrations();
         DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
         DB::table('usenet_groups')->insert(['id' => 1, 'name' => 'alt.binaries.fixture', 'obfuscation_recovery_profile' => 'both']);
     }

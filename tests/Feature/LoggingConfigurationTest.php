@@ -7,10 +7,13 @@ namespace Tests\Feature;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Log;
+use Tests\Support\SetsEnvironmentValues;
 use Tests\TestCase;
 
 class LoggingConfigurationTest extends TestCase
 {
+    use SetsEnvironmentValues;
+
     /**
      * @var array<string, string|false>
      */
@@ -23,8 +26,8 @@ class LoggingConfigurationTest extends TestCase
             'LOG_STACK' => getenv('LOG_STACK'),
         ];
 
-        $this->setEnvironmentValue('LOG_CHANNEL', null);
-        $this->setEnvironmentValue(
+        $this->writeEnvironmentValue('LOG_CHANNEL', null);
+        $this->writeEnvironmentValue(
             'LOG_STACK',
             $this->name() === 'test_stack_parses_comma_separated_channels' ? 'single,daily' : null,
         );
@@ -40,7 +43,7 @@ class LoggingConfigurationTest extends TestCase
         parent::tearDown();
 
         foreach ($this->originalEnvironment as $key => $value) {
-            $this->setEnvironmentValue($key, $value === false ? null : $value);
+            $this->writeEnvironmentValue($key, $value === false ? null : $value);
         }
     }
 
@@ -57,34 +60,16 @@ class LoggingConfigurationTest extends TestCase
         $message = 'Production-safe logging configuration test';
         config(['logging.channels.single.path' => $logPath]);
 
-        try {
-            Log::debug($message);
+        Log::debug($message);
 
-            $this->assertFileExists($logPath);
-            $contents = file_get_contents($logPath);
-            $this->assertIsString($contents);
-            $this->assertStringContainsString($message, $contents);
-        } finally {
-            @unlink($logPath);
-        }
+        $this->assertFileExists($logPath);
+        $contents = file_get_contents($logPath);
+        $this->assertIsString($contents);
+        $this->assertStringContainsString($message, $contents);
     }
 
     public function test_stack_parses_comma_separated_channels(): void
     {
         $this->assertSame(['single', 'daily'], config('logging.channels.stack.channels'));
-    }
-
-    private function setEnvironmentValue(string $key, ?string $value): void
-    {
-        if ($value === null) {
-            putenv($key);
-            unset($_ENV[$key], $_SERVER[$key]);
-
-            return;
-        }
-
-        putenv($key.'='.$value);
-        $_ENV[$key] = $value;
-        $_SERVER[$key] = $value;
     }
 }

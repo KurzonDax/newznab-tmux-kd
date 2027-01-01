@@ -98,12 +98,6 @@ class ReleaseFinalizePreviewPolicyTest extends TestCase
         });
     }
 
-    protected function tearDown(): void
-    {
-        Mockery::close();
-        parent::tearDown();
-    }
-
     public function test_finalize_records_the_skipped_by_policy_sentinel(): void
     {
         DB::table('releases')->insert(['id' => 1, 'guid' => 'guid-1', 'categories_id' => 6010, 'haspreview' => -1]);

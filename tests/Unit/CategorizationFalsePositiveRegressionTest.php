@@ -109,25 +109,6 @@ class CategorizationFalsePositiveRegressionTest extends TestCase
         ];
     }
 
-    #[DataProvider('episodicArtistTitleVideoNames')]
-    public function test_direct_music_categorization_gives_episodic_artist_title_videos_no_match(string $name): void
-    {
-        $result = (new MusicCategorizer)->categorize(new ReleaseContext($name));
-
-        $this->assertSame([Category::OTHER_MISC, 'no_match'], [$result->categoryId, $result->matchedBy]);
-    }
-
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function episodicArtistTitleVideoNames(): array
-    {
-        return [
-            'artist episode' => ['Some Artist - Some Title [S01E01] 1080p'],
-            'foreign artist episode' => ['Some Artist - Some Title [S01E01] FRENCH 1080p'],
-        ];
-    }
-
     #[DataProvider('artistTitleVideoNames')]
     public function test_direct_music_categorization_gives_artist_title_videos_no_match(string $name): void
     {
@@ -147,6 +128,8 @@ class CategorizationFalsePositiveRegressionTest extends TestCase
             'coldplay live' => ['Coldplay - Live in Buenos Aires 2018 1080p BluRay x264'],
             'official video' => ['Artist - Song Title (Official Video) 1080p'],
             'explicit concert with episode' => ['Some Artist - Concert [S01E01] 1080p'],
+            'artist episode' => ['Some Artist - Some Title [S01E01] 1080p'],
+            'foreign artist episode' => ['Some Artist - Some Title [S01E01] FRENCH 1080p'],
         ];
     }
 
@@ -330,28 +313,6 @@ class CategorizationFalsePositiveRegressionTest extends TestCase
     /**
      * @return array<string, array{0: string}>
      */
-    public static function yearOnlyMovieReleaseProvider(): array
-    {
-        return [
-            'production subject' => ['[1/3] - "Demon.Slayer.Kimetsu.no.Yaiba.Infinity.Castle.2025.1.mkv" yEnc'],
-            'normalized release name' => ['Demon.Slayer.Kimetsu.no.Yaiba.Infinity.Castle.2025.1'],
-        ];
-    }
-
-    #[DataProvider('yearOnlyMovieReleaseProvider')]
-    public function test_year_only_movie_release_uses_low_confidence_fallback(string $name): void
-    {
-        $result = $this->runPipeline($name, 'alt.binaries.multimedia')->bestResult;
-
-        $this->assertSame(
-            [Category::MOVIE_OTHER, 'year_only_movie', 0.5],
-            [$result->categoryId, $result->matchedBy, $result->confidence],
-        );
-    }
-
-    /**
-     * @return array<string, array{0: string}>
-     */
     public static function yearOnlyMovieTitleProvider(): array
     {
         return [
@@ -361,6 +322,8 @@ class CategorizationFalsePositiveRegressionTest extends TestCase
             'dot-separated title and year' => ['Some.Film.Title.2024'],
             'space-separated title with parenthesized year' => ['Some Film Title (2024)'],
             'dot-separated title with part number' => ['Some.Film.Title.2025.12'],
+            'production subject' => ['[1/3] - "Demon.Slayer.Kimetsu.no.Yaiba.Infinity.Castle.2025.1.mkv" yEnc'],
+            'normalized release name' => ['Demon.Slayer.Kimetsu.no.Yaiba.Infinity.Castle.2025.1'],
         ];
     }
 

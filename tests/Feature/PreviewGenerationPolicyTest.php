@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
-use Mockery;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
@@ -54,8 +53,6 @@ class PreviewGenerationPolicyTest extends TestCase
 
     protected function tearDown(): void
     {
-        Mockery::close();
-
         $this->tearDownIsolatedDatabase();
         parent::tearDown();
     }

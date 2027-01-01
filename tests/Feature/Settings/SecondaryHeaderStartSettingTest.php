@@ -6,8 +6,6 @@ namespace Tests\Feature\Settings;
 
 use App\Models\UsenetGroupProviderCursor;
 use App\Support\Settings\SettingsRegistry;
-use Database\Seeders\SettingsTableSeeder;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -30,13 +28,7 @@ final class SecondaryHeaderStartSettingTest extends TestCase
     {
         parent::setUp();
         $this->bootIsolatedDatabase();
-
-        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
-        Cache::flush();
-        $this->createSettingsHubSchema();
-        (new SettingsTableSeeder)->run();
-        Cache::flush();
-        $this->resetGlobalComposerState();
+        $this->bootSeededSettingsHub();
     }
 
     protected function tearDown(): void

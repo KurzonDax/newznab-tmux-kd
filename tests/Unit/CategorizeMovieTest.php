@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Models\Category;
 use App\Services\Categorization\Categorizers\MovieCategorizer;
+use App\Services\Categorization\Pipes\AbstractCategorizationPipe;
 use App\Services\Categorization\Pipes\CategorizationPassable;
 use App\Services\Categorization\Pipes\MoviePipe;
 use App\Services\Categorization\Pipes\MusicPipe;
@@ -27,10 +28,7 @@ class CategorizeMovieTest extends TestCase
 
         $this->assertSame(Category::MOVIE_SD, (new MovieCategorizer)->categorize($context)->categoryId);
 
-        $passable = (new MoviePipe)->handle(
-            new CategorizationPassable($context),
-            fn (CategorizationPassable $result): CategorizationPassable => $result,
-        );
+        $passable = $this->runPipe(new MoviePipe, $context);
 
         $this->assertSame(Category::MOVIE_SD, $passable->bestResult->categoryId);
     }
@@ -42,10 +40,7 @@ class CategorizeMovieTest extends TestCase
 
         $this->assertSame($expectedCategory, (new MovieCategorizer)->categorize($context)->categoryId);
 
-        $passable = (new MoviePipe)->handle(
-            new CategorizationPassable($context),
-            fn (CategorizationPassable $result): CategorizationPassable => $result,
-        );
+        $passable = $this->runPipe(new MoviePipe, $context);
 
         $this->assertSame($expectedCategory, $passable->bestResult->categoryId);
     }
@@ -120,10 +115,7 @@ class CategorizeMovieTest extends TestCase
 
         $this->assertTrue((new MovieCategorizer)->shouldSkip($context));
 
-        $passable = (new MoviePipe)->handle(
-            new CategorizationPassable($context),
-            fn (CategorizationPassable $result): CategorizationPassable => $result,
-        );
+        $passable = $this->runPipe(new MoviePipe, $context);
 
         $this->assertFalse($passable->bestResult->isSuccessful());
     }
@@ -161,10 +153,7 @@ class CategorizeMovieTest extends TestCase
         $context = new ReleaseContext(
             releaseName: 'Example(2024)1080p.x264.mkv',
         );
-        $passable = (new MoviePipe)->handle(
-            new CategorizationPassable($context),
-            fn (CategorizationPassable $result): CategorizationPassable => $result,
-        );
+        $passable = $this->runPipe(new MoviePipe, $context);
 
         $this->assertSame(Category::MOVIE_HD, $passable->bestResult->categoryId);
     }
@@ -174,10 +163,7 @@ class CategorizeMovieTest extends TestCase
         $context = new ReleaseContext(
             releaseName: 'Artist - Album (2023) [FLAC] [24bit 96kHz]',
         );
-        $passable = (new MusicPipe)->handle(
-            new CategorizationPassable($context),
-            fn (CategorizationPassable $result): CategorizationPassable => $result,
-        );
+        $passable = $this->runPipe(new MusicPipe, $context);
 
         $this->assertSame(Category::MUSIC_LOSSLESS, $passable->bestResult->categoryId);
     }
@@ -185,10 +171,7 @@ class CategorizeMovieTest extends TestCase
     public function test_genuine_vbr_mp3_release_stays_in_mp3_category(): void
     {
         $context = new ReleaseContext(releaseName: 'Artist - Album (2023) MP3 VBR WEB');
-        $passable = (new MusicPipe)->handle(
-            new CategorizationPassable($context),
-            fn (CategorizationPassable $result): CategorizationPassable => $result,
-        );
+        $passable = $this->runPipe(new MusicPipe, $context);
 
         $this->assertSame(Category::MUSIC_MP3, $passable->bestResult->categoryId);
     }
@@ -196,10 +179,7 @@ class CategorizeMovieTest extends TestCase
     public function test_genuine_soundtrack_release_stays_in_other_music_category(): void
     {
         $context = new ReleaseContext(releaseName: 'Movie Original Soundtrack (2024)');
-        $passable = (new MusicPipe)->handle(
-            new CategorizationPassable($context),
-            fn (CategorizationPassable $result): CategorizationPassable => $result,
-        );
+        $passable = $this->runPipe(new MusicPipe, $context);
 
         $this->assertSame(Category::MUSIC_OTHER, $passable->bestResult->categoryId);
     }
@@ -230,10 +210,7 @@ class CategorizeMovieTest extends TestCase
     public function test_ambiguous_music_tokens_in_non_music_titles_do_not_categorize_as_music(string $releaseName): void
     {
         $context = new ReleaseContext(releaseName: $releaseName);
-        $passable = (new MusicPipe)->handle(
-            new CategorizationPassable($context),
-            fn (CategorizationPassable $result): CategorizationPassable => $result,
-        );
+        $passable = $this->runPipe(new MusicPipe, $context);
 
         $this->assertFalse($passable->bestResult->isSuccessful());
     }
@@ -253,10 +230,7 @@ class CategorizeMovieTest extends TestCase
     public function test_genuine_ep_year_tokens_stay_in_other_music(string $releaseName): void
     {
         $context = new ReleaseContext(releaseName: $releaseName);
-        $passable = (new MusicPipe)->handle(
-            new CategorizationPassable($context),
-            fn (CategorizationPassable $result): CategorizationPassable => $result,
-        );
+        $passable = $this->runPipe(new MusicPipe, $context);
 
         $this->assertSame(Category::MUSIC_OTHER, $passable->bestResult->categoryId);
     }
@@ -279,10 +253,7 @@ class CategorizeMovieTest extends TestCase
         // Built the way CategorizationPipeline hands names to its pipes: cleaned, with the raw name kept.
         $cleanedName = (new ObfuscatedSubjectExtractor)->extract($releaseName) ?? $releaseName;
         $context = new ReleaseContext(releaseName: $cleanedName, preExtractionName: $releaseName);
-        $passable = (new MusicPipe)->handle(
-            new CategorizationPassable($context),
-            fn (CategorizationPassable $result): CategorizationPassable => $result,
-        );
+        $passable = $this->runPipe(new MusicPipe, $context);
 
         $this->assertNotSame(Category::MUSIC_ROOT, Category::rootCategoryFor($passable->bestResult->categoryId));
     }
@@ -302,11 +273,17 @@ class CategorizeMovieTest extends TestCase
     public function test_genuine_bitrate_tagged_music_stays_in_mp3_category(string $releaseName): void
     {
         $context = new ReleaseContext(releaseName: $releaseName);
-        $passable = (new MusicPipe)->handle(
+        $passable = $this->runPipe(new MusicPipe, $context);
+
+        $this->assertSame(Category::MUSIC_MP3, $passable->bestResult->categoryId);
+    }
+
+    /** Run one pipe on a fresh passable for the context, the way the pipeline hands it over. */
+    private function runPipe(AbstractCategorizationPipe $pipe, ReleaseContext $context): CategorizationPassable
+    {
+        return $pipe->handle(
             new CategorizationPassable($context),
             fn (CategorizationPassable $result): CategorizationPassable => $result,
         );
-
-        $this->assertSame(Category::MUSIC_MP3, $passable->bestResult->categoryId);
     }
 }

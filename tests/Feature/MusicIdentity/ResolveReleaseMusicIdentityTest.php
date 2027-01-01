@@ -49,7 +49,6 @@ use App\Services\MusicIdentity\Rename\MusicRenameProjection;
 use App\Services\MusicIdentity\ResolveReleaseMusicIdentity;
 use App\Services\Runners\PostProcessRunner;
 use Illuminate\Database\Connectors\SQLiteConnector;
-use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Http\Client\Request;
@@ -62,10 +61,13 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\LoadsMigrationFiles;
 use Tests\TestCase;
 
 final class ResolveReleaseMusicIdentityTest extends TestCase
 {
+    use LoadsMigrationFiles;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -1049,17 +1051,6 @@ final class ResolveReleaseMusicIdentityTest extends TestCase
 
         return (string) ob_get_clean();
     }
-
-    private function migration(string $pattern): Migration
-    {
-        $paths = glob(database_path('migrations/'.$pattern)) ?: [];
-        $this->assertCount(1, $paths);
-
-        /** @var Migration $migration */
-        $migration = require $paths[0];
-
-        return $migration;
-    }
 }
 
 final readonly class EmptyCandidateGenerator implements CandidateGenerator
@@ -1070,8 +1061,56 @@ final readonly class EmptyCandidateGenerator implements CandidateGenerator
     }
 }
 
+/** The album candidate the generators below build: one edition, its release group and their tracks in order. */
+abstract readonly class AlbumCandidateGenerator implements CandidateGenerator
+{
+    /**
+     * @param  list<string>  $titles
+     * @param  list<CandidateSignal>  $signals
+     */
+    protected static function albumCandidate(
+        string $releaseId,
+        string $releaseGroupId,
+        string $album,
+        string $date,
+        string $country,
+        array $titles,
+        string $trackIdPrefix,
+        string $recordingIdPrefix,
+        array $signals,
+    ): CandidateHypothesis {
+        $releaseTracks = [];
+        foreach ($titles as $index => $title) {
+            $length = $index === 0 ? 180_000 : 210_000;
+            $releaseTracks[] = [
+                'musicBrainzReleaseTrackId' => $trackIdPrefix.sprintf('%012d', $index + 1),
+                'title' => $title, 'position' => $index + 1, 'number' => (string) ($index + 1), 'lengthMs' => $length,
+                'artistCredit' => 'Example Artist',
+                'recording' => [
+                    'recordingId' => $recordingIdPrefix.sprintf('%012d', $index + 1), 'title' => $title,
+                    'artistCredit' => 'Example Artist', 'lengthMs' => $length, 'video' => false, 'isrcs' => [],
+                    'releaseIds' => [$releaseId], 'releaseGroupIds' => [$releaseGroupId], 'providerScore' => null, 'sources' => ['fixture'],
+                ],
+            ];
+        }
+
+        return new CandidateHypothesis(
+            new CandidateIdentity(releaseId: $releaseId, releaseGroupId: $releaseGroupId),
+            new CandidateMetadata([], [[
+                'releaseId' => $releaseId, 'title' => $album, 'artistCredit' => 'Example Artist', 'releaseGroupId' => $releaseGroupId,
+                'status' => 'Official', 'date' => $date, 'country' => $country, 'barcode' => null, 'labels' => [], 'aliases' => [],
+                'media' => [['position' => 1, 'title' => null, 'format' => 'CD', 'releaseTrackCount' => count($releaseTracks), 'discIds' => [], 'releaseTracks' => $releaseTracks]],
+            ]], [[
+                'releaseGroupId' => $releaseGroupId, 'title' => $album, 'artistCredit' => 'Example Artist', 'primaryType' => 'Album',
+                'secondaryTypes' => [], 'firstReleaseDate' => $date, 'aliases' => [],
+            ]]),
+            $signals,
+        );
+    }
+}
+
 /** Accepts the edition the album evidence's embedded release id names (MusicIdentityResolverTest's fixture). */
-final readonly class AcceptingCandidateGenerator implements CandidateGenerator
+final readonly class AcceptingCandidateGenerator extends AlbumCandidateGenerator
 {
     public const string RELEASE_ID = '44444444-4444-4444-8444-444444444444';
 
@@ -1079,39 +1118,24 @@ final readonly class AcceptingCandidateGenerator implements CandidateGenerator
 
     public function generate(AudioEvidenceSet $evidence): CandidatePool
     {
-        $releaseTracks = [];
-        foreach (['First Light', 'Last Light'] as $index => $title) {
-            $length = $index === 0 ? 180_000 : 210_000;
-            $releaseTracks[] = [
-                'musicBrainzReleaseTrackId' => sprintf('33333333-3333-4333-8333-%012d', $index + 1),
-                'title' => $title, 'position' => $index + 1, 'number' => (string) ($index + 1), 'lengthMs' => $length,
-                'artistCredit' => 'Example Artist',
-                'recording' => [
-                    'recordingId' => sprintf('22222222-2222-4222-8222-%012d', $index + 1), 'title' => $title,
-                    'artistCredit' => 'Example Artist', 'lengthMs' => $length, 'video' => false, 'isrcs' => [],
-                    'releaseIds' => [self::RELEASE_ID], 'releaseGroupIds' => [self::RELEASE_GROUP_ID], 'providerScore' => null, 'sources' => ['fixture'],
-                ],
-            ];
-        }
         $identity = new CandidateIdentity(releaseId: self::RELEASE_ID, releaseGroupId: self::RELEASE_GROUP_ID);
 
-        return new CandidatePool([new CandidateHypothesis(
-            $identity,
-            new CandidateMetadata([], [[
-                'releaseId' => self::RELEASE_ID, 'title' => 'Example Album', 'artistCredit' => 'Example Artist', 'releaseGroupId' => self::RELEASE_GROUP_ID,
-                'status' => 'Official', 'date' => '2020-01-01', 'country' => 'US', 'barcode' => null, 'labels' => [], 'aliases' => [],
-                'media' => [['position' => 1, 'title' => null, 'format' => 'CD', 'releaseTrackCount' => 2, 'discIds' => [], 'releaseTracks' => $releaseTracks]],
-            ]], [[
-                'releaseGroupId' => self::RELEASE_GROUP_ID, 'title' => 'Example Album', 'artistCredit' => 'Example Artist', 'primaryType' => 'Album',
-                'secondaryTypes' => [], 'firstReleaseDate' => '2020-01-01', 'aliases' => [],
-            ]]),
+        return new CandidatePool([self::albumCandidate(
+            self::RELEASE_ID,
+            self::RELEASE_GROUP_ID,
+            'Example Album',
+            '2020-01-01',
+            'US',
+            ['First Light', 'Last Light'],
+            '33333333-3333-4333-8333-',
+            '22222222-2222-4222-8222-',
             [new CandidateSignal(CandidateSignalKind::EmbeddedReleaseId, self::RELEASE_ID, $evidence->trackEvidence[0]->provenanceFamily ?? 'tag', true, $identity)],
         )]);
     }
 }
 
 /** Another album by the same artist that the album evidence does not fit: an unresolved decision with a stored candidate. */
-final readonly class LowScoringCandidateGenerator implements CandidateGenerator
+final readonly class LowScoringCandidateGenerator extends AlbumCandidateGenerator
 {
     public const string RELEASE_ID = '12121212-1212-4121-8121-121212121212';
 
@@ -1119,31 +1143,15 @@ final readonly class LowScoringCandidateGenerator implements CandidateGenerator
 
     public function generate(AudioEvidenceSet $evidence): CandidatePool
     {
-        $releaseTracks = [];
-        foreach (['First Light', 'Nowhere'] as $index => $title) {
-            $length = $index === 0 ? 180_000 : 210_000;
-            $releaseTracks[] = [
-                'musicBrainzReleaseTrackId' => sprintf('15151515-1515-4151-8151-%012d', $index + 1),
-                'title' => $title, 'position' => $index + 1, 'number' => (string) ($index + 1), 'lengthMs' => $length,
-                'artistCredit' => 'Example Artist',
-                'recording' => [
-                    'recordingId' => sprintf('14141414-1414-4141-8141-%012d', $index + 1), 'title' => $title,
-                    'artistCredit' => 'Example Artist', 'lengthMs' => $length, 'video' => false, 'isrcs' => [],
-                    'releaseIds' => [self::RELEASE_ID], 'releaseGroupIds' => [self::RELEASE_GROUP_ID], 'providerScore' => null, 'sources' => ['fixture'],
-                ],
-            ];
-        }
-
-        return new CandidatePool([new CandidateHypothesis(
-            new CandidateIdentity(releaseId: self::RELEASE_ID, releaseGroupId: self::RELEASE_GROUP_ID),
-            new CandidateMetadata([], [[
-                'releaseId' => self::RELEASE_ID, 'title' => 'Other Album', 'artistCredit' => 'Example Artist', 'releaseGroupId' => self::RELEASE_GROUP_ID,
-                'status' => 'Official', 'date' => '2001-01-01', 'country' => 'GB', 'barcode' => null, 'labels' => [], 'aliases' => [],
-                'media' => [['position' => 1, 'title' => null, 'format' => 'CD', 'releaseTrackCount' => 2, 'discIds' => [], 'releaseTracks' => $releaseTracks]],
-            ]], [[
-                'releaseGroupId' => self::RELEASE_GROUP_ID, 'title' => 'Other Album', 'artistCredit' => 'Example Artist', 'primaryType' => 'Album',
-                'secondaryTypes' => [], 'firstReleaseDate' => '2001-01-01', 'aliases' => [],
-            ]]),
+        return new CandidatePool([self::albumCandidate(
+            self::RELEASE_ID,
+            self::RELEASE_GROUP_ID,
+            'Other Album',
+            '2001-01-01',
+            'GB',
+            ['First Light', 'Nowhere'],
+            '15151515-1515-4151-8151-',
+            '14141414-1414-4141-8141-',
             [new CandidateSignal(
                 CandidateSignalKind::TrackEvidenceSearch,
                 'search-result-0',
@@ -1156,7 +1164,7 @@ final readonly class LowScoringCandidateGenerator implements CandidateGenerator
 }
 
 /** Two albums the files fit equally well: the same three tracks, each found by a search on three files. */
-final readonly class CloseAlbumsCandidateGenerator implements CandidateGenerator
+final readonly class CloseAlbumsCandidateGenerator extends AlbumCandidateGenerator
 {
     public const string RELEASE_GROUP_ID = '66666666-6666-4666-8666-666666666666';
 
@@ -1172,39 +1180,26 @@ final readonly class CloseAlbumsCandidateGenerator implements CandidateGenerator
 
     private function album(string $releaseId, string $releaseGroupId): CandidateHypothesis
     {
-        $releaseTracks = [];
         $signals = [];
-        foreach (self::TITLES as $index => $title) {
-            $length = $index === 0 ? 180_000 : 210_000;
-            $recordingId = sprintf('22222222-2222-4222-8222-%012d', $index + 1);
-            $releaseTracks[] = [
-                'musicBrainzReleaseTrackId' => sprintf('33333333-3333-4333-8333-%012d', $index + 1),
-                'title' => $title, 'position' => $index + 1, 'number' => (string) ($index + 1), 'lengthMs' => $length,
-                'artistCredit' => 'Example Artist',
-                'recording' => [
-                    'recordingId' => $recordingId, 'title' => $title, 'artistCredit' => 'Example Artist', 'lengthMs' => $length, 'video' => false,
-                    'isrcs' => [], 'releaseIds' => [$releaseId], 'releaseGroupIds' => [$releaseGroupId], 'providerScore' => null, 'sources' => ['fixture'],
-                ],
-            ];
+        foreach (array_keys(self::TITLES) as $index) {
             $signals[] = new CandidateSignal(
                 CandidateSignalKind::TrackEvidenceSearch,
                 'search-result-'.$index,
                 'search-file:'.$index,
                 false,
-                new CandidateIdentity(recordingId: $recordingId, releaseGroupId: $releaseGroupId),
+                new CandidateIdentity(recordingId: sprintf('22222222-2222-4222-8222-%012d', $index + 1), releaseGroupId: $releaseGroupId),
             );
         }
 
-        return new CandidateHypothesis(
-            new CandidateIdentity(releaseId: $releaseId, releaseGroupId: $releaseGroupId),
-            new CandidateMetadata([], [[
-                'releaseId' => $releaseId, 'title' => 'Example Album', 'artistCredit' => 'Example Artist', 'releaseGroupId' => $releaseGroupId,
-                'status' => 'Official', 'date' => '2020-01-01', 'country' => 'US', 'barcode' => null, 'labels' => [], 'aliases' => [],
-                'media' => [['position' => 1, 'title' => null, 'format' => 'CD', 'releaseTrackCount' => 3, 'discIds' => [], 'releaseTracks' => $releaseTracks]],
-            ]], [[
-                'releaseGroupId' => $releaseGroupId, 'title' => 'Example Album', 'artistCredit' => 'Example Artist', 'primaryType' => 'Album',
-                'secondaryTypes' => [], 'firstReleaseDate' => '2020-01-01', 'aliases' => [],
-            ]]),
+        return self::albumCandidate(
+            $releaseId,
+            $releaseGroupId,
+            'Example Album',
+            '2020-01-01',
+            'US',
+            self::TITLES,
+            '33333333-3333-4333-8333-',
+            '22222222-2222-4222-8222-',
             $signals,
         );
     }

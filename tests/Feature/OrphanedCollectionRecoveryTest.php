@@ -6,9 +6,7 @@ namespace Tests\Feature;
 
 use App\Enums\CollectionFileCheckStatus;
 use App\Support\DatabaseClock;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
@@ -22,51 +20,15 @@ class OrphanedCollectionRecoveryTest extends TestCase
     {
         parent::setUp();
         $this->bootIsolatedDatabase();
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->binary('collectionhash')->nullable()->unique();
-            $table->string('name')->default('');
-            $table->string('searchname')->default('');
-        });
-        Schema::create('usenet_groups', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->boolean('active')->default(true);
-            $table->boolean('backfill')->default(false);
-            $table->dateTime('backfill_settled_at')->nullable();
-            $table->dateTime('first_record_postdate')->nullable();
-            $table->dateTime('last_record_postdate')->nullable();
-        });
-        Schema::create('collections', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('releases_id')->nullable();
-            $table->binary('collectionhash')->unique();
-            $table->integer('groups_id');
-            $table->string('subject');
-            $table->integer('filecheck');
-            $table->integer('declaredfiles');
-            $table->integer('totalfiles');
-            $table->bigInteger('filesize');
-            $table->dateTime('dateadded');
-            $table->dateTime('added');
-            $table->dateTime('last_seen_at');
-            $table->dateTime('last_seen_head_postdate')->nullable();
-            $table->dateTime('last_seen_tail_postdate')->nullable();
-        });
-        ProductionTables::fromAuthority()->create('usenet_group_provider_cursors');
-        Schema::create('binaries', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->integer('collections_id');
-            $table->string('name');
-            $table->integer('totalparts');
-        });
-        Schema::create('parts', function (Blueprint $table): void {
-            $table->integer('binaries_id');
-            $table->integer('partnumber');
-            $table->integer('size');
-            $table->string('messageid');
-            $table->primary(['binaries_id', 'partnumber']);
-        });
-        DB::table('usenet_groups')->insert(['id' => 1]);
+        $tables = ProductionTables::fromAuthority();
+        $tables->create('releases', ['id', 'collectionhash', 'name', 'searchname']);
+        $tables->create('usenet_groups', ['id', 'active', 'backfill', 'backfill_settled_at', 'first_record_postdate', 'last_record_postdate']);
+        $tables->create('collections', ['id', 'releases_id', 'collectionhash', 'groups_id', 'subject', 'filecheck', 'declaredfiles',
+            'totalfiles', 'filesize', 'dateadded', 'added', 'last_seen_at', 'last_seen_head_postdate', 'last_seen_tail_postdate']);
+        $tables->create('usenet_group_provider_cursors');
+        $tables->create('binaries', ['id', 'collections_id', 'name', 'totalparts']);
+        $tables->create('parts', ['binaries_id', 'partnumber', 'size', 'messageid']);
+        DB::table('usenet_groups')->insert(['id' => 1, 'active' => 1]);
         DB::table('collections')->insert([
             'id' => 1, 'releases_id' => 99, 'collectionhash' => hex2bin(str_repeat('ab', 20)),
             'groups_id' => 1, 'subject' => 'Example', 'filecheck' => CollectionFileCheckStatus::Inserted->value,

@@ -43,12 +43,6 @@ final class ApiGeneralSearchMusicTextTest extends TestCase
         ProductionTables::fromAuthority()->create('settings');
     }
 
-    protected function tearDown(): void
-    {
-        Mockery::close();
-        parent::tearDown();
-    }
-
     #[Test]
     public function api_general_search_matches_music_text_and_keeps_its_filters(): void
     {

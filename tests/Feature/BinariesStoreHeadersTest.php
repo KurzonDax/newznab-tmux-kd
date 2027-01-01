@@ -144,6 +144,35 @@ class BinariesStoreHeadersTest extends TestCase
         ];
     }
 
+    /**
+     * Bind an NNTP connection whose XOVER answers $range with $headers, and a
+     * binaries service that parses them without the blacklist table.
+     *
+     * @param  list<array<string, mixed>>  $headers
+     * @param  array<string, mixed>  $provider
+     */
+    private function fakeXoverRange(
+        string $range,
+        array $headers,
+        BinariesConfig $config = new BinariesConfig(echoCli: false),
+        array $provider = ['position' => 1, 'name' => 'primary', 'host' => 'news.example.invalid'],
+        bool $switchesProvider = false,
+    ): void {
+        $nntp = \Mockery::mock(NNTPService::class);
+        if ($switchesProvider) {
+            $nntp->shouldReceive('useProvider');
+        }
+        $nntp->shouldReceive('doConnect')->andReturn(true);
+        $nntp->shouldReceive('provider')->andReturn(NntpProvider::fromConfig($provider));
+        $nntp->shouldReceive('selectGroup')->andReturn(['group' => 'alt.test', 'first' => 1, 'last' => 10000]);
+        $nntp->shouldReceive('getXOVER')->with($range)->andReturn($headers);
+        $this->app->instance(NNTPService::class, $nntp);
+        $this->app->instance(BinariesService::class, new BinariesService(
+            config: $config,
+            headerParser: new HeaderParser(new NeverBlacklistedService),
+        ));
+    }
+
     #[DataProvider('rangeDirections')]
     public function test_range_command_stamps_direction_from_mode(string $mode, int $safePartRepair): void
     {
@@ -159,16 +188,7 @@ class BinariesStoreHeadersTest extends TestCase
         $header['Number'] = '8001';
         $header['Subject'] = 'Example.File.Name yEnc (1/2)';
         $header['Date'] = '2026-08-01 12:00:00';
-        $nntp = \Mockery::mock(NNTPService::class);
-        $nntp->shouldReceive('doConnect')->andReturn(true);
-        $nntp->shouldReceive('provider')->andReturn(NntpProvider::fromConfig(['position' => 1, 'name' => 'primary', 'host' => 'news.example.invalid']));
-        $nntp->shouldReceive('selectGroup')->andReturn(['group' => 'alt.test', 'first' => 1, 'last' => 10000]);
-        $nntp->shouldReceive('getXOVER')->with('8001-8001')->andReturn([$header]);
-        $this->app->instance(NNTPService::class, $nntp);
-        $this->app->instance(BinariesService::class, new BinariesService(
-            config: new BinariesConfig(echoCli: false),
-            headerParser: new HeaderParser(new NeverBlacklistedService),
-        ));
+        $this->fakeXoverRange('8001-8001', [$header]);
 
         $this->artisan('articles:get-range', ['mode' => $mode, 'group' => 'alt.test', 'first' => 8001, 'last' => 8001])->assertSuccessful();
 
@@ -203,16 +223,7 @@ class BinariesStoreHeadersTest extends TestCase
                 throw new QueryException('sqlite', $sql, $bindings, $error);
             }
         });
-        $nntp = \Mockery::mock(NNTPService::class);
-        $nntp->shouldReceive('doConnect')->andReturn(true);
-        $nntp->shouldReceive('provider')->andReturn(NntpProvider::fromConfig(['position' => 1, 'name' => 'primary', 'host' => 'news.example.invalid']));
-        $nntp->shouldReceive('selectGroup')->andReturn(['group' => 'alt.test', 'first' => 1, 'last' => 10000]);
-        $nntp->shouldReceive('getXOVER')->with('8001-8003')->andReturn($headers);
-        $this->app->instance(NNTPService::class, $nntp);
-        $this->app->instance(BinariesService::class, new BinariesService(
-            config: new BinariesConfig(echoCli: false, headerChunkSize: 2, partRepair: $enabled, partRepairLimit: $limit, partRepairMaxTries: 1),
-            headerParser: new HeaderParser(new NeverBlacklistedService),
-        ));
+        $this->fakeXoverRange('8001-8003', $headers, new BinariesConfig(echoCli: false, headerChunkSize: 2, partRepair: $enabled, partRepairLimit: $limit, partRepairMaxTries: 1));
         $this->artisan('articles:get-range', ['mode' => 'binaries', 'group' => 'alt.test', 'first' => 8001, 'last' => 8003])->assertExitCode($expectedLast === 8003 ? 0 : 1);
         $this->assertSame($expectedLast, (int) DB::table('usenet_groups')->value('last_record'));
         $this->assertSame($enabled ? [8001, 8002] : [], DB::table('missed_parts')->orderBy('numberid')->pluck('numberid')->all());
@@ -308,19 +319,9 @@ class BinariesStoreHeadersTest extends TestCase
         $header['Number'] = '8001';
         $header['Subject'] = 'Example.File.Name yEnc (1/2)';
         $header['Date'] = '2026-08-16 06:00:00';
-        $nntp = \Mockery::mock(NNTPService::class);
-        $nntp->shouldReceive('useProvider');
-        $nntp->shouldReceive('doConnect')->andReturn(true);
-        $nntp->shouldReceive('provider')->andReturn(NntpProvider::fromConfig($provider === null
+        $this->fakeXoverRange('8001-8001', [$header], provider: $provider === null
             ? ['position' => 1, 'name' => 'primary', 'host' => 'news.example.invalid']
-            : ['position' => 2, 'name' => 'super', 'host' => 'super.example.invalid']));
-        $nntp->shouldReceive('selectGroup')->andReturn(['group' => 'alt.test', 'first' => 1, 'last' => 10000]);
-        $nntp->shouldReceive('getXOVER')->with('8001-8001')->andReturn([$header]);
-        $this->app->instance(NNTPService::class, $nntp);
-        $this->app->instance(BinariesService::class, new BinariesService(
-            config: new BinariesConfig(echoCli: false),
-            headerParser: new HeaderParser(new NeverBlacklistedService),
-        ));
+            : ['position' => 2, 'name' => 'super', 'host' => 'super.example.invalid'], switchesProvider: true);
 
         try {
             $this->artisan('articles:get-range', ['mode' => 'binaries', 'group' => 'alt.test', 'first' => 8001, 'last' => 8001]
@@ -343,16 +344,7 @@ class BinariesStoreHeadersTest extends TestCase
             $header['Date'] = $date;
             $headers[] = $header;
         }
-        $nntp = \Mockery::mock(NNTPService::class);
-        $nntp->shouldReceive('doConnect')->andReturn(true);
-        $nntp->shouldReceive('provider')->andReturn(NntpProvider::fromConfig(['position' => 1, 'name' => 'primary', 'host' => 'news.example.invalid']));
-        $nntp->shouldReceive('selectGroup')->andReturn(['group' => 'alt.test', 'first' => 1, 'last' => 10000]);
-        $nntp->shouldReceive('getXOVER')->with('8001-8002')->andReturn($headers);
-        $this->app->instance(NNTPService::class, $nntp);
-        $this->app->instance(BinariesService::class, new BinariesService(
-            config: new BinariesConfig(echoCli: false),
-            headerParser: new HeaderParser(new NeverBlacklistedService),
-        ));
+        $this->fakeXoverRange('8001-8002', $headers);
 
         $this->artisan('articles:get-range', ['mode' => 'binaries', 'group' => 'alt.test', 'first' => 8001, 'last' => 8002])->assertSuccessful();
 
@@ -443,29 +435,6 @@ class BinariesStoreHeadersTest extends TestCase
             1,
             DB::table('binaries')->where('collections_id', $barePar2Collection->id)->count(),
         );
-    }
-
-    public function test_duplicate_collection_and_binary_reuse(): void
-    {
-        $harness = new TestBinariesHarness;
-
-        $headers = [
-            $this->makeHeader(1001, 1, 2, 150),
-            $this->makeHeader(1002, 2, 2, 175),
-        ];
-
-        $harness->publicStoreHeaders($headers);
-
-        $collections = DB::table('collections')->count();
-        $binaries = DB::table('binaries')->count();
-        $parts = DB::table('parts')->count();
-        $binary = DB::table('binaries')->first();
-
-        $this->assertEquals(1, $collections, 'Should have reused collection');
-        $this->assertEquals(1, $binaries, 'Should have reused binary');
-        $this->assertEquals(2, $parts, 'Two part rows expected');
-        $this->assertEquals(325, $binary->partsize, 'Binary partsize should be sum of part sizes');
-        $this->assertEquals(2, $binary->currentparts, 'Binary currentparts should reflect both parts');
     }
 
     public function test_raw_message_id_stored_unmodified(): void

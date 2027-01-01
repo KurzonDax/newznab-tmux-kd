@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import { modalLifecycle } from '../../resources/js/alpine/components/modal-lifecycle.js';
+import { focusable, watchOpen } from './fakes.js';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 
@@ -112,7 +113,7 @@ function adminConfirmation() {
         addEventListener(name, listener) { listeners[name]?.push(listener); },
         removeEventListener(name, listener) { listeners[name] = (listeners[name] ?? []).filter(fn => fn !== listener); },
     };
-    const control = () => ({ isConnected: true, getClientRects: () => [1], focus() { document.activeElement = this; } });
+    const control = () => focusable(document);
     const closeButton = control(), cancelButton = control(), confirmButton = control();
     const dialog = {
         ownerDocument: document,
@@ -133,12 +134,8 @@ function adminConfirmation() {
     });
 
     const modal = factory();
-    let watcher = () => {};
-    let open = modal.open;
-    Object.defineProperty(modal, 'open', { get: () => open, set(value) { open = value; watcher(value); }, configurable: true });
+    watchOpen(modal);
     modal.$el = { matches: selector => selector === '[data-admin-confirm]', querySelector: selector => (selector === '[data-modal-dialog]' && holdsDialog ? dialog : null) };
-    modal.$watch = (name, fn) => { watcher = fn; };
-    modal.$nextTick = fn => fn();
     modal.init();
 
     return { modal, document, control, closeButton, showConfirm: window.showConfirm, key: event => listeners.keydown.forEach(fn => fn(event)) };

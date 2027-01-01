@@ -9,9 +9,11 @@ use App\Support\Settings\SettingsRegistry;
 use App\Support\Settings\SettingType;
 use App\Support\SizeUnit;
 use App\View\Composers\GlobalDataComposer;
+use Database\Seeders\SettingsTableSeeder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ViewErrorBag;
@@ -64,6 +66,25 @@ trait InteractsWithSettingsHub
             ['id' => 5000, 'title' => 'TV', 'discard_executables' => 1, 'dynamic_preview_budget' => 0, 'generate_clips' => 0],
             ['id' => 6000, 'title' => 'XXX', 'discard_executables' => 1, 'dynamic_preview_budget' => 1, 'generate_clips' => 1],
         ]);
+    }
+
+    /**
+     * Boot a hub test on the seeded production defaults: a fresh app key, the hub schema,
+     * every SettingsTableSeeder row plus the layout title, and no cached settings or
+     * composer data left over from an earlier test.
+     */
+    protected function bootSeededSettingsHub(): void
+    {
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+
+        Cache::flush();
+
+        $this->createSettingsHubSchema();
+        (new SettingsTableSeeder)->run();
+        DB::table('settings')->upsert([['name' => 'title', 'value' => 'NNTmux Test']], ['name'], ['value']);
+        Cache::flush();
+
+        $this->resetGlobalComposerState();
     }
 
     /**

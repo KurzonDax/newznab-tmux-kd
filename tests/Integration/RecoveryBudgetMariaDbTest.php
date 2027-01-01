@@ -22,16 +22,20 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\ForksConcurrentWorkers;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\NeverBlacklistedService;
 use Tests\Support\ObfuscationRecovery\ChecksFrontierMigration;
 use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
+use Tests\Support\ObfuscationRecovery\RunsRecoveryBaselineMigrations;
 use Tests\TestCase;
 
 final class RecoveryBudgetMariaDbTest extends TestCase
 {
     use ChecksFrontierMigration;
+    use ForksConcurrentWorkers;
     use IsolatedSqliteDatabase;
+    use RunsRecoveryBaselineMigrations;
 
     protected function setUp(): void
     {
@@ -54,12 +58,7 @@ final class RecoveryBudgetMariaDbTest extends TestCase
         Schema::create('usenet_groups', function (Blueprint $table): void {
             $table->increments('id');
         });
-        (require database_path('migrations/2026_09_07_172435_add_obfuscation_recovery_storage.php'))->up();
-        (require database_path('migrations/2026_09_13_002751_add_recovery_frontier_evidence.php'))->up();
-        (require database_path('migrations/2026_09_13_155226_add_recovery_frontier_repair_allowances.php'))->up();
-        (require database_path('migrations/2026_09_13_190549_add_recovery_frontier_request_attribution.php'))->up();
-        (require database_path('migrations/2026_09_14_110835_add_recovery_handoff_and_process_identity.php'))->up();
-        (require database_path('migrations/2026_09_18_120000_bucket_obfuscation_recovery_dirty_marks.php'))->up();
+        $this->runRecoveryBaselineMigrations();
     }
 
     protected function tearDown(): void
@@ -121,40 +120,13 @@ final class RecoveryBudgetMariaDbTest extends TestCase
     public function test_concurrent_requests_cannot_spend_the_same_remaining_allowance(): void
     {
         $this->assertTrue(function_exists('pcntl_fork'), 'The concurrency regression requires pcntl.');
-        $results = $this->makeTempDirectory('recovery-concurrency');
-        DB::disconnect('recovery_fixture');
-        $children = [];
-        for ($worker = 0; $worker < 6; $worker++) {
-            $pid = pcntl_fork();
-            $this->assertNotSame(-1, $pid);
-            if ($pid === 0) {
-                DB::purge('recovery_fixture');
-                try {
-                    $reservation = app(RecoveryBudget::class)->reserve('shared', 'construction', 'request-'.$worker, 128, 256);
-                    file_put_contents($results.'/'.$worker, $reservation === null ? 'denied' : 'reserved');
-                    DB::disconnect('recovery_fixture');
-                    exit(0);
-                } catch (\Throwable $exception) {
-                    file_put_contents($results.'/'.$worker, $exception->getMessage());
-                    exit(1);
-                }
-            }
-            $children[] = $pid;
-        }
-        $statuses = [];
-        foreach ($children as $worker => $pid) {
-            pcntl_waitpid($pid, $status);
-            $statuses[$worker] = $status;
-        }
-        foreach ($statuses as $worker => $status) {
-            $this->assertTrue(pcntl_wifexited($status));
-            $this->assertSame(0, pcntl_wexitstatus($status), (string) file_get_contents($results.'/'.$worker));
-        }
-        DB::purge('recovery_fixture');
-        $accepted = 0;
-        for ($worker = 0; $worker < 6; $worker++) {
-            $accepted += file_get_contents($results.'/'.$worker) === 'reserved' ? 1 : 0;
-        }
+        $results = $this->concurrently('recovery_fixture', 6, static function (int $worker): string {
+            $reservation = app(RecoveryBudget::class)->reserve('shared', 'construction', 'request-'.$worker, 128, 256);
+            DB::disconnect('recovery_fixture');
+
+            return $reservation === null ? 'denied' : 'reserved';
+        });
+        $accepted = count(array_keys($results, 'reserved', true));
         $this->assertSame(2, $accepted);
         $this->assertSame(256, app(RecoveryBudget::class)->spent('shared', 'construction'));
     }
@@ -195,38 +167,20 @@ final class RecoveryBudgetMariaDbTest extends TestCase
             ]);
             $claims[] = $claim;
         }
-        $results = $this->makeTempDirectory('nomination-concurrency');
-        DB::disconnect('recovery_fixture');
-        $children = [];
-        foreach ($claims as $i => $claim) {
-            $pid = pcntl_fork();
-            $this->assertNotSame(-1, $pid);
-            if ($pid === 0) {
-                DB::purge('recovery_fixture');
-                try {
-                    (new RecoveryConstructionTargets)->register($claim, [
-                        ['kind' => 'index', 'file_id' => null, 'message_id' => 'same-index@local'],
-                    ]);
-                    $owner = DB::table('obfuscation_recovery_bundles')->where('id', $claim->bundleId)->value('owner_digest');
-                    $budget = app(RecoveryBudget::class);
-                    $reservation = $budget->reserve($owner, 'construction', 'same-index@local', 128, 1024);
-                    if ($reservation !== null) {
-                        $budget->settle($reservation, null, 0, 'transport_failure');
-                    }
-                    exit(0);
-                } catch (\Throwable $error) {
-                    file_put_contents($results.'/'.$i, $error->getMessage());
-                    exit(1);
-                }
+        $this->concurrently('recovery_fixture', count($claims), static function (int $worker) use ($claims): string {
+            $claim = $claims[$worker];
+            (new RecoveryConstructionTargets)->register($claim, [
+                ['kind' => 'index', 'file_id' => null, 'message_id' => 'same-index@local'],
+            ]);
+            $owner = DB::table('obfuscation_recovery_bundles')->where('id', $claim->bundleId)->value('owner_digest');
+            $budget = app(RecoveryBudget::class);
+            $reservation = $budget->reserve($owner, 'construction', 'same-index@local', 128, 1024);
+            if ($reservation !== null) {
+                $budget->settle($reservation, null, 0, 'transport_failure');
             }
-            $children[$i] = $pid;
-        }
-        foreach ($children as $i => $pid) {
-            pcntl_waitpid($pid, $status);
-            $this->assertTrue(pcntl_wifexited($status));
-            $this->assertSame(0, pcntl_wexitstatus($status), is_file($results.'/'.$i) ? file_get_contents($results.'/'.$i) : 'child failed');
-        }
-        DB::purge('recovery_fixture');
+
+            return '';
+        });
         $attempts = DB::table('obfuscation_recovery_attempts')->count();
         $this->assertGreaterThanOrEqual(1, $attempts);
         $this->assertLessThanOrEqual(2, $attempts);

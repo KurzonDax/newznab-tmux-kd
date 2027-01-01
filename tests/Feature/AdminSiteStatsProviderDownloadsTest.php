@@ -8,6 +8,7 @@ use App\Services\NNTP\NntpProviderPool;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Admin\InteractsWithAdminListPages;
+use Tests\Support\InteractsWithSecondaryProviders;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
@@ -15,6 +16,7 @@ use Tests\TestCase;
 final class AdminSiteStatsProviderDownloadsTest extends TestCase
 {
     use InteractsWithAdminListPages;
+    use InteractsWithSecondaryProviders;
     use IsolatedSqliteDatabase;
 
     protected function setUp(): void
@@ -39,7 +41,7 @@ final class AdminSiteStatsProviderDownloadsTest extends TestCase
 
     public function test_each_configured_provider_shows_today_and_the_last_seven_and_thirty_full_days(): void
     {
-        $this->providers([
+        $this->configureProviders([
             ['position' => 1, 'name' => 'alpha', 'host' => 'news.alpha.test', 'port' => 563],
             ['position' => 2, 'name' => 'beta', 'host' => 'news.beta.test', 'port' => 119, 'enabled' => false],
         ]);
@@ -67,7 +69,7 @@ final class AdminSiteStatsProviderDownloadsTest extends TestCase
 
     public function test_the_section_says_so_when_no_provider_is_configured(): void
     {
-        $this->providers([]);
+        $this->configureProviders([]);
 
         $this->actingAs($this->admin())->get('/admin/site-stats')
             ->assertOk()
@@ -78,7 +80,7 @@ final class AdminSiteStatsProviderDownloadsTest extends TestCase
     public function test_a_range_across_the_new_year_names_both_years(): void
     {
         Carbon::setTestNow(Carbon::parse('2027-01-03 09:30:00', config('app.timezone')));
-        $this->providers([['position' => 1, 'name' => 'alpha', 'host' => 'news.alpha.test', 'port' => 563]]);
+        $this->configureProviders([['position' => 1, 'name' => 'alpha', 'host' => 'news.alpha.test', 'port' => 563]]);
 
         $this->actingAs($this->admin())->get('/admin/site-stats')
             ->assertOk()
@@ -88,7 +90,7 @@ final class AdminSiteStatsProviderDownloadsTest extends TestCase
 
     public function test_the_three_list_cards_render_their_rows_from_the_shared_loop(): void
     {
-        $this->providers([]);
+        $this->configureProviders([]);
         DB::table('release_stats')->insert(['category' => 'TV > HD', 'count' => 1234]);
         DB::table('signup_stats')->insert(['month' => 'December 2026', 'sort_date' => '2026-12-01', 'signups' => 5678]);
         DB::table('role_stats')->insert(['role' => 'moderator', 'users' => 9012]);
@@ -108,12 +110,5 @@ final class AdminSiteStatsProviderDownloadsTest extends TestCase
         $this->assertStringContainsString('<i class="fas fa-clock text-green-100 text-lg"></i>', $html);
         $this->assertStringContainsString('<i class="fas fa-calendar text-indigo-100 text-lg"></i>', $html);
         $this->assertStringContainsString('<i class="fas fa-user-shield text-pink-100 text-lg"></i>', $html);
-    }
-
-    /** @param list<array<string, mixed>> $providers */
-    private function providers(array $providers): void
-    {
-        config(['nntmux_nntp.providers' => $providers]);
-        NntpProviderPool::forgetConfiguredProviders();
     }
 }

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { tvImageDialog, tvListenDialog } from '../../resources/js/alpine/components/tv-dialogs-component.js';
+import { tvListenDialog } from '../../resources/js/alpine/components/tv-dialogs-component.js';
+import { focusable, imageDialog, watchOpen } from './fakes.js';
 
 // The Audio list's Listen dialog (issue #962; docs/proposals/audio-redesign/SPEC.md 5.10 and the dialog checks of
 // prototype/check.mjs on audio.html): opened by the Listen chip, the track title and artist, a player that plays at once,
@@ -30,18 +31,13 @@ function environment() {
         },
     };
     globalThis.document = document;
-    const control = () => ({ isConnected: true, getClientRects: () => [1], focus() { document.activeElement = this; } });
+    const control = () => focusable(document);
     const closeButton = control();
     const modal = { ownerDocument: document, hasAttribute: () => false, contains: node => node === closeButton, querySelector: () => null, querySelectorAll: () => [closeButton] };
     const player = { children: [], replaceChildren(...nodes) { this.children = nodes; }, querySelector(selector) { return this.children.find(node => node.tag === selector) ?? null; } };
     const dialog = tvListenDialog();
-    // Alpine's reactivity, enough for modalLifecycle: setting open runs the $watch callback
-    let watcher = () => {};
-    let open = dialog.open;
-    Object.defineProperty(dialog, 'open', { get: () => open, set(value) { open = value; watcher(value); }, configurable: true });
+    watchOpen(dialog);
     dialog.$el = { querySelector: selector => (selector === '[data-modal-dialog]' ? modal : null) };
-    dialog.$watch = (name, fn) => { watcher = fn; };
-    dialog.$nextTick = fn => fn();
     dialog.$refs = { player };
     dialog.init();
     return {
@@ -161,14 +157,9 @@ test('the Listen dialog never opens on a Preview or Sample chip, and the image d
         assert.equal(event.prevented, false, name);
         assert.equal(env.dialog.open, false, name);
     }
-    const listeners = {};
-    globalThis.document = { addEventListener: (name, handler) => { listeners[name] = handler; }, removeEventListener() {}, createElement: () => ({}) };
-    const image = tvImageDialog();
-    image.$refs = { player: { replaceChildren() {}, querySelector: () => null }, image: {} };
-    image.$nextTick = callback => callback();
-    image.init();
+    const { dialog: image, click: handleImage } = imageDialog();
     const event = click({ closest: selector => (selector === '.listen-badge' ? { dataset: {} } : null) });
-    listeners.click(event);
+    handleImage(event);
     assert.equal(event.prevented, false);
     assert.equal(image.open, false);
 });

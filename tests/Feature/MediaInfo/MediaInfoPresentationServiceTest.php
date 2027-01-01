@@ -6,11 +6,10 @@ namespace Tests\Feature\MediaInfo;
 
 use App\Models\Release;
 use App\Services\MediaInfo\MediaInfoPresentationService;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class MediaInfoPresentationServiceTest extends TestCase
@@ -27,7 +26,11 @@ class MediaInfoPresentationServiceTest extends TestCase
     {
         parent::setUp();
         $this->bootIsolatedDatabase();
-        $this->createSchema();
+        $tables = ProductionTables::fromAuthority();
+        $tables->create('releases', ['id', 'searchname', 'display_name', 'resolution']);
+        foreach (['media_info_probes', 'media_info_tracks', 'media_infos', 'video_data', 'audio_data', 'release_subtitles', 'release_audio_tags'] as $table) {
+            $tables->create($table);
+        }
     }
 
     protected function tearDown(): void
@@ -270,121 +273,5 @@ class MediaInfoPresentationServiceTest extends TestCase
         ]);
 
         return Release::query()->findOrFail($id);
-    }
-
-    private function createSchema(): void
-    {
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->id();
-            $table->string('searchname');
-            $table->string('display_name')->nullable();
-            $table->unsignedTinyInteger('resolution')->default(0);
-        });
-        Schema::create('media_info_probes', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('releases_id');
-            $table->dateTime('captured_at');
-            $table->string('source_kind');
-            $table->string('source_filename')->nullable();
-            $table->string('source_completeness');
-            $table->unsignedSmallInteger('schema_version');
-            $table->string('embedded_title')->nullable();
-            $table->string('container_format')->nullable();
-            $table->unsignedBigInteger('duration_ms')->nullable();
-            $table->unsignedBigInteger('overall_bitrate_bps')->nullable();
-            $table->json('music_tags')->nullable();
-            $table->json('diagnostic_raw')->nullable();
-            $table->boolean('diagnostic_filtered')->default(false);
-            $table->boolean('diagnostic_truncated')->default(false);
-            $table->timestamps();
-        });
-        Schema::create('media_info_tracks', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('media_info_probe_id');
-            $table->string('type');
-            $table->unsignedSmallInteger('track_index');
-            $table->string('source_id')->nullable();
-            $table->string('stream_order')->nullable();
-            $table->string('title')->nullable();
-            $table->string('language')->nullable();
-            $table->string('format')->nullable();
-            $table->string('codec')->nullable();
-            $table->boolean('is_default')->nullable();
-            $table->boolean('is_forced')->nullable();
-            $table->unsignedBigInteger('duration_ms')->nullable();
-            $table->unsignedBigInteger('bitrate_bps')->nullable();
-            $table->unsignedInteger('width')->nullable();
-            $table->unsignedInteger('height')->nullable();
-            $table->string('aspect_ratio')->nullable();
-            $table->decimal('frame_rate', 10, 3)->nullable();
-            $table->string('profile')->nullable();
-            $table->unsignedSmallInteger('bit_depth')->nullable();
-            $table->string('hdr_format')->nullable();
-            $table->string('color_primaries')->nullable();
-            $table->string('transfer_characteristics')->nullable();
-            $table->string('matrix_coefficients')->nullable();
-            $table->unsignedSmallInteger('channels')->nullable();
-            $table->string('channel_layout')->nullable();
-            $table->unsignedInteger('sample_rate_hz')->nullable();
-            $table->json('diagnostic_raw')->nullable();
-            $table->boolean('diagnostic_filtered')->default(false);
-            $table->boolean('diagnostic_truncated')->default(false);
-            $table->timestamps();
-            $table->unique(['media_info_probe_id', 'type', 'track_index']);
-        });
-        Schema::create('media_infos', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('releases_id');
-            $table->string('movie_name')->nullable();
-            $table->string('file_name')->nullable();
-        });
-        Schema::create('video_data', function (Blueprint $table): void {
-            $table->unsignedBigInteger('releases_id')->primary();
-            $table->string('containerformat')->nullable();
-            $table->string('overallbitrate')->nullable();
-            $table->string('videoduration')->nullable();
-            $table->string('videoformat')->nullable();
-            $table->string('videocodec')->nullable();
-            $table->unsignedInteger('videowidth')->nullable();
-            $table->unsignedInteger('videoheight')->nullable();
-            $table->string('videoaspect')->nullable();
-            $table->decimal('videoframerate', 10, 3)->nullable();
-            $table->string('videolibrary')->nullable();
-        });
-        Schema::create('audio_data', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('releases_id');
-            $table->unsignedInteger('audioid')->nullable();
-            $table->string('audioformat')->nullable();
-            $table->string('audiochannels')->nullable();
-            $table->string('audiobitrate')->nullable();
-            $table->string('audiolanguage')->nullable();
-            $table->string('audiosamplerate')->nullable();
-            $table->string('audiotitle')->nullable();
-            $table->unique(['releases_id', 'audioid']);
-        });
-        Schema::create('release_subtitles', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('releases_id');
-            $table->unsignedInteger('subsid')->nullable();
-            $table->string('subslanguage')->nullable();
-            $table->unique(['releases_id', 'subsid']);
-        });
-        Schema::create('release_audio_tags', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('releases_id')->unique();
-            $table->string('album')->nullable();
-            $table->string('performer')->nullable();
-            $table->string('album_performer')->nullable();
-            $table->string('track_name')->nullable();
-            $table->unsignedInteger('track_position')->nullable();
-            $table->unsignedInteger('track_position_total')->nullable();
-            $table->string('genre')->nullable();
-            $table->string('recorded_date')->nullable();
-            $table->string('musicbrainz_album_id')->nullable();
-            $table->string('musicbrainz_track_id')->nullable();
-            $table->string('source_file')->nullable();
-            $table->string('audio_format')->nullable();
-        });
     }
 }

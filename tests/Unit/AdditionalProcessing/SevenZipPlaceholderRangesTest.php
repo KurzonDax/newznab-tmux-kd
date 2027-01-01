@@ -12,9 +12,12 @@ use App\Services\AdditionalProcessing\SevenZip\Inspector;
 use App\Services\AdditionalProcessing\SevenZip\PlaceholderVolume;
 use App\Services\DTO\YencArticleMetadata;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\BuildsSevenZipVolumes;
 
 class SevenZipPlaceholderRangesTest extends TestCase
 {
+    use BuildsSevenZipVolumes;
+
     public function test_the_header_is_read_through_placeholders_from_the_first_and_last_parts_only(): void
     {
         [$volumes, $articles] = $this->posting($this->fixture('obfuscated-encrypted'), 7168);
@@ -81,18 +84,6 @@ class SevenZipPlaceholderRangesTest extends TestCase
     /** @return array{list<ArchiveCandidate>, array<string, array{success: bool, data: string, metadata: YencArticleMetadata}>} */
     private function posting(string $data, int $volumeSize, int $articleSize = 4096): array
     {
-        $volumes = $articles = [];
-        foreach (str_split($data, $volumeSize) as $v => $volume) {
-            $ids = [];
-            $parts = str_split($volume, $articleSize);
-            foreach ($parts as $p => $part) {
-                $ids[] = $id = 'v'.$v.'p'.$p;
-                $articles[$id] = ['success' => true, 'data' => $part,
-                    'metadata' => new YencArticleMetadata(strlen($volume), $p + 1, count($parts), $p * $articleSize, strlen($part))];
-            }
-            $volumes[] = new ArchiveCandidate('"x'.$v.'" yEnc', [$ids[0]], $v === 0, $v, array_slice($ids, 1));
-        }
-
-        return [$volumes, $articles];
+        return $this->sevenZipVolumePosting($data, $volumeSize, $articleSize, fn (int $v): string => '"x'.$v.'" yEnc');
     }
 }

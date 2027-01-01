@@ -15,6 +15,7 @@ use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\WritesReleaseNzbFixtures;
 use Tests\TestCase;
 
 /**
@@ -26,6 +27,7 @@ use Tests\TestCase;
 class NzbContentsCheckPar2Test extends TestCase
 {
     use IsolatedSqliteDatabase;
+    use WritesReleaseNzbFixtures;
 
     private string $nzbRoot = '';
 
@@ -70,7 +72,7 @@ class NzbContentsCheckPar2Test extends TestCase
             $subjects[] = sprintf('Some.Release.part%02d.rar yEnc (1/50)', $file);
         }
         $subjects[] = 'Some.Release.par2" yEnc (1/1)';
-        $this->releaseWithNzb(1, $subjects);
+        $this->releaseWithNzbFiles(1, $subjects, segmentsPerFile: 1, completion: 0.0);
 
         $this->par2Processor->shouldReceive('parseFromMessage')
             ->once()
@@ -86,7 +88,7 @@ class NzbContentsCheckPar2Test extends TestCase
     #[Test]
     public function an_nzb_without_par2_subjects_fetches_nothing_and_is_marked_processed(): void
     {
-        $this->releaseWithNzb(1, ['Some.Release.part01.rar yEnc (1/50)', 'Some.Release.part02.rar yEnc (1/50)']);
+        $this->releaseWithNzbFiles(1, ['Some.Release.part01.rar yEnc (1/50)', 'Some.Release.part02.rar yEnc (1/50)'], segmentsPerFile: 1, completion: 0.0);
 
         $this->par2Processor->shouldNotReceive('parseFromMessage');
 
@@ -116,7 +118,7 @@ class NzbContentsCheckPar2Test extends TestCase
         for ($file = 1; $file <= 10; $file++) {
             $subjects[] = sprintf('Some.Release.vol%02d+01.par2" yEnc (1/1)', $file);
         }
-        $this->releaseWithNzb(1, $subjects);
+        $this->releaseWithNzbFiles(1, $subjects, segmentsPerFile: 1, completion: 0.0);
 
         $this->par2Processor->shouldReceive('parseFromMessage')
             ->times(NzbContentsService::MAX_PAR2_FETCH_ATTEMPTS)
@@ -131,11 +133,11 @@ class NzbContentsCheckPar2Test extends TestCase
     #[Test]
     public function the_first_successful_parse_wins(): void
     {
-        $this->releaseWithNzb(1, [
+        $this->releaseWithNzbFiles(1, [
             'Some.Release.vol00+01.par2" yEnc (1/1)',
             'Some.Release.vol01+02.par2" yEnc (1/1)',
             'Some.Release.vol03+04.par2" yEnc (1/1)',
-        ]);
+        ], segmentsPerFile: 1, completion: 0.0);
 
         $this->par2Processor->shouldReceive('parseFromMessage')->once()->with('file0part1@host', 1, 7, Mockery::any(), 1)->andReturnFalse();
         $this->par2Processor->shouldReceive('parseFromMessage')->once()->with('file1part1@host', 1, 7, Mockery::any(), 1)->andReturnTrue();
@@ -147,7 +149,7 @@ class NzbContentsCheckPar2Test extends TestCase
     #[Test]
     public function nothing_is_fetched_or_flagged_when_name_status_is_off(): void
     {
-        $this->releaseWithNzb(1, ['Some.Release.par2" yEnc (1/1)']);
+        $this->releaseWithNzbFiles(1, ['Some.Release.par2" yEnc (1/1)'], segmentsPerFile: 1, completion: 0.0);
 
         $this->par2Processor->shouldNotReceive('parseFromMessage');
 
@@ -168,27 +170,6 @@ class NzbContentsCheckPar2Test extends TestCase
     private function guid(int $id): string
     {
         return sprintf('%032x', $id);
-    }
-
-    /**
-     * @param  list<string>  $subjects  One subject per `<file>` element.
-     */
-    private function releaseWithNzb(int $id, array $subjects): void
-    {
-        $guid = $this->guid($id);
-
-        DB::table('releases')->insert(['id' => $id, 'guid' => $guid, 'nzbstatus' => 1]);
-
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<nzb xmlns="http://www.newzbin.com/DTD/2003/nzb">'."\n";
-        foreach ($subjects as $index => $subject) {
-            $xml .= '  <file poster="p@example.org" date="1700000000" subject="'.htmlspecialchars($subject, ENT_QUOTES | ENT_XML1).'">'."\n"
-                .'    <groups><group>alt.binaries.test</group></groups>'."\n    <segments>\n"
-                .'      <segment bytes="900" number="1">file'.$index.'part1@host</segment>'."\n"
-                ."    </segments>\n  </file>\n";
-        }
-        $xml .= '</nzb>'."\n";
-
-        file_put_contents(app(NzbService::class)->getNzbPath($guid, 0, true), gzencode($xml));
     }
 
     private function procPar2Of(int $id): int

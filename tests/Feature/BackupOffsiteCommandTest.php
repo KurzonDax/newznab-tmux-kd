@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Support\CountingBackupCatalog;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class BackupOffsiteCommandTest extends TestCase
@@ -26,13 +27,7 @@ class BackupOffsiteCommandTest extends TestCase
         $source = $this->makeTempDirectory('nntmux-offsite-source');
         $destination = $this->makeTempDirectory('nntmux-offsite-destination');
         $this->createSchema();
-        DB::table('settings')->insert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'backup_location', 'value' => $source],
-            ['name' => 'backup_offsite_path', 'value' => $destination],
-            ['name' => 'backup_offsite_keep', 'value' => '7'],
-        ]);
+        $this->seedOffsiteSettings($source, $destination, '7');
         $this->writeBackup($source, '20260816-020000');
 
         $copies = 0;
@@ -108,13 +103,7 @@ class BackupOffsiteCommandTest extends TestCase
         $source = $this->makeTempDirectory('nntmux-offsite-source');
         $destination = $this->makeTempDirectory('nntmux-offsite-destination');
         $this->createSchema();
-        DB::table('settings')->insert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'backup_location', 'value' => $source],
-            ['name' => 'backup_offsite_path', 'value' => $destination],
-            ['name' => 'backup_offsite_keep', 'value' => '7'],
-        ]);
+        $this->seedOffsiteSettings($source, $destination, '7');
         $this->writeBackup($source, '20260816-020000');
 
         $this->artisan('backup:offsite', ['--destination' => $destination])
@@ -129,13 +118,7 @@ class BackupOffsiteCommandTest extends TestCase
         $source = $this->makeTempDirectory('nntmux-offsite-source');
         $destination = $this->makeTempDirectory('nntmux-offsite-destination');
         $this->createSchema();
-        DB::table('settings')->insert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'backup_location', 'value' => $source],
-            ['name' => 'backup_offsite_path', 'value' => $destination],
-            ['name' => 'backup_offsite_keep', 'value' => '7'],
-        ]);
+        $this->seedOffsiteSettings($source, $destination, '7');
         $this->writeBackup($source, '20260816-020000');
         config(['nntmux.admin_email' => 'admin@example.test']);
         Mail::fake();
@@ -167,13 +150,7 @@ class BackupOffsiteCommandTest extends TestCase
         $source = $this->makeTempDirectory('nntmux-offsite-source');
         $destination = $this->makeTempDirectory('nntmux-offsite-destination');
         $this->createSchema();
-        DB::table('settings')->insert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'backup_location', 'value' => $source],
-            ['name' => 'backup_offsite_path', 'value' => $destination],
-            ['name' => 'backup_offsite_keep', 'value' => '2'],
-        ]);
+        $this->seedOffsiteSettings($source, $destination, '2');
         $this->writeBackup($destination, '20260801-020000');
         $this->writeBackup($source, '20260816-020000', 'full');
         $this->writeDailyBackup($source, '20260816-020000');
@@ -203,13 +180,7 @@ class BackupOffsiteCommandTest extends TestCase
         $source = $this->makeTempDirectory('nntmux-offsite-source');
         $destination = $this->makeTempDirectory('nntmux-offsite-destination');
         $this->createSchema();
-        DB::table('settings')->insert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'backup_location', 'value' => $source],
-            ['name' => 'backup_offsite_path', 'value' => $destination],
-            ['name' => 'backup_offsite_keep', 'value' => '7'],
-        ]);
+        $this->seedOffsiteSettings($source, $destination, '7');
         $this->writeBackup($source, '20260816-020000');
         Mail::fake();
 
@@ -245,13 +216,7 @@ class BackupOffsiteCommandTest extends TestCase
         $source = $this->makeTempDirectory('nntmux-offsite-source');
         $destination = $this->makeTempDirectory('nntmux-offsite-destination');
         $this->createSchema();
-        DB::table('settings')->insert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'backup_location', 'value' => $source],
-            ['name' => 'backup_offsite_path', 'value' => $destination],
-            ['name' => 'backup_offsite_keep', 'value' => '7'],
-        ]);
+        $this->seedOffsiteSettings($source, $destination, '7');
         $this->writeBackup($source, '20260816-020000', 'full');
         $this->writeDailyBackup($source, '20260816-020000');
         $copyAttempt = 0;
@@ -286,54 +251,12 @@ class BackupOffsiteCommandTest extends TestCase
         $this->assertFileDoesNotExist($destination.'/20260816-020000/daily-20260817-0200.sql.gz.manifest.json');
     }
 
-    public function test_destination_retention_removes_oldest_complete_sets(): void
-    {
-        $source = $this->makeTempDirectory('nntmux-offsite-source');
-        $destination = $this->makeTempDirectory('nntmux-offsite-destination');
-        $this->createSchema();
-        DB::table('settings')->insert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'backup_location', 'value' => $source],
-            ['name' => 'backup_offsite_path', 'value' => $destination],
-            ['name' => 'backup_offsite_keep', 'value' => '2'],
-        ]);
-        $this->writeBackup($source, '20260802-020000');
-        $this->writeBackup($source, '20260809-020000');
-        $this->writeBackup($source, '20260816-020000');
-
-        Process::preventStrayProcesses();
-        Process::fake(function (PendingProcess $process) {
-            if ($process->command === ['sh', '-c', 'command -v rsync']) {
-                return Process::result('/usr/bin/rsync'.PHP_EOL);
-            }
-
-            if (($copy = $this->rsyncCopy($process)) !== null) {
-                copy($copy[0], $copy[1]);
-            }
-
-            return Process::result();
-        });
-
-        $this->artisan('backup:offsite', ['--allow-local' => true])->assertSuccessful();
-
-        $this->assertDirectoryDoesNotExist($destination.'/20260802-020000');
-        $this->assertDirectoryExists($destination.'/20260809-020000');
-        $this->assertDirectoryExists($destination.'/20260816-020000');
-    }
-
     public function test_destination_retention_runs_when_every_file_is_already_copied(): void
     {
         $source = $this->makeTempDirectory('nntmux-offsite-source');
         $destination = $this->makeTempDirectory('nntmux-offsite-destination');
         $this->createSchema();
-        DB::table('settings')->insert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'backup_location', 'value' => $source],
-            ['name' => 'backup_offsite_path', 'value' => $destination],
-            ['name' => 'backup_offsite_keep', 'value' => '2'],
-        ]);
+        $this->seedOffsiteSettings($source, $destination, '2');
         $this->writeBackup($source, '20260809-020000');
         $this->writeBackup($source, '20260816-020000');
         $this->writeBackup($destination, '20260802-020000');
@@ -355,13 +278,7 @@ class BackupOffsiteCommandTest extends TestCase
         $source = $this->makeTempDirectory('nntmux-offsite-source');
         $destination = $this->makeTempDirectory('nntmux-offsite-destination');
         $this->createSchema();
-        DB::table('settings')->insert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'backup_location', 'value' => $source],
-            ['name' => 'backup_offsite_path', 'value' => $destination],
-            ['name' => 'backup_offsite_keep', 'value' => '3'],
-        ]);
+        $this->seedOffsiteSettings($source, $destination, '3');
         $this->writeBackup($destination, '20260725-020000');
         $this->writeBackup($destination, '20260802-020000');
         $this->writeBackup($destination, '20260809-020000', 'full');
@@ -382,13 +299,7 @@ class BackupOffsiteCommandTest extends TestCase
         $source = $this->makeTempDirectory('nntmux-offsite-source');
         $destination = $this->makeTempDirectory('nntmux-offsite-destination');
         $this->createSchema();
-        DB::table('settings')->insert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'backup_location', 'value' => $source],
-            ['name' => 'backup_offsite_path', 'value' => $destination],
-            ['name' => 'backup_offsite_keep', 'value' => '2'],
-        ]);
+        $this->seedOffsiteSettings($source, $destination, '2');
         $this->writeBackup($destination, '20260801-020000');
         $this->writeBackup($destination, '20260810-020000');
         file_put_contents($destination.'/20260810-020000/backup-20260816-0200.sql.gz', 'corrupt');
@@ -563,20 +474,7 @@ class BackupOffsiteCommandTest extends TestCase
             $table->string('name', 25)->primary();
             $table->text('value')->nullable();
         });
-        Schema::create('database_backups', function (Blueprint $table): void {
-            $table->id();
-            $table->string('set_id');
-            $table->text('path')->nullable();
-            $table->unsignedBigInteger('bytes')->nullable();
-            $table->string('sha256', 64)->nullable();
-            $table->timestamp('started_at')->nullable();
-            $table->timestamp('finished_at')->nullable();
-            $table->string('status', 20);
-            $table->string('offsite_status', 20)->nullable();
-            $table->timestamp('offsite_at')->nullable();
-            $table->text('error')->nullable();
-            $table->timestamps();
-        });
+        ProductionTables::fromAuthority()->create('database_backups');
     }
 
     /**
@@ -588,19 +486,7 @@ class BackupOffsiteCommandTest extends TestCase
         mkdir($set);
         $dump = sprintf('%s/%s-20260816-0200.sql.gz', $set, $kind ?? 'backup');
         file_put_contents($dump, gzencode(($kind ?? 'daily-only')." backup\n"));
-        $timestamp = Carbon::createFromFormat('Ymd-His', $setId)->toIso8601String();
-        file_put_contents($dump.'.manifest.json', json_encode([
-            ...($kind === null ? [] : ['kind' => $kind]),
-            'started_at' => $timestamp,
-            'finished_at' => $timestamp,
-            'tables' => ['settings'],
-            'tiers_included' => ['important'],
-            'bytes' => filesize($dump),
-            'sha256' => hash_file('sha256', $dump),
-            'app_version' => 'test',
-            'db_server_version' => 'test',
-            'set_id' => $setId,
-        ], JSON_THROW_ON_ERROR));
+        $this->writeManifest($dump, $kind, Carbon::createFromFormat('Ymd-His', $setId)->toIso8601String(), $setId);
     }
 
     private function writeDailyBackup(string $location, string $setId): void
@@ -612,11 +498,18 @@ class BackupOffsiteCommandTest extends TestCase
     {
         $dump = "{$set}/{$kind}-{$fileTimestamp}.sql.gz";
         file_put_contents($dump, gzencode("{$kind} backup\n"));
-        $timestamp = Carbon::createFromFormat('Ymd-Hi', $fileTimestamp)->toIso8601String();
+        $this->writeManifest($dump, $kind, Carbon::createFromFormat('Ymd-Hi', $fileTimestamp)->toIso8601String(), $setId);
+    }
+
+    /**
+     * Writes the verified manifest beside a dump; a kind marks a pre-change Full or Daily file.
+     */
+    private function writeManifest(string $dump, ?string $kind, string $startedAt, string $setId): void
+    {
         file_put_contents($dump.'.manifest.json', json_encode([
-            'kind' => $kind,
-            'started_at' => $timestamp,
-            'finished_at' => $timestamp,
+            ...($kind === null ? [] : ['kind' => $kind]),
+            'started_at' => $startedAt,
+            'finished_at' => $startedAt,
             'tables' => ['settings'],
             'tiers_included' => ['important'],
             'bytes' => filesize($dump),

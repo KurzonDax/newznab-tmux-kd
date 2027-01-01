@@ -13,9 +13,11 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\AssertsFollowWording;
+use Tests\Support\ExtractsHtmlBetween;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
+use Tests\Support\ReadsReleaseListPage;
 use Tests\TestCase;
 
 /**
@@ -26,9 +28,11 @@ use Tests\TestCase;
 final class BasketPageTest extends TestCase
 {
     use AssertsFollowWording;
+    use ExtractsHtmlBetween;
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;
     use IsolatedSqliteDatabase;
+    use ReadsReleaseListPage;
 
     private const MISC = 10;
 
@@ -279,26 +283,6 @@ final class BasketPageTest extends TestCase
             $this->assertFileDoesNotExist($path);
         }
         $this->assertFalse(function_exists('getReleaseCover'));
-    }
-
-    /** @return list<int> */
-    private function listedIds(TestResponse $response): array
-    {
-        preg_match_all('/data-select value="([0-9a-f]{32})"/', (string) $response->getContent(), $matches);
-        $ids = DB::table('releases')->whereIn('guid', $matches[1])->pluck('id', 'guid');
-
-        return array_map(static fn (string $guid): int => (int) $ids[$guid], $matches[1]);
-    }
-
-    private function between(string $html, string $from, string $to): string
-    {
-        $start = strpos($html, $from);
-        $this->assertNotFalse($start, 'Missing '.$from);
-        $start += strlen($from);
-        $end = strpos($html, $to, $start);
-        $this->assertNotFalse($end, 'Missing '.$to);
-
-        return substr($html, $start, $end - $start);
     }
 
     /** @param array<string, mixed> $attributes */

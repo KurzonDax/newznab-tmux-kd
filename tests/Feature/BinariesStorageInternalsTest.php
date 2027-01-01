@@ -10,12 +10,12 @@ use App\Services\Binaries\HeaderParser;
 use App\Services\Binaries\HeaderStorageService;
 use App\Services\Binaries\HeaderStorageTransaction;
 use App\Services\Binaries\PartHandler;
-use App\Services\BlacklistService;
-use App\Services\CollectionsCleaningService;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\NeverBlacklistedService;
+use Tests\Support\PassThroughCollectionsCleaningService;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
@@ -31,13 +31,7 @@ class BinariesStorageInternalsTest extends TestCase
 
     public function test_header_parser_excludes_usenet_index_posts_and_returns_received_numbers(): void
     {
-        $parser = new HeaderParser(new class extends BlacklistService
-        {
-            public function isBlackListed(array $msg, string $groupName): bool
-            {
-                return false;
-            }
-        });
+        $parser = new HeaderParser(new NeverBlacklistedService);
 
         $result = $parser->parse([
             $this->rawHeader(101, 'Example.Release (1/2)'),
@@ -52,14 +46,7 @@ class BinariesStorageInternalsTest extends TestCase
 
     public function test_part_handler_ignored_duplicate_is_not_reported_failed(): void
     {
-        DB::statement('CREATE TABLE parts (
-            binaries_id INT,
-            number INT,
-            messageid VARCHAR(255),
-            partnumber INT,
-            size INT,
-            UNIQUE(binaries_id, partnumber)
-        )');
+        $this->createHeaderStorageTables();
 
         $handler = new PartHandler(100);
         $this->assertTrue($handler->addPart(1, $this->parsedHeader(201, 1)));
@@ -113,26 +100,7 @@ class BinariesStorageInternalsTest extends TestCase
 
     public function test_binary_handler_flushes_cached_article_aggregate_updates(): void
     {
-        DB::statement('CREATE TABLE binaries (
-            id INTEGER PRIMARY KEY,
-            binaryhash BLOB,
-            name VARCHAR(255),
-            collections_id INT,
-            totalparts INT,
-            currentparts INT,
-            filenumber INT,
-            partsize INT,
-            partcheck INT DEFAULT 0,
-            UNIQUE(binaryhash, collections_id)
-        )');
-        DB::statement('CREATE TABLE parts (
-            binaries_id INT,
-            number INT,
-            messageid VARCHAR(255),
-            partnumber INT,
-            size INT,
-            UNIQUE(binaries_id, partnumber)
-        )');
+        $this->createHeaderStorageTables();
 
         $handler = new BinaryHandler;
         $first = $this->parsedHeader(251, 1, 'Aggregate.Release', 100);
@@ -263,14 +231,7 @@ class BinariesStorageInternalsTest extends TestCase
 
     public function test_duplicate_partnumber_prefers_non_empty_message_then_size_then_article_number(): void
     {
-        DB::statement('CREATE TABLE parts (
-            binaries_id INT,
-            number INT,
-            messageid VARCHAR(255),
-            partnumber INT,
-            size INT,
-            UNIQUE(binaries_id, partnumber)
-        )');
+        $this->createHeaderStorageTables();
 
         $handler = new PartHandler(10);
         $small = $this->parsedHeader(900, 1, 'Preference.Release', 100);
@@ -602,18 +563,7 @@ class BinariesStorageInternalsTest extends TestCase
 
     private function deterministicCollectionHandler(int $sqlChunkSize = 500): CollectionHandler
     {
-        return new CollectionHandler(new class extends CollectionsCleaningService
-        {
-            public function __construct()
-            {
-                parent::__construct();
-            }
-
-            public function collectionsCleaner(string $subject, string $groupName = ''): array
-            {
-                return ['id' => 0, 'name' => $subject];
-            }
-        }, sqlChunkSize: $sqlChunkSize);
+        return new CollectionHandler(new PassThroughCollectionsCleaningService, sqlChunkSize: $sqlChunkSize);
     }
 
     public function test_silent_collection_race_is_retried_and_the_chunk_stores(): void

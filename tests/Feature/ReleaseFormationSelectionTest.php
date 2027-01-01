@@ -21,7 +21,6 @@ use App\Services\Releases\ReleaseDuplicateAbsorber;
 use App\Services\Releases\ReleaseDuplicateFinder;
 use Carbon\Carbon;
 use Closure;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -93,11 +92,7 @@ class ReleaseFormationSelectionTest extends TestCase
         ]);
         DB::table('collections')->where('id', 21)->update(['last_seen_head_postdate' => null]);
         DB::table('collections')->where('id', 15)->update(['groups_id' => 2]);
-        Schema::create('obfuscation_recovery_publications', static function (Blueprint $table): void {
-            $table->unsignedBigInteger('collections_id')->primary();
-            $table->string('state');
-        });
-        DB::table('obfuscation_recovery_publications')->insert(['collections_id' => 13, 'state' => 'prepared']);
+        $this->recoveryOwns(13);
         DB::table('reconciliation_admissions')->insert(['collection_id' => 14, 'decision_id' => 'held',
             'revision' => 'current', 'admitted_at' => now(), 'expires_at' => now()->addHour(), 'state' => 'admitted']);
         $processing = app(ReleaseProcessingService::class)->setEchoCLI(false);
@@ -450,11 +445,7 @@ class ReleaseFormationSelectionTest extends TestCase
         }
         DB::table('reconciliation_admissions')->insert(['collection_id' => 16, 'decision_id' => 'held',
             'revision' => 'current', 'admitted_at' => now(), 'expires_at' => now()->addHour(), 'state' => 'admitted']);
-        Schema::create('obfuscation_recovery_publications', static function (Blueprint $table): void {
-            $table->unsignedBigInteger('collections_id')->primary();
-            $table->string('state');
-        });
-        DB::table('obfuscation_recovery_publications')->insert(['collections_id' => 17, 'state' => 'prepared']);
+        $this->recoveryOwns(17);
         $this->release(502, sha1('claimed release'));
         DB::table('reconciled_postings')->insert(['release_id' => 502, 'digest' => 'claimed', 'state' => 'prepared',
             'inventory' => '[]', 'decision' => '[]']);
@@ -479,11 +470,7 @@ class ReleaseFormationSelectionTest extends TestCase
         }
         DB::table('reconciliation_admissions')->insert(['collection_id' => 8, 'decision_id' => 'held',
             'revision' => 'current', 'admitted_at' => now(), 'expires_at' => now()->addHour(), 'state' => 'admitted']);
-        Schema::create('obfuscation_recovery_publications', static function (Blueprint $table): void {
-            $table->unsignedBigInteger('collections_id')->primary();
-            $table->string('state');
-        });
-        DB::table('obfuscation_recovery_publications')->insert(['collections_id' => 9, 'state' => 'prepared']);
+        $this->recoveryOwns(9);
         $this->waiting(10);
     }
 

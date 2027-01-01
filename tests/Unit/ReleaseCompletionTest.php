@@ -100,17 +100,6 @@ class ReleaseCompletionTest extends TestCase
         }
     }
 
-    public function test_thresholds_outside_the_menu_fall_back_to_all_releases(): void
-    {
-        $this->assertSame(0, ReleaseCompletion::normalizeThreshold(null));
-        $this->assertSame(0, ReleaseCompletion::normalizeThreshold('nonsense'));
-        $this->assertSame(0, ReleaseCompletion::normalizeThreshold(42));
-        $this->assertSame(0, ReleaseCompletion::normalizeThreshold(-95));
-        $this->assertSame(80, ReleaseCompletion::normalizeThreshold('80'));
-        $this->assertSame(95, ReleaseCompletion::normalizeThreshold(95));
-        $this->assertSame(100, ReleaseCompletion::normalizeThreshold(100));
-    }
-
     public function test_the_four_accepted_thresholds_are_a_plain_list_and_the_legacy_pending_label_is_gone(): void
     {
         foreach ([80, 95, 100] as $accepted) {

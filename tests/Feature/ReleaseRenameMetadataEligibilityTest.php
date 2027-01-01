@@ -15,11 +15,10 @@ use App\Services\MetadataProcessing\ConsoleProcessingCandidateQuery;
 use App\Services\NameFixing\NameSource;
 use App\Services\NameFixing\ReleaseUpdateService;
 use App\Services\Runners\PostProcessRunner;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Schema;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class ReleaseRenameMetadataEligibilityTest extends TestCase
@@ -162,44 +161,12 @@ class ReleaseRenameMetadataEligibilityTest extends TestCase
 
     private function createSchema(): void
     {
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name');
-            $table->string('searchname');
-            $table->string('searchname_normalized')->nullable();
-            $table->string('display_name')->nullable();
-            $table->unsignedInteger('groups_id');
-            $table->unsignedBigInteger('size');
-            $table->dateTime('postdate');
-            $table->dateTime('adddate');
-            $table->string('guid', 40)->unique();
-            $table->char('leftguid', 1);
-            $table->string('fromname')->nullable();
-            $table->integer('categories_id');
-            $table->unsignedInteger('videos_id')->default(0);
-            $table->integer('tv_episodes_id')->default(0);
-            $table->string('imdbid')->nullable();
-            $table->integer('musicinfo_id')->nullable();
-            $table->integer('consoleinfo_id')->nullable();
-            $table->integer('bookinfo_id')->nullable();
-            $table->integer('anidbid')->nullable();
-            $table->integer('gamesinfo_id')->default(0);
-            $table->integer('movieinfo_id')->nullable();
-            $table->unsignedInteger('predb_id')->default(0);
-            $table->tinyInteger('iscategorized')->default(0);
-            $table->tinyInteger('isrenamed')->default(0);
-            $table->tinyInteger('is_trusted_name')->default(0);
-            $table->string('name_source', 64)->nullable();
-            $table->tinyInteger('proc_nfo')->default(0);
-            $table->tinyInteger('proc_files')->default(0);
-            $table->tinyInteger('proc_par2')->default(0);
-            $table->tinyInteger('proc_uid')->default(0);
-            $table->tinyInteger('proc_hash16k')->default(0);
-            $table->tinyInteger('proc_srr')->default(0);
-            $table->tinyInteger('proc_crc32')->default(0);
-            $table->tinyInteger('nfostatus')->default(0);
-            $table->tinyInteger('nzbstatus')->default(1);
-            $table->tinyInteger('passwordstatus')->default(0);
-        });
+        ProductionTables::fromAuthority()->create('releases', [
+            'id', 'name', 'searchname', 'searchname_normalized', 'display_name', 'groups_id', 'size', 'postdate', 'adddate',
+            'guid', 'leftguid', 'fromname', 'categories_id', 'videos_id', 'tv_episodes_id', 'imdbid', 'musicinfo_id',
+            'consoleinfo_id', 'bookinfo_id', 'anidbid', 'gamesinfo_id', 'movieinfo_id', 'predb_id', 'iscategorized',
+            'isrenamed', 'is_trusted_name', 'name_source', 'proc_nfo', 'proc_files', 'proc_par2', 'proc_uid', 'proc_hash16k',
+            'proc_srr', 'proc_crc32', 'nfostatus', 'nzbstatus', 'passwordstatus',
+        ]);
     }
 }

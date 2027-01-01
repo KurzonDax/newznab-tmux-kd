@@ -836,13 +836,7 @@ SH;
 
     public function test_backfill_mode_one_runs_the_single_multiprocessing_command(): void
     {
-        Process::fake(function (PendingProcess $process) {
-            if (is_array($process->command) && in_array('list-panes', $process->command, true)) {
-                return Process::result("%9\tbackfill\n");
-            }
-
-            return Process::result();
-        });
+        $this->fakePaneRole('backfill');
 
         $runner = new TmuxTaskRunner('test-session');
 
@@ -871,13 +865,7 @@ SH;
         int $collections,
         int $expectedSleep,
     ): void {
-        Process::fake(function (PendingProcess $process) {
-            if (is_array($process->command) && in_array('list-panes', $process->command, true)) {
-                return Process::result("%9\tbackfill\n");
-            }
-
-            return Process::result();
-        });
+        $this->fakePaneRole('backfill');
 
         $runner = new TmuxTaskRunner('test-session');
 
@@ -912,13 +900,7 @@ SH;
 
     public function test_backfill_mode_zero_disables_the_pane_and_legacy_mode_four_is_not_runnable(): void
     {
-        Process::fake(function (PendingProcess $process) {
-            if (is_array($process->command) && in_array('list-panes', $process->command, true)) {
-                return Process::result("%9\tbackfill\n");
-            }
-
-            return Process::result();
-        });
+        $this->fakePaneRole('backfill');
 
         $runner = new TmuxTaskRunner('test-session');
         $baseConfig = [
@@ -1018,13 +1000,7 @@ SH;
         string $reason,
         string $forbiddenCommand,
     ): void {
-        Process::fake(function (PendingProcess $process) use ($paneRole) {
-            if (is_array($process->command) && in_array('list-panes', $process->command, true)) {
-                return Process::result("%9\t{$paneRole}\n");
-            }
-
-            return Process::result();
-        });
+        $this->fakePaneRole($paneRole);
 
         $runner = new TmuxTaskRunner('test-session');
 
@@ -1132,13 +1108,7 @@ SH;
     public function test_fix_names_task_only_includes_srrdb_level_when_enabled(bool $enabled): void
     {
         config(['nntmux_srrdb.enabled' => $enabled]);
-        Process::fake(function (PendingProcess $process) {
-            if (is_array($process->command) && in_array('list-panes', $process->command, true)) {
-                return Process::result("%9\tfix_names\n");
-            }
-
-            return Process::result();
-        });
+        $this->fakePaneRole('fix_names');
 
         $runner = new TmuxTaskRunner('test-session');
         $this->assertTrue($runner->runPaneTask('fixnames', [
@@ -1171,7 +1141,7 @@ SH;
     public function test_fix_names_chain_bounds_every_step_and_ends_with_standard_then_predb_sweeps(): void
     {
         config(['nntmux_srrdb.enabled' => false]);
-        $this->fakeFixNamesPane();
+        $this->fakePaneRole('fix_names');
 
         $runner = $this->runnerWithTimeoutBinary('/usr/bin/timeout');
         $this->assertTrue($runner->runPaneTask('fixnames', [
@@ -1202,7 +1172,7 @@ SH;
 
     public function test_fix_names_task_wakes_for_predb_only_work(): void
     {
-        $this->fakeFixNamesPane();
+        $this->fakePaneRole('fix_names');
 
         $this->assertTrue($this->runnerWithTimeoutBinary('timeout')->runPaneTask('fixnames', [
             'settings' => ['fix_names' => 1, 'fix_timer' => 300],
@@ -1215,7 +1185,7 @@ SH;
     #[DataProvider('nameAvailabilityProvider')]
     public function test_fix_names_uses_fresh_availability_instead_of_cached_display_count(int $available, int $cachedCount): void
     {
-        $this->fakeFixNamesPane();
+        $this->fakePaneRole('fix_names');
         $this->runnerWithTimeoutBinary('timeout')->runPaneTask('fixnames', [
             'settings' => ['fix_names' => 1, 'fix_timer' => 300],
             'counts' => ['now' => ['name_work_available' => $available, 'processrenames' => $cachedCount]],
@@ -1238,7 +1208,7 @@ SH;
     #[DataProvider('fixNamesTimeoutProvider')]
     public function test_fix_names_timeout_defaults_and_is_floored_at_sixty_seconds(?int $configured, int $expected): void
     {
-        $this->fakeFixNamesPane();
+        $this->fakePaneRole('fix_names');
 
         $settings = ['fix_names' => 1, 'fix_timer' => 300];
         if ($configured !== null) {
@@ -1267,7 +1237,7 @@ SH;
 
     public function test_fix_names_chain_runs_unbounded_when_the_host_has_no_timeout_binary(): void
     {
-        $this->fakeFixNamesPane();
+        $this->fakePaneRole('fix_names');
 
         $this->runnerWithTimeoutBinary(null)->runPaneTask('fixnames', [
             'settings' => ['fix_names' => 1, 'fix_timer' => 300],
@@ -1289,7 +1259,7 @@ SH;
         $this->freezeTime();
         $logs = $this->makeTempDirectory('nntmux-pane-logs');
         config(['tmux.paths.logs' => $logs, 'tmux.write_logs' => $enabled]);
-        $this->fakeFixNamesPane();
+        $this->fakePaneRole('fix_names');
 
         $this->runnerWithTimeoutBinary(null)->runPaneTask('fixnames', [
             'settings' => ['fix_names' => 1, 'fix_timer' => 300],
@@ -1324,7 +1294,7 @@ SH;
         config(['tmux.paths.logs' => $logs, 'tmux.write_logs' => true]);
 
         if ($pane === 'fixnames') {
-            $this->fakeFixNamesPane();
+            $this->fakePaneRole('fix_names');
             $this->runnerWithTimeoutBinary(null)->runPaneTask('fixnames', [
                 'settings' => ['fix_names' => 1, 'fix_timer' => 1],
                 'counts' => ['now' => ['processrenames' => 1]],
@@ -1408,7 +1378,7 @@ SH;
 
     public function test_a_bounded_step_quotes_the_timeout_binary_path(): void
     {
-        $this->fakeFixNamesPane();
+        $this->fakePaneRole('fix_names');
 
         $this->runnerWithTimeoutBinary('/opt/core utils/timeout')->runPaneTask('fixnames', [
             'settings' => ['fix_names' => 1, 'fix_timer' => 300, 'fix_names_timeout' => 900],
@@ -1562,7 +1532,7 @@ SH;
     #[DataProvider('nicenessSettingProvider')]
     public function test_every_pane_command_takes_its_priority_from_the_shared_helper(?string $stored, int $expected): void
     {
-        $this->seedNicenessSetting($stored);
+        $this->seedMonitoringSettings(['niceness' => $stored]);
 
         $respawned = [];
         Process::fake(function (PendingProcess $process) use (&$respawned) {
@@ -1653,7 +1623,7 @@ SH;
         config(['nntmux_srrdb.enabled' => false]);
         $logs = $this->makeTempDirectory('nntmux-pane-logs');
         config(['tmux.paths.logs' => $logs]);
-        $this->seedNicenessSetting('5');
+        $this->seedMonitoringSettings(['niceness' => '5']);
         config(['tmux.write_logs' => true]);
         $this->fakePaneRole($role);
 
@@ -1992,23 +1962,6 @@ SH;
         }
     }
 
-    /**
-     * Give the task runner a settings table holding (or deliberately missing)
-     * the niceness row. Every other setting it reads stays absent, which is
-     * the state a fresh install's tmux pane sees before the seeder runs.
-     */
-    private function seedNicenessSetting(?string $value): void
-    {
-        Schema::create('settings', function (Blueprint $table): void {
-            $table->string('name')->primary();
-            $table->text('value')->nullable();
-        });
-
-        if ($value !== null) {
-            DB::table('settings')->insert(['name' => 'niceness', 'value' => $value]);
-        }
-    }
-
     private function fakePaneRole(string $role): void
     {
         Process::fake(function (PendingProcess $process) use ($role) {
@@ -2065,17 +2018,6 @@ SH;
     private function respawnedCommands(): array
     {
         return $this->respawned;
-    }
-
-    private function fakeFixNamesPane(): void
-    {
-        Process::fake(function (PendingProcess $process) {
-            if (is_array($process->command) && in_array('list-panes', $process->command, true)) {
-                return Process::result("%9\tfix_names\n");
-            }
-
-            return Process::result();
-        });
     }
 
     private function runnerWithTimeoutBinary(?string $binary): TmuxTaskRunner

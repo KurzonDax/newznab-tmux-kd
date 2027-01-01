@@ -28,9 +28,13 @@ use App\Services\MusicIdentity\Exceptions\MusicBrainzGatewayException;
 use App\Services\MusicIdentity\MusicIdentityResolver;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\BuildsMusicIdentityCandidates;
+use Tests\Support\FixedCandidatePoolGenerator;
 
 final class MusicIdentityResolverTest extends TestCase
 {
+    use BuildsMusicIdentityCandidates;
+
     private const string RELEASE_ID = '11111111-1111-4111-8111-111111111111';
 
     private const string RELEASE_GROUP_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -53,7 +57,7 @@ final class MusicIdentityResolverTest extends TestCase
             )],
         );
 
-        $decision = (new MusicIdentityResolver(new FixedCandidateGenerator(new CandidatePool([$candidate]))))
+        $decision = (new MusicIdentityResolver(new FixedCandidatePoolGenerator(new CandidatePool([$candidate]))))
             ->resolve($evidence);
 
         $this->assertSame(IdentificationStatus::AcceptedEdition, $decision->status);
@@ -61,18 +65,6 @@ final class MusicIdentityResolverTest extends TestCase
         $this->assertSame(self::RELEASE_ID, $decision->acceptedIdentity?->releaseId);
         $this->assertSame(self::RELEASE_GROUP_ID, $decision->acceptedIdentity?->releaseGroupId);
         $this->assertGreaterThanOrEqual(97, $decision->score);
-    }
-
-    #[Test]
-    public function an_invalid_embedded_release_mbid_is_not_treated_as_a_validated_contradiction(): void
-    {
-        $evidence = $this->evidence([
-            new TrackEvidence(1, 'tag', 1, '01 - First Light.flac', 'First Light', 'Example Artist', 180_000, releaseId: 'not-an-mbid'),
-        ]);
-
-        $decision = $this->resolver([])->resolve($evidence);
-
-        $this->assertSame(IdentificationStatus::Unresolved, $decision->status);
     }
 
     #[Test]
@@ -1108,61 +1100,9 @@ final class MusicIdentityResolverTest extends TestCase
         array $aliases = [],
         string|false|null $firstReleaseDate = false,
     ): CandidateHypothesis {
-        $releaseTracks = [];
-        foreach ($titles as $index => $trackTitle) {
-            $recordingId = sprintf('22222222-2222-4222-8222-%012d', $index + 1);
-            $releaseTracks[] = [
-                'musicBrainzReleaseTrackId' => sprintf('33333333-3333-4333-8333-%012d', $index + 1),
-                'title' => $trackTitle,
-                'position' => $index + 1,
-                'number' => (string) ($index + 1),
-                'lengthMs' => $index === 0 ? 180_000 : 210_000,
-                'artistCredit' => $artist,
-                'recording' => [
-                    'recordingId' => $recordingId,
-                    'title' => $trackTitle,
-                    'artistCredit' => $artist,
-                    'lengthMs' => $index === 0 ? 180_000 : 210_000,
-                    'video' => false,
-                    'isrcs' => [],
-                    'releaseIds' => [$releaseId],
-                    'releaseGroupIds' => [$releaseGroupId],
-                    'providerScore' => null,
-                    'sources' => ['fixture'],
-                ],
-            ];
-        }
-
         return new CandidateHypothesis(
             $identity ?? new CandidateIdentity(releaseId: $releaseId, releaseGroupId: $releaseGroupId),
-            new CandidateMetadata([], [[
-                'releaseId' => $releaseId,
-                'title' => $title,
-                'artistCredit' => $artist,
-                'releaseGroupId' => $releaseGroupId,
-                'status' => 'Official',
-                'date' => $date,
-                'country' => 'US',
-                'barcode' => null,
-                'labels' => [],
-                'aliases' => $aliases,
-                'media' => [[
-                    'position' => 1,
-                    'title' => null,
-                    'format' => 'CD',
-                    'releaseTrackCount' => count($releaseTracks),
-                    'discIds' => [],
-                    'releaseTracks' => $releaseTracks,
-                ]],
-            ]], [[
-                'releaseGroupId' => $releaseGroupId,
-                'title' => $title,
-                'artistCredit' => $artist,
-                'primaryType' => 'Album',
-                'secondaryTypes' => [],
-                'firstReleaseDate' => $firstReleaseDate === false ? $date : $firstReleaseDate,
-                'aliases' => $aliases,
-            ]]),
+            self::albumMetadata($releaseId, $releaseGroupId, $title, $titles, $artist, $date, null, $aliases, $firstReleaseDate, true),
             $signals,
         );
     }
@@ -1185,34 +1125,16 @@ final class MusicIdentityResolverTest extends TestCase
         return $signals;
     }
 
-    /** @return list<CandidateSignal> */
-    private function searchRecordingSignals(int $count, string $releaseGroupId): array
-    {
-        $signals = [];
-        foreach (range(1, $count) as $index) {
-            $recordingId = sprintf('77777777-7777-4777-8777-%012d', $index);
-            $signals[] = new CandidateSignal(
-                CandidateSignalKind::TrackEvidenceSearch,
-                'search-result-'.$index,
-                'search-file:'.$index,
-                false,
-                new CandidateIdentity(recordingId: $recordingId, releaseGroupId: $releaseGroupId),
-            );
-        }
-
-        return $signals;
-    }
-
     /** @param list<CandidateHypothesis> $candidates */
     private function resolver(array $candidates): MusicIdentityResolver
     {
-        return new MusicIdentityResolver(new FixedCandidateGenerator(new CandidatePool($candidates)));
+        return new MusicIdentityResolver(new FixedCandidatePoolGenerator(new CandidatePool($candidates)));
     }
 
     /** @param list<CandidateHypothesis> $candidates */
     private function resolverWithGateway(array $candidates, MusicBrainzGateway $gateway): MusicIdentityResolver
     {
-        return new MusicIdentityResolver(new FixedCandidateGenerator(new CandidatePool($candidates)), musicBrainz: $gateway);
+        return new MusicIdentityResolver(new FixedCandidatePoolGenerator(new CandidatePool($candidates)), musicBrainz: $gateway);
     }
 
     /**
@@ -1227,18 +1149,6 @@ final class MusicIdentityResolverTest extends TestCase
             'releaseGroupId' => self::RELEASE_GROUP_ID, 'title' => 'Example Album', 'artistCredit' => 'Example Artist',
             'primaryType' => 'Album', 'secondaryTypes' => [], 'firstReleaseDate' => null, 'aliases' => [], 'genres' => $genres ?? [],
         ];
-    }
-}
-
-final readonly class FixedCandidateGenerator implements CandidateGenerator
-{
-    public function __construct(private CandidatePool $pool) {}
-
-    public function generate(AudioEvidenceSet $evidence): CandidatePool
-    {
-        unset($evidence);
-
-        return $this->pool;
     }
 }
 

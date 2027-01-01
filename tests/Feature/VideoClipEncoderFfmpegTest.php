@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Services\AdditionalProcessing\VideoClipEncoder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\LocatesShellBinaries;
 use Tests\TestCase;
 
 /**
@@ -16,6 +17,8 @@ use Tests\TestCase;
  */
 class VideoClipEncoderFfmpegTest extends TestCase
 {
+    use LocatesShellBinaries;
+
     private string $tmpPath;
 
     protected function setUp(): void
@@ -99,12 +102,5 @@ class VideoClipEncoderFfmpegTest extends TestCase
         ])).' 2>/dev/null', $output);
 
         return trim(implode('', $output));
-    }
-
-    private static function binary(string $name): ?string
-    {
-        $path = trim((string) shell_exec('command -v '.escapeshellarg($name).' 2>/dev/null'));
-
-        return $path === '' ? null : $path;
     }
 }

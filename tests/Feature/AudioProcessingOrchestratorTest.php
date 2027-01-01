@@ -24,20 +24,21 @@ use App\Services\Categorization\MediaInfoRefinementService;
 use App\Services\ReleaseExtraService;
 use App\Services\Releases\PreviewGenerationPolicy;
 use App\Services\TempWorkspaceService;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
-use Illuminate\Support\Facades\Schema;
 use Mockery;
 use ReflectionClass;
 use ReflectionProperty;
+use Tests\Support\BuildsAudioProcessingConfiguration;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class AudioProcessingOrchestratorTest extends TestCase
 {
+    use BuildsAudioProcessingConfiguration;
     use IsolatedSqliteDatabase;
 
     /**
@@ -197,39 +198,13 @@ class AudioProcessingOrchestratorTest extends TestCase
 
     private function createSchema(): void
     {
-        Schema::create('usenet_groups', function (Blueprint $table): void {
-            $table->unsignedInteger('id')->primary();
-            $table->string('name')->default('')->unique();
-            $table->unsignedInteger('forced_root_categories_id')->nullable();
-        });
-
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->unsignedInteger('id')->primary();
-            $table->string('guid')->unique();
-            $table->char('leftguid', 1);
-            $table->string('name')->default('');
-            $table->string('searchname')->default('');
-            $table->string('fromname')->nullable();
-            $table->integer('proc_pp')->default(0);
-            $table->unsignedBigInteger('size')->default(0);
-            $table->double('completion')->default(100);
-            $table->unsignedInteger('groups_id')->default(0);
-            $table->unsignedInteger('categories_id');
-            $table->unsignedInteger('predb_id')->default(0);
-            $table->integer('pp_timeout_count')->default(0);
-            $table->integer('passwordstatus');
-            $table->integer('haspreview');
-            $table->integer('nzbstatus');
-            $table->dateTime('postdate')->nullable();
-            $table->timestamp('additional_pp_claimed_at')->nullable();
-            $table->string('additional_pp_claim_token', 64)->nullable();
-        });
-
-        Schema::create('releases_groups', function (Blueprint $table): void {
-            $table->unsignedInteger('releases_id');
-            $table->unsignedInteger('groups_id');
-            $table->primary(['releases_id', 'groups_id']);
-        });
+        $tables = ProductionTables::fromAuthority();
+        $tables->create('usenet_groups');
+        $tables->create('releases', [
+            'id', 'guid', 'leftguid', 'name', 'searchname', 'fromname', 'proc_pp', 'size', 'completion', 'groups_id', 'categories_id',
+            'predb_id', 'pp_timeout_count', 'passwordstatus', 'haspreview', 'nzbstatus', 'postdate', 'additional_pp_claimed_at', 'additional_pp_claim_token',
+        ]);
+        $tables->create('releases_groups');
     }
 
     private function seedRelease(int $id): void
@@ -291,19 +266,11 @@ class AudioProcessingOrchestratorTest extends TestCase
 
     private function config(): AudioProcessingConfiguration
     {
-        $reflection = new ReflectionClass(AudioProcessingConfiguration::class);
-        /** @var AudioProcessingConfiguration $config */
-        $config = $reflection->newInstanceWithoutConstructor();
-
-        foreach ([
+        return self::audioConfiguration([
             'queryLimit' => 25,
             'maxSizeBytes' => 100 * 1024 * 1024,
             'tmpUnrarPath' => $this->makeTempDirectory('audio-orchestrator'),
             'debugMode' => true,
-        ] as $property => $value) {
-            (new ReflectionProperty(AudioProcessingConfiguration::class, $property))->setValue($config, $value);
-        }
-
-        return $config;
+        ]);
     }
 }

@@ -35,12 +35,6 @@ class ArchiveExtractionServiceNzbPasswordTest extends TestCase
 
     private string $lastTmp = '';
 
-    protected function tearDown(): void
-    {
-        Mockery::close();
-        parent::tearDown();
-    }
-
     public function test_a_data_encrypted_rar_is_extracted_with_the_nzb_password(): void
     {
         $context = $this->context(self::PASSWORD);

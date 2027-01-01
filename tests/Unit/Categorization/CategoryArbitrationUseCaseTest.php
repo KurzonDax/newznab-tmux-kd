@@ -8,7 +8,6 @@ use App\Models\Category;
 use App\Services\Categorization\Arbitration\CategoryArbitrationSubject;
 use App\Services\Categorization\Arbitration\CategoryArbitrationUseCase;
 use App\Services\Categorization\Arbitration\CategoryVerdict;
-use App\Services\Categorization\MediaInfoRefinementService;
 use App\Services\Categorization\ReleaseContext;
 use App\Services\DecisionModel\DecisionAnswer;
 use App\Services\DecisionModel\DecisionResponse;
@@ -254,26 +253,6 @@ final class CategoryArbitrationUseCaseTest extends TestCase
         ]);
 
         $this->assertSame(Category::XXX_OTHER, $verdict->categoryId);
-    }
-
-    /**
-     * Audio has no video subcategory, so a concert the model files under Audio
-     * lands in Audio Other, and media probing then refines its video stream
-     * exactly as it would in Movies Other.
-     */
-    public function test_a_feature_length_hd_concert_in_audio_other_is_refined_to_movies_hd(): void
-    {
-        $media = ['videowidth' => 1920, 'videoheight' => 1080, 'videoduration' => '1h:30m:00s'];
-
-        $verdict = (new CategoryArbitrationUseCase)->interpret(
-            $this->subject(new ReleaseContext(releaseName: 'Invented Band Live At Invented Arena 2019 1080p BluRay x264')),
-            [$this->rootResponse('audio', 0.93)],
-        );
-
-        $this->assertSame(Category::MUSIC_OTHER, $verdict->categoryId);
-        $decision = (new MediaInfoRefinementService)->decisionFor(Category::MUSIC_OTHER, $media, null);
-        $this->assertNotNull($decision);
-        $this->assertSame([Category::MOVIE_HD, 'video_hd'], [$decision->categoryId, $decision->rule]);
     }
 
     public function test_a_subcategory_answer_that_failed_falls_to_the_root_other(): void

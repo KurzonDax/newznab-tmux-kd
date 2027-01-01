@@ -8,13 +8,10 @@ use App\Services\TvProcessing\Pipes\LocalDbPipe;
 use App\Services\TvProcessing\Providers\LocalDbProvider;
 use App\Services\TvProcessing\TvProcessingPassable;
 use App\Services\TvProcessing\TvReleaseContext;
-use Database\Factories\VideoFactory;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\Support\ProductionTables;
+use Tests\Support\CreatesTvLookupFixture;
 use Tests\TestCase;
 
 /**
@@ -24,6 +21,8 @@ use Tests\TestCase;
  */
 final class EpisodeTitleFallbackWithinBoundShowTest extends TestCase
 {
+    use CreatesTvLookupFixture;
+
     private int $videoId;
 
     /**
@@ -42,23 +41,7 @@ final class EpisodeTitleFallbackWithinBoundShowTest extends TestCase
         DB::purge();
         DB::reconnect();
 
-        Schema::create('videos', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->tinyInteger('type')->default(0);
-            $table->string('title');
-            $table->dateTime('started');
-            $table->tinyInteger('source')->default(0);
-        });
-        ProductionTables::fromAuthority()->create('videos_aliases', ['videos_id', 'title']);
-        Schema::create('tv_episodes', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('videos_id');
-            $table->unsignedInteger('series');
-            $table->unsignedInteger('episode');
-            $table->string('title')->default('');
-            $table->string('firstaired')->default('');
-            $table->unique(['videos_id', 'series', 'episode', 'firstaired']);
-        });
+        $this->createTvLookupTables();
 
         $this->videoId = $this->createVideo('Batman The Animated Series', '1992-09-05');
 
@@ -235,18 +218,6 @@ final class EpisodeTitleFallbackWithinBoundShowTest extends TestCase
             $passable,
             static fn (TvProcessingPassable $handled): TvProcessingPassable => $handled,
         );
-    }
-
-    private function createVideo(string $title, string $started): int
-    {
-        $video = VideoFactory::new()->make([
-            'title' => $title,
-            'type' => 0,
-            'started' => $started,
-        ]);
-        $video->saveQuietly();
-
-        return (int) $video->getKey();
     }
 
     private function createEpisode(int $videoId, int $series, int $episode, string $title): int

@@ -1,20 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { tabFromHash, TABS, tvReleaseDetails } from '../../resources/js/alpine/components/tv-release-details-component.js';
 import { tvFilesDialog, tvImageDialog } from '../../resources/js/alpine/components/tv-dialogs-component.js';
 import { fileSize, fileTable, loadAllFiles } from '../../resources/js/alpine/components/tv-files.js';
-
-function attributes(initial = {}) {
-    const values = { ...initial };
-    return {
-        values,
-        getAttribute: name => values[name] ?? null,
-        setAttribute(name, value) { values[name] = String(value); },
-        removeAttribute(name) { delete values[name]; },
-        hasAttribute: name => name in values,
-    };
-}
+import { attributes, cssRules } from './fakes.js';
 
 function browser({ hash = '', responses = {} } = {}) {
     const requests = [], history = [], listeners = {};
@@ -328,13 +317,3 @@ test('the image dialog shows the full-size copy, its pixel size, and Full size o
     dialog.toggleFull();
     assert.equal(dialog.full, false);
 });
-
-function cssRules(file) {
-    const rules = new Map();
-    for (const [, selectors, body] of readFileSync(new URL(file, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        for (const selector of selectors.split(',').map(part => part.trim().replace(/\s+/g, ' '))) {
-            rules.set(selector, [rules.get(selector) ?? '', body.trim()].filter(Boolean).join(' '));
-        }
-    }
-    return rules;
-}

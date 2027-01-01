@@ -9,10 +9,13 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\CandidateQueryPlans;
+use Tests\Support\SetsEnvironmentValues;
 use Tests\TestCase;
 
 final class NamingCandidateScaleMariaDbTest extends TestCase
 {
+    use SetsEnvironmentValues;
+
     /** @var array<string, string|false> */
     private array $originalEnvironment = [];
 
@@ -30,11 +33,11 @@ final class NamingCandidateScaleMariaDbTest extends TestCase
             $this->originalEnvironment[$key] = getenv($key);
         }
 
-        $this->setEnvironmentValue('DB_CONNECTION', 'mariadb');
-        $this->setEnvironmentValue('DB_DATABASE', $database);
-        $this->setEnvironmentValue('DB_HOST', 'mariadb');
-        $this->setEnvironmentValue('DB_USERNAME', (string) getenv('CBP_INTEGRATION_DB_USERNAME'));
-        $this->setEnvironmentValue('DB_PASSWORD', (string) getenv('CBP_INTEGRATION_DB_PASSWORD'));
+        $this->writeEnvironmentValue('DB_CONNECTION', 'mariadb');
+        $this->writeEnvironmentValue('DB_DATABASE', $database);
+        $this->writeEnvironmentValue('DB_HOST', 'mariadb');
+        $this->writeEnvironmentValue('DB_USERNAME', (string) getenv('CBP_INTEGRATION_DB_USERNAME'));
+        $this->writeEnvironmentValue('DB_PASSWORD', (string) getenv('CBP_INTEGRATION_DB_PASSWORD'));
 
         $app = require __DIR__.'/../../bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
@@ -109,7 +112,7 @@ final class NamingCandidateScaleMariaDbTest extends TestCase
         }
         parent::tearDown();
         foreach ($this->originalEnvironment as $key => $value) {
-            $this->setEnvironmentValue($key, $value === false ? null : $value);
+            $this->writeEnvironmentValue($key, $value === false ? null : $value);
         }
     }
 
@@ -375,19 +378,5 @@ final class NamingCandidateScaleMariaDbTest extends TestCase
     {
         return array_sum(array_map(static fn ($row): int => (int) $row->Value,
             DB::select("SHOW SESSION STATUS WHERE Variable_name IN ('Handler_read_key','Handler_read_next','Handler_read_prev','Handler_read_rnd','Handler_read_rnd_next')")));
-    }
-
-    private function setEnvironmentValue(string $key, ?string $value): void
-    {
-        if ($value === null) {
-            putenv($key);
-            unset($_ENV[$key], $_SERVER[$key]);
-
-            return;
-        }
-
-        putenv($key.'='.$value);
-        $_ENV[$key] = $value;
-        $_SERVER[$key] = $value;
     }
 }

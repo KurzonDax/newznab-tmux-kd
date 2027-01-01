@@ -509,7 +509,49 @@ final class MusicCandidateGeneratorTest extends TestCase
     }
 }
 
-final class AmbiguousCandidateGatewayFake implements MusicBrainzGateway
+class EmptyCandidateGatewayFake implements MusicBrainzGateway
+{
+    /** @var list<RecordingQuery> */
+    public array $recordingQueries = [];
+
+    /** @var list<CandidateIdentifiers> */
+    public array $hydrationRequests = [];
+
+    public function candidatesFor(RecordingQuery $query): RecordingCandidates
+    {
+        $this->recordingQueries[] = $query;
+
+        return RecordingCandidates::empty();
+    }
+
+    public function releaseGroupCandidatesFor(ReleaseGroupQuery $query): ReleaseGroupCandidates
+    {
+        return ReleaseGroupCandidates::empty();
+    }
+
+    public function releaseCandidatesFor(ReleaseQuery $query): ReleaseCandidates
+    {
+        unset($query);
+
+        return ReleaseCandidates::empty();
+    }
+
+    public function releaseGroup(string $releaseGroupId): ?array
+    {
+        unset($releaseGroupId);
+
+        return null;
+    }
+
+    public function hydrate(CandidateIdentifiers $identifiers): CandidateMetadata
+    {
+        $this->hydrationRequests[] = $identifiers;
+
+        return CandidateMetadata::empty();
+    }
+}
+
+final class AmbiguousCandidateGatewayFake extends EmptyCandidateGatewayFake
 {
     /** @var list<CandidateIdentifiers> */
     public array $hydrationRequests = [];
@@ -537,25 +579,6 @@ final class AmbiguousCandidateGatewayFake implements MusicBrainzGateway
         return new RecordingCandidates($recordings);
     }
 
-    public function releaseGroupCandidatesFor(ReleaseGroupQuery $query): ReleaseGroupCandidates
-    {
-        return ReleaseGroupCandidates::empty();
-    }
-
-    public function releaseCandidatesFor(ReleaseQuery $query): ReleaseCandidates
-    {
-        unset($query);
-
-        return ReleaseCandidates::empty();
-    }
-
-    public function releaseGroup(string $releaseGroupId): ?array
-    {
-        unset($releaseGroupId);
-
-        return null;
-    }
-
     public function hydrate(CandidateIdentifiers $identifiers): CandidateMetadata
     {
         $this->hydrationRequests[] = $identifiers;
@@ -576,7 +599,7 @@ final class AmbiguousCandidateGatewayFake implements MusicBrainzGateway
     }
 }
 
-final class CandidateGeneratorGatewayFake implements MusicBrainzGateway
+final class CandidateGeneratorGatewayFake extends EmptyCandidateGatewayFake
 {
     public const string RELEASE_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -613,13 +636,6 @@ final class CandidateGeneratorGatewayFake implements MusicBrainzGateway
             'providerScore' => 100,
             'sources' => ['recording_search'],
         ]], ['musicbrainz:response:recording-search']);
-    }
-
-    public function releaseGroup(string $releaseGroupId): ?array
-    {
-        unset($releaseGroupId);
-
-        return null;
     }
 
     public function hydrate(CandidateIdentifiers $identifiers): CandidateMetadata
@@ -663,11 +679,6 @@ final class CandidateGeneratorGatewayFake implements MusicBrainzGateway
         );
     }
 
-    public function releaseGroupCandidatesFor(ReleaseGroupQuery $query): ReleaseGroupCandidates
-    {
-        return ReleaseGroupCandidates::empty();
-    }
-
     public function releaseCandidatesFor(ReleaseQuery $query): ReleaseCandidates
     {
         $this->releaseQueries[] = $query;
@@ -683,77 +694,9 @@ final class CandidateGeneratorGatewayFake implements MusicBrainzGateway
     }
 }
 
-final class EmptyCandidateGatewayFake implements MusicBrainzGateway
-{
-    /** @var list<RecordingQuery> */
-    public array $recordingQueries = [];
-
-    /** @var list<CandidateIdentifiers> */
-    public array $hydrationRequests = [];
-
-    public function candidatesFor(RecordingQuery $query): RecordingCandidates
-    {
-        $this->recordingQueries[] = $query;
-
-        return RecordingCandidates::empty();
-    }
-
-    public function releaseGroupCandidatesFor(ReleaseGroupQuery $query): ReleaseGroupCandidates
-    {
-        return ReleaseGroupCandidates::empty();
-    }
-
-    public function releaseCandidatesFor(ReleaseQuery $query): ReleaseCandidates
-    {
-        unset($query);
-
-        return ReleaseCandidates::empty();
-    }
-
-    public function releaseGroup(string $releaseGroupId): ?array
-    {
-        unset($releaseGroupId);
-
-        return null;
-    }
-
-    public function hydrate(CandidateIdentifiers $identifiers): CandidateMetadata
-    {
-        $this->hydrationRequests[] = $identifiers;
-
-        return CandidateMetadata::empty();
-    }
-}
-
-final class CanonicalIdentifierGatewayFake implements MusicBrainzGateway
+final class CanonicalIdentifierGatewayFake extends EmptyCandidateGatewayFake
 {
     public const string RELEASE_ID = '88888888-8888-4888-8888-888888888888';
-
-    public function candidatesFor(RecordingQuery $query): RecordingCandidates
-    {
-        unset($query);
-
-        return RecordingCandidates::empty();
-    }
-
-    public function releaseGroupCandidatesFor(ReleaseGroupQuery $query): ReleaseGroupCandidates
-    {
-        return ReleaseGroupCandidates::empty();
-    }
-
-    public function releaseCandidatesFor(ReleaseQuery $query): ReleaseCandidates
-    {
-        unset($query);
-
-        return ReleaseCandidates::empty();
-    }
-
-    public function releaseGroup(string $releaseGroupId): ?array
-    {
-        unset($releaseGroupId);
-
-        return null;
-    }
 
     public function hydrate(CandidateIdentifiers $identifiers): CandidateMetadata
     {
@@ -774,39 +717,13 @@ final class CanonicalIdentifierGatewayFake implements MusicBrainzGateway
     }
 }
 
-final class ConflictingIdentifierGatewayFake implements MusicBrainzGateway
+final class ConflictingIdentifierGatewayFake extends EmptyCandidateGatewayFake
 {
     public const string RELEASE_ID = '77777777-7777-4777-8777-777777777777';
 
     public const string RELEASE_GROUP_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
     public const string SUPPLIED_GROUP_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-
-    public function candidatesFor(RecordingQuery $query): RecordingCandidates
-    {
-        unset($query);
-
-        return RecordingCandidates::empty();
-    }
-
-    public function releaseGroupCandidatesFor(ReleaseGroupQuery $query): ReleaseGroupCandidates
-    {
-        return ReleaseGroupCandidates::empty();
-    }
-
-    public function releaseCandidatesFor(ReleaseQuery $query): ReleaseCandidates
-    {
-        unset($query);
-
-        return ReleaseCandidates::empty();
-    }
-
-    public function releaseGroup(string $releaseGroupId): ?array
-    {
-        unset($releaseGroupId);
-
-        return null;
-    }
 
     public function hydrate(CandidateIdentifiers $identifiers): CandidateMetadata
     {
@@ -837,7 +754,7 @@ final class ConflictingIdentifierGatewayFake implements MusicBrainzGateway
     }
 }
 
-final class ReleaseGroupConvergenceGatewayFake implements MusicBrainzGateway
+final class ReleaseGroupConvergenceGatewayFake extends EmptyCandidateGatewayFake
 {
     public const string RELEASE_GROUP_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
@@ -862,35 +779,9 @@ final class ReleaseGroupConvergenceGatewayFake implements MusicBrainzGateway
             'sources' => ['recording_search'],
         ]]);
     }
-
-    public function releaseGroupCandidatesFor(ReleaseGroupQuery $query): ReleaseGroupCandidates
-    {
-        return ReleaseGroupCandidates::empty();
-    }
-
-    public function releaseCandidatesFor(ReleaseQuery $query): ReleaseCandidates
-    {
-        unset($query);
-
-        return ReleaseCandidates::empty();
-    }
-
-    public function releaseGroup(string $releaseGroupId): ?array
-    {
-        unset($releaseGroupId);
-
-        return null;
-    }
-
-    public function hydrate(CandidateIdentifiers $identifiers): CandidateMetadata
-    {
-        unset($identifiers);
-
-        return CandidateMetadata::empty();
-    }
 }
 
-final class EvidenceRankingGatewayFake implements MusicBrainzGateway
+final class EvidenceRankingGatewayFake extends EmptyCandidateGatewayFake
 {
     public const string INDEPENDENT_GROUP_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
@@ -914,31 +805,5 @@ final class EvidenceRankingGatewayFake implements MusicBrainzGateway
             'providerScore' => 100,
             'sources' => ['recording_search'],
         ]]);
-    }
-
-    public function releaseGroupCandidatesFor(ReleaseGroupQuery $query): ReleaseGroupCandidates
-    {
-        return ReleaseGroupCandidates::empty();
-    }
-
-    public function releaseCandidatesFor(ReleaseQuery $query): ReleaseCandidates
-    {
-        unset($query);
-
-        return ReleaseCandidates::empty();
-    }
-
-    public function releaseGroup(string $releaseGroupId): ?array
-    {
-        unset($releaseGroupId);
-
-        return null;
-    }
-
-    public function hydrate(CandidateIdentifiers $identifiers): CandidateMetadata
-    {
-        unset($identifiers);
-
-        return CandidateMetadata::empty();
     }
 }

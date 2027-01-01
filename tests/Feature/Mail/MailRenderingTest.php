@@ -150,16 +150,7 @@ class MailRenderingTest extends TestCase
 
     public function test_invitation_mail_renders_with_branded_subject_and_brand_palette(): void
     {
-        $inviter = new User;
-        $inviter->username = 'mod_alice';
-
-        $invitation = new Invitation;
-        $invitation->token = 'fake-token-abc123';
-        $invitation->email = 'newuser@example.test';
-        $invitation->expires_at = Carbon::now()->addDays(7);
-        $invitation->setRelation('invitedBy', $inviter);
-
-        $mailable = new InvitationMail($invitation);
+        $mailable = $this->makeInvitationMailable();
 
         $mailable->assertHasSubject('[NNTmux] You\'re invited to join NNTmux');
         $mailable->assertSeeInHtml('mod_alice');
@@ -205,7 +196,6 @@ class MailRenderingTest extends TestCase
 
     public function test_branded_subject_prefix_is_applied_to_every_transactional_mailable(): void
     {
-        config(['mail.brand.subject_prefix' => '[NNTmux] ']);
         $user = new User;
         $user->username = 'tester';
         $user->email = 'tester@example.test';

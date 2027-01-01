@@ -41,12 +41,6 @@ final class FilmProviderGatewayTest extends ImdbScraperTestCase
         ]);
     }
 
-    protected function tearDown(): void
-    {
-        Carbon::setTestNow();
-        parent::tearDown();
-    }
-
     #[Test]
     public function a_tmdb_timeout_is_not_cached_and_a_tmdb_not_found_is_kept_seven_days(): void
     {

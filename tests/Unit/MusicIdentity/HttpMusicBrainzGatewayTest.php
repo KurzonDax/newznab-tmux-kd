@@ -742,8 +742,7 @@ final class HttpMusicBrainzGatewayTest extends TestCase
                 return false;
             }
 
-            return $this->queryParameters($request)['inc']
-                === 'recordings+artist-credits+labels+release-groups+media+discids+isrcs+aliases+genres+tags+url-rels';
+            return $this->queryParameters($request)['inc'] === self::RELEASE_INCLUDES;
         });
     }
 

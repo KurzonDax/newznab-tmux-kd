@@ -291,21 +291,6 @@ final class TvShowDetailsTest extends TestCase
         $this->assertSame(['JANE ROE'], $this->castNames(1));
     }
 
-    public function test_a_second_refresh_replaces_genres_and_cast(): void
-    {
-        $this->insertShow(1, tmdb: 200);
-        Http::fake(['*tv/200?*' => Http::sequence()
-            ->push($this->show())
-            ->push($this->show(['genres' => [['id' => 35, 'name' => 'Comedy']], 'aggregate_credits' => ['cast' => [['id' => 9, 'name' => 'Solo']]]]))]);
-
-        $this->details()->refreshIfDue(1);
-        Carbon::setTestNow('2026-09-27 12:00:00');
-        $this->details()->refreshIfDue(1);
-
-        $this->assertSame(['Comedy'], $this->genreTitles(1));
-        $this->assertSame(['Solo'], $this->castNames(1));
-    }
-
     public function test_a_show_with_no_rows_gets_them_after_its_lock_with_no_delete(): void
     {
         $this->insertShow(1, tmdb: 200);

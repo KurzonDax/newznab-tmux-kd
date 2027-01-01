@@ -43,13 +43,16 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Process\Process;
 use Tests\Support\CollectionFrontierAssertions;
 use Tests\Support\ProductionTables;
+use Tests\Support\Reconciliation\AdmissionTelemetry;
 use Tests\Support\RecordsTransactionStatements;
+use Tests\Support\SetsEnvironmentValues;
 use Tests\TestCase;
 
 final class CbpMariaDbIngestionTest extends TestCase
 {
     use CollectionFrontierAssertions;
     use RecordsTransactionStatements;
+    use SetsEnvironmentValues;
 
     /** The two keys that cascade a collection's deletion, and the key on parts this change leaves alone. */
     private const COLLECTION_FOREIGN_KEYS = [
@@ -87,11 +90,11 @@ final class CbpMariaDbIngestionTest extends TestCase
             $this->originalEnvironment[$key] = getenv($key);
         }
 
-        $this->setEnvironmentValue('DB_CONNECTION', 'mariadb');
-        $this->setEnvironmentValue('DB_DATABASE', $database);
-        $this->setEnvironmentValue('DB_HOST', 'mariadb');
-        $this->setEnvironmentValue('DB_USERNAME', (string) getenv('CBP_INTEGRATION_DB_USERNAME'));
-        $this->setEnvironmentValue('DB_PASSWORD', (string) getenv('CBP_INTEGRATION_DB_PASSWORD'));
+        $this->writeEnvironmentValue('DB_CONNECTION', 'mariadb');
+        $this->writeEnvironmentValue('DB_DATABASE', $database);
+        $this->writeEnvironmentValue('DB_HOST', 'mariadb');
+        $this->writeEnvironmentValue('DB_USERNAME', (string) getenv('CBP_INTEGRATION_DB_USERNAME'));
+        $this->writeEnvironmentValue('DB_PASSWORD', (string) getenv('CBP_INTEGRATION_DB_PASSWORD'));
 
         $app = require __DIR__.'/../../bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
@@ -173,7 +176,7 @@ final class CbpMariaDbIngestionTest extends TestCase
         parent::tearDown();
 
         foreach ($this->originalEnvironment as $key => $value) {
-            $this->setEnvironmentValue($key, $value === false ? null : $value);
+            $this->writeEnvironmentValue($key, $value === false ? null : $value);
         }
         $this->originalEnvironment = [];
     }
@@ -202,10 +205,10 @@ final class CbpMariaDbIngestionTest extends TestCase
                 SELECT seq,'dense fixture','one prolific poster',1,3,UNHEX(SHA1(CONCAT('dense:',seq))),
                 '2026-01-10 08:00:00','2026-01-10 08:00:00',$state FROM seq_1_to_10000");
             $window = $queries->sourceWindow(DB::table('collections')->where('id', 1)->first());
-            $before = $this->admissionHandlerReads();
+            $before = AdmissionTelemetry::handlerReads();
             $read = $queries->readWindow($window);
             $locked = DB::transaction(fn (): array => $queries->lockWindow($window));
-            $reads = $this->admissionHandlerReads() - $before;
+            $reads = AdmissionTelemetry::handlerReads() - $before;
             $this->assertFalse($read['complete']);
             $this->assertFalse($locked['complete']);
             $this->assertCount(257, $read['rows']);
@@ -232,7 +235,7 @@ final class CbpMariaDbIngestionTest extends TestCase
                 foreach (CollectionDeletionReason::cases() as $reason) {
                     foreach ([null, 100] as $group) {
                         $scope = $reason->value.':'.($group === null ? 'global' : 'group:'.$group);
-                        $before = $this->admissionHandlerReads();
+                        $before = AdmissionTelemetry::handlerReads();
                         $start = microtime(true);
                         DB::enableQueryLog();
                         $deleted = app(CollectionCleanupService::class)->runMaintenance(new CollectionDeletionSelection($reason), $group)->deleted;
@@ -240,7 +243,7 @@ final class CbpMariaDbIngestionTest extends TestCase
                         $sql = DB::getQueryLog();
                         DB::disableQueryLog();
                         DB::flushQueryLog();
-                        $reads = $this->admissionHandlerReads() - $before;
+                        $reads = AdmissionTelemetry::handlerReads() - $before;
                         $this->assertSame(0, $deleted);
                         $cursor = DB::table('collection_sweep_cursors')->where('scope', $scope)->first();
                         $this->assertNull($cursor->lease_token);
@@ -550,10 +553,10 @@ final class CbpMariaDbIngestionTest extends TestCase
                             ->whereBetween('date', ['2026-01-01 08:00:00', '2026-01-01 10:00:00']));
                     }
                 })->orderBy('id')->limit(128501)->lockForUpdate();
-                $before = $this->admissionHandlerReads();
+                $before = AdmissionTelemetry::handlerReads();
                 DB::beginTransaction();
                 $original->get();
-                $oldReads = $this->admissionHandlerReads() - $before;
+                $oldReads = AdmissionTelemetry::handlerReads() - $before;
                 $blocked = false;
                 try {
                     $peer->table('collections')->where('id', 50000)->update(['subject' => 'unrelated baseline writer']);
@@ -584,13 +587,13 @@ final class CbpMariaDbIngestionTest extends TestCase
                 $times = [];
                 $reads = [];
                 for ($sample = 0; $sample < 20; $sample++) {
-                    $before = $this->admissionHandlerReads();
+                    $before = AdmissionTelemetry::handlerReads();
                     $start = microtime(true);
                     DB::transaction(function () use ($admission, $background): void {
                         $this->assertTrue($admission->lockAndScreen(range($background + 1, $background + 8), 1));
                     });
                     $times[] = microtime(true) - $start;
-                    $reads[] = $this->admissionHandlerReads() - $before;
+                    $reads[] = AdmissionTelemetry::handlerReads() - $before;
                 }
                 DB::enableQueryLog();
                 DB::beginTransaction();
@@ -661,9 +664,9 @@ final class CbpMariaDbIngestionTest extends TestCase
                     }
                 }
                 $partsStart = microtime(true);
-                $partsReads = $this->admissionHandlerReads();
+                $partsReads = AdmissionTelemetry::handlerReads();
                 $this->assertTrue(DB::transaction(fn (): bool => $admission->lockAndScreen([$background + 1, $background + 2], 1)));
-                $partsReads = $this->admissionHandlerReads() - $partsReads;
+                $partsReads = AdmissionTelemetry::handlerReads() - $partsReads;
                 $partsSeconds = microtime(true) - $partsStart;
                 $this->assertLessThan(1.0, $partsSeconds);
                 DB::table('parts')->whereIn('binaries_id', [$background + 1, $background + 2])->where('partnumber', '>', 1)->delete();
@@ -741,12 +744,12 @@ final class CbpMariaDbIngestionTest extends TestCase
             });
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $readsBefore = $this->admissionHandlerReads();
+        $readsBefore = AdmissionTelemetry::handlerReads();
         $callStart = microtime(true);
         try {
             $operation();
             $callSeconds = microtime(true) - $callStart;
-            $callReads = $this->admissionHandlerReads() - $readsBefore;
+            $callReads = AdmissionTelemetry::handlerReads() - $readsBefore;
             $queries = DB::getQueryLog();
         } finally {
             $active = false;
@@ -788,25 +791,6 @@ final class CbpMariaDbIngestionTest extends TestCase
         sort($times);
 
         return $times[18];
-    }
-
-    private function admissionHandlerReads(): int
-    {
-        return array_sum(array_map(static fn ($row): int => (int) $row->Value, DB::select("SHOW SESSION STATUS LIKE 'Handler_read%'")));
-    }
-
-    private function setEnvironmentValue(string $key, ?string $value): void
-    {
-        if ($value === null) {
-            putenv($key);
-            unset($_ENV[$key], $_SERVER[$key]);
-
-            return;
-        }
-
-        putenv($key.'='.$value);
-        $_ENV[$key] = $value;
-        $_SERVER[$key] = $value;
     }
 
     public function test_concurrent_delete_after_snapshot_resolution_recreates_collection_on_retry(): void

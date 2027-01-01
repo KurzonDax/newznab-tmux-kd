@@ -6,9 +6,8 @@ namespace Tests\Unit\Services\Releases;
 
 use App\Models\Release;
 use App\Services\Releases\ReleasePreviewDataLoader;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class ReleasePreviewDataLoaderTest extends TestCase
@@ -17,38 +16,14 @@ class ReleasePreviewDataLoaderTest extends TestCase
     {
         parent::setUp();
 
-        Schema::dropIfExists('release_audio_tags');
-        Schema::create('release_audio_tags', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('releases_id')->unique();
-            $table->string('audio_format', 50)->nullable();
-            $table->string('track_name')->nullable();
-            $table->string('performer')->nullable();
-            $table->string('album_performer')->nullable();
-            $table->unsignedTinyInteger('has_preview')->default(0);
-            $table->string('preview_extension', 8)->nullable();
-            $table->string('preview_mime', 32)->nullable();
-            $table->unsignedSmallInteger('preview_seconds')->nullable();
-            $table->unsignedTinyInteger('has_spectrogram')->default(0);
-            $table->timestamps();
-        });
-
-        Schema::dropIfExists('release_video_clips');
-        Schema::create('release_video_clips', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('releases_id')->unique();
-            $table->string('extension', 8);
-            $table->string('mime', 32);
-            $table->unsignedSmallInteger('duration_seconds')->nullable();
-            $table->unsignedBigInteger('bytes')->nullable();
-            $table->timestamps();
-        });
-
-        Schema::dropIfExists('releases');
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->integer('videostatus')->default(0);
-        });
+        ProductionTables::fromAuthority()->create('release_audio_tags', [
+            'id', 'releases_id', 'audio_format', 'track_name', 'performer', 'album_performer', 'has_preview',
+            'preview_extension', 'preview_mime', 'preview_seconds', 'has_spectrogram', 'created_at', 'updated_at',
+        ]);
+        ProductionTables::fromAuthority()->create('release_video_clips', [
+            'id', 'releases_id', 'extension', 'mime', 'duration_seconds', 'bytes', 'created_at', 'updated_at',
+        ]);
+        ProductionTables::fromAuthority()->create('releases', ['id', 'videostatus']);
     }
 
     public function test_it_populates_preview_fields_for_many_rows_in_one_query(): void

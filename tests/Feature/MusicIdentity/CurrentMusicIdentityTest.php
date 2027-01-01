@@ -22,12 +22,13 @@ use App\Services\MusicIdentity\Enums\IdentificationStatus;
 use App\Services\MusicIdentity\MusicIdentityRetryPolicy;
 use App\Services\MusicIdentity\Persistence\IdentificationDecisionStore;
 use App\Services\MusicIdentity\Persistence\MusicIdentityLeaseManager;
-use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\LoadsMigrationFiles;
+use Tests\Support\MusicIdentityDecisionFixtures;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
@@ -38,6 +39,9 @@ use Tests\TestCase;
  */
 final class CurrentMusicIdentityTest extends TestCase
 {
+    use LoadsMigrationFiles;
+    use MusicIdentityDecisionFixtures;
+
     private const string GROUP = '11111111-1111-4111-8111-111111111111';
 
     private const string OTHER_GROUP = '22222222-2222-4222-8222-222222222222';
@@ -75,16 +79,10 @@ final class CurrentMusicIdentityTest extends TestCase
         $this->storedCover('release-group', self::OTHER_GROUP);
     }
 
-    protected function tearDown(): void
-    {
-        Carbon::setTestNow();
-        parent::tearDown();
-    }
-
     #[Test]
     public function an_algorithm_version_bump_with_no_new_row_keeps_the_cover_and_link(): void
     {
-        $evidence = $this->evidence(self::RELEASE, 1);
+        $evidence = $this->evidenceRecord(self::RELEASE, 1);
         $this->complete($evidence, IdentificationStatus::AcceptedReleaseGroup, groupId: self::GROUP);
 
         config(['music-identity.algorithm_version' => 'music-identity-v2']);
@@ -114,7 +112,7 @@ final class CurrentMusicIdentityTest extends TestCase
         $this->complete($target, IdentificationStatus::Unresolved, leaseToken: 'worker-b');
         $this->assertSame(['link' => '', 'cover' => null], $this->display(self::RELEASE), 'a completed non-album decision withdraws both');
 
-        $later = $this->evidence(self::RELEASE, 9);
+        $later = $this->evidenceRecord(self::RELEASE, 9);
         $this->lease($later, 'worker-c');
         $this->assertSame(['link' => '', 'cover' => null], $this->display(self::RELEASE), 'a later unfinished attempt never resurrects the older album');
         $this->complete($later, IdentificationStatus::RetryableError, leaseToken: 'worker-c');
@@ -140,7 +138,7 @@ final class CurrentMusicIdentityTest extends TestCase
     #[Test]
     public function with_no_completed_decision_unfinished_attempts_show_the_placeholder_and_no_link(): void
     {
-        $evidence = $this->evidence(self::RELEASE, 1);
+        $evidence = $this->evidenceRecord(self::RELEASE, 1);
         $this->assertNotNull((new MusicIdentityLeaseManager)->acquire($evidence, 'worker-a'));
         $this->assertSame(['link' => '', 'cover' => null], $this->display(self::RELEASE));
 
@@ -153,8 +151,8 @@ final class CurrentMusicIdentityTest extends TestCase
     public function an_accepted_edition_shows_its_stored_lookup_and_the_release_group_link_and_a_page_reads_in_constant_queries(): void
     {
         $this->storedCover('release', self::EDITION, imageId: self::OTHER_GROUP);
-        $this->complete($this->evidence(self::RELEASE, 1), IdentificationStatus::AcceptedEdition, releaseId: self::EDITION, groupId: self::GROUP);
-        $this->complete($this->evidence(self::RELEASE + 1, 1), IdentificationStatus::AcceptedRecording, groupId: self::OTHER_GROUP);
+        $this->complete($this->evidenceRecord(self::RELEASE, 1), IdentificationStatus::AcceptedEdition, releaseId: self::EDITION, groupId: self::GROUP);
+        $this->complete($this->evidenceRecord(self::RELEASE + 1, 1), IdentificationStatus::AcceptedRecording, groupId: self::OTHER_GROUP);
 
         DB::flushQueryLog();
         DB::enableQueryLog();
@@ -178,7 +176,7 @@ final class CurrentMusicIdentityTest extends TestCase
         $text = new AcceptedMusicText(AcceptedIdentityScope::ReleaseGroup, 'Example Album', releaseId: self::EDITION, tracks: [
             ['mediumPosition' => 1, 'trackPosition' => 1, 'title' => 'Example Song', 'lengthMs' => null, 'artistCredit' => null],
         ]);
-        $this->complete($this->evidence(self::RELEASE, 1), IdentificationStatus::AcceptedReleaseGroup, groupId: self::GROUP, text: $text);
+        $this->complete($this->evidenceRecord(self::RELEASE, 1), IdentificationStatus::AcceptedReleaseGroup, groupId: self::GROUP, text: $text);
 
         $identity = app(CurrentMusicIdentityReader::class)->forRelease(self::RELEASE);
         $this->assertSame(self::EDITION, $identity?->musicBrainzReleaseId, 'the decision names the release it aligned to');
@@ -194,7 +192,7 @@ final class CurrentMusicIdentityTest extends TestCase
      */
     private function acceptedThenNewTarget(string $variant): ReleaseAudioEvidence
     {
-        $first = $this->evidence(self::RELEASE, 1);
+        $first = $this->evidenceRecord(self::RELEASE, 1);
         $this->complete($first, IdentificationStatus::AcceptedReleaseGroup, groupId: self::GROUP);
         if ($variant === 'version') {
             config(['music-identity.algorithm_version' => 'music-identity-v2']);
@@ -202,7 +200,7 @@ final class CurrentMusicIdentityTest extends TestCase
             return $first;
         }
 
-        return $this->evidence(self::RELEASE, 2);
+        return $this->evidenceRecord(self::RELEASE, 2);
     }
 
     private function lease(ReleaseAudioEvidence $evidence, string $worker): ReleaseMusicIdentification
@@ -228,23 +226,6 @@ final class CurrentMusicIdentityTest extends TestCase
             'link' => ($identities[$releaseId] ?? null)?->releaseGroupUrl() ?? '',
             'cover' => app(AlbumCoverImages::class)->urlsFor($identities)[$releaseId] ?? null,
         ];
-    }
-
-    private function evidence(int $releaseId, int $revision): ReleaseAudioEvidence
-    {
-        return ReleaseAudioEvidence::query()->create([
-            'releases_id' => $releaseId,
-            'revision' => $revision,
-            'evidence_hash' => hash('sha256', $releaseId.':'.$revision),
-            'schema_version' => 1,
-            'provenance' => 'captured',
-            'release_snapshot' => [],
-            'archive_manifest_complete' => true,
-            'nzb_manifest' => [],
-            'archive_manifest' => [],
-            'sidecar_manifest' => [],
-            'captured_at' => now(),
-        ]);
     }
 
     private function complete(
@@ -293,16 +274,5 @@ final class CurrentMusicIdentityTest extends TestCase
             mkdir($this->covers.'/audio', 0777, true);
         }
         file_put_contents($this->covers.'/audio/'.$imageId.'.jpg', 'jpg');
-    }
-
-    private function migration(string $pattern): Migration
-    {
-        $paths = glob(database_path('migrations/'.$pattern)) ?: [];
-        $this->assertCount(1, $paths);
-
-        /** @var Migration $migration */
-        $migration = require $paths[0];
-
-        return $migration;
     }
 }

@@ -4,15 +4,7 @@ import test from 'node:test';
 import { checkboxMenu } from '../../resources/js/alpine/components/checkbox-menu-component.js';
 import { filterUrl } from '../../resources/js/alpine/components/tv-list.js';
 import { tvReleases } from '../../resources/js/alpine/components/tv-releases-component.js';
-
-function attributes(initial = {}) {
-    const values = { ...initial };
-    return {
-        values,
-        getAttribute: name => values[name] ?? null,
-        setAttribute(name, value) { values[name] = String(value); },
-    };
-}
+import { attributes, cssRules } from './fakes.js';
 
 function menu(ticked = []) {
     const items = ['4k', '1080p', '720p'].map((value, index) => ({
@@ -330,16 +322,6 @@ test('the basket heading row keeps its 66 px with or without its two 38 px pills
     assert.match(rules.get('.tv-button'), /background: var\(--tv-accent\)/);
 });
 
-function cssRules(file) {
-    const rules = new Map();
-    for (const [, selectors, body] of readFileSync(new URL(file, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        for (const selector of selectors.split(',').map(part => part.trim().replace(/\s+/g, ' '))) {
-            rules.set(selector, [rules.get(selector) ?? '', body.trim()].filter(Boolean).join(' '));
-        }
-    }
-    return rules;
-}
-
 test('row buttons sit 2 × 2 and Copy link, Cart and Follow each keep their own hue, pressed too', () => {
     const tv = cssRules('../../resources/css/tv.css'), app = readFileSync(new URL('../../resources/css/app.css', import.meta.url), 'utf8');
     assert.match(tv.get('.tv-actions'), /display: grid; grid-template-columns: repeat\(2, 32px\); gap: 6px; justify-content: end;/);
@@ -377,7 +359,7 @@ test('row buttons sit 2 × 2 and Copy link, Cart and Follow each keep their own 
 });
 
 /** A bar cell's menu (check.mjs 379-419): items with text, an optional search field and a scrolling panel. */
-function cell({ name = 'audio', label = 'Audio', values = ['1', '2', '3'], texts = ['English', 'Korean', 'Japanese'], ticked = [], single = false, short = {}, search = false } = {}) {
+function cell({ name = 'audio', label = 'Audio', values = ['1', '2', '3'], texts = ['English', 'Korean', 'Japanese'], ticked = [], single = false, short = {}, search = false, exclude = null } = {}) {
     const items = values.map((value, index) => ({
         ...attributes({ 'aria-checked': ticked.includes(value) ? 'true' : 'false' }), hidden: false,
         dataset: { value, text: texts[index], ...(short[value] ? { short: short[value] } : {}) }, offsetTop: 62 + index * 40, offsetHeight: 40,
@@ -387,7 +369,7 @@ function cell({ name = 'audio', label = 'Audio', values = ['1', '2', '3'], texts
     const root = {
         dataset: { name, label, summary: 'count', ...(single ? { single: 'true' } : {}) },
         querySelectorAll: selector => (selector === '[data-value]' ? items : []),
-        querySelector: selector => (selector === '[data-any]' ? any : null),
+        querySelector: selector => ({ '[data-any]': any, '[data-exclude-other]': exclude })[selector] ?? null,
         classList: { toggle: (className, on) => (on ? classes.add(className) : classes.delete(className)), contains: className => classes.has(className) },
         dispatchEvent: event => events.push(event),
         contains: () => true,
@@ -537,26 +519,10 @@ test('the bar look lives only inside the bar: equal cells, name above value, cor
 
 /** The releases list's Category cell with its "Exclude Other" item (issue #886): HD, SD, Other. */
 function categoryCell(ticked = []) {
-    const items = [['5040', 'HD'], ['5030', 'SD'], ['5999', 'Other']].map(([value, text]) => ({
-        ...attributes({ 'aria-checked': ticked.includes(value) ? 'true' : 'false' }), hidden: false, dataset: { value, text },
-    }));
-    const any = attributes({ 'aria-checked': ticked.length ? 'false' : 'true' });
     const exclude = { ...attributes({ 'aria-checked': 'false' }), dataset: { excludeOther: '5999', mode: 'exclude-other' } };
-    const events = [], classes = new Set(['checkbox-menu', 'is-cell']);
-    const root = {
-        dataset: { name: 'category', label: 'Category', summary: 'count' },
-        querySelectorAll: selector => (selector === '[data-value]' ? items : []),
-        querySelector: selector => ({ '[data-any]': any, '[data-exclude-other]': exclude })[selector] ?? null,
-        classList: { toggle: (className, on) => (on ? classes.add(className) : classes.delete(className)), contains: className => classes.has(className) },
-        dispatchEvent: event => events.push(event),
-        contains: () => true,
-    };
-    const component = checkboxMenu();
-    component.$el = root;
-    component.$refs = { value: valueRef(), button: { ...attributes({ title: '' }), focus() {} } };
-    component.init();
-    component.open = true;
-    return { component, items, any, exclude, events, classes };
+    const built = cell({ name: 'category', label: 'Category', values: ['5040', '5030', '5999'], texts: ['HD', 'SD', 'Other'], ticked, exclude });
+    built.component.open = true;
+    return { ...built, exclude };
 }
 
 test('Exclude Other ticks every category but Other, reads "Exclude Other" and sends the mode, not the ids', () => {

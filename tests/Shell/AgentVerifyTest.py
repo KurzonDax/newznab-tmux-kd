@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """Verify successful-check reuse and invalidation through the command boundary."""
+import argparse
 import contextlib
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
+# scripts/agent-verify imports ci_runtime, and runpy.run_path does not put the script's folder on the path.
+sys.path.insert(0, str(ROOT / 'scripts'))
 
 
 @contextlib.contextmanager
@@ -141,11 +147,6 @@ if pathlib.Path('mutate').exists(): pathlib.Path('tests/ExampleTest.php').write_
 
 
     def test_shared_bootstrap_requires_measurement_and_vite_selects_frontend(self):
-        import argparse
-        import runpy
-        import sys
-        from unittest.mock import patch
-        sys.path.insert(0, str(ROOT / 'scripts'))
         verifier = runpy.run_path(str(ROOT / 'scripts/agent-verify'))
         globals = verifier['final_checks'].__globals__
         for path in ['tests/TestCase.php', 'tests/CreatesApplication.php']:
@@ -161,11 +162,6 @@ if pathlib.Path('mutate').exists(): pathlib.Path('tests/ExampleTest.php').write_
         self.assertTrue({'build', 'js', 'design'} <= set(calls))
 
     def test_markdown_below_app_is_documentation_not_a_behavioral_input(self):
-        import argparse
-        import runpy
-        import sys
-        from unittest.mock import patch
-        sys.path.insert(0, str(ROOT / 'scripts'))
         verifier = runpy.run_path(str(ROOT / 'scripts/agent-verify'))
         globals = verifier['final_checks'].__globals__
         readme = 'app/Services/NameFixing/README.md'
@@ -180,10 +176,6 @@ if pathlib.Path('mutate').exists(): pathlib.Path('tests/ExampleTest.php').write_
                 verifier['final_checks'](argparse.Namespace(mode='final', base='HEAD'))
 
     def test_shared_helper_below_test_requires_unfiltered_measurement(self):
-        import runpy
-        import sys
-        from unittest.mock import patch
-        sys.path.insert(0, str(ROOT / 'scripts'))
         verifier = runpy.run_path(str(ROOT / 'scripts/agent-verify'))
         with tempfile.TemporaryDirectory() as directory:
             test = Path(directory) / 'ExampleTest.php'
@@ -194,10 +186,6 @@ if pathlib.Path('mutate').exists(): pathlib.Path('tests/ExampleTest.php').write_
                 self.assertEqual({'test_one'}, verifier['changed_methods'](str(test), 'HEAD'))
 
     def test_helper_changes_require_all_bounded_cases_without_manual_acceptance(self):
-        import runpy
-        import sys
-        from unittest.mock import patch
-        sys.path.insert(0, str(ROOT / 'scripts'))
         verifier = runpy.run_path(str(ROOT / 'scripts/agent-verify'))
         path = 'tests/Integration/RecoveryWorkerConcurrencyTest.php'
         policy = runpy.run_path(str(ROOT / 'scripts/ci-policy'))
@@ -213,11 +201,6 @@ if pathlib.Path('mutate').exists(): pathlib.Path('tests/ExampleTest.php').write_
             self.assertFalse(verifier['measurement_covers']('tests/UnknownTest.php', 'HEAD', [], 'fixture'))
 
     def final_fixture(self, root):
-        import argparse
-        import runpy
-        import sys
-        from unittest.mock import patch
-        sys.path.insert(0, str(ROOT / 'scripts'))
         def git(*args):
             subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', *args], cwd=root, check=True, capture_output=True)
         git('init', '-q', '-b', 'issue/1'); git('config', 'user.name', 'CI'); git('config', 'user.email', 'ci@example.test')

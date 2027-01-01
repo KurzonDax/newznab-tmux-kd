@@ -9,12 +9,11 @@ use App\Services\Releases\ReleaseSearchService;
 use App\Services\Search\DTO\ReleaseSearchQuery;
 use App\Services\Search\DTO\SearchPage;
 use App\Services\Search\SearchService;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 final class MovieSearchApiTest extends TestCase
@@ -37,12 +36,6 @@ final class MovieSearchApiTest extends TestCase
         $this->registerSqliteConcatIfNeeded();
         $this->createSchema();
         $this->seedData();
-    }
-
-    protected function tearDown(): void
-    {
-        Mockery::close();
-        parent::tearDown();
     }
 
     #[Test]
@@ -183,63 +176,9 @@ final class MovieSearchApiTest extends TestCase
 
     private function createSchema(): void
     {
-        Schema::create('settings', function (Blueprint $table): void {
-            $table->string('name')->primary();
-            $table->text('value')->nullable();
-        });
-
-        Schema::create('root_categories', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('title')->default('');
-            $table->integer('status')->default(1);
-        });
-
-        Schema::create('categories', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('title')->default('');
-            $table->unsignedInteger('root_categories_id')->nullable();
-            $table->integer('status')->default(1);
-            $table->text('description')->nullable();
-        });
-
-        Schema::create('usenet_groups', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name')->unique();
-            $table->boolean('active')->default(true);
-            $table->string('description')->nullable();
-            $table->timestamp('last_updated')->nullable();
-        });
-
-        Schema::create('movieinfo', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('imdbid')->nullable()->unique();
-            $table->unsignedInteger('tmdbid')->default(0);
-            $table->unsignedInteger('traktid')->default(0);
-            $table->string('title')->default('');
-        });
-
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name')->nullable();
-            $table->string('searchname')->default('');
-            $table->float('completion')->default(0);
-            $table->integer('declaredfiles')->nullable();
-            $table->integer('nzbstatus')->default(1);
-            $table->string('display_name')->nullable();
-            $table->string('fromname')->nullable();
-            $table->string('postdate')->nullable();
-            $table->string('adddate')->nullable();
-            $table->string('guid')->nullable()->unique();
-            $table->unsignedInteger('categories_id')->default(2030);
-            $table->unsignedInteger('groups_id')->nullable();
-            $table->unsignedBigInteger('size')->default(0);
-            $table->integer('totalpart')->default(0);
-            $table->integer('passwordstatus')->default(0);
-            $table->integer('grabs')->default(0);
-            $table->integer('comments')->default(0);
-            $table->string('imdbid')->nullable();
-            $table->unsignedInteger('movieinfo_id')->nullable();
-        });
+        foreach (['settings', 'root_categories', 'categories', 'usenet_groups', 'movieinfo', 'releases'] as $table) {
+            ProductionTables::fromAuthority()->create($table);
+        }
     }
 
     private function seedData(): void

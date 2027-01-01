@@ -6,10 +6,9 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class AudioPreviewControllerTest extends TestCase
@@ -28,21 +27,8 @@ class AudioPreviewControllerTest extends TestCase
         DB::purge();
         DB::reconnect();
 
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('guid')->unique();
-            $table->string('searchname')->default('');
-        });
-
-        Schema::create('users', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('username')->default('');
-            $table->string('email')->default('');
-            $table->string('password')->default('');
-            $table->timestamp('email_verified_at')->nullable();
-            $table->rememberToken();
-            $table->timestamps();
-        });
+        ProductionTables::fromAuthority()->create('releases', ['id', 'guid', 'searchname']);
+        ProductionTables::fromAuthority()->create('users', ['id', 'username', 'email', 'password', 'email_verified_at', 'remember_token', 'created_at', 'updated_at']);
 
         $migration = require database_path('migrations/2026_08_21_090000_create_release_audio_tags_table.php');
         $migration->up();

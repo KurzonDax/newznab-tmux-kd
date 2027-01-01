@@ -13,8 +13,7 @@ use App\Services\Search\DTO\ReleaseSearchQuery;
 use App\Services\Search\DTO\SearchPage;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
-use Illuminate\Testing\TestResponse;
+use Illuminate\Testing\Constraints\SeeInOrder;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\InteractsWithAdminListPages;
@@ -23,7 +22,9 @@ use Tests\Support\AssertsImportedChip;
 use Tests\Support\AssertsReleaseDeleteDialog;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\OpensReleaseDetailsPage;
 use Tests\Support\ProductionTables;
+use Tests\Support\ReadsReleaseDetailsPage;
 use Tests\TestCase;
 
 /**
@@ -38,6 +39,8 @@ final class AdultReleaseDetailsPageTest extends TestCase
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;
     use IsolatedSqliteDatabase;
+    use OpensReleaseDetailsPage;
+    use ReadsReleaseDetailsPage;
 
     private const X264 = 6040;
 
@@ -121,7 +124,7 @@ final class AdultReleaseDetailsPageTest extends TestCase
             ->assertDontSee('tv-details-art', false)->assertDontSee('tv-about', false)->assertDontSee('tv-source-chip', false)
             ->assertDontSee('data-watch-picker', false)->assertDontSee('Report')->assertDontSee('style="', false);
         $chips = $this->between($response, '<div class="tv-chips tv-details-chips">', '<div class="tv-chips tv-details-origin">');
-        $this->assertSeeOrder($chips, ['resolution-chip-1080', '94% complete', 'nfo-badge', 'preview-badge', 'sample-badge']);
+        $this->assertThat(['resolution-chip-1080', '94% complete', 'nfo-badge', 'preview-badge', 'sample-badge'], new SeeInOrder($chips));
         $this->assertSame(1, substr_count($chips, 'preview-badge'));
         $this->assertMatchesRegularExpression('/<button[^>]*class="[^"]*chip-tone-preview[^"]*preview-badge[^"]*"[^>]*data-video-url="'.preg_quote(route('preview.video', $this->guid($id)), '/')
             .'"[^>]*data-video-type="video\/mp4"[^>]*data-image-title="Video preview"[^>]*title="Play the video preview"[^>]*>\s*<i class="fas fa-play" aria-hidden="true"><\/i>\s*Preview\s*<\/button>/', $chips);
@@ -411,133 +414,10 @@ final class AdultReleaseDetailsPageTest extends TestCase
             'adddate' => Carbon::parse($posted)->addHour()->toDateTimeString(), ...$attributes, 'postdate' => $posted]);
     }
 
-    private function image(string $type, string $basename): void
-    {
-        File::ensureDirectoryExists($this->covers.'/'.$type);
-        File::put($this->covers.'/'.$type.'/'.$basename.'.jpg', 'jpg');
-    }
-
-    private function url(string $type, string $basename): string
-    {
-        return url('/covers/'.$type.'/'.$basename.'.jpg');
-    }
-
-    private function excludeForUser(int $category): void
-    {
-        DB::table('user_excluded_categories')->insert(['users_id' => $this->user()->id, 'categories_id' => $category]);
-    }
-
-    private function user(): User
-    {
-        return $this->user ??= $this->browserUser();
-    }
-
-    private function guid(int $id): string
-    {
-        return (string) DB::table('releases')->where('id', $id)->value('guid');
-    }
-
-    private function details(int $id): TestResponse
-    {
-        return $this->page('/details/'.$this->guid($id));
-    }
-
-    private function page(string $uri): TestResponse
-    {
-        $this->resetGlobalComposerState();
-
-        return $this->actingAs($this->user())->get($uri);
-    }
-
     /** The Overview's pictures block, whitespace between tags removed. */
     private function pictures(int $id): string
     {
         return (string) preg_replace(['/\s+/', '/>\s+</'], [' ', '><'], $this->between($this->details($id), '<div class="tv-details-pictures">', '</div>'));
-    }
-
-    /** @return list<string> */
-    private function buttons(string $html): array
-    {
-        preg_match('/<div class="tv-details-actions">(.*?)<\/div>/s', $html, $match);
-        preg_match_all('/<\/i>(?:<span[^>]*>)*([^<]+)/', $match[1] ?? '', $labels);
-
-        return array_map('trim', $labels[1]);
-    }
-
-    /** @return list<string> */
-    private function tabs(string $html): array
-    {
-        preg_match_all('/<button type="button" role="tab"[^>]*>([^<]+)<\/button>/', $html, $matches);
-
-        return array_map('trim', $matches[1]);
-    }
-
-    /** @return array<string, string> the first facts grid's labels and values, in order */
-    private function facts(string $html): array
-    {
-        preg_match('/<dl class="tv-details-facts">(.*?)<\/dl>/s', $html, $match);
-        preg_match_all('/<dt[^>]*>([^<]+)<\/dt><dd[^>]*>([^<]*)<\/dd>/', $match[1] ?? '', $facts);
-
-        return array_combine($facts[1], $facts[2]);
-    }
-
-    /** @return list<int> release ids in table order */
-    private function rowIds(string $html): array
-    {
-        preg_match_all('/data-copy-nzb="([0-9a-f]{32})"/', $html, $matches);
-        $ids = DB::table('releases')->whereIn('guid', $matches[1])->pluck('id', 'guid');
-
-        return array_map(static fn (string $guid): int => (int) $ids[$guid], $matches[1]);
-    }
-
-    /** @return list<string> each row's Files cell text (the fourth cell: Release, Resolution, Size, Files) */
-    private function fileCells(string $html): array
-    {
-        preg_match_all('/<tr data-release-row[^>]*>(.*?)<\/tr>/s', $html, $rows);
-
-        return array_map(static function (string $row): string {
-            preg_match_all('/<td[^>]*>(.*?)<\/td>/s', $row, $cells);
-
-            return trim(strip_tags($cells[1][3] ?? ''));
-        }, $rows[1]);
-    }
-
-    /** @return list<string> */
-    private function headings(string $html): array
-    {
-        preg_match('/<thead>(.*?)<\/thead>/s', $html, $head);
-        preg_match_all('/<th[^>]*>(.*?)<\/th>/s', $head[1] ?? '', $cells);
-
-        return array_map(static fn (string $cell): string => trim(strip_tags($cell)), $cells[1]);
-    }
-
-    /** @return array<string, string> the sorted heading's key and direction */
-    private function sortedHeadings(string $html, string $attribute): array
-    {
-        preg_match_all('/<th[^>]*aria-sort="([a-z]+)"[^>]*><button type="button" '.$attribute.'="([a-z]+)"/', $html, $sorted);
-
-        return array_combine($sorted[2], $sorted[1]);
-    }
-
-    /** @param list<string> $needles */
-    private function assertSeeOrder(string $html, array $needles): void
-    {
-        $last = -1;
-        foreach ($needles as $needle) {
-            $at = strpos($html, $needle, $last + 1);
-            $this->assertNotFalse($at, 'Missing '.$needle);
-            $last = $at;
-        }
-    }
-
-    private function between(TestResponse $response, string $from, string $to): string
-    {
-        $html = (string) $response->getContent();
-        $start = strpos($html, $from);
-        $this->assertNotFalse($start, 'Missing '.$from);
-        $start += strlen($from);
-
-        return trim(substr($html, $start, strpos($html, $to, $start) - $start));
     }
 
     public function test_an_imported_release_shows_the_imported_chip_last_in_the_header_and_in_the_similar_table(): void

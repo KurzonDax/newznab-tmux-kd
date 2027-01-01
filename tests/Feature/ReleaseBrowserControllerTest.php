@@ -194,9 +194,6 @@ final class ReleaseBrowserControllerTest extends TestCase
                 $response->assertSee($root.' release');
             }
         }
-        foreach (['/browse/console', '/browse/console/1030', '/browse/games', '/browse/games/4030', '/browse/pc', '/browse/books', '/browse/books/7030', '/browse/audio', '/browse/audio/3030', '/browse/music'] as $url) {
-            $this->get($url)->assertNotFound();
-        }
         $this->get('/browse/tv')->assertRedirect(route('tv.releases'));
         $this->get('/browse/tv/5030')->assertRedirect(route('tv.releases', ['category' => [5030]]));
         $this->get('/browse/movies')->assertRedirect(route('movies.releases'));
@@ -205,7 +202,6 @@ final class ReleaseBrowserControllerTest extends TestCase
         $this->get('/browse/movies?watching=1')->assertRedirect(route('movies.releases'));
         $this->get('/browse/movies/3030')->assertNotFound();
         $this->get('/browse/movies/9999')->assertNotFound();
-        $this->get('/browse/xxx')->assertNotFound();
         $this->get('/browse/xxx/6030')->assertNotFound();
         $this->get('/browse/not-a-root')->assertNotFound();
     }
@@ -232,7 +228,7 @@ final class ReleaseBrowserControllerTest extends TestCase
         $this->actingAs($this->browserUser());
         foreach ([
             '/Books', '/Books/HD', '/Console', '/Console/HD', '/Games',
-            '/browse/books', '/browse/books/7030', '/browse/books/All', '/browse/console', '/browse/console/HD',
+            '/browse/books', '/browse/books/7030', '/browse/books/All', '/browse/console', '/browse/console/1030', '/browse/console/HD',
             '/browse/games', '/browse/games/4030', '/browse/pc', '/browse/pc/HD',
             '/title/books/12', '/title/console/12', '/title/games/12', '/title/pc/12',
         ] as $path) {

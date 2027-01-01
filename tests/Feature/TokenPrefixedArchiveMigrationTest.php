@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\CollectionFileCheckStatus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\ArchiveRegexMigrationSharedCases;
 use Tests\Support\TokenPrefixedArchiveTestCase;
 
 class TokenPrefixedArchiveMigrationTest extends TokenPrefixedArchiveTestCase
 {
+    use ArchiveRegexMigrationSharedCases;
+
     /** @return iterable<string, array{string, array<string, mixed>|null}> */
     public static function localRows(): iterable
     {
@@ -49,18 +51,6 @@ class TokenPrefixedArchiveMigrationTest extends TokenPrefixedArchiveTestCase
         $this->assertSame('unchanged', Cache::get('collection_regexes_revision'));
     }
 
-    /** @return iterable<string, array{string, int, bool}> */
-    public static function cohortStates(): iterable
-    {
-        foreach (['up', 'down'] as $direction) {
-            foreach ([...array_column(CollectionFileCheckStatus::cases(), 'value'), 10] as $state) {
-                foreach ([false, true] as $par2First) {
-                    yield $direction.' '.$state.' '.(int) $par2First => [$direction, $state, $par2First];
-                }
-            }
-        }
-    }
-
     #[DataProvider('cohortStates')]
     public function test_existing_collections_do_not_block_either_direction(string $direction, int $state, bool $par2First): void
     {
@@ -82,29 +72,6 @@ class TokenPrefixedArchiveMigrationTest extends TokenPrefixedArchiveTestCase
         $revision = Cache::get('collection_regexes_revision');
         $this->migration()->{$direction}();
         $this->assertSame($revision, Cache::get('collection_regexes_revision'));
-    }
-
-    public function test_manually_updated_stock_is_a_no_op(): void
-    {
-        Cache::forever('collection_regexes_revision', 'manual');
-        $before = $this->snapshot();
-        $this->migration()->up();
-        $this->assertSame($before, $this->snapshot());
-        $this->assertSame('manual', Cache::get('collection_regexes_revision'));
-    }
-
-    public function test_ownership_read_and_update_share_a_transaction(): void
-    {
-        $this->installPrevious();
-        $levels = [];
-        DB::connection()->beforeExecuting(static function (string $sql) use (&$levels): void {
-            if (str_contains($sql, '"collection_regexes"')) {
-                $levels[] = DB::transactionLevel();
-            }
-        });
-        $this->migration()->up();
-        $this->assertSame([1, 1], $levels);
-        $this->assertSame(0, DB::transactionLevel());
     }
 
     public function test_stock_ownership_is_checked_again_at_the_write_boundary(): void
@@ -132,16 +99,5 @@ class TokenPrefixedArchiveMigrationTest extends TokenPrefixedArchiveTestCase
         $this->assertNotSame(self::PREVIOUS, DB::table('collection_regexes')->where('id', 284)->value('regex'));
         $this->migration()->down();
         $this->assertSame('Local explanation', DB::table('collection_regexes')->where('id', 284)->value('description'));
-    }
-
-    /** @return array<string, string> */
-    private function snapshot(bool $includeRegexes = true): array
-    {
-        $result = [];
-        foreach (['collections', 'binaries', 'parts', 'releases', ...($includeRegexes ? ['collection_regexes'] : [])] as $table) {
-            $result[$table] = serialize(DB::table($table)->orderBy('id')->get()->all());
-        }
-
-        return $result;
     }
 }

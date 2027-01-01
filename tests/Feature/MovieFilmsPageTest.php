@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Http\Middleware\TrustedDevice2FAMiddleware;
 use App\Models\Settings;
 use App\Models\User;
 use App\Services\Releases\MovieFilmWall;
@@ -13,20 +12,24 @@ use App\Services\Releases\ReleaseBrowseService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Admin\InteractsWithAdminListPages;
+use Tests\Support\BuildsMovieFilmFixture;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
-use Tests\Support\ProductionTables;
+use Tests\Support\ReadsReleaseListPage;
+use Tests\Support\WritesMoviePosters;
 use Tests\TestCase;
 
 /** The Films wall, GET /movies/films (docs/proposals/movies-redesign/SPEC.md 5A; the wall checks of prototype/check.mjs). */
 final class MovieFilmsPageTest extends TestCase
 {
+    use BuildsMovieFilmFixture;
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;
     use IsolatedSqliteDatabase;
+    use ReadsReleaseListPage;
+    use WritesMoviePosters;
 
     private const HD = 2040;
 
@@ -53,38 +56,15 @@ final class MovieFilmsPageTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->bootIsolatedDatabase();
-        $this->bootAdminListPage();
-        $this->withoutVite();
-        $this->withoutMiddleware(TrustedDevice2FAMiddleware::class);
-        Carbon::setTestNow('2026-09-25 12:00:00');
-        $tables = ProductionTables::fromAuthority();
-        $tables->create('releases', ['id', 'name', 'searchname', 'guid', 'display_name', 'categories_id', 'category_band', 'size', 'totalpart',
-            'adddate', 'postdate', 'grabs', 'comments', 'completion', 'declaredfiles', 'nzbstatus', 'passwordstatus', 'nfostatus',
-            'haspreview', 'jpgstatus', 'groups_id', 'fromname', 'isrenamed', 'additional_pp_claim_token', 'imdbid', 'movieinfo_id', 'videos_id',
-            'tv_episodes_id', 'musicinfo_id', 'consoleinfo_id', 'gamesinfo_id', 'bookinfo_id', 'anidbid', 'resolution', 'source', 'is_imported']);
-        foreach (['usenet_groups', 'users_releases', 'user_series', 'user_movies', 'videos', 'movieinfo', 'people', 'genres', 'movie_genres',
-            'movie_people', 'release_audio_tags', 'release_video_clips', 'languages', 'release_audio_languages'] as $table) {
-            $tables->create($table);
-        }
-        DB::table('root_categories')->insert([['id' => 2000, 'title' => 'Movies', 'status' => 1], ['id' => 5000, 'title' => 'TV', 'status' => 1]]);
-        foreach ([self::FOREIGN => 'Foreign', self::SD => 'SD', self::HD => 'HD'] as $id => $title) {
-            DB::table('categories')->insert(['id' => $id, 'title' => $title, 'root_categories_id' => 2000, 'status' => 1]);
-        }
-        DB::table('categories')->insert(['id' => self::TV_HD, 'title' => 'HD', 'root_categories_id' => 5000, 'status' => 1]);
+        $this->bootMovieFilmFixture();
         foreach ([self::DRAMA => 'Drama', self::COMEDY => 'Comedy', self::HORROR => 'Horror', self::WESTERN => 'Western'] as $id => $title) {
             DB::table('genres')->insert(['id' => $id, 'title' => $title, 'type' => 2000, 'disabled' => 0]);
         }
-        $this->covers = $this->makeTempDirectory('movie-covers');
-        config(['nntmux_settings.covers_path' => $this->covers]);
     }
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
-        $this->resetGlobalComposerState();
-        $this->tearDownAdminListPage();
-        $this->tearDownIsolatedDatabase();
+        $this->tearDownMovieFilmFixture();
         parent::tearDown();
     }
 
@@ -406,35 +386,11 @@ final class MovieFilmsPageTest extends TestCase
         $this->page('/movies/films', $user)->assertForbidden();
     }
 
-    /** @param array<string, mixed> $attributes */
-    private function film(int $id, string $title, string $year = '2000', array $attributes = []): void
-    {
-        DB::table('movieinfo')->insert(['id' => $id, 'imdbid' => sprintf('%07d', $id), 'title' => $title, 'year' => $year, ...$attributes]);
-    }
-
-    private function genreOf(int $film, int $genre, int $position = 0): void
-    {
-        DB::table('movie_genres')->insert(['movieinfo_id' => $film, 'genres_id' => $genre, 'position' => $position]);
-    }
-
     private function movie(int $film, string $posted = '2026-09-20 10:00:00', ?string $added = null, int $categories = self::HD, int $password = 0): int
     {
         return $this->release('Film.'.$film.'.Release.'.++$this->nextRelease, ['categories_id' => $categories, 'movieinfo_id' => $film,
             'passwordstatus' => $password, 'postdate' => $posted, 'adddate' => $added ?? $posted, 'imdbid' => null, 'videos_id' => 0,
             'tv_episodes_id' => 0, 'resolution' => 2, 'source' => 1]);
-    }
-
-    private function poster(string $imdbId): void
-    {
-        File::ensureDirectoryExists($this->covers.'/movies');
-        File::put($this->covers.'/movies/'.$imdbId.'-cover.jpg', 'jpg');
-    }
-
-    private function page(string $uri, ?User $user = null): TestResponse
-    {
-        $this->resetGlobalComposerState();
-
-        return $this->actingAs($user ?? $this->user ??= $this->browserUser())->get($uri);
     }
 
     /** @param list<int> $ids in any order */

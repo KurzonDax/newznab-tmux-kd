@@ -36,7 +36,6 @@ class ExecutableReleaseDiscardServiceTest extends TestCase
     protected function tearDown(): void
     {
         $this->tearDownIsolatedDatabase();
-        Mockery::close();
         parent::tearDown();
     }
 

@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\SetsEnvironmentValues;
 use Tests\TestCase;
 
 class HorizonQueueConfigurationTest extends TestCase
 {
+    use SetsEnvironmentValues;
+
     private const array DEFAULT_QUEUES = ['api-audit', 'default', 'emails', 'incidents', 'contactemail', 'newreg', 'welcomeemails'];
 
     private const array QUEUE_KEYS = ['HORIZON_QUEUES', 'REDIS_QUEUE', 'API_AUDIT_QUEUE', 'MAIL_QUEUE', 'MAIL_INCIDENT_QUEUE'];
@@ -22,14 +25,14 @@ class HorizonQueueConfigurationTest extends TestCase
 
         foreach (self::QUEUE_KEYS as $key) {
             $this->originalEnvironment[$key] = getenv($key);
-            $this->setEnvironment($key, null);
+            $this->writeEnvironmentValue($key, null);
         }
     }
 
     protected function tearDown(): void
     {
         foreach ($this->originalEnvironment as $key => $value) {
-            $this->setEnvironment($key, $value === false ? null : $value);
+            $this->writeEnvironmentValue($key, $value === false ? null : $value);
         }
 
         parent::tearDown();
@@ -43,7 +46,7 @@ class HorizonQueueConfigurationTest extends TestCase
     #[DataProvider('queueKeyProvider')]
     public function test_each_queue_key_replaces_only_its_own_entry(string $key, string $value, int $position): void
     {
-        $this->setEnvironment($key, $value);
+        $this->writeEnvironmentValue($key, $value);
 
         $expected = self::DEFAULT_QUEUES;
         $expected[$position] = $value;
@@ -66,7 +69,7 @@ class HorizonQueueConfigurationTest extends TestCase
 
     public function test_queue_keys_naming_the_same_queue_give_one_entry(): void
     {
-        $this->setEnvironment('MAIL_INCIDENT_QUEUE', 'emails');
+        $this->writeEnvironmentValue('MAIL_INCIDENT_QUEUE', 'emails');
 
         $this->assertSame(
             ['api-audit', 'default', 'emails', 'contactemail', 'newreg', 'welcomeemails'],
@@ -76,14 +79,14 @@ class HorizonQueueConfigurationTest extends TestCase
 
     public function test_explicit_horizon_queues_replaces_the_whole_list(): void
     {
-        $this->setEnvironment('HORIZON_QUEUES', 'a,b');
+        $this->writeEnvironmentValue('HORIZON_QUEUES', 'a,b');
 
         $this->assertSame(['a', 'b'], $this->supervisorQueues());
     }
 
     public function test_explicit_horizon_queues_are_trimmed_filtered_and_deduplicated(): void
     {
-        $this->setEnvironment('HORIZON_QUEUES', ' a , ,b,a ');
+        $this->writeEnvironmentValue('HORIZON_QUEUES', ' a , ,b,a ');
 
         $this->assertSame(['a', 'b'], $this->supervisorQueues());
     }
@@ -103,19 +106,5 @@ class HorizonQueueConfigurationTest extends TestCase
         $horizon = require base_path('config/horizon.php');
 
         return $horizon['defaults']['supervisor-1']['queue'];
-    }
-
-    private function setEnvironment(string $key, ?string $value): void
-    {
-        if ($value === null) {
-            putenv($key);
-            unset($_ENV[$key], $_SERVER[$key]);
-
-            return;
-        }
-
-        putenv($key.'='.$value);
-        $_ENV[$key] = $value;
-        $_SERVER[$key] = $value;
     }
 }

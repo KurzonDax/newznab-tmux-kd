@@ -38,7 +38,6 @@ class ReleaseClaimWindowTest extends TestCase
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
         ReleaseClaimWindow::flushColumnCache();
         $this->tearDownIsolatedDatabase();
         parent::tearDown();

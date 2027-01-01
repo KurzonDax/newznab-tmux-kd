@@ -15,6 +15,7 @@ use Spatie\Permission\Models\Permission;
 use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\InteractsWithPublicShell;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ReadsRenderedMarkup;
 use Tests\TestCase;
 
 final class PublicShellTest extends TestCase
@@ -22,6 +23,7 @@ final class PublicShellTest extends TestCase
     use InteractsWithAdminListPages;
     use InteractsWithPublicShell;
     use IsolatedSqliteDatabase;
+    use ReadsRenderedMarkup;
 
     protected function setUp(): void
     {
@@ -54,7 +56,7 @@ final class PublicShellTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)->get('/contact-us')->assertOk();
-        $xpath = $this->document($response->getContent());
+        $xpath = $this->xpath($response->getContent());
         $this->assertSame(1, $xpath->query('//header[@data-public-header]')->length);
         $this->assertSame(['Movies', 'TV', 'All'], $this->texts($xpath, '//nav[@aria-label="Main navigation"]//button[@aria-controls]'));
         $this->assertSame(0, $xpath->query('//*[@id="browse-menu"]')->length);
@@ -88,7 +90,7 @@ final class PublicShellTest extends TestCase
         DB::table('categories')->updateOrInsert(['id' => 10], ['title' => 'Misc', 'root_categories_id' => 1]);
 
         $response = $this->actingAs($this->shellUser(['movies', 'tv', 'audio', 'console', 'books', 'pc', 'adult', 'other']))->get('/contact-us')->assertOk();
-        $xpath = $this->document($response->getContent());
+        $xpath = $this->xpath($response->getContent());
         $this->assertSame(['Movies', 'TV', 'Audio', 'Books', 'Console', 'PC', 'Adult', 'Other', 'All'], $this->texts($xpath, '//nav[@aria-label="Main navigation"]//button[@aria-controls]'));
         $this->assertSame(['All Movies', 'All TV', 'All Audio', 'All Books', 'All Console', 'All PC', 'All Adult', 'All Other'], $this->texts($xpath, '//nav//a[@class="public-menu-root"]'));
         $this->assertSame([route('movies.releases'), route('tv.releases'), route('audio.releases'), route('books.releases'), route('console.releases'), route('pc.releases'), route('adult.releases'), url('/browse/other')], $this->hrefs($xpath, '//nav//a[@class="public-menu-root"]'));
@@ -104,7 +106,7 @@ final class PublicShellTest extends TestCase
         $user = $this->shellUser(['movies', 'tv']);
         foreach ([['5000', '5000', 'TV'], ['2040', '0', 'All'], ['', '0', 'All']] as [$requested, $value, $label]) {
             $this->resetGlobalComposerState();
-            $xpath = $this->document($this->actingAs($user)->get('/contact-us?t='.$requested)->assertOk()->getContent());
+            $xpath = $this->xpath($this->actingAs($user)->get('/contact-us?t='.$requested)->assertOk()->getContent());
             $this->assertSame($value, $xpath->query('//form[@role="search"]//input[@name="t"]')->item(0)->getAttribute('value'), $requested);
             $this->assertSame([$label], $this->texts($xpath, '//form[@role="search"]//*[@role="menuitemradio" and @aria-checked="true"]'), $requested);
             $this->assertSame('Search scope: '.$label, $xpath->query('//form[@role="search"]//button[@aria-haspopup="true"]')->item(0)->getAttribute('aria-label'), $requested);
@@ -113,7 +115,7 @@ final class PublicShellTest extends TestCase
 
     public function test_no_header_button_is_current_away_from_the_browsing_sections(): void
     {
-        $xpath = $this->document($this->actingAs($this->shellUser(['movies', 'tv']))->get('/contact-us')->assertOk()->getContent());
+        $xpath = $this->xpath($this->actingAs($this->shellUser(['movies', 'tv']))->get('/contact-us')->assertOk()->getContent());
         $this->assertSame(0, $xpath->query('//header//*[@aria-current]')->length);
     }
 
@@ -125,20 +127,20 @@ final class PublicShellTest extends TestCase
         DB::table('users_releases')->insert(['users_id' => $user->id, 'releases_id' => 1]);
 
         $response = $this->actingAs($user)->get('/contact-us')->assertOk();
-        $xpath = $this->document($response->getContent());
+        $xpath = $this->xpath($response->getContent());
         $this->assertSame(['2'], $this->texts($xpath, '//*[@data-watchlist-count]'));
         $this->assertSame(['1', '1'], $this->texts($xpath, '//*[@data-basket-count]'));
 
         DB::table('user_movies')->where('users_id', $user->id)->delete();
         $this->resetGlobalComposerState();
         $response = $this->get('/contact-us')->assertOk();
-        $this->assertSame(['1'], $this->texts($this->document($response->getContent()), '//*[@data-watchlist-count]'));
+        $this->assertSame(['1'], $this->texts($this->xpath($response->getContent()), '//*[@data-watchlist-count]'));
     }
 
     public function test_guests_keep_minimal_public_pages_and_cannot_render_the_authenticated_shell(): void
     {
         $response = $this->get('/contact-us')->assertOk();
-        $xpath = $this->document($response->getContent());
+        $xpath = $this->xpath($response->getContent());
         $this->assertSame(0, $xpath->query('//header[@data-public-header]')->length);
         $this->assertSame(1, $xpath->query('//*[@id="theme-toggle"]')->length);
         Route::get('/shell-contract', fn () => view('layouts.main'));
@@ -158,7 +160,7 @@ final class PublicShellTest extends TestCase
             $this->flushSession();
             $this->resetGlobalComposerState();
             $response = $this->actingAs($this->createUserWithRole($role))->get('/contact-us')->assertOk();
-            $xpath = $this->document($response->getContent());
+            $xpath = $this->xpath($response->getContent());
             $this->assertSame($role === 'Admin' ? 1 : 0, $xpath->query('//*[@id="user-menu"]//a[@href="'.route('admin.index').'"]')->length, $role);
         }
     }
@@ -196,14 +198,6 @@ final class PublicShellTest extends TestCase
         }
 
         return $user->fresh();
-    }
-
-    private function document(string $html): \DOMXPath
-    {
-        $document = new \DOMDocument;
-        @$document->loadHTML($html);
-
-        return new \DOMXPath($document);
     }
 
     /** @return list<string> */

@@ -16,17 +16,6 @@ class ClipGenerationPolicyTest extends TestCase
 {
     use IsolatedSqliteDatabase;
 
-    /**
-     * @return array<string, string>
-     */
-    protected function bootstrapSettings(): array
-    {
-        return [
-            'categorizeforeign' => '0',
-            'catwebdl' => '0',
-        ];
-    }
-
     protected function setUp(): void
     {
         parent::setUp();

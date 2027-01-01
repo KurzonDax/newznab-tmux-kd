@@ -9,13 +9,13 @@ use App\Models\DecisionModelDecision;
 use App\Services\MusicIdentity\DecisionModel\MusicAlbumCheck;
 use App\Services\MusicIdentity\DecisionModel\MusicAlbumCheckUseCase;
 use App\Services\MusicIdentity\Enums\IdentificationStatus;
-use Illuminate\Database\Migrations\Migration;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\LoadsMigrationFiles;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
@@ -26,6 +26,8 @@ use Tests\TestCase;
  */
 final class MusicAlbumCheckTest extends TestCase
 {
+    use LoadsMigrationFiles;
+
     private const string ENDPOINT = 'https://decision.example.test/v1/systemone';
 
     private const string GROUP_A = '11111111-1111-4111-8111-111111111111';
@@ -504,16 +506,5 @@ final class MusicAlbumCheckTest extends TestCase
             'state' => 'Lenka - Good Days (2026) FLAC',
             'applied' => false,
         ]);
-    }
-
-    private function migration(string $pattern): Migration
-    {
-        $paths = glob(database_path('migrations/'.$pattern)) ?: [];
-        $this->assertCount(1, $paths);
-
-        /** @var Migration $migration */
-        $migration = require $paths[0];
-
-        return $migration;
     }
 }

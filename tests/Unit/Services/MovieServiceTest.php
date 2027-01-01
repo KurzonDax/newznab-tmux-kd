@@ -127,9 +127,7 @@ class MovieServiceTest extends ImdbScraperTestCase
     #[Test]
     public function provider_success_backfills_all_releases_even_after_the_retry_limit(): void
     {
-        Search::spy();
-        config(['nntmux.echocli' => false, 'nntmux_api.omdb_api_key' => '', 'nntmux_api.trakttv_api_key' => '', 'nntmux_api.fanarttv_api_key' => '']);
-        $this->mock(TmdbClient::class)->shouldReceive('isConfigured')->andReturnFalse();
+        config(['nntmux.echocli' => false]);
         Release::query()->insert([
             ['id' => 1, 'imdbid' => '0137523', 'movie_record_lookup_attempts' => 4],
             ['id' => 2, 'imdbid' => '0137523', 'movie_record_lookup_attempts' => null],
@@ -147,10 +145,8 @@ class MovieServiceTest extends ImdbScraperTestCase
     #[Test]
     public function record_fetch_failures_keep_the_id_and_stop_after_four_spaced_attempts(): void
     {
-        Search::spy();
         Log::spy();
-        config(['nntmux.echocli' => false, 'nntmux_api.omdb_api_key' => '', 'nntmux_api.trakttv_api_key' => '']);
-        $this->mock(TmdbClient::class)->shouldReceive('isConfigured')->andReturnFalse();
+        config(['nntmux.echocli' => false]);
         Release::query()->insert(['id' => 1, 'categories_id' => Category::MOVIE_HD, 'imdbid' => '0137523']);
         $service = new MovieService;
         foreach (range(1, 4) as $attempt) {
@@ -225,7 +221,6 @@ class MovieServiceTest extends ImdbScraperTestCase
     #[Test]
     public function backfill_command_links_existing_records_without_fetching_and_is_idempotent(): void
     {
-        Search::spy();
         $this->mock(TmdbClient::class)->shouldNotReceive('movie');
         DB::table('movieinfo')->insert(['id' => 10, 'imdbid' => '0137523']);
         Release::query()->insert([
@@ -245,7 +240,6 @@ class MovieServiceTest extends ImdbScraperTestCase
     #[Test]
     public function creating_a_movie_backfills_only_missing_links_in_bounded_batches(): void
     {
-        Search::spy();
         $rows = [];
         foreach (range(1, 501) as $id) {
             $rows[] = ['id' => $id, 'imdbid' => '0137523'];

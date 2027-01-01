@@ -6,20 +6,19 @@ namespace Tests\Feature\Console;
 
 use App\Facades\Search;
 use App\Services\Nzb\NzbCreationCandidateQuery;
-use App\Services\Nzb\NzbService;
-use App\Services\ReleaseImageService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
+use Tests\Support\WritesReleaseArtifacts;
 use Tests\TestCase;
 
 class NntmuxResetTruncateTest extends TestCase
 {
     use IsolatedSqliteDatabase;
+    use WritesReleaseArtifacts;
 
     /**
      * @return array<string, string>
@@ -76,8 +75,8 @@ class NntmuxResetTruncateTest extends TestCase
             DB::table($table)->insert(['id' => 1]);
         }
 
-        $pendingArtifacts = $this->createArtifacts(1);
-        $protectedArtifacts = $this->createArtifacts(2);
+        $pendingArtifacts = $this->createArtifacts(str_repeat('1', 40));
+        $protectedArtifacts = $this->createArtifacts(str_repeat('2', 40));
         Search::shouldReceive('deleteReleases')->never();
 
         $this->artisan('nntmux:reset-truncate')->assertSuccessful();
@@ -111,29 +110,6 @@ class NntmuxResetTruncateTest extends TestCase
             'additional_pp_claimed_at' => $additionalClaimedAt,
             'recovery_claimed_at' => null,
         ];
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function createArtifacts(int $releaseId): array
-    {
-        $guid = str_repeat((string) $releaseId, 40);
-        $nzb = app(NzbService::class);
-        $images = new ReleaseImageService;
-        $paths = [
-            $nzb->getNzbPath($guid, 1, true),
-            $images->vidSavePath.$guid.'.ogv',
-            $images->audSavePath.$guid.'.mp3',
-            $images->audSavePath.$guid.'_spectrum.png',
-        ];
-
-        foreach ($paths as $path) {
-            File::ensureDirectoryExists(dirname($path));
-            File::put($path, 'delete me');
-        }
-
-        return $paths;
     }
 
     private function createSchema(): void

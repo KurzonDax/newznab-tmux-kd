@@ -5,6 +5,7 @@ namespace Tests\Support;
 use App\Enums\HeaderScanDirection;
 use App\Services\Binaries\BinariesConfig;
 use App\Services\Binaries\BinariesService;
+use App\Services\Binaries\HeaderParser;
 use App\Services\Binaries\HeaderStorageService;
 use App\Services\Binaries\MissedPartHandler;
 
@@ -13,6 +14,8 @@ class TestBinariesHarness extends BinariesService
     private int $flushCount = 0;
 
     private array $testGroupMySQL = [];
+
+    private HeaderParser $testHeaderParser;
 
     private HeaderStorageService $testHeaderStorage;
 
@@ -39,6 +42,7 @@ class TestBinariesHarness extends BinariesService
         parent::__construct($config);
 
         // Override with test-specific services
+        $this->testHeaderParser = new HeaderParser(new NeverBlacklistedService);
         $this->testHeaderStorage = new HeaderStorageService(config: $config);
         $this->testMissedPartHandler = new MissedPartHandler(
             $config->partRepairLimit,
@@ -54,17 +58,7 @@ class TestBinariesHarness extends BinariesService
         }
         config(['tests.force_simulated_rollback' => false]);
 
-        // Parse headers first to add 'matches'
-        $parsedHeaders = [];
-        foreach ($headers as $header) {
-            if (preg_match('/^\s*(?!Usenet Index Post)(.+?)\s+\((\d+)\/(\d+)\)/', $header['Subject'], $matches)) {
-                if (stripos($header['Subject'], 'yEnc') === false) {
-                    $matches[1] .= ' yEnc';
-                }
-                $header['matches'] = $matches;
-                $parsedHeaders[] = $header;
-            }
-        }
+        $parsedHeaders = $this->testHeaderParser->parse($headers, $this->testGroupMySQL['name'])['headers'];
 
         $this->testHeaderStorage->store($parsedHeaders, $this->testGroupMySQL, true, $direction);
     }
@@ -79,21 +73,7 @@ class TestBinariesHarness extends BinariesService
     {
         $this->testGroupMySQL = $group;
 
-        // Parse headers first to add 'matches'
-        $parsedHeaders = [];
-        $headersReceived = [];
-        foreach ($headers as $header) {
-            if (isset($header['Number'])) {
-                $headersReceived[] = $header['Number'];
-            }
-            if (preg_match('/^\s*(?!Usenet Index Post)(.+?)\s+\((\d+)\/(\d+)\)/', $header['Subject'], $matches)) {
-                if (stripos($header['Subject'], 'yEnc') === false) {
-                    $matches[1] .= ' yEnc';
-                }
-                $header['matches'] = $matches;
-                $parsedHeaders[] = $header;
-            }
-        }
+        $parsedHeaders = $this->testHeaderParser->parse($headers, $group['name'])['headers'];
 
         // Normal path: process and insert.
         $failedInserts = $this->testHeaderStorage->store($parsedHeaders, $group, $enablePartRepair, $direction)->uniqueFailedNumbers();

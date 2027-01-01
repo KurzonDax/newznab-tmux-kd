@@ -49,12 +49,6 @@ final class TvSearchApiTest extends TestCase
         $this->registerSqliteFunction('CONCAT', static fn (...$parts): string => implode('', $parts));
     }
 
-    protected function tearDown(): void
-    {
-        Mockery::close();
-        parent::tearDown();
-    }
-
     /**
      * When the search index returns release IDs by show-level external IDs only, season/episode
      * must still be applied in SQL (v1 ApiController delegates to this service; successful v1

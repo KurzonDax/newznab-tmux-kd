@@ -5,17 +5,16 @@ declare(strict_types=1);
 namespace Tests\Unit\AdditionalProcessing;
 
 use App\Services\AdditionalProcessing\ArchiveExtractionService;
-use App\Services\AdditionalProcessing\Config\ProcessingConfiguration;
-use ReflectionClass;
-use ReflectionProperty;
 use Tests\TestCase;
 
 class ArchiveExtractionServicePathTest extends TestCase
 {
+    use CreatesProcessingConfiguration;
+
     public function test_it_lists_a_store_mode_archive_and_a_truncated_fragment_from_disk(): void
     {
         $fixture = base_path('tests/Fixtures/audio-store.rar');
-        $service = new ArchiveExtractionService($this->config());
+        $service = new ArchiveExtractionService($this->makeConfig());
 
         $listing = $service->listArchiveContentsAtPath($fixture);
 
@@ -43,7 +42,7 @@ class ArchiveExtractionServicePathTest extends TestCase
 
     public function test_it_reports_whether_a_rar_header_belongs_to_the_first_volume(): void
     {
-        $service = new ArchiveExtractionService($this->config());
+        $service = new ArchiveExtractionService($this->makeConfig());
 
         $first = $service->listArchiveContentsAtPath(
             base_path('tests/Fixtures/Audio/rar-seek/store-seek.part1.rar')
@@ -59,7 +58,7 @@ class ArchiveExtractionServicePathTest extends TestCase
     public function test_it_extracts_a_store_mode_file_to_the_destination_without_an_external_tool(): void
     {
         $destination = $this->makeTempDirectory('audio-archive-extraction');
-        $service = new ArchiveExtractionService($this->config());
+        $service = new ArchiveExtractionService($this->makeConfig());
 
         $path = $service->extractSpecificFileToPath(
             base_path('tests/Fixtures/audio-store.rar'),
@@ -78,7 +77,7 @@ class ArchiveExtractionServicePathTest extends TestCase
         $destination = $this->makeTempDirectory('audio-external-extraction');
         $commands = [];
         $service = new ArchiveExtractionService(
-            $this->config(unrarPath: '/opt/unrar'),
+            $this->makeConfig(['unrarPath' => '/opt/unrar']),
             commandRunner: function (string $command) use (&$commands, $destination): string {
                 $commands[] = $command;
                 file_put_contents($destination.DIRECTORY_SEPARATOR.'01-track.flac', str_repeat('f', 1024));
@@ -105,7 +104,7 @@ class ArchiveExtractionServicePathTest extends TestCase
         $destination = $this->makeTempDirectory('audio-keep-broken-extraction');
         $commands = [];
         $service = new ArchiveExtractionService(
-            $this->config(unrarPath: '/opt/unrar'),
+            $this->makeConfig(['unrarPath' => '/opt/unrar']),
             commandRunner: function (string $command) use (&$commands, $destination): string {
                 $commands[] = $command;
                 file_put_contents($destination.DIRECTORY_SEPARATOR.'01-track.flac', str_repeat('f', 1024));
@@ -120,24 +119,5 @@ class ArchiveExtractionServicePathTest extends TestCase
         $this->assertCount(2, $commands);
         $this->assertStringNotContainsString(' -kb ', $commands[0]);
         $this->assertStringContainsString(' -kb ', $commands[1]);
-    }
-
-    private function config(string|false $unrarPath = false, string|false $unzipPath = false): ProcessingConfiguration
-    {
-        $reflection = new ReflectionClass(ProcessingConfiguration::class);
-        /** @var ProcessingConfiguration $config */
-        $config = $reflection->newInstanceWithoutConstructor();
-
-        foreach ([
-            'unrarPath' => $unrarPath,
-            'unzipPath' => $unzipPath,
-            'timeoutPath' => false,
-            'timeoutSeconds' => 0,
-            'debugMode' => false,
-        ] as $property => $value) {
-            (new ReflectionProperty(ProcessingConfiguration::class, $property))->setValue($config, $value);
-        }
-
-        return $config;
     }
 }

@@ -6,7 +6,6 @@ namespace Tests\Feature;
 
 use App\Services\Backup\BackupScheduleService;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -14,10 +13,14 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\CountingBackupCatalog;
+use Tests\Support\ProductionTables;
+use Tests\Support\WritesBackupSets;
 use Tests\TestCase;
 
 class BackupTickCommandTest extends TestCase
 {
+    use WritesBackupSets;
+
     private string $backupLocation;
 
     protected function setUp(): void
@@ -30,21 +33,7 @@ class BackupTickCommandTest extends TestCase
         config(['database.connections.testing.driver' => 'mysql']);
         Carbon::setTestNow('2026-08-17 01:00:00');
         Process::preventStrayProcesses();
-        Process::fake(function (PendingProcess $process) {
-            if ($process->command === ['sh', '-c', 'command -v mariadb-dump || command -v mysqldump']) {
-                return Process::result('/usr/bin/mariadb-dump'.PHP_EOL);
-            }
-
-            if ($process->command === ['sh', '-c', 'command -v pigz || command -v gzip']) {
-                return Process::result('/usr/bin/gzip'.PHP_EOL);
-            }
-
-            if (($process->environment['BACKUP_OUTPUT'] ?? null) !== null) {
-                file_put_contents($process->environment['BACKUP_OUTPUT'], gzencode("backup\n"));
-            }
-
-            return Process::result();
-        });
+        $this->fakeSuccessfulDump();
     }
 
     protected function tearDown(): void
@@ -122,7 +111,7 @@ class BackupTickCommandTest extends TestCase
     public function test_scheduled_tick_skipped_by_the_lock_is_followed_by_a_backup_at_the_next_free_tick(): void
     {
         Carbon::setTestNow('2026-08-17 02:00:00');
-        $this->writeBackup('20260816-020000', null, '20260816-0200');
+        $this->writeExistingBackup('20260816-020000', null, '20260816-0200');
         $lock = Cache::lock('database-backup-run', 600);
         $this->assertTrue($lock->get());
 
@@ -145,7 +134,7 @@ class BackupTickCommandTest extends TestCase
     public function test_failed_scheduled_run_is_not_retried_until_the_next_slot(): void
     {
         Carbon::setTestNow('2026-08-17 02:00:00');
-        $this->writeBackup('20260816-020000', null, '20260816-0200');
+        $this->writeExistingBackup('20260816-020000', null, '20260816-0200');
         DB::table('settings')->where('name', 'backup_dump_binary')->update(['value' => '/missing/mariadb-dump']);
 
         $this->artisan('backup:tick')
@@ -185,7 +174,7 @@ class BackupTickCommandTest extends TestCase
     public function test_missed_full_slot_is_caught_up_before_daily_work(): void
     {
         // 01:00 on the 17th: the last attempt (the 15th) predates the 16th's 02:00 slot.
-        $this->writeBackup('20260815-020000', null, '20260815-0200');
+        $this->writeExistingBackup('20260815-020000', null, '20260815-0200');
 
         $this->artisan('backup:tick')
             ->expectsOutputToContain('Running scheduled backup')
@@ -201,7 +190,7 @@ class BackupTickCommandTest extends TestCase
     public function test_daily_is_skipped_on_full_backup_day(): void
     {
         Carbon::setTestNow('2026-08-16 03:00:00');
-        $this->writeBackup('20260816-020000', null, '20260816-0200');
+        $this->writeExistingBackup('20260816-020000', null, '20260816-0200');
 
         $this->artisan('backup:tick')
             ->expectsOutputToContain('No database backup is due')
@@ -212,8 +201,8 @@ class BackupTickCommandTest extends TestCase
 
     public function test_tick_with_nothing_due_does_not_hash_existing_backups(): void
     {
-        $this->writeBackup('20260816-020000', 'full', '20260816-0200');
-        $this->writeBackup('20260816-020000', 'daily', '20260817-0005');
+        $this->writeExistingBackup('20260816-020000', 'full', '20260816-0200');
+        $this->writeExistingBackup('20260816-020000', 'daily', '20260817-0005');
         $catalog = CountingBackupCatalog::install($this->app);
 
         $this->artisan('backup:tick')
@@ -230,20 +219,7 @@ class BackupTickCommandTest extends TestCase
             $table->text('value')->nullable();
         });
         Schema::create('users', fn (Blueprint $table) => $table->id());
-        Schema::create('database_backups', function (Blueprint $table): void {
-            $table->id();
-            $table->string('set_id');
-            $table->text('path')->nullable();
-            $table->unsignedBigInteger('bytes')->nullable();
-            $table->string('sha256', 64)->nullable();
-            $table->timestamp('started_at')->nullable();
-            $table->timestamp('finished_at')->nullable();
-            $table->string('status', 20);
-            $table->string('offsite_status', 20)->nullable();
-            $table->timestamp('offsite_at')->nullable();
-            $table->text('error')->nullable();
-            $table->timestamps();
-        });
+        ProductionTables::fromAuthority()->create('database_backups');
     }
 
     private function seedSettings(): void
@@ -263,31 +239,5 @@ class BackupTickCommandTest extends TestCase
             ['name' => 'backup_pause_marker', 'value' => ''],
             ['name' => 'running', 'value' => '0'],
         ]);
-    }
-
-    /**
-     * Writes a verified backup; a kind writes a pre-change Full or Daily file and manifest.
-     */
-    private function writeBackup(string $setId, ?string $kind, string $timestamp): void
-    {
-        $set = $this->backupLocation.'/'.$setId;
-        if (! is_dir($set)) {
-            mkdir($set);
-        }
-        $dump = sprintf('%s/%s-%s.sql.gz', $set, $kind ?? 'backup', $timestamp);
-        file_put_contents($dump, gzencode(($kind ?? 'backup')."\n"));
-        $finishedAt = Carbon::createFromFormat('Ymd-Hi', $timestamp)->toIso8601String();
-        file_put_contents($dump.'.manifest.json', json_encode([
-            ...($kind === null ? [] : ['kind' => $kind]),
-            'started_at' => $finishedAt,
-            'finished_at' => $finishedAt,
-            'tables' => ['settings'],
-            'tiers_included' => ['important'],
-            'bytes' => filesize($dump),
-            'sha256' => hash_file('sha256', $dump),
-            'app_version' => 'test',
-            'db_server_version' => 'test',
-            'set_id' => $setId,
-        ], JSON_THROW_ON_ERROR));
     }
 }

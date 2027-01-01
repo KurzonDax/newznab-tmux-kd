@@ -20,6 +20,8 @@ use Tests\Support\AssertsOffsiteLinks;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
+use Tests\Support\ReadsReleaseDetailsPage;
+use Tests\Support\ReadsReleaseListPage;
 use Tests\TestCase;
 
 /** The show page, GET /tv/show/{videos_id}/{season?} (issue #779; check.mjs lines 152-153 and 272-338). */
@@ -31,6 +33,8 @@ final class TvShowPageTest extends TestCase
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;
     use IsolatedSqliteDatabase;
+    use ReadsReleaseDetailsPage;
+    use ReadsReleaseListPage;
 
     private const HD = 5040;
 
@@ -497,13 +501,6 @@ final class TvShowPageTest extends TestCase
         return $id;
     }
 
-    private function page(string $uri, ?User $user = null): TestResponse
-    {
-        $this->resetGlobalComposerState();
-
-        return $this->actingAs($user ?? $this->user ??= $this->browserUser())->get($uri);
-    }
-
     /** The header of a second show with no poster and no details. */
     private function thinHeader(): string
     {
@@ -569,16 +566,6 @@ final class TvShowPageTest extends TestCase
         preg_match_all('/<a class="tv-details-button is-secondary" href="[^"]+" target="_blank" rel="noopener noreferrer">([A-Za-z]+)<i class="fas fa-arrow-up-right-from-square" aria-hidden="true"><\/i><span class="sr-only"> \(opens in a new tab\)<\/span><\/a>/', $actions, $links);
 
         return $links[1];
-    }
-
-    private function between(TestResponse $response, string $from, string $to): string
-    {
-        $html = (string) $response->getContent();
-        $start = strpos($html, $from);
-        $this->assertNotFalse($start, 'Missing '.$from);
-        $start += strlen($from);
-
-        return trim(substr($html, $start, strpos($html, $to, $start) - $start));
     }
 
     public function test_a_release_row_of_an_imported_release_ends_its_chips_with_the_imported_chip(): void

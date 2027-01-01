@@ -19,10 +19,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Support\Admin\CreatesRoleAndPermissionTables;
 use Tests\TestCase;
 
 class GdprComplianceTest extends TestCase
 {
+    use CreatesRoleAndPermissionTables;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -244,22 +247,7 @@ class GdprComplianceTest extends TestCase
             $table->text('value')->nullable();
         });
 
-        Schema::create('roles', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name');
-            $table->string('guard_name');
-            $table->integer('rate_limit')->default(60);
-            $table->boolean('isdefault')->default(false);
-            $table->unsignedInteger('defaultinvites')->default(0);
-            $table->timestamps();
-        });
-
-        Schema::create('permissions', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name');
-            $table->string('guard_name');
-            $table->timestamps();
-        });
+        $this->createRoleAndPermissionTables();
 
         Schema::create('users', function (Blueprint $table): void {
             $table->increments('id');
@@ -285,26 +273,6 @@ class GdprComplianceTest extends TestCase
             $table->timestamps();
             $table->softDeletes();
             $table->string('deleted_by')->nullable();
-        });
-
-        Schema::create('model_has_roles', function (Blueprint $table): void {
-            $table->unsignedInteger('role_id');
-            $table->string('model_type');
-            $table->unsignedInteger('model_id');
-            $table->primary(['role_id', 'model_id', 'model_type']);
-        });
-
-        Schema::create('model_has_permissions', function (Blueprint $table): void {
-            $table->unsignedInteger('permission_id');
-            $table->string('model_type');
-            $table->unsignedInteger('model_id');
-            $table->primary(['permission_id', 'model_id', 'model_type']);
-        });
-
-        Schema::create('role_has_permissions', function (Blueprint $table): void {
-            $table->unsignedInteger('permission_id');
-            $table->unsignedInteger('role_id');
-            $table->primary(['permission_id', 'role_id']);
         });
 
         Schema::create('user_activities', function (Blueprint $table): void {

@@ -144,14 +144,7 @@ class ArtifactPublicationTest extends TestCase
         $receipt = app(ArtifactPublication::class)->replace($this->guid, $target, sourceIds: [1], expectedSnapshot: $snapshot, expectedSources: $expected);
         DB::commit();
         if ($afterRename) {
-            $crash = new class extends ArtifactPublication
-            {
-                protected function publish(string $temporary, string $path): bool
-                {
-                    parent::publish($temporary, $path);
-                    throw new \RuntimeException('rename before new competitor');
-                }
-            };
+            $crash = $this->crashingAfterRename('rename before new competitor');
             $this->assertFalse($crash->execute($receipt->operationId)->success);
         }
         DB::table('collections')->insert(['id' => 2, ...$source]);
@@ -345,14 +338,7 @@ class ArtifactPublicationTest extends TestCase
 
     public function test_rename_crash_replays_adoption_and_old_receipt_cannot_overwrite_a_later_version(): void
     {
-        $crashing = new class extends ArtifactPublication
-        {
-            protected function publish(string $temporary, string $path): bool
-            {
-                parent::publish($temporary, $path);
-                throw new \RuntimeException('simulated_process_exit_after_rename');
-            }
-        };
+        $crashing = $this->crashingAfterRename('simulated_process_exit_after_rename');
         $this->app->instance(ArtifactPublication::class, $crashing);
         $target = str_replace('preserve', 'changed metadata', $this->original);
         $result = app(NzbService::class)->replaceNzbContents($this->guid, $target);
@@ -394,14 +380,7 @@ class ArtifactPublicationTest extends TestCase
         $this->assertFalse(app(ArtifactPublication::class)->execute($result->operationId)->success);
         $this->assertSame($this->original, app(NzbService::class)->readNzbContents($this->guid));
         $this->assertSame('abandoned', DB::table('reconciled_artifact_operations')->where('id', $result->operationId)->value('state'));
-        $crashing = new class extends ArtifactPublication
-        {
-            protected function publish(string $temporary, string $path): bool
-            {
-                parent::publish($temporary, $path);
-                throw new \RuntimeException('simulated_source_rename_crash');
-            }
-        };
+        $crashing = $this->crashingAfterRename('simulated_source_rename_crash');
         $result = $crashing->replace($this->guid, $target, sourceIds: [1]);
         DB::table('collections')->where('id', 1)->update(['subject' => 'headers after rename']);
         $this->assertTrue(app(ArtifactPublication::class)->execute($result->operationId)->success);
@@ -421,5 +400,20 @@ class ArtifactPublicationTest extends TestCase
         $this->assertFalse(app(ArtifactPublication::class)->execute($result->operationId)->success);
         $this->assertFalse(app(NzbService::class)->readNzbContents($this->guid));
         $this->assertNull(DB::table('reconciled_artifact_operations')->where('id', $result->operationId)->value('target_xml'));
+    }
+
+    /** An ArtifactPublication whose process dies right after the rename. */
+    private function crashingAfterRename(string $crashMessage): ArtifactPublication
+    {
+        return new class($crashMessage) extends ArtifactPublication
+        {
+            public function __construct(private readonly string $crashMessage) {}
+
+            protected function publish(string $temporary, string $path): bool
+            {
+                parent::publish($temporary, $path);
+                throw new \RuntimeException($this->crashMessage);
+            }
+        };
     }
 }

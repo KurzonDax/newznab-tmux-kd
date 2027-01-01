@@ -21,9 +21,11 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\AssertsFollowWording;
 use Tests\Support\AssertsImportedChip;
+use Tests\Support\ExtractsHtmlBetween;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
+use Tests\Support\ReadsReleaseListPage;
 use Tests\TestCase;
 
 /**
@@ -35,9 +37,11 @@ final class GenericReleasesPageTest extends TestCase
 {
     use AssertsFollowWording;
     use AssertsImportedChip;
+    use ExtractsHtmlBetween;
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;
     use IsolatedSqliteDatabase;
+    use ReadsReleaseListPage;
 
     private const MISC = 10;
 
@@ -740,26 +744,6 @@ final class GenericReleasesPageTest extends TestCase
         return $count;
     }
 
-    private function remembered(User $user, string $root): mixed
-    {
-        return User::query()->findOrFail($user->id)->releaseViewPreferences($root)['filters'] ?? null;
-    }
-
-    /** @return list<string> the listed releases' names, A to Z */
-    private function listedNames(TestResponse $response): array
-    {
-        return DB::table('releases')->whereIn('id', $this->listedIds($response))->orderBy('name')->pluck('name')->all();
-    }
-
-    /** @return list<int> */
-    private function listedIds(TestResponse $response): array
-    {
-        preg_match_all('/data-select value="([0-9a-f]{32})"/', (string) $response->getContent(), $matches);
-        $ids = DB::table('releases')->whereIn('guid', $matches[1])->pluck('id', 'guid');
-
-        return array_map(static fn (string $guid): int => (int) $ids[$guid], $matches[1]);
-    }
-
     /** @return list<string> every row's markup */
     private function rows(TestResponse $response): array
     {
@@ -792,28 +776,6 @@ final class GenericReleasesPageTest extends TestCase
     {
         File::ensureDirectoryExists(dirname($this->covers.'/'.$file));
         File::put($this->covers.'/'.$file.'.jpg', 'jpg');
-    }
-
-    /** @return list<string> */
-    private function actions(string $row): array
-    {
-        preg_match_all('/class="tv-action(?: tv-action-download download-nzb)?" (?:data-copy-nzb|data-cart|data-watch-picker|title="Download)/', $row, $matches);
-
-        return array_map(static fn (string $match): string => match (true) {
-            str_contains($match, 'Download') => 'download', str_contains($match, 'copy') => 'copy',
-            str_contains($match, 'cart') => 'cart', default => 'watch',
-        }, $matches[0]);
-    }
-
-    private function between(string $html, string $from, string $to): string
-    {
-        $start = strpos($html, $from);
-        $this->assertNotFalse($start, 'Missing '.$from);
-        $start += strlen($from);
-        $end = strpos($html, $to, $start);
-        $this->assertNotFalse($end, 'Missing '.$to);
-
-        return substr($html, $start, $end - $start);
     }
 
     /** @param array<string, mixed> $attributes */

@@ -6,60 +6,15 @@ namespace Tests\Unit;
 
 use App\Models\Category;
 use App\Services\Categorization\Categorizers\XxxCategorizer;
-use App\Services\Categorization\Pipes\BookPipe;
-use App\Services\Categorization\Pipes\CategorizationPassable;
-use App\Services\Categorization\Pipes\ConsolePipe;
-use App\Services\Categorization\Pipes\GroupNamePipe;
-use App\Services\Categorization\Pipes\MiscPipe;
-use App\Services\Categorization\Pipes\MiscSafetyNetPipe;
-use App\Services\Categorization\Pipes\MoviePipe;
-use App\Services\Categorization\Pipes\MusicPipe;
-use App\Services\Categorization\Pipes\PcPipe;
-use App\Services\Categorization\Pipes\TvPipe;
-use App\Services\Categorization\Pipes\XxxPipe;
 use App\Services\Categorization\ReleaseContext;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use Tests\Support\RunsCategorizationPipeline;
 
 class XxxCategorizationTest extends TestCase
 {
-    /**
-     * @return list<object>
-     */
-    private function buildPipes(): array
-    {
-        return [
-            new MiscPipe,
-            new GroupNamePipe,
-            new XxxPipe,
-            new TvPipe,
-            new MoviePipe,
-            new BookPipe,
-            new MusicPipe,
-            new PcPipe,
-            new ConsolePipe,
-            new MiscSafetyNetPipe,
-        ];
-    }
-
-    private function runPipeline(string $releaseName, string $groupName = ''): CategorizationPassable
-    {
-        $context = new ReleaseContext(
-            releaseName: $releaseName,
-            groupName: $groupName,
-            poster: '',
-        );
-
-        $passable = new CategorizationPassable($context, debug: true);
-        $pipes = $this->buildPipes();
-
-        foreach ($pipes as $pipe) {
-            $passable = $pipe->handle($passable, fn ($p) => $p);
-        }
-
-        return $passable;
-    }
+    use RunsCategorizationPipeline;
 
     /**
      * @return array<string, array{0: string, 1: int, 2: string}>

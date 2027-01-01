@@ -7,23 +7,23 @@ namespace Tests\Feature\Auth;
 use App\Events\UserLoggedIn;
 use App\Models\PasswordSecurity;
 use App\Models\TrustedDevice;
-use App\Models\User;
 use App\Services\PasswordBreachService;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use PragmaRX\Google2FALaravel\Facade as Google2FA;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\PasskeyTestFixtures;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class RememberMeAuthenticationTest extends TestCase
 {
     use IsolatedSqliteDatabase;
+    use PasskeyTestFixtures;
 
     /**
      * @return array<string, string>
@@ -476,106 +476,10 @@ class RememberMeAuthenticationTest extends TestCase
             Schema::dropIfExists($table);
         }
 
-        Schema::create('settings', function (Blueprint $table): void {
-            $table->string('name')->primary();
-            $table->text('value')->nullable();
-        });
-
-        Schema::create('content', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedInteger('contenttype');
-            $table->unsignedInteger('status')->default(1);
-            $table->unsignedInteger('ordinal')->nullable();
-            $table->text('title')->nullable();
-            $table->text('body')->nullable();
-        });
-
-        Schema::create('roles', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name');
-            $table->string('guard_name');
-            $table->integer('rate_limit')->default(60);
-            $table->boolean('isdefault')->default(false);
-            $table->unsignedInteger('defaultinvites')->default(0);
-            $table->timestamps();
-        });
-
-        Schema::create('permissions', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name');
-            $table->string('guard_name');
-            $table->timestamps();
-        });
-
-        Schema::create('users', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('username');
-            $table->string('email');
-            $table->string('password');
-            $table->unsignedInteger('roles_id')->default(1);
-            $table->integer('rate_limit')->default(60);
-            $table->string('api_token')->nullable()->unique();
-            $table->boolean('verified')->default(true);
-            $table->boolean('can_post')->default(true);
-            $table->timestamp('email_verified_at')->nullable();
-            $table->timestamp('lastlogin')->nullable();
-            $table->string('host')->nullable();
-            $table->rememberToken();
-            $table->string('session_token', 60)->nullable();
-            $table->timestamps();
-            $table->softDeletes();
-        });
-
-        Schema::create('password_securities', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedInteger('user_id');
-            $table->boolean('google2fa_enable')->default(false);
-            $table->string('google2fa_secret')->nullable();
-            $table->timestamps();
-        });
-
-        Schema::create('trusted_devices', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedInteger('user_id');
-            $table->string('token_hash', 64)->unique();
-            $table->timestamp('expires_at')->index();
-            $table->timestamp('last_used_at')->nullable();
-            $table->string('ip_address', 45)->nullable();
-            $table->string('user_agent', 500)->nullable();
-            $table->timestamps();
-
-            $table->index(['user_id', 'expires_at']);
-        });
-
-        Schema::create('model_has_roles', function (Blueprint $table): void {
-            $table->unsignedInteger('role_id');
-            $table->string('model_type');
-            $table->unsignedInteger('model_id');
-            $table->primary(['role_id', 'model_id', 'model_type']);
-        });
-
-        Schema::create('model_has_permissions', function (Blueprint $table): void {
-            $table->unsignedInteger('permission_id');
-            $table->string('model_type');
-            $table->unsignedInteger('model_id');
-            $table->primary(['permission_id', 'model_id', 'model_type']);
-        });
-
-        Schema::create('role_has_permissions', function (Blueprint $table): void {
-            $table->unsignedInteger('permission_id');
-            $table->unsignedInteger('role_id');
-            $table->primary(['permission_id', 'role_id']);
-        });
-
-        Schema::create('user_activities', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('user_id')->nullable();
-            $table->string('username');
-            $table->string('activity_type', 50);
-            $table->text('description');
-            $table->json('metadata')->nullable();
-            $table->timestamp('created_at')->nullable();
-        });
+        foreach (['settings', 'content', 'roles', 'permissions', 'users', 'password_securities', 'trusted_devices',
+            'model_has_roles', 'model_has_permissions', 'role_has_permissions', 'user_activities'] as $table) {
+            ProductionTables::fromAuthority()->create($table);
+        }
     }
 
     protected function seedSettings(): void
@@ -587,29 +491,5 @@ class RememberMeAuthenticationTest extends TestCase
             ['name' => 'catwebdl', 'value' => '0'],
             ['name' => 'innerfileblacklist', 'value' => ''],
         ]);
-    }
-
-    protected function createUser(string $email): User
-    {
-        $role = Role::query()->firstOrCreate(
-            ['name' => 'User', 'guard_name' => 'web'],
-            ['rate_limit' => 60, 'isdefault' => true, 'defaultinvites' => 1]
-        );
-
-        $user = User::query()->create([
-            'username' => 'user_'.md5($email),
-            'email' => $email,
-            'password' => bcrypt('password'),
-            'roles_id' => $role->id,
-            'rate_limit' => 60,
-            'api_token' => md5($email),
-            'verified' => true,
-            'email_verified_at' => now(),
-            'lastlogin' => now(),
-        ]);
-
-        $user->assignRole($role);
-
-        return $user->fresh();
     }
 }

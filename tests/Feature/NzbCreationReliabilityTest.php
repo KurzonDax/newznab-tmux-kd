@@ -26,6 +26,7 @@ use Psr\Log\AbstractLogger;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Termwind\Termwind;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\PhantomTrailingSets;
 use Tests\TestCase;
 
 class NzbCreationReliabilityTest extends TestCase
@@ -47,8 +48,7 @@ class NzbCreationReliabilityTest extends TestCase
         parent::setUp();
         $this->bootIsolatedDatabase();
 
-        $this->tempNzbPath = sys_get_temp_dir().'/nntmux-nzb-reliability-'.uniqid('', true);
-        mkdir($this->tempNzbPath, 0775, true);
+        $this->tempNzbPath = $this->makeTempDirectory('nntmux-nzb-reliability');
         config(['nntmux_settings.path_to_nzbs' => $this->tempNzbPath]);
         $this->registerSqliteFunction('UNIX_TIMESTAMP', static fn (?string $value): int => strtotime((string) $value));
         DB::statement('PRAGMA foreign_keys = ON');
@@ -62,7 +62,6 @@ class NzbCreationReliabilityTest extends TestCase
     {
         Carbon::setTestNow();
         NzbCreationCandidateQuery::flushCapabilityCache();
-        $this->deleteDirectory($this->tempNzbPath);
         $this->tearDownIsolatedDatabase();
         parent::tearDown();
     }
@@ -93,11 +92,7 @@ class NzbCreationReliabilityTest extends TestCase
         DB::table('releases')->where('id', 130)->update(['groups_id' => 2]);
         $this->insertWritableCbp(1, 1, 129);
         Search::shouldReceive('updateRelease')->zeroOrMoreTimes();
-        $service = (new ReleaseProcessingService(
-            nzb: app(NzbService::class),
-            releaseManagement: new DatabaseOnlyReleaseManagementService,
-            collectionCleanupService: app(CollectionCleanupService::class),
-        ))->setEchoCLI(false);
+        $service = $this->releaseProcessingService(app(NzbService::class));
         $publish = new \ReflectionMethod($service, 'publishPendingPage');
         $totals = ['releases' => 0, 'nzbs' => 0, 'dupes' => 0, 'iterations' => 0];
         $publish->invokeArgs($service, [1, &$totals]);
@@ -123,11 +118,7 @@ class NzbCreationReliabilityTest extends TestCase
         $this->insertRelease(1, 'a');
         $this->insertRelease(2, 'b', claimedAt: now());
         $this->insertRelease(3, 'c', claimedAt: now()->subSeconds(301));
-        $service = (new ReleaseProcessingService(
-            nzb: new NzbService(app(CollectionCleanupService::class)),
-            releaseManagement: new DatabaseOnlyReleaseManagementService,
-            collectionCleanupService: app(CollectionCleanupService::class),
-        ))->setEchoCLI(false);
+        $service = $this->releaseProcessingService(new NzbService(app(CollectionCleanupService::class)));
         $this->app->instance(ReleaseProcessingService::class, $service);
         $this->artisan('releases:finalize')->assertSuccessful();
         $this->assertFalse(DB::table('releases')->where('id', 1)->exists());
@@ -150,11 +141,7 @@ class NzbCreationReliabilityTest extends TestCase
                 $this->insertWritableBinary($id, $id, 'Fixture.part01.rar yEnc', 1, 1);
             }
         }
-        $service = (new ReleaseProcessingService(
-            nzb: new NzbService(app(CollectionCleanupService::class)),
-            releaseManagement: new DatabaseOnlyReleaseManagementService,
-            collectionCleanupService: app(CollectionCleanupService::class),
-        ))->setEchoCLI(false);
+        $service = $this->releaseProcessingService(new NzbService(app(CollectionCleanupService::class)));
         $this->app->instance(ReleaseProcessingService::class, $service);
         $this->artisan('releases:finalize')->assertSuccessful();
         $this->assertSame(3, DB::table('releases')->where('nzbstatus', 1)->count());
@@ -182,9 +169,7 @@ class NzbCreationReliabilityTest extends TestCase
             'inventory' => PendingInventory::encode($files),
             'decision' => json_encode(['label' => 'Fixture.Release'])]);
         Search::shouldReceive('updateRelease')->zeroOrMoreTimes();
-        $service = (new ReleaseProcessingService(nzb: app(NzbService::class),
-            releaseManagement: new DatabaseOnlyReleaseManagementService,
-            collectionCleanupService: app(CollectionCleanupService::class)))->setEchoCLI(false);
+        $service = $this->releaseProcessingService(app(NzbService::class));
         $this->app->instance(ReleaseProcessingService::class, $service);
         $this->artisan('releases:finalize')->assertSuccessful();
         $this->assertSame('published', DB::table('reconciled_postings')->value('state'));
@@ -241,11 +226,7 @@ class NzbCreationReliabilityTest extends TestCase
         $this->insertRelease(1, 'a', postdate: '2026-07-13 10:00:00');
         $this->insertRelease(2, 'b', postdate: '2026-07-13 09:00:00');
         $nzb = new LeaseObservingNzbService;
-        $service = (new ReleaseProcessingService(
-            nzb: $nzb,
-            releaseManagement: new DatabaseOnlyReleaseManagementService,
-            collectionCleanupService: app(CollectionCleanupService::class),
-        ))->setEchoCLI(false);
+        $service = $this->releaseProcessingService($nzb);
 
         $this->assertSame(2, $service->createNZBs(null));
 
@@ -260,11 +241,7 @@ class NzbCreationReliabilityTest extends TestCase
         Carbon::setTestNow('2026-07-13 12:00:00');
         $this->insertRelease(1, 'a');
         $nzb = new LeaseObservingNzbService;
-        $service = (new ReleaseProcessingService(
-            nzb: $nzb,
-            releaseManagement: new DatabaseOnlyReleaseManagementService,
-            collectionCleanupService: app(CollectionCleanupService::class),
-        ))->setEchoCLI(false);
+        $service = $this->releaseProcessingService($nzb);
 
         DB::statement('PRAGMA count_changes = ON');
         try {
@@ -291,11 +268,7 @@ class NzbCreationReliabilityTest extends TestCase
                 'nzb_creation_claim_token' => 'worker-two',
             ]);
         });
-        $service = (new ReleaseProcessingService(
-            nzb: new LeaseObservingNzbService,
-            releaseManagement: new DatabaseOnlyReleaseManagementService,
-            collectionCleanupService: app(CollectionCleanupService::class),
-        ))->setEchoCLI(true);
+        $service = $this->releaseProcessingService(new LeaseObservingNzbService, echoCli: true);
         $consoleOutput = new BufferedOutput;
         Termwind::renderUsing($consoleOutput);
 
@@ -372,11 +345,7 @@ class NzbCreationReliabilityTest extends TestCase
         $this->insertRelease(1, 'p');
         $this->insertWritableCbp(200, 2000, 1);
         $nzb = new WinningDuringFailureNzbService;
-        $service = (new ReleaseProcessingService(
-            nzb: $nzb,
-            releaseManagement: new DatabaseOnlyReleaseManagementService,
-            collectionCleanupService: app(CollectionCleanupService::class),
-        ))->setEchoCLI(false);
+        $service = $this->releaseProcessingService($nzb);
 
         $this->assertSame(0, $service->createNZBs(null));
 
@@ -401,7 +370,7 @@ class NzbCreationReliabilityTest extends TestCase
         $this->insertCbp(200, 2000, 1);
 
         $service = $this->releaseProcessingService(
-            NzbCreationResult::transient('Temporary filesystem failure.', [200])
+            new FakeNzbCreationService(NzbCreationResult::transient('Temporary filesystem failure.', [200]))
         );
 
         $this->assertSame(0, $service->createNZBs(null));
@@ -426,11 +395,7 @@ class NzbCreationReliabilityTest extends TestCase
     {
         $this->insertRelease(1, 'q');
         $this->insertCbp(200, 2000, 1);
-        $service = (new ReleaseProcessingService(
-            nzb: new ReclaimedDuringTransientFailureNzbService,
-            releaseManagement: new DatabaseOnlyReleaseManagementService,
-            collectionCleanupService: app(CollectionCleanupService::class),
-        ))->setEchoCLI(false);
+        $service = $this->releaseProcessingService(new ReclaimedDuringTransientFailureNzbService);
 
         $this->assertSame(0, $service->createNZBs(null));
 
@@ -452,7 +417,7 @@ class NzbCreationReliabilityTest extends TestCase
         $this->insertCbp(200, 2000, 1);
 
         $service = $this->releaseProcessingService(
-            NzbCreationResult::transient('Repeated filesystem failure.', [200])
+            new FakeNzbCreationService(NzbCreationResult::transient('Repeated filesystem failure.', [200]))
         );
 
         $this->assertSame(0, $service->createNZBs(null));
@@ -486,7 +451,7 @@ class NzbCreationReliabilityTest extends TestCase
         ]);
 
         $service = $this->releaseProcessingService(
-            NzbCreationResult::transient('Another filesystem failure.', [200])
+            new FakeNzbCreationService(NzbCreationResult::transient('Another filesystem failure.', [200]))
         );
 
         $this->assertSame(0, $service->createNZBs(null));
@@ -508,11 +473,7 @@ class NzbCreationReliabilityTest extends TestCase
         $this->insertRelease(1, 'a', attempts: 2);
         $this->insertCbp(200, 2000, 1);
 
-        $service = (new ReleaseProcessingService(
-            nzb: new RelationDroppingNzbService(NzbCreationResult::transient('Repeated filesystem failure.', [200])),
-            releaseManagement: new DatabaseOnlyReleaseManagementService,
-            collectionCleanupService: app(CollectionCleanupService::class),
-        ))->setEchoCLI(false);
+        $service = $this->releaseProcessingService(new RelationDroppingNzbService(NzbCreationResult::transient('Repeated filesystem failure.', [200])));
 
         $this->assertSame(0, $service->createNZBs(null));
         $this->assertSame(0, DB::table('releases')->count());
@@ -603,11 +564,7 @@ class NzbCreationReliabilityTest extends TestCase
         $winnerRelease = Release::query()->findOrFail(1);
         $winnerRelease->setRelation('category', (object) ['title' => 'Misc', 'parent' => (object) ['title' => 'Other']]);
         $nzb = new NzbService(app(CollectionCleanupService::class), new BinariesConfig(nzbStreamRows: 2));
-        $staleWorker = (new ReleaseProcessingService(
-            nzb: $nzb,
-            releaseManagement: new DatabaseOnlyReleaseManagementService,
-            collectionCleanupService: app(CollectionCleanupService::class),
-        ))->setEchoCLI(false);
+        $staleWorker = $this->releaseProcessingService($nzb);
         $deleteMethod = new \ReflectionMethod(ReleaseProcessingService::class, 'deleteFailedNzbCreationRelease');
         $cleanupAttempted = false;
         $staleDeleteResult = null;
@@ -677,14 +634,11 @@ class NzbCreationReliabilityTest extends TestCase
         $this->insertRelease(1, 'p', completion: (12 / 13) * 100);
         DB::statement('ALTER TABLE releases ADD COLUMN declaredfiles INTEGER NULL');
         DB::table('releases')->where('id', 1)->update(['declaredfiles' => 13]);
-        $files = ['Show.Name.par2', 'Show.Name.part1.rar', 'Show.Name.part2.rar', 'Show.Name.part3.rar',
-            'Show.Name.part4.rar', 'Show.Name.part5.rar', 'Show.Name.vol00+01.par2', 'Show.Name.vol01+02.par2',
-            'Show.Name.vol03+04.par2', 'Show.Name.vol07+08.par2', 'Show.Name.vol15+16.par2', 'Show.Name.vol31+11.par2'];
         DB::table('usenet_groups')->insert(['id' => 1, 'name' => 'alt.test']);
         DB::table('collections')->insert(['id' => 200, 'releases_id' => 1, 'fromname' => 'poster@example.test',
             'date' => '2026-07-13 10:00:00', 'xref' => 'alt.test:12345', 'groups_id' => 1, 'declaredfiles' => 13]);
-        foreach ($files as $offset => $file) {
-            $this->insertWritableBinary(200, 20000 + $offset, sprintf('[%d/13] - "%s" yEnc', $offset + 1, $file), totalParts: 1, arrivedParts: 1);
+        foreach (PhantomTrailingSets::binaryNames(PhantomTrailingSets::baseFiles()) as $offset => $name) {
+            $this->insertWritableBinary(200, 20000 + $offset, $name, totalParts: 1, arrivedParts: 1);
         }
 
         $result = $this->writeNzb(1);
@@ -696,18 +650,16 @@ class NzbCreationReliabilityTest extends TestCase
 
     public function test_writer_keeps_the_declared_count_of_a_set_that_is_not_a_phantom_trailing_file(): void
     {
-        $files = ['Show.Name.par2', 'Show.Name.part1.rar', 'Show.Name.part2.rar', 'Show.Name.part3.rar',
-            'Show.Name.part4.rar', 'Show.Name.part5.rar', 'Show.Name.vol00+01.par2', 'Show.Name.vol01+02.par2',
-            'Show.Name.vol03+04.par2', 'Show.Name.vol07+08.par2', 'Show.Name.vol15+16.par2', 'Show.Name.vol31+11.par2'];
-        $files[11] = 'Show.Name.vol31+32.par2';
+        $files = PhantomTrailingSets::baseFiles();
+        $files[12] = 'Show.Name.vol31+32.par2';
         $this->insertRelease(1, 'q', completion: (12 / 13) * 100);
         DB::statement('ALTER TABLE releases ADD COLUMN declaredfiles INTEGER NULL');
         DB::table('releases')->where('id', 1)->update(['declaredfiles' => 13]);
         DB::table('usenet_groups')->insert(['id' => 1, 'name' => 'alt.test']);
         DB::table('collections')->insert(['id' => 200, 'releases_id' => 1, 'fromname' => 'poster@example.test',
             'date' => '2026-07-13 10:00:00', 'xref' => 'alt.test:12345', 'groups_id' => 1, 'declaredfiles' => 13]);
-        foreach ($files as $offset => $file) {
-            $this->insertWritableBinary(200, 20000 + $offset, sprintf('[%d/13] - "%s" yEnc', $offset + 1, $file), totalParts: 1, arrivedParts: 1);
+        foreach (PhantomTrailingSets::binaryNames($files) as $offset => $name) {
+            $this->insertWritableBinary(200, 20000 + $offset, $name, totalParts: 1, arrivedParts: 1);
         }
 
         $result = $this->writeNzb(1);
@@ -809,13 +761,13 @@ class NzbCreationReliabilityTest extends TestCase
         return ($nzb ?? new NzbService(app(CollectionCleanupService::class)))->createNzbForRelease($release);
     }
 
-    private function releaseProcessingService(NzbCreationResult $result): ReleaseProcessingService
+    private function releaseProcessingService(NzbService $nzb, bool $echoCli = false): ReleaseProcessingService
     {
         return (new ReleaseProcessingService(
-            nzb: new FakeNzbCreationService($result),
+            nzb: $nzb,
             releaseManagement: new DatabaseOnlyReleaseManagementService,
             collectionCleanupService: app(CollectionCleanupService::class),
-        ))->setEchoCLI(false);
+        ))->setEchoCLI($echoCli);
     }
 
     public function test_a_positive_limit_still_bounds_the_nzb_batch(): void
@@ -825,11 +777,7 @@ class NzbCreationReliabilityTest extends TestCase
         $this->insertRelease(2, 'b', postdate: '2026-07-13 09:00:00');
         $this->insertRelease(3, 'c', postdate: '2026-07-13 08:00:00');
         $nzb = new AlwaysWritingNzbService;
-        $service = (new ReleaseProcessingService(
-            nzb: $nzb,
-            releaseManagement: new DatabaseOnlyReleaseManagementService,
-            collectionCleanupService: app(CollectionCleanupService::class),
-        ))->setEchoCLI(false);
+        $service = $this->releaseProcessingService($nzb);
 
         $this->assertSame(2, $service->getReleaseCreationLimit());
         $this->assertSame(2, $service->createNZBs(null));
@@ -1024,28 +972,6 @@ class NzbCreationReliabilityTest extends TestCase
         )');
         DB::table('root_categories')->insert(['id' => 1, 'title' => 'Other']);
         DB::table('categories')->insert(['id' => 1, 'title' => 'Misc', 'root_categories_id' => 1]);
-    }
-
-    private function deleteDirectory(string $path): void
-    {
-        if ($path === '' || ! is_dir($path)) {
-            return;
-        }
-
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
-        );
-
-        foreach ($iterator as $item) {
-            if ($item->isDir() && ! $item->isLink()) {
-                rmdir($item->getPathname());
-            } else {
-                unlink($item->getPathname());
-            }
-        }
-
-        rmdir($path);
     }
 }
 

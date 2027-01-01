@@ -63,11 +63,6 @@ class ReleaseNameFixedRecategorizationTest extends TestCase
         parent::setUp();
         $this->bootIsolatedDatabase();
 
-        DB::table('settings')->upsert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '1'],
-        ], ['name'], ['value']);
-
         $this->createSchema();
     }
 
@@ -703,11 +698,7 @@ class ReleaseNameFixedRecategorizationTest extends TestCase
         Search::shouldReceive('updateRelease')->andReturn(true);
         Search::shouldReceive('searchPredb')->andReturn([]);
         config(['nntmux.echocli' => false]);
-        Schema::create('release_files', function (Blueprint $table): void {
-            $table->unsignedInteger('releases_id');
-            $table->string('name');
-            $table->primary(['releases_id', 'name']);
-        });
+        ProductionTables::fromAuthority()->create('release_files', ['releases_id', 'name']);
         $group = UsenetGroup::query()->create(['name' => 'alt.binaries.test']);
         $release = Release::factory()->create([
             'name' => '(mm02nl) [000/280]',
@@ -820,11 +811,7 @@ class ReleaseNameFixedRecategorizationTest extends TestCase
         ]);
         DB::table('predb')->insert(['title' => 'Hidden.Payload.2026.2160p-GROUP']);
 
-        Schema::create('release_files', function (Blueprint $table): void {
-            $table->unsignedInteger('releases_id');
-            $table->string('name');
-            $table->primary(['releases_id', 'name']);
-        });
+        ProductionTables::fromAuthority()->create('release_files', ['releases_id', 'name']);
         $manager = app(ReleaseFileManager::class);
         $context = new ReleaseProcessingContext($release);
         $manager->processReleaseNameFromRar($manifest, $context);
@@ -920,23 +907,12 @@ class ReleaseNameFixedRecategorizationTest extends TestCase
             $table->integer('videostatus')->default(0);
             $table->integer('nfostatus')->default(1);
         });
-        Schema::create('categories', function (Blueprint $table): void {
-            $table->unsignedInteger('id')->primary();
-            $table->unsignedInteger('root_categories_id');
-        });
+        ProductionTables::fromAuthority()->create('categories', ['id', 'root_categories_id']);
         DB::table('categories')->insert([
             ['id' => Category::OTHER_HASHED, 'root_categories_id' => 1],
             ['id' => Category::MOVIE_HD, 'root_categories_id' => 2000],
         ]);
-        Schema::create('release_files', function (Blueprint $table): void {
-            $table->unsignedInteger('releases_id');
-            $table->string('name');
-            $table->unsignedBigInteger('size');
-            $table->string('crc32')->default('');
-            $table->boolean('passworded')->default(false);
-            $table->timestamps();
-            $table->primary(['releases_id', 'name']);
-        });
+        ProductionTables::fromAuthority()->create('release_files', ['releases_id', 'name', 'size', 'crc32', 'passworded', 'created_at', 'updated_at']);
         $group = UsenetGroup::query()->create(['name' => 'alt.binaries.test']);
         $release = Release::factory()->create([
             'name' => '5da7b5393d4f4445ac4db1ee8e95f567',
@@ -1437,14 +1413,7 @@ class ReleaseNameFixedRecategorizationTest extends TestCase
             'is_trusted_name' => 0,
         ]);
         $synchronized = [];
-        $updates = new ReleaseUpdateService(
-            searchSyncCoordinator: new ReleaseSearchSyncCoordinator(
-                new PersistenceMetricsCollector,
-                function (int $releaseId) use (&$synchronized): void {
-                    $synchronized[] = $releaseId;
-                },
-            ),
-        );
+        $updates = $this->recordingUpdates($synchronized);
 
         $updates->attachPredbId((int) $release->id, 123);
 
@@ -1509,14 +1478,7 @@ class ReleaseNameFixedRecategorizationTest extends TestCase
             'bookinfo_id' => 45,
         ]);
         $synchronized = [];
-        $updates = new ReleaseUpdateService(
-            searchSyncCoordinator: new ReleaseSearchSyncCoordinator(
-                new PersistenceMetricsCollector,
-                function (int $releaseId) use (&$synchronized): void {
-                    $synchronized[] = $releaseId;
-                },
-            ),
-        );
+        $updates = $this->recordingUpdates($synchronized);
 
         $updates->attachSrrdbMatch((int) $release->id, 321, 'tt7654321');
 
@@ -1586,8 +1548,27 @@ class ReleaseNameFixedRecategorizationTest extends TestCase
         return $service->shown;
     }
 
+    /**
+     * A release update service whose search sync appends each synced release id to $synchronized.
+     *
+     * @param  list<int>  $synchronized
+     */
+    private function recordingUpdates(array &$synchronized): ReleaseUpdateService
+    {
+        return new ReleaseUpdateService(
+            searchSyncCoordinator: new ReleaseSearchSyncCoordinator(
+                new PersistenceMetricsCollector,
+                function (int $releaseId) use (&$synchronized): void {
+                    $synchronized[] = $releaseId;
+                },
+            ),
+        );
+    }
+
     private function createSchema(): void
     {
+        $tables = ProductionTables::fromAuthority();
+
         if (! Schema::hasTable('settings')) {
             Schema::create('settings', function (Blueprint $table): void {
                 $table->string('name')->primary();
@@ -1596,115 +1577,42 @@ class ReleaseNameFixedRecategorizationTest extends TestCase
         }
 
         if (! Schema::hasTable('root_categories')) {
-            Schema::create('root_categories', function (Blueprint $table): void {
-                $table->unsignedInteger('id')->primary();
-                $table->string('title')->default('');
-                $table->boolean('generate_previews')->default(true);
-            });
+            $tables->create('root_categories', ['id', 'title', 'generate_previews']);
         }
 
         if (! Schema::hasTable('usenet_groups')) {
-            Schema::create('usenet_groups', function (Blueprint $table): void {
-                $table->increments('id');
-                $table->string('name')->unique();
-                $table->integer('backfill_target')->default(1);
-                $table->unsignedBigInteger('first_record')->default(0);
-                $table->dateTime('first_record_postdate')->nullable();
-                $table->unsignedBigInteger('last_record')->default(0);
-                $table->dateTime('last_record_postdate')->nullable();
-                $table->dateTime('last_updated')->nullable();
-                $table->integer('minfilestoformrelease')->nullable();
-                $table->bigInteger('minsizetoformrelease')->nullable();
-                $table->boolean('active')->default(false);
-                $table->boolean('backfill')->default(false);
-                $table->string('description')->nullable();
-                $table->boolean('route_obfuscated_names')->default(false);
-                $table->unsignedInteger('obfuscated_default_root_categories_id')->nullable();
-                $table->unsignedInteger('forced_root_categories_id')->nullable();
-            });
+            $tables->create('usenet_groups', [
+                'id', 'name', 'backfill_target', 'first_record', 'first_record_postdate', 'last_record', 'last_record_postdate',
+                'last_updated', 'minfilestoformrelease', 'minsizetoformrelease', 'active', 'backfill', 'description',
+                'route_obfuscated_names', 'obfuscated_default_root_categories_id', 'forced_root_categories_id',
+            ]);
         }
 
         if (! Schema::hasTable('releases')) {
-            Schema::create('releases', function (Blueprint $table): void {
-                $table->increments('id');
-                $table->string('name')->default('');
-                $table->string('searchname')->default('');
-                $table->string('searchname_normalized')->nullable();
-                $table->string('display_name')->nullable();
-                $table->unsignedInteger('groups_id')->default(0);
-                $table->unsignedBigInteger('size')->default(0);
-                $table->dateTime('postdate')->nullable();
-                $table->dateTime('adddate')->nullable();
-                $table->string('guid', 40)->unique();
-                $table->char('leftguid', 1);
-                $table->string('fromname')->nullable();
-                $table->integer('categories_id')->default(Category::OTHER_MISC);
-                $table->unsignedInteger('videos_id')->default(0);
-                $table->integer('tv_episodes_id')->default(0);
-                $table->integer('movieinfo_id')->nullable();
-                $table->string('imdbid')->nullable();
-                $table->integer('musicinfo_id')->nullable();
-                $table->integer('consoleinfo_id')->nullable();
-                $table->integer('bookinfo_id')->nullable();
-                $table->integer('anidbid')->nullable();
-                $table->integer('gamesinfo_id')->default(0);
-                $table->unsignedInteger('predb_id')->default(0);
-                $table->tinyInteger('iscategorized')->default(0);
-                $table->tinyInteger('isrenamed')->default(0);
-                $table->tinyInteger('is_trusted_name')->default(0);
-                $table->string('name_source', 64)->nullable();
-                $table->tinyInteger('proc_nfo')->default(0);
-                $table->tinyInteger('proc_files')->default(0);
-                $table->tinyInteger('proc_xxx')->default(0);
-                $table->tinyInteger('proc_par2')->default(0);
-                $table->tinyInteger('proc_uid')->default(0);
-                $table->tinyInteger('proc_media_movie')->default(0);
-                $table->tinyInteger('proc_hash16k')->default(0);
-                $table->tinyInteger('proc_srr')->default(0);
-                $table->tinyInteger('proc_crc32')->default(0);
-                $table->tinyInteger('proc_srrdb')->default(0);
-                $table->tinyInteger('passwordstatus')->default(0);
-                $table->tinyInteger('haspreview')->default(0);
-                $table->tinyInteger('nzbstatus')->default(0);
-                $table->unsignedInteger('pp_timeout_count')->default(0);
-                $table->double('completion')->default(0);
-            });
+            $tables->create('releases', [
+                'id', 'name', 'searchname', 'searchname_normalized', 'display_name', 'groups_id', 'size', 'postdate', 'adddate',
+                'guid', 'leftguid', 'fromname', 'categories_id', 'videos_id', 'tv_episodes_id', 'movieinfo_id', 'imdbid',
+                'musicinfo_id', 'consoleinfo_id', 'bookinfo_id', 'anidbid', 'gamesinfo_id', 'predb_id', 'iscategorized',
+                'isrenamed', 'is_trusted_name', 'name_source', 'proc_nfo', 'proc_files', 'proc_xxx', 'proc_par2', 'proc_uid',
+                'proc_media_movie', 'proc_hash16k', 'proc_srr', 'proc_crc32', 'proc_srrdb', 'passwordstatus', 'haspreview',
+                'nzbstatus', 'pp_timeout_count', 'completion',
+            ]);
         }
 
         if (! Schema::hasTable('predb')) {
-            Schema::create('predb', function (Blueprint $table): void {
-                $table->increments('id');
-                $table->string('title')->unique();
-            });
+            $tables->create('predb', ['id', 'title']);
         }
 
         if (! Schema::hasTable('releases_groups')) {
-            Schema::create('releases_groups', function (Blueprint $table): void {
-                $table->unsignedInteger('releases_id');
-                $table->unsignedInteger('groups_id');
-                $table->primary(['releases_id', 'groups_id']);
-            });
+            $tables->create('releases_groups', ['releases_id', 'groups_id']);
         }
 
         if (! Schema::hasTable('video_data')) {
-            Schema::create('video_data', function (Blueprint $table): void {
-                $table->unsignedInteger('releases_id')->primary();
-                $table->string('containerformat')->nullable();
-                $table->string('videoformat')->nullable();
-                $table->string('videocodec')->nullable();
-                $table->integer('videowidth')->nullable();
-                $table->integer('videoheight')->nullable();
-            });
+            $tables->create('video_data', ['releases_id', 'containerformat', 'videoformat', 'videocodec', 'videowidth', 'videoheight']);
         }
 
         if (! Schema::hasTable('audio_data')) {
-            Schema::create('audio_data', function (Blueprint $table): void {
-                $table->increments('id');
-                $table->unsignedInteger('releases_id');
-                $table->unsignedInteger('audioid');
-                $table->string('audioformat')->nullable();
-                $table->unique(['releases_id', 'audioid']);
-            });
+            $tables->create('audio_data', ['id', 'releases_id', 'audioid', 'audioformat']);
         }
     }
 }

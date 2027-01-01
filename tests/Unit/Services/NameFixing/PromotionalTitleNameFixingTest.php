@@ -6,13 +6,10 @@ namespace Tests\Unit\Services\NameFixing;
 
 use App\Facades\Search;
 use App\Models\Category;
-use App\Services\NameFixing\Extractors\FileNameExtractor;
 use App\Services\NameFixing\FileNameCleaner;
-use App\Services\NameFixing\FilePrioritizer;
 use App\Services\NameFixing\NameFixingService;
 use App\Services\NameFixing\NamePolicy;
 use App\Services\NameFixing\NameSource;
-use App\Services\NameFixing\PredbMatchSelector;
 use App\Services\NameFixing\ReleaseUpdateService;
 use App\Services\NameFixing\TrustedDonor;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -151,17 +148,7 @@ class PromotionalTitleNameFixingTest extends TestCase
 
     private function serviceWith(ReleaseUpdateService $updater): NameFixingService
     {
-        $cleaner = new FileNameCleaner;
-        $reflection = new ReflectionClass(NameFixingService::class);
-        $service = $reflection->newInstanceWithoutConstructor();
-        $reflection->getProperty('updateService')->setValue($service, $updater);
-        $reflection->getProperty('fileNameCleaner')->setValue($service, $cleaner);
-        $reflection->getProperty('fileExtractor')->setValue($service, new FileNameExtractor);
-        $reflection->getProperty('filePrioritizer')->setValue($service, new FilePrioritizer);
-        $reflection->getProperty('predbMatchSelector')->setValue($service, new PredbMatchSelector($cleaner));
-        $reflection->getProperty('descriptiveTitleRenameEnabled')->setValue($service, true);
-
-        return $service;
+        return new NameFixingService(updateService: $updater, descriptiveTitleRenameEnabled: true);
     }
 
     private function updater(): ReleaseUpdateService

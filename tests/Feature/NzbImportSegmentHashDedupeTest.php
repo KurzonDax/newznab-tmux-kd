@@ -35,20 +35,7 @@ class NzbImportSegmentHashDedupeTest extends TestCase
             'nntmux_settings.unrar_path' => '/usr/bin/unrar',
         ]);
         $this->registerSqliteFunction('UNIX_TIMESTAMP', static fn (?string $value): int => strtotime((string) $value));
-        $this->registerSqliteFunction(
-            'REGEXP',
-            static function (?string $subject, ?string $pattern): int {
-                if ($subject === null || $pattern === null || $pattern === '') {
-                    return 0;
-                }
-                set_error_handler(static fn (): true => true);
-                $ok = @preg_match($pattern, $subject);
-                restore_error_handler();
-
-                return $ok ? 1 : 0;
-            },
-            2
-        );
+        $this->registerMysqlRegexp();
 
         Search::shouldReceive('updateRelease')->zeroOrMoreTimes();
 
@@ -144,17 +131,7 @@ class NzbImportSegmentHashDedupeTest extends TestCase
 
     public function test_an_import_absorbed_into_a_release_formed_from_headers_leaves_it_not_imported(): void
     {
-        $partial = $this->makeNzb([
-            [
-                'subject' => '[1/1] Absorbed.Repost.part01.rar yEnc (1/20)',
-                'segments' => array_map(static fn (int $part): string => "old-{$part}@example.test", range(1, 19)),
-            ],
-        ]);
-        $this->assertSame(NzbImportStatus::Inserted, $this->scan($partial));
-        // Stand in for a release header formation created: the same row, not marked imported.
-        DB::table('releases')->update(['is_imported' => 0, 'completion' => 95]);
-        $anchor = Release::query()->firstOrFail();
-        file_put_contents(app(NzbService::class)->getNzbPath((string) $anchor->guid, 0, true), gzencode((string) $partial->asXML()));
+        $this->partialAnchor('Absorbed.Repost');
 
         $result = $this->import($this->makeNzb([
             [
@@ -166,24 +143,6 @@ class NzbImportSegmentHashDedupeTest extends TestCase
         $this->assertSame(NzbImportStatus::Duplicate, $result['status']);
         $this->assertTrue($result['absorbed']);
         $this->assertSame([0], $this->importedFlags());
-    }
-
-    public function test_reimport_with_rewritten_subject_is_duplicate_via_hash(): void
-    {
-        $first = $this->scan($this->makeNzb([
-            ['subject' => 'Original.Subject.Release', 'segments' => ['s1@example.com', 's2@example.com']],
-        ]));
-        $this->assertSame(NzbImportStatus::Inserted, $first);
-
-        // Re-generated NZB for the same upload: subject rewritten (so the
-        // heuristic finder cannot match on searchname) and segments listed in
-        // a different order (hash must be order-invariant).
-        $second = $this->scan($this->makeNzb([
-            ['subject' => 'Rewritten.Different.Subject', 'segments' => ['s2@example.com', 's1@example.com']],
-        ]));
-
-        $this->assertSame(NzbImportStatus::Duplicate, $second);
-        $this->assertSame(1, DB::table('releases')->count());
     }
 
     public function test_a_collectionhash_duplicate_reports_and_keeps_the_matched_release(): void
@@ -208,31 +167,10 @@ class NzbImportSegmentHashDedupeTest extends TestCase
         $this->assertSame([(int) $existing->id], DB::table('kept_releases')->pluck('releases_id')->map(intval(...))->all());
     }
 
-    public function test_reimport_of_identical_nzb_is_duplicate(): void
-    {
-        $nzbFiles = [['subject' => 'Identical.Reimport.Release', 'segments' => ['x1@example.com', 'x2@example.com']]];
-
-        $this->assertSame(NzbImportStatus::Inserted, $this->scan($this->makeNzb($nzbFiles)));
-        $this->assertSame(NzbImportStatus::Duplicate, $this->scan($this->makeNzb($nzbFiles)));
-        $this->assertSame(1, DB::table('releases')->count());
-    }
-
     public function test_more_complete_same_name_import_is_absorbed_into_the_existing_release(): void
     {
-        $partial = $this->makeNzb([
-            [
-                'subject' => '[1/1] Better.Repost.part01.rar yEnc (1/20)',
-                'segments' => array_map(static fn (int $part): string => "old-{$part}@example.test", range(1, 19)),
-            ],
-        ]);
-        $this->assertSame(NzbImportStatus::Inserted, $this->scan($partial));
-        DB::table('releases')->update(['is_imported' => 0, 'completion' => 95]);
-
-        $anchor = Release::query()->firstOrFail();
-        $anchorId = (int) $anchor->id;
-        $anchorGuid = (string) $anchor->guid;
+        [$anchorId, $anchorGuid] = $this->partialAnchor('Better.Repost');
         $nzb = app(NzbService::class);
-        file_put_contents($nzb->getNzbPath($anchorGuid, 0, true), gzencode((string) $partial->asXML()));
 
         $complete = $this->makeNzb([
             [
@@ -583,17 +521,7 @@ class NzbImportSegmentHashDedupeTest extends TestCase
 
     public function test_a_bracketed_duplicate_absorbed_into_a_release_replaces_its_nzb_with_bare_ids(): void
     {
-        $partial = $this->makeNzb([
-            [
-                'subject' => '[1/1] Bracketed.Repost.part01.rar yEnc (1/20)',
-                'segments' => array_map(static fn (int $part): string => "old-{$part}@example.test", range(1, 19)),
-            ],
-        ]);
-        $this->assertSame(NzbImportStatus::Inserted, $this->scan($partial));
-        // Stand in for a partial release formed from headers.
-        DB::table('releases')->update(['is_imported' => 0, 'completion' => 95]);
-        $anchor = Release::query()->firstOrFail();
-        file_put_contents(app(NzbService::class)->getNzbPath((string) $anchor->guid, 0, true), gzencode((string) $partial->asXML()));
+        $this->partialAnchor('Bracketed.Repost');
 
         $result = $this->import($this->makeNzb([
             [
@@ -621,9 +549,9 @@ class NzbImportSegmentHashDedupeTest extends TestCase
     #[DataProvider('fileNamePasswords')]
     public function test_a_password_in_the_nzb_file_name_is_stored_in_its_header(string $fileName, bool $gzip): void
     {
-        $result = $this->importFile($fileName, $this->makeNzb([
+        $result = $this->importWith(new NzbImportService(['Browser' => true]), $this->makeNzb([
             ['subject' => 'Some.Obfuscated.Subject yEnc (1/1)', 'segments' => ['fn1@example.com']],
-        ]), $gzip, useNzbName: true);
+        ]), fileName: $fileName, gzip: $gzip, useNzbName: true)['result'];
 
         $this->assertSame(NzbImportStatus::Inserted, $result['status']);
         $this->assertSame('s3cret', NzbPassword::fromXml($this->storedNzbContents()));
@@ -632,9 +560,9 @@ class NzbImportSegmentHashDedupeTest extends TestCase
 
     public function test_a_password_the_nzb_already_carries_wins_over_the_file_name(): void
     {
-        $this->importFile('Movie{{s3cret}}.nzb', $this->withNzbPassword($this->makeNzb([
+        $this->importWith(new NzbImportService(['Browser' => true]), $this->withNzbPassword($this->makeNzb([
             ['subject' => 'Tagged.Release yEnc (1/1)', 'segments' => ['tag1@example.com']],
-        ]), 'other'));
+        ]), 'other'), fileName: 'Movie{{s3cret}}.nzb');
 
         $stored = $this->storedNzbContents();
         $this->assertSame('other', NzbPassword::fromXml($stored));
@@ -785,30 +713,6 @@ class NzbImportSegmentHashDedupeTest extends TestCase
     }
 
     /**
-     * Import an NZB saved under the given file name through `beginImport()`.
-     *
-     * @return array<string, mixed>
-     */
-    private function importFile(string $fileName, \SimpleXMLElement $nzbXML, bool $gzip = false, bool $useNzbName = false): array
-    {
-        $path = $this->makeTempDirectory('import-file-name').DIRECTORY_SEPARATOR.$fileName;
-        $xml = (string) $nzbXML->asXML();
-        file_put_contents($path, $gzip ? (string) gzencode($xml) : $xml);
-        $results = [];
-
-        (new NzbImportService(['Browser' => true]))->beginImport(
-            [$path],
-            useNzbName: $useNzbName,
-            resultCallback: static function (array $result) use (&$results): void {
-                $results[] = $result;
-            },
-        );
-        $this->assertCount(1, $results);
-
-        return $results[0];
-    }
-
-    /**
      * Import a partial anchor, store its NZB, and link it to a PreDB row titled with its cleaned
      * name, so a later copy of the same post resolves to that PreDB ID on import. The anchor
      * stands in for a partial release formed from headers: not imported, at its measured completion.
@@ -824,6 +728,24 @@ class NzbImportSegmentHashDedupeTest extends TestCase
         file_put_contents(app(NzbService::class)->getNzbPath((string) $anchor->guid, 0, true), gzencode((string) $partial->asXML()));
         DB::table('predb')->insert(['id' => 77, 'title' => (string) $anchor->searchname, 'filename' => '']);
         DB::table('releases')->where('id', $anchor->id)->update(['predb_id' => 77, 'is_imported' => 0, 'completion' => $presentSegments * 100 / 20]);
+
+        return [(int) $anchor->id, (string) $anchor->guid];
+    }
+
+    /**
+     * Import 19 of the 20 segments of "[1/1] $title.part01.rar" and store its NZB. The anchor
+     * stands in for a partial release formed from headers: the same row, not imported, at 95%.
+     * It carries no PreDB link, so a later copy can match it only by name.
+     *
+     * @return array{0: int, 1: string} The anchor's id and guid.
+     */
+    private function partialAnchor(string $title): array
+    {
+        $partial = $this->predbRepostNzb($title, 'old', 19);
+        $this->assertSame(NzbImportStatus::Inserted, $this->scan($partial));
+        DB::table('releases')->update(['is_imported' => 0, 'completion' => 95]);
+        $anchor = Release::query()->firstOrFail();
+        file_put_contents(app(NzbService::class)->getNzbPath((string) $anchor->guid, 0, true), gzencode((string) $partial->asXML()));
 
         return [(int) $anchor->id, (string) $anchor->guid];
     }
@@ -900,7 +822,8 @@ class NzbImportSegmentHashDedupeTest extends TestCase
     }
 
     /**
-     * Import the NZB from a file through the given service's `beginImport()`.
+     * Import the NZB from a file through the given service's `beginImport()`. A `$fileName`
+     * saves it under that name (gzipped when `$gzip`) in place of a random `.nzb` path.
      *
      * @return array{result: array<string, mixed>, output: bool|string, source: string}
      */
@@ -909,13 +832,20 @@ class NzbImportSegmentHashDedupeTest extends TestCase
         \SimpleXMLElement $nzbXML,
         bool $keepRelease = false,
         bool $delete = false,
+        ?string $fileName = null,
+        bool $gzip = false,
+        bool $useNzbName = false,
     ): array {
-        $path = $this->makeTempPath('import-dedupe', '.nzb');
-        file_put_contents($path, (string) $nzbXML->asXML());
+        $path = $fileName === null
+            ? $this->makeTempPath('import-dedupe', '.nzb')
+            : $this->makeTempDirectory('import-file-name').DIRECTORY_SEPARATOR.$fileName;
+        $xml = (string) $nzbXML->asXML();
+        file_put_contents($path, $gzip ? (string) gzencode($xml) : $xml);
         $results = [];
 
         $output = $service->beginImport(
             [$path],
+            useNzbName: $useNzbName,
             delete: $delete,
             resultCallback: static function (array $result) use (&$results): void {
                 $results[] = $result;

@@ -8,6 +8,7 @@ use App\Models\Release;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
 
@@ -77,5 +78,22 @@ trait InteractsWithReleaseBrowser
             $table->integer('videos_id');
             $table->string('categories')->nullable();
         });
+    }
+
+    protected function guid(int $id): string
+    {
+        return (string) DB::table('releases')->where('id', $id)->value('guid');
+    }
+
+    /** Writes a cover file under the using class's own `$covers` directory. */
+    protected function image(string $type, string $basename): void
+    {
+        File::ensureDirectoryExists($this->covers.'/'.$type);
+        File::put($this->covers.'/'.$type.'/'.$basename.'.jpg', 'jpg');
+    }
+
+    protected function url(string $type, string $basename): string
+    {
+        return url('/covers/'.$type.'/'.$basename.'.jpg');
     }
 }

@@ -13,28 +13,24 @@ final class NzbServicePathResolutionTest extends TestCase
 {
     public function test_select_preferred_base_path_prefers_existing_runtime_storage_path_for_foreign_storage_root(): void
     {
-        $tempDir = sys_get_temp_dir().'/nzb-service-'.uniqid('', true);
+        $tempDir = $this->makeTempPath('nzb-service');
         $configuredPath = $tempDir.'/foreign-app/storage/nzb/';
         $runtimePath = $tempDir.'/runtime-app/storage/nzb/';
         mkdir($runtimePath, 0777, true);
 
-        try {
-            $service = $this->makeServiceWithoutConstructor();
-            $preferredPath = \Closure::bind(
-                fn (array $paths): string => $this->selectPreferredNzbBasePath($paths),
-                $service,
-                NzbService::class
-            )([$configuredPath, $runtimePath]);
+        $service = $this->makeServiceWithoutConstructor();
+        $preferredPath = \Closure::bind(
+            fn (array $paths): string => $this->selectPreferredNzbBasePath($paths),
+            $service,
+            NzbService::class
+        )([$configuredPath, $runtimePath]);
 
-            $this->assertSame($runtimePath, $preferredPath);
-        } finally {
-            $this->deleteDirectory($tempDir);
-        }
+        $this->assertSame($runtimePath, $preferredPath);
     }
 
     public function test_nzb_path_returns_existing_file_from_alternate_candidate_base_paths(): void
     {
-        $tempDir = sys_get_temp_dir().'/nzb-path-'.uniqid('', true);
+        $tempDir = $this->makeTempPath('nzb-path');
         $guid = '4aabfe07-daff-4d28-9d1d-d2a4ab7b6511';
         $configuredPath = $tempDir.'/foreign-app/storage/nzb/';
         $runtimePath = $tempDir.'/runtime-app/storage/nzb/';
@@ -42,35 +38,16 @@ final class NzbServicePathResolutionTest extends TestCase
         mkdir(dirname($expectedFile), 0777, true);
         file_put_contents($expectedFile, 'test');
 
-        try {
-            $service = $this->makeServiceWithoutConstructor();
-            \Closure::bind(
-                function (int $splitLevel, string $primaryPath, array $paths): void {
-                    $this->nzbSplitLevel = $splitLevel;
-                    $this->siteNzbPath = $primaryPath;
-                    $this->siteNzbPaths = $paths;
-                },
-                $service,
-                NzbService::class
-            )(4, $configuredPath, [$configuredPath, $runtimePath]);
+        $service = $this->makeServiceWithoutConstructor();
+        $this->applyStorageState($service, 4, $configuredPath, [$configuredPath, $runtimePath]);
 
-            $this->assertSame($expectedFile, $service->nzbPath($guid));
-        } finally {
-            $this->deleteDirectory($tempDir);
-        }
+        $this->assertSame($expectedFile, $service->nzbPath($guid));
     }
 
     public function test_storage_is_unavailable_when_no_candidate_root_is_a_readable_directory(): void
     {
         $service = $this->makeServiceWithoutConstructor();
-        \Closure::bind(
-            function (string $preferredPath, array $paths): void {
-                $this->siteNzbPath = $preferredPath;
-                $this->siteNzbPaths = $paths;
-            },
-            $service,
-            NzbService::class
-        )('/unmounted/nzb-one/', ['/unmounted/nzb-one/', '/unmounted/nzb-two/']);
+        $this->applyStorageState($service, NzbService::DEFAULT_SPLIT_LEVEL, '/unmounted/nzb-one/', ['/unmounted/nzb-one/', '/unmounted/nzb-two/']);
 
         $this->assertFalse($service->hasReadableNzbStorage());
     }
@@ -79,14 +56,7 @@ final class NzbServicePathResolutionTest extends TestCase
     {
         $readableRoot = $this->makeTempDirectory('nzb-readable-root').'/';
         $service = $this->makeServiceWithoutConstructor();
-        \Closure::bind(
-            function (string $preferredPath, array $paths): void {
-                $this->siteNzbPath = $preferredPath;
-                $this->siteNzbPaths = $paths;
-            },
-            $service,
-            NzbService::class
-        )($readableRoot, ['/unmounted/nzb/', $readableRoot]);
+        $this->applyStorageState($service, NzbService::DEFAULT_SPLIT_LEVEL, $readableRoot, ['/unmounted/nzb/', $readableRoot]);
 
         $this->assertTrue($service->hasReadableNzbStorage());
     }
@@ -95,21 +65,14 @@ final class NzbServicePathResolutionTest extends TestCase
     {
         $readableFallback = $this->makeTempDirectory('nzb-readable-fallback').'/';
         $service = $this->makeServiceWithoutConstructor();
-        \Closure::bind(
-            function (string $preferredPath, array $paths): void {
-                $this->siteNzbPath = $preferredPath;
-                $this->siteNzbPaths = $paths;
-            },
-            $service,
-            NzbService::class
-        )('/unmounted/external-nzb/', ['/unmounted/external-nzb/', $readableFallback]);
+        $this->applyStorageState($service, NzbService::DEFAULT_SPLIT_LEVEL, '/unmounted/external-nzb/', ['/unmounted/external-nzb/', $readableFallback]);
 
         $this->assertFalse($service->hasReadableNzbStorage());
     }
 
     public function test_nzb_path_honors_split_level_one_when_searching_candidate_paths(): void
     {
-        $tempDir = sys_get_temp_dir().'/nzb-path-split-one-'.uniqid('', true);
+        $tempDir = $this->makeTempPath('nzb-path-split-one');
         $guid = '4aabfe07-daff-4d28-9d1d-d2a4ab7b6511';
         $configuredPath = $tempDir.'/foreign-app/storage/nzb/';
         $runtimePath = $tempDir.'/runtime-app/storage/nzb/';
@@ -117,27 +80,15 @@ final class NzbServicePathResolutionTest extends TestCase
         mkdir(dirname($expectedFile), 0777, true);
         file_put_contents($expectedFile, 'test');
 
-        try {
-            $service = $this->makeServiceWithoutConstructor();
-            \Closure::bind(
-                function (int $splitLevel, string $primaryPath, array $paths): void {
-                    $this->nzbSplitLevel = $splitLevel;
-                    $this->siteNzbPath = $primaryPath;
-                    $this->siteNzbPaths = $paths;
-                },
-                $service,
-                NzbService::class
-            )(1, $configuredPath, [$configuredPath, $runtimePath]);
+        $service = $this->makeServiceWithoutConstructor();
+        $this->applyStorageState($service, 1, $configuredPath, [$configuredPath, $runtimePath]);
 
-            $this->assertSame($expectedFile, $service->nzbPath($guid));
-        } finally {
-            $this->deleteDirectory($tempDir);
-        }
+        $this->assertSame($expectedFile, $service->nzbPath($guid));
     }
 
     public function test_nzb_path_works_with_existing_resources_nzb_base_path(): void
     {
-        $tempDir = sys_get_temp_dir().'/nzb-path-resources-'.uniqid('', true);
+        $tempDir = $this->makeTempPath('nzb-path-resources');
         $guid = '4aabfe07-daff-4d28-9d1d-d2a4ab7b6511';
         $configuredPath = $tempDir.'/resources/nzb/';
         $storagePath = $tempDir.'/storage/nzb/';
@@ -150,27 +101,15 @@ final class NzbServicePathResolutionTest extends TestCase
         symlink($configuredLinkTarget, $storageLinkPath);
         file_put_contents($expectedFile, 'test');
 
-        try {
-            $service = $this->makeServiceWithoutConstructor();
-            \Closure::bind(
-                function (int $splitLevel, string $primaryPath, array $paths): void {
-                    $this->nzbSplitLevel = $splitLevel;
-                    $this->siteNzbPath = $primaryPath;
-                    $this->siteNzbPaths = $paths;
-                },
-                $service,
-                NzbService::class
-            )(1, $configuredPath, [$configuredPath, $storagePath]);
+        $service = $this->makeServiceWithoutConstructor();
+        $this->applyStorageState($service, 1, $configuredPath, [$configuredPath, $storagePath]);
 
-            $this->assertSame($expectedFile, $service->nzbPath($guid));
-        } finally {
-            $this->deleteDirectory($tempDir);
-        }
+        $this->assertSame($expectedFile, $service->nzbPath($guid));
     }
 
     public function test_build_nzb_path_creates_group_writable_setgid_directories_despite_umask(): void
     {
-        $tempDir = sys_get_temp_dir().'/nzb-path-permissions-'.uniqid('', true);
+        $tempDir = $this->makeTempPath('nzb-path-permissions');
         $basePath = $tempDir.'/';
         $previousUmask = umask(0022);
 
@@ -192,7 +131,6 @@ final class NzbServicePathResolutionTest extends TestCase
             }
         } finally {
             umask($previousUmask);
-            $this->deleteDirectory($tempDir);
         }
     }
 
@@ -343,29 +281,5 @@ final class NzbServicePathResolutionTest extends TestCase
     private function makeServiceWithoutConstructor(): NzbService
     {
         return (new ReflectionClass(NzbService::class))->newInstanceWithoutConstructor();
-    }
-
-    private function deleteDirectory(string $path): void
-    {
-        if (! is_dir($path)) {
-            return;
-        }
-
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
-        );
-
-        foreach ($iterator as $item) {
-            if ($item->isLink()) {
-                unlink($item->getPathname());
-            } elseif ($item->isDir()) {
-                rmdir($item->getPathname());
-            } else {
-                unlink($item->getPathname());
-            }
-        }
-
-        rmdir($path);
     }
 }

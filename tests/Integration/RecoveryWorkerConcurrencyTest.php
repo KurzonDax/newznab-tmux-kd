@@ -9,7 +9,6 @@ use App\Services\Binaries\BinariesConfig;
 use App\Services\Binaries\CollectionHandler;
 use App\Services\Binaries\HeaderParser;
 use App\Services\Binaries\HeaderStorageService;
-use App\Services\CollectionsCleaningService;
 use App\Services\NNTP\NntpProvider;
 use App\Services\ObfuscationRecovery\RecoveryAlgorithm;
 use App\Services\ObfuscationRecovery\RecoveryBudget;
@@ -54,16 +53,21 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Process\Process;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\NeverBlacklistedService;
+use Tests\Support\ObfuscationRecovery\CreatesDisposableRecoveryDatabase;
 use Tests\Support\ObfuscationRecovery\CreatesRecoveryCbpSchema;
 use Tests\Support\ObfuscationRecovery\MediaPostingFixture;
 use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
+use Tests\Support\ObfuscationRecovery\RunsRecoveryBaselineMigrations;
 use Tests\Support\ObfuscationRecovery\SyntheticPosting;
+use Tests\Support\PassThroughCollectionsCleaningService;
 use Tests\TestCase;
 
 final class RecoveryWorkerConcurrencyTest extends TestCase
 {
+    use CreatesDisposableRecoveryDatabase;
     use CreatesRecoveryCbpSchema;
     use IsolatedSqliteDatabase;
+    use RunsRecoveryBaselineMigrations;
 
     private string $fixtureDatabase = '';
 
@@ -81,29 +85,13 @@ final class RecoveryWorkerConcurrencyTest extends TestCase
         $this->bootIsolatedDatabase();
         $this->root = $this->makeTempDirectory('recovery-workers');
         $this->fixtureDatabase = 'recovery_workers_'.bin2hex(random_bytes(8));
-        $config = ['driver' => 'mariadb', 'host' => 'mariadb', 'port' => 3306, 'database' => null,
-            'username' => 'root', 'password' => 'password', 'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci', 'prefix' => '', 'strict' => true];
-        config(['database.connections.recovery_admin' => $config]);
-        DB::connection('recovery_admin')->statement('CREATE DATABASE `'.$this->fixtureDatabase.'`');
+        $config = $this->createDisposableRecoveryDatabase();
         config(['database.connections.recovery_workers' => [...$config, 'database' => $this->fixtureDatabase],
             'database.default' => 'recovery_workers', 'cache.default' => 'array',
             'filesystems.disks.recovery.root' => $this->root.'/artifacts']);
         DB::purge('recovery_workers');
-        Schema::create('settings', function (Blueprint $table): void {
-            $table->string('name')->primary();
-            $table->text('value')->nullable();
-        });
-        Schema::create('usenet_groups', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name')->unique();
-        });
-        (require database_path('migrations/2026_09_07_172435_add_obfuscation_recovery_storage.php'))->up();
-        (require database_path('migrations/2026_09_13_002751_add_recovery_frontier_evidence.php'))->up();
-        (require database_path('migrations/2026_09_13_155226_add_recovery_frontier_repair_allowances.php'))->up();
-        (require database_path('migrations/2026_09_13_190549_add_recovery_frontier_request_attribution.php'))->up();
-        (require database_path('migrations/2026_09_14_110835_add_recovery_handoff_and_process_identity.php'))->up();
-        (require database_path('migrations/2026_09_18_120000_bucket_obfuscation_recovery_dirty_marks.php'))->up();
+        $this->createRecoverySettingsAndGroupTables();
+        $this->runRecoveryBaselineMigrations();
         DB::table('settings')->insert([['name' => 'categorizeforeign', 'value' => 0], ['name' => 'catwebdl', 'value' => 0], ['name' => 'running', 'value' => 1]]);
         DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
         DB::table('usenet_groups')->insert(['id' => 1, 'name' => 'alt.binaries.fixture', 'obfuscation_recovery_profile' => 'both']);
@@ -125,11 +113,7 @@ final class RecoveryWorkerConcurrencyTest extends TestCase
             foreach ($this->servers as $server) {
                 $server->stop(1);
             }
-            DB::disconnect('recovery_workers');
-            if ($this->fixtureDatabase !== '') {
-                DB::connection('recovery_admin')->statement('DROP DATABASE IF EXISTS `'.$this->fixtureDatabase.'`');
-            }
-            DB::disconnect('recovery_admin');
+            $this->dropDisposableRecoveryDatabase('recovery_workers');
         } finally {
             $this->tearDownIsolatedDatabase();
             parent::tearDown();
@@ -884,13 +868,7 @@ final class RecoveryWorkerConcurrencyTest extends TestCase
     {
         $this->assertGreaterThan(count($this->events('close')), count($this->events('open')));
         $service = new HeaderStorageService(
-            new CollectionHandler(new class extends CollectionsCleaningService
-            {
-                public function collectionsCleaner(string $subject, string $groupName = ''): array
-                {
-                    return ['id' => 0, 'name' => $subject];
-                }
-            }),
+            new CollectionHandler(new PassThroughCollectionsCleaningService),
             config: new BinariesConfig(headerChunkSize: 2, sqlChunkSize: 2),
         );
         $headers = [];

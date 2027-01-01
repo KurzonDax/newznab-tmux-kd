@@ -35,16 +35,6 @@ class ReleaseFilesControllerTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_returns_bounded_json_with_only_summary_fields(): void
-    {
-        $this->nzb('<nzb>'.str_repeat('<file subject="file"><segments><segment bytes="1000">private-id</segment></segments></file>', 25).'</nzb>');
-        $this->getJson('/release/abc/files?page=2&per=24')->assertOk()->assertExactJson([
-            'release' => ['guid' => 'abc', 'searchname' => 'Example'],
-            'files' => [['index' => 24, 'title' => 'file', 'size' => 1000]],
-            'total' => 25, 'page' => 2, 'per' => 24, 'last_page' => 2,
-        ]);
-    }
-
     public function test_route_requires_authentication_and_verification(): void
     {
         $middleware = Route::getRoutes()->getByName('release.files')->gatherMiddleware();

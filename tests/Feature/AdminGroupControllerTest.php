@@ -7,7 +7,6 @@ namespace Tests\Feature;
 use App\Http\Controllers\Admin\AdminGroupController;
 use App\Models\Category;
 use App\Models\Content;
-use App\View\Composers\GlobalDataComposer;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -17,13 +16,14 @@ use Illuminate\Support\ViewErrorBag;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ReflectionClass;
+use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class AdminGroupControllerTest extends TestCase
 {
+    use InteractsWithAdminListPages;
     use IsolatedSqliteDatabase;
 
     /**
@@ -51,7 +51,6 @@ class AdminGroupControllerTest extends TestCase
         Cache::flush();
 
         $this->createSchema();
-        $this->seedSettings();
         $this->resetGlobalComposerState();
     }
 
@@ -318,22 +317,5 @@ class AdminGroupControllerTest extends TestCase
         }
 
         ProductionTables::fromAuthority()->create('usenet_groups');
-    }
-
-    private function seedSettings(): void
-    {
-        DB::table('settings')->upsert([
-            ['name' => 'title', 'value' => 'NNTmux Test'],
-            ['name' => 'home_link', 'value' => '/'],
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-        ], ['name'], ['value']);
-    }
-
-    private function resetGlobalComposerState(): void
-    {
-        $reflection = new ReflectionClass(GlobalDataComposer::class);
-        $property = $reflection->getProperty('resolvedData');
-        $property->setValue(null, null);
     }
 }

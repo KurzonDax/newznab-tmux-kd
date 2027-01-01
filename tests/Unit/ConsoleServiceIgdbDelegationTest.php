@@ -20,12 +20,13 @@ use Tests\TestCase;
 
 class ConsoleServiceIgdbDelegationTest extends TestCase
 {
-    protected function tearDown(): void
-    {
-        Mockery::close();
-
-        parent::tearDown();
-    }
+    /** An IGDB game with a score but no age rating or release date. */
+    private const array UNRATED_GAME = [
+        'id' => 42,
+        'name' => 'Halo',
+        'aggregated_rating' => 94.2,
+        'genres' => [['name' => 'Action']],
+    ];
 
     public function test_fetch_igdb_properties_delegates_to_igdb_service_and_keeps_the_genre_names(): void
     {
@@ -67,7 +68,7 @@ class ConsoleServiceIgdbDelegationTest extends TestCase
     {
         $this->createConsoleTables();
 
-        $consoleId = $this->serviceFindingAnUnratedGame()->updateConsoleInfo(['title' => 'Halo', 'platform' => 'X360']);
+        $consoleId = $this->serviceFinding(self::UNRATED_GAME)->updateConsoleInfo(['title' => 'Halo', 'platform' => 'X360']);
 
         $this->assertGreaterThan(0, $consoleId);
         $this->assertSame(1, DB::table('consoleinfo')->count());
@@ -85,7 +86,7 @@ class ConsoleServiceIgdbDelegationTest extends TestCase
             'cover' => 0,
         ]);
 
-        $consoleId = $this->serviceFindingAnUnratedGame()->updateConsoleInfo(['title' => 'Halo', 'platform' => 'X360']);
+        $consoleId = $this->serviceFinding(self::UNRATED_GAME)->updateConsoleInfo(['title' => 'Halo', 'platform' => 'X360']);
 
         $this->assertSame($existingId, (int) $consoleId);
         $this->assertSame(1, DB::table('consoleinfo')->count());
@@ -96,7 +97,7 @@ class ConsoleServiceIgdbDelegationTest extends TestCase
     {
         $this->createConsoleTables();
 
-        $consoleId = $this->serviceFindingAnUnratedGame()->updateConsoleInfo(['title' => 'Halo', 'platform' => 'X360']);
+        $consoleId = $this->serviceFinding(self::UNRATED_GAME)->updateConsoleInfo(['title' => 'Halo', 'platform' => 'X360']);
 
         $this->assertGreaterThan(0, $consoleId);
         $this->assertNull(DB::table('consoleinfo')->where('id', $consoleId)->value('releasedate'));
@@ -113,7 +114,7 @@ class ConsoleServiceIgdbDelegationTest extends TestCase
             'cover' => 0,
         ]);
 
-        $consoleId = $this->serviceFindingAnUnratedGame()->updateConsoleInfo(['title' => 'Halo', 'platform' => 'X360']);
+        $consoleId = $this->serviceFinding(self::UNRATED_GAME)->updateConsoleInfo(['title' => 'Halo', 'platform' => 'X360']);
 
         $this->assertSame($existingId, (int) $consoleId);
         $this->assertNull(DB::table('consoleinfo')->where('id', $existingId)->value('releasedate'));
@@ -227,19 +228,6 @@ class ConsoleServiceIgdbDelegationTest extends TestCase
         $this->assertSame($this->genreId('Puzzle'), (int) DB::table('consoleinfo')->where('id', $consoleId)->value('genres_id'));
     }
 
-    public function test_parse_title_no_longer_returns_legacy_browse_node(): void
-    {
-        /** @var ConsoleServiceTestDouble $service */
-        $service = (new ReflectionClass(ConsoleServiceTestDouble::class))->newInstanceWithoutConstructor();
-
-        $result = $service->parseTitle('Halo.3.X360-PROPER');
-
-        $this->assertIsArray($result);
-        $this->assertSame('Halo 3', $result['title']);
-        $this->assertSame('X360', $result['platform']);
-        $this->assertArrayNotHasKey('node', $result);
-    }
-
     private function createConsoleTables(): void
     {
         foreach (['consoleinfo', 'genres', 'console_genres', 'companies', 'console_companies', 'game_modes', 'console_game_modes', 'player_perspectives', 'console_player_perspectives'] as $table) {
@@ -266,26 +254,6 @@ class ConsoleServiceIgdbDelegationTest extends TestCase
         $igdbService = Mockery::mock(IGDBService::class)->makePartial();
         $igdbService->shouldReceive('isConfigured')->andReturn(true);
         $igdbService->shouldReceive('searchConsole')->once()->andReturn(new Game($attributes));
-
-        /** @var ConsoleServiceTestDouble $service */
-        $service = (new ReflectionClass(ConsoleServiceTestDouble::class))->newInstanceWithoutConstructor();
-        $service->initialize($igdbService);
-
-        return $service;
-    }
-
-    private function serviceFindingAnUnratedGame(): ConsoleServiceTestDouble
-    {
-        $game = new Game([
-            'id' => 42,
-            'name' => 'Halo',
-            'aggregated_rating' => 94.2,
-            'genres' => [['name' => 'Action']],
-        ]);
-
-        $igdbService = Mockery::mock(IGDBService::class)->makePartial();
-        $igdbService->shouldReceive('isConfigured')->andReturn(true);
-        $igdbService->shouldReceive('searchConsole')->once()->with('Halo', 'Xbox 360')->andReturn($game);
 
         /** @var ConsoleServiceTestDouble $service */
         $service = (new ReflectionClass(ConsoleServiceTestDouble::class))->newInstanceWithoutConstructor();

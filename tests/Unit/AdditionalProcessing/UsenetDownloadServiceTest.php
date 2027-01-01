@@ -19,12 +19,6 @@ class UsenetDownloadServiceTest extends TestCase
 {
     use CreatesProcessingConfiguration;
 
-    protected function tearDown(): void
-    {
-        Mockery::close();
-        parent::tearDown();
-    }
-
     public function test_sniff_download_preserves_article_metadata_through_cache_without_refetch(): void
     {
         $metadata = new YencArticleMetadata(2000000, 1, 3, 0, 768000);

@@ -22,7 +22,10 @@ use Tests\Support\AssertsImportedChip;
 use Tests\Support\AssertsReleaseDeleteDialog;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\OpensReleaseDetailsPage;
 use Tests\Support\ProductionTables;
+use Tests\Support\ReadsReleaseDetailsPage;
+use Tests\Support\WritesMoviePosters;
 use Tests\TestCase;
 
 /** The Movies release details page, GET /details/{guid} for a Movies release (docs/proposals/movies-redesign/SPEC.md 5C; the details checks of prototype/check.mjs). */
@@ -34,6 +37,9 @@ final class MovieReleaseDetailsPageTest extends TestCase
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;
     use IsolatedSqliteDatabase;
+    use OpensReleaseDetailsPage;
+    use ReadsReleaseDetailsPage;
+    use WritesMoviePosters;
 
     private const FILM = 10;
 
@@ -112,7 +118,6 @@ final class MovieReleaseDetailsPageTest extends TestCase
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
         $this->resetGlobalComposerState();
         $this->tearDownAdminListPage();
         $this->tearDownIsolatedDatabase();
@@ -492,23 +497,6 @@ final class MovieReleaseDetailsPageTest extends TestCase
             'completion' => 100, 'totalpart' => 1]);
     }
 
-    private function poster(string $imdbId): void
-    {
-        File::ensureDirectoryExists($this->covers.'/movies');
-        File::put($this->covers.'/movies/'.$imdbId.'-cover.jpg', 'jpg');
-    }
-
-    private function image(string $type, string $basename): void
-    {
-        File::ensureDirectoryExists($this->covers.'/'.$type);
-        File::put($this->covers.'/'.$type.'/'.$basename.'.jpg', 'jpg');
-    }
-
-    private function url(string $type, string $basename): string
-    {
-        return url('/covers/'.$type.'/'.$basename.'.jpg');
-    }
-
     /** The one Preview chip of the release's row in the given table. */
     private function rowChip(string $html, int $id): string
     {
@@ -519,91 +507,12 @@ final class MovieReleaseDetailsPageTest extends TestCase
         return $chips[0];
     }
 
-    private function excludeForUser(int $category): void
-    {
-        DB::table('user_excluded_categories')->insert(['users_id' => $this->user()->id, 'categories_id' => $category]);
-    }
-
-    private function user(): User
-    {
-        return $this->user ??= $this->browserUser();
-    }
-
-    private function guid(int $id): string
-    {
-        return (string) DB::table('releases')->where('id', $id)->value('guid');
-    }
-
-    private function details(int $id): TestResponse
-    {
-        return $this->page('/details/'.$this->guid($id));
-    }
-
-    private function page(string $uri): TestResponse
-    {
-        $this->resetGlobalComposerState();
-
-        return $this->actingAs($this->user())->get($uri);
-    }
-
-    /** @return list<string> */
-    private function buttons(string $html): array
-    {
-        preg_match('/<div class="tv-details-actions">(.*?)<\/div>/s', $html, $match);
-        preg_match_all('/<\/i>(?:<span[^>]*>)*([^<]+)/', $match[1] ?? '', $labels);
-
-        return array_map('trim', $labels[1]);
-    }
-
-    /** @return list<string> */
-    private function tabs(string $html): array
-    {
-        preg_match_all('/<button type="button" role="tab"[^>]*>([^<]+)<\/button>/', $html, $matches);
-
-        return array_map('trim', $matches[1]);
-    }
-
-    /** @return array<string, string> the first facts grid's labels and values, in order */
-    private function facts(string $html): array
-    {
-        preg_match('/<dl class="tv-details-facts">(.*?)<\/dl>/s', $html, $match);
-        preg_match_all('/<dt[^>]*>([^<]+)<\/dt><dd[^>]*>([^<]*)<\/dd>/', $match[1] ?? '', $facts);
-
-        return array_combine($facts[1], $facts[2]);
-    }
-
-    /** @return list<int> release ids in table order */
-    private function rowIds(string $html): array
-    {
-        preg_match_all('/data-copy-nzb="([0-9a-f]{32})"/', $html, $matches);
-        $ids = DB::table('releases')->whereIn('guid', $matches[1])->pluck('id', 'guid');
-
-        return array_map(static fn (string $guid): int => (int) $ids[$guid], $matches[1]);
-    }
-
     /** @return list<string> the release names that link to their details */
     private function linkedNames(string $html): array
     {
         preg_match_all('/<a class="tv-release-name" href="[^"]+" title="[^"]*">([^<]+)<\/a>/', $html, $names);
 
         return $names[1];
-    }
-
-    /** @return list<string> */
-    private function headings(string $html): array
-    {
-        preg_match('/<thead>(.*?)<\/thead>/s', $html, $head);
-        preg_match_all('/<th[^>]*>(.*?)<\/th>/s', $head[1] ?? '', $cells);
-
-        return array_map(static fn (string $cell): string => trim(strip_tags($cell)), $cells[1]);
-    }
-
-    /** @return array<string, string> the sorted heading's key and direction */
-    private function sortedHeadings(string $html, string $attribute): array
-    {
-        preg_match_all('/<th[^>]*aria-sort="([a-z]+)"[^>]*><button type="button" '.$attribute.'="([a-z]+)"/', $html, $sorted);
-
-        return array_combine($sorted[2], $sorted[1]);
     }
 
     /**
@@ -619,30 +528,9 @@ final class MovieReleaseDetailsPageTest extends TestCase
     }
 
     /** @param list<string> $needles */
-    private function assertSeeOrder(string $html, array $needles): void
-    {
-        $last = -1;
-        foreach ($needles as $needle) {
-            $at = strpos($html, $needle, $last + 1);
-            $this->assertNotFalse($at, 'Missing '.$needle);
-            $last = $at;
-        }
-    }
-
-    /** @param list<string> $needles */
     private function assertSeeInOrderOf(TestResponse $response, array $needles): void
     {
         $this->assertSeeOrder((string) $response->getContent(), $needles);
-    }
-
-    private function between(TestResponse $response, string $from, string $to): string
-    {
-        $html = (string) $response->getContent();
-        $start = strpos($html, $from);
-        $this->assertNotFalse($start, 'Missing '.$from);
-        $start += strlen($from);
-
-        return trim(substr($html, $start, strpos($html, $to, $start) - $start));
     }
 
     public function test_an_imported_release_shows_the_imported_chip_last_in_the_header_and_in_the_film_s_release_table(): void

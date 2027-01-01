@@ -5,22 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\MusicIdentity;
 
 use App\Facades\Search;
-use App\Models\ReleaseAudioEvidence;
 use App\Services\MusicIdentity\DTO\AcceptedMusicText;
-use App\Services\MusicIdentity\DTO\AudioEvidenceSet;
-use App\Services\MusicIdentity\DTO\CandidateIdentity;
-use App\Services\MusicIdentity\DTO\DecisionReason;
-use App\Services\MusicIdentity\DTO\IdentificationDecision;
 use App\Services\MusicIdentity\Enums\AcceptedIdentityScope;
-use App\Services\MusicIdentity\Enums\IdentificationBand;
 use App\Services\MusicIdentity\Enums\IdentificationStatus;
-use App\Services\MusicIdentity\MusicIdentityRetryPolicy;
-use App\Services\MusicIdentity\Persistence\IdentificationDecisionStore;
 use App\Services\Search\Support\ReleaseIndexProjection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\Support\ProductionTables;
+use Tests\Support\PersistsAcceptedAlbumDecisions;
 use Tests\TestCase;
 
 /**
@@ -30,6 +22,8 @@ use Tests\TestCase;
  */
 final class AcceptedAlbumTrackListTest extends TestCase
 {
+    use PersistsAcceptedAlbumDecisions;
+
     private const string GROUP = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
     private const string EDITION = '11111111-1111-4111-8111-111111111111';
@@ -46,26 +40,7 @@ final class AcceptedAlbumTrackListTest extends TestCase
         config(['music-identity.algorithm_version' => 'music-identity-v3']);
         Carbon::setTestNow('2026-10-08 12:00:00');
         Search::spy();
-        foreach ([
-            'releases', 'usenet_groups', 'categories', 'root_categories', 'movieinfo', 'musicinfo', 'consoleinfo', 'gamesinfo',
-            'bookinfo', 'videos', 'tv_episodes', 'release_nfos', 'video_data', 'media_infos', 'release_files', 'audio_data',
-            'release_subtitles', 'anidb_titles', 'media_info_probes', 'media_info_tracks', 'release_audio_tags', 'audio_genres',
-            'release_audio_genres', 'release_audio_evidence', 'release_music_identifications', 'release_music_candidate_attempts',
-            'musicbrainz_release_group_genres', 'musicbrainz_release_tracks', 'musicbrainz_artists', 'musicbrainz_artist_aliases',
-            'release_music_identification_artists',
-        ] as $table) {
-            ProductionTables::fromAuthority()->create($table);
-        }
-        foreach ([1, 2, 3] as $releaseId) {
-            DB::table('releases')->insert(['id' => $releaseId, 'name' => 'Example.Release.'.$releaseId, 'searchname' => 'Example.Release.'.$releaseId,
-                'guid' => md5((string) $releaseId), 'categories_id' => 3040, 'postdate' => now(), 'adddate' => now()]);
-        }
-    }
-
-    protected function tearDown(): void
-    {
-        Carbon::setTestNow();
-        parent::tearDown();
+        $this->createAcceptedAlbumReleases();
     }
 
     #[Test]
@@ -165,48 +140,10 @@ final class AcceptedAlbumTrackListTest extends TestCase
     /** @param list<array{mediumPosition: int, trackPosition: int, title: string, lengthMs: int|null, artistCredit: string|null}> $tracks */
     private function decide(int $releaseId, IdentificationStatus $status, ?string $musicBrainzReleaseId, array $tracks): void
     {
-        $revision = $this->revisions[$releaseId] = ($this->revisions[$releaseId] ?? 0) + 1;
-        $evidence = ReleaseAudioEvidence::query()->create([
-            'releases_id' => $releaseId, 'revision' => $revision, 'evidence_hash' => hash('sha256', $releaseId.':'.$revision),
-            'schema_version' => 1, 'provenance' => 'captured', 'release_snapshot' => [], 'archive_manifest_complete' => true,
-            'nzb_manifest' => [], 'archive_manifest' => [], 'sidecar_manifest' => [], 'captured_at' => now(),
-        ]);
-        $edition = $status === IdentificationStatus::AcceptedEdition;
-        $album = $edition || $status === IdentificationStatus::AcceptedReleaseGroup;
-        $retryable = $status === IdentificationStatus::RetryableError;
-
-        (new IdentificationDecisionStore)->persist(
-            releaseId: $releaseId,
-            evidence: new AudioEvidenceSet((int) $evidence->id, (string) $evidence->evidence_hash, null, null, null, null, []),
-            decision: new IdentificationDecision(
-                status: $status,
-                score: $retryable ? 0 : 97,
-                band: $retryable ? IdentificationBand::Unresolved : IdentificationBand::Verified,
-                acceptedIdentity: match (true) {
-                    $album => new CandidateIdentity(releaseId: $edition ? $musicBrainzReleaseId : null, releaseGroupId: self::GROUP),
-                    $status === IdentificationStatus::AcceptedRecording => new CandidateIdentity(recordingId: '33333333-3333-4333-8333-333333333333'),
-                    default => null,
-                },
-                reasons: [new DecisionReason('fixture', 'fixture')],
-                candidates: [],
-                runnerUpMargin: null,
-                algorithmVersion: 'music-identity-v3',
-                resolverVersion: 'resolver-v1',
-                normalizerVersion: 'normalizer-v1',
-                scorerVersion: 'whole-release-v1',
-                policyVersion: 'shadow-v1',
-                operationalError: $retryable ? 'mirror unavailable' : null,
-                // Any state may carry text; the store keeps it only for an accepted album.
-                acceptedText: new AcceptedMusicText(
-                    $edition ? AcceptedIdentityScope::Edition : AcceptedIdentityScope::ReleaseGroup,
-                    'Example Album',
-                    artistCredit: 'Example Artist',
-                    releaseId: $musicBrainzReleaseId,
-                    tracks: $tracks,
-                ),
-            ),
-            nextAttemptAt: $retryable ? (new MusicIdentityRetryPolicy)->nextAttemptAt(0) : null,
-        );
+        // Any state may carry text; the store keeps it only for an accepted album.
+        $scope = $status === IdentificationStatus::AcceptedEdition ? AcceptedIdentityScope::Edition : AcceptedIdentityScope::ReleaseGroup;
+        $this->persistAcceptedAlbumDecision($releaseId, $status, $musicBrainzReleaseId, self::GROUP, '33333333-3333-4333-8333-333333333333',
+            new AcceptedMusicText($scope, 'Example Album', artistCredit: 'Example Artist', releaseId: $musicBrainzReleaseId, tracks: $tracks));
     }
 
     private function decisionReleaseId(int $releaseId): ?string
