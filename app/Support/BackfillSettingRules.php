@@ -19,15 +19,6 @@ namespace App\Support;
 final class BackfillSettingRules
 {
     /**
-     * Setting name => human label, in the order they appear on the form.
-     *
-     * @var array<string, string>
-     */
-    public const array FIELDS = [
-        'safebackfilldate' => 'safe backfill date',
-    ];
-
-    /**
      * @return array<string, list<string>>
      */
     public static function rules(): array
@@ -35,13 +26,5 @@ final class BackfillSettingRules
         return [
             'safebackfilldate' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
         ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function attributes(): array
-    {
-        return self::FIELDS;
     }
 }

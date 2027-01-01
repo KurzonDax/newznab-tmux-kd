@@ -118,7 +118,6 @@ class ReleaseNameWriter
                 (string) $current->searchname,
                 (string) $columns['searchname'],
                 (int) $current->categories_id,
-                $current->groups_id,
                 (string) ($current->fromname ?? ''),
                 $category,
             ));
@@ -162,7 +161,6 @@ class ReleaseNameWriter
                 (string) $release->searchname,
                 $decision->title,
                 (int) $release->categories_id,
-                $release->groups_id,
                 (string) ($release->fromname ?? ''),
                 $categoryId,
             ));

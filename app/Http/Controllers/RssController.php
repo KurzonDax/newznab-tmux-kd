@@ -283,6 +283,6 @@ class RssController extends BasePageController
             'oldestgrab' => $oldestGrabTime,
         ];
 
-        return ['user' => $res, 'user_id' => $uid, 'rss_token' => $rssToken, 'max_requests' => $maxRequests, 'params' => $params];
+        return ['user_id' => $uid, 'params' => $params];
     }
 }

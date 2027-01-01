@@ -130,12 +130,5 @@ export function tvReleaseDetails() {
         },
 
         ...rowActions(),
-
-        /** The page has no selection: the row actions' bulk half never runs here. */
-        selectedGuids() {
-            return [];
-        },
-
-        clearSelection() {},
     };
 }

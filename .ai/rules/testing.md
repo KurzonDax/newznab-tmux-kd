@@ -26,7 +26,7 @@ The [root verification workflow](../../AGENTS.md#commands-and-testing) and
   provides the file-backed bootstrap workaround, including the minimal
   `categorizeforeign` and `catwebdl` settings. Follow its setup/teardown contract
   rather than duplicating it; `AdminContentControllerTest` demonstrates its use.
-- Public layouts/search use `GlobalDataComposer`; admin views use
+- Public layouts use `GlobalDataComposer`; admin views use
   `AdminDataComposer`, as registered in `AppServiceProvider`. Tests exercising public
   data can need to reset `GlobalDataComposer::$resolvedData`; existing
   `resetGlobalComposerState()` helpers demonstrate that reset. Do not assume every

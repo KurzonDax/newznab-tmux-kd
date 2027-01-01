@@ -83,7 +83,7 @@ final class RecoveryArchiveInspection
                 ]);
                 if (! $alreadyScoped) {
                     event(new ReleaseNameFixed((int) $release->id, $release->searchname, $neutralName, (int) $release->categories_id,
-                        $release->groups_id, (string) $release->fromname, $category));
+                        (string) $release->fromname, $category));
                     Release::syncSearchIndexAfterCommit((int) $release->id);
                 }
             }

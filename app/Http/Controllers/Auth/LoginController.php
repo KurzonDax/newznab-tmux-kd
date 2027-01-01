@@ -170,13 +170,6 @@ class LoginController extends Controller
                     $remainingSeconds = max(0, $cookieData['expires_at'] - time());
                     $remainingMinutes = (int) ceil($remainingSeconds / 60);
 
-                    Log::info('Logout - Cookie Expiration', [
-                        'expires_at' => $cookieData['expires_at'],
-                        'current_time' => time(),
-                        'remaining_seconds' => $remainingSeconds,
-                        'remaining_minutes' => $remainingMinutes,
-                    ]);
-
                     // Only preserve the cookie if it hasn't expired yet
                     if ($remainingMinutes > 0) {
                         $cookie = cookie(

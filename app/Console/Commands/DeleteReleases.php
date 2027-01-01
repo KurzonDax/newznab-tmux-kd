@@ -58,14 +58,6 @@ class DeleteReleases extends Command
     protected $description = 'Delete releases based on specified criteria';
 
     /**
-     * Create a new command instance.
-     */
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
-    /**
      * Execute the console command.
      */
     public function handle(): int

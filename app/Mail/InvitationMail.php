@@ -4,19 +4,17 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
-use App\Mail\Concerns\HasBrandedSubject;
 use App\Models\Invitation;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 class InvitationMail extends Mailable implements ShouldQueue
 {
-    use HasBrandedSubject, Queueable, SerializesModels;
+    use Queueable, SerializesModels;
 
     public Invitation $invitation;
 
@@ -52,13 +50,5 @@ class InvitationMail extends Mailable implements ShouldQueue
                 'preheader' => "{$invitedByName} has invited you to join {$siteName}.",
             ],
         );
-    }
-
-    /**
-     * @return array<int, Attachment>
-     */
-    public function attachments(): array
-    {
-        return [];
     }
 }

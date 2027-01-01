@@ -98,7 +98,7 @@
             @endif
         </div>
         @if($siblings !== [])
-            <section class="tv-siblings" x-ref="siblings">
+            <section class="tv-siblings">
                 <h2 data-part="episode releases heading">{{ count($siblings) > 1 ? 'All '.count($siblings).' releases of this '.$siblingKind : 'The only release of this '.$siblingKind }}</h2>
                 @include('tv.show.releases', ['rows' => $siblings, 'pick' => false, 'parts' => false, 'current' => $row->guid, 'grabs' => true])
             </section>

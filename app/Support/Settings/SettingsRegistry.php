@@ -83,29 +83,9 @@ class SettingsRegistry
         return $this->section($sectionId)?->card($cardId);
     }
 
-    public function definition(string $key): ?SettingDefinition
-    {
-        return $this->locate($key)?->definition;
-    }
-
     public function locate(string $key): ?SettingLocation
     {
         return $this->locations()[$key] ?? null;
-    }
-
-    public function has(string $key): bool
-    {
-        return isset($this->locations()[$key]);
-    }
-
-    /**
-     * Every registered key, per-root toggle sets included.
-     *
-     * @return list<string>
-     */
-    public function keys(): array
-    {
-        return array_keys($this->locations());
     }
 
     /**

@@ -196,10 +196,30 @@ class ApiPerformanceHelpersTest extends TestCase
         $user = new User;
         $user->api_token = 'api-token';
 
-        $this->assertSame(
-            ReleaseData::fromRelease($release, $user)->toArray(),
-            ReleaseData::toArrayFromRelease($release, $user, url('/details').'/', url('/getnzb'))
-        );
+        $this->assertSame([
+            'title' => 'Ubuntu.Release',
+            'details' => 'http://localhost/details/release-guid',
+            'url' => 'http://localhost/getnzb?id=release-guid.nzb&r=api-token',
+            'category' => 5030,
+            'category_name' => 'TV > SD',
+            'added' => 'Sat, 03 Jan 2026 00:00:00 +0000',
+            'size' => 123456,
+            'files' => 10,
+            'grabs' => null,
+            'comments' => null,
+            'password' => 0,
+            'usenetdate' => 'Fri, 02 Jan 2026 00:00:00 +0000',
+            'imdbid' => '1234567',
+            'tmdbid' => 234,
+            'traktid' => 345,
+            'episode_title' => 'Pilot',
+            'season' => '1',
+            'episode' => '1',
+            'tvairdate' => '2026-01-01',
+            'tvdbid' => 456,
+            'tvrageid' => 567,
+            'tvmazeid' => 678,
+        ], ReleaseData::toArrayFromRelease($release, $user, url('/details').'/', url('/getnzb')));
     }
 
     public function test_details_data_fast_array_matches_existing_data_output(): void
@@ -227,10 +247,27 @@ class ApiPerformanceHelpersTest extends TestCase
         $user = new User;
         $user->api_token = 'api-token';
 
-        $this->assertSame(
-            DetailsData::fromRelease($release, $user)->toArray(),
-            DetailsData::toArrayFromRelease($release, $user, url('/details').'/', url('/getnzb'))
-        );
+        $this->assertSame([
+            'title' => 'Ubuntu.Release',
+            'details' => 'http://localhost/details/release-guid',
+            'link' => 'http://localhost/getnzb?id=release-guid.nzb&r=api-token',
+            'category' => 5030,
+            'category_name' => 'TV > SD',
+            'added' => 'Sat, 03 Jan 2026 00:00:00 +0000',
+            'size' => 123456,
+            'files' => 10,
+            'grabs' => 2,
+            'comments' => 1,
+            'password' => 0,
+            'usenetdate' => 'Fri, 02 Jan 2026 00:00:00 +0000',
+            'imdbid' => '1234567',
+            'tmdbid' => 234,
+            'traktid' => 345,
+            'tvairdate' => '2026-01-01',
+            'tvdbid' => 456,
+            'tvrageid' => 567,
+            'tvmazeid' => 678,
+        ], DetailsData::toArrayFromRelease($release, $user, url('/details').'/', url('/getnzb')));
     }
 
     private function createReleaseDetailsSchema(): void

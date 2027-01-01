@@ -264,6 +264,5 @@
     @endif
 </div>
 
-{{-- Scripts moved to resources/js/csp-safe.js --}}
 @endsection
 

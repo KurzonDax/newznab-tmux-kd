@@ -7,7 +7,6 @@ namespace App\Console\Commands;
 use App\Enums\IncidentImpactEnum;
 use App\Enums\IncidentStatusEnum;
 use App\Mail\AccountChange;
-use App\Mail\AccountDeleted;
 use App\Mail\AccountExpired;
 use App\Mail\AccountWillExpire;
 use App\Mail\BackupFailed;
@@ -60,7 +59,6 @@ class MailPreview extends Command
             'account_change' => fn (): Mailable => new AccountChange($user),
             'account_will_expire' => fn (): Mailable => new AccountWillExpire($user, 5),
             'account_expired' => fn (): Mailable => new AccountExpired($user),
-            'account_deleted' => fn (): Mailable => new AccountDeleted($user),
             'contact_us' => fn (): Mailable => new ContactUs(
                 'admin@example.test',
                 'visitor@example.test',

@@ -298,7 +298,7 @@ final class NNTPServiceConnectRetryBudgetTest extends TestCase
      */
     private function nntpRetriesHelpText(): string
     {
-        $definition = app(SettingsRegistry::class)->definition('nntpretries');
+        $definition = app(SettingsRegistry::class)->locate('nntpretries')?->definition;
 
         $this->assertNotNull($definition, 'nntpretries must stay on the settings hub.');
 

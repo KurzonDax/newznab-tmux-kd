@@ -330,16 +330,8 @@ class SettingsTableSeeder extends Seeder
                 'value' => '',
             ],
             [
-                'name' => 'footer',
-                'value' => 'Usenet binary indexer.',
-            ],
-            [
                 'name' => 'home_link',
                 'value' => '/',
-            ],
-            [
-                'name' => 'metadescription',
-                'value' => 'A usenet indexing website',
             ],
             [
                 'name' => 'metakeywords',
@@ -352,10 +344,6 @@ class SettingsTableSeeder extends Seeder
             [
                 'name' => 'strapline',
                 'value' => 'A great usenet indexer',
-            ],
-            [
-                'name' => 'tandc',
-                'value' => '<p>All information within this database is indexed by an automated process, without any human intervention. It is obtained from global Usenet newsgroups over which this site has no control. We cannot prevent that you might find obscene or objectionable material by using this service. If you do come across obscene, incorrect or objectionable results, let us know by using the contact form.</p>',
             ],
             [
                 'name' => 'back_timer',

@@ -4323,3 +4323,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (344,'2027_01_01_00
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (345,'2027_01_01_133500_drop_tables_and_column_nothing_uses',50);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (346,'2027_01_01_133510_delete_twelve_settings_with_no_reader',50);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (347,'2027_01_01_133520_delete_unenforced_and_api_guard_permissions',50);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (348,'2027_01_01_133300_delete_website_settings_with_no_reader',51);

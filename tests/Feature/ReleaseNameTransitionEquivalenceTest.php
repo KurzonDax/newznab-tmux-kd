@@ -137,7 +137,6 @@ class ReleaseNameTransitionEquivalenceTest extends TestCase
         foreach ($events as $event) {
             $this->assertSame($targetName, $event->newName);
             $this->assertSame(Category::OTHER_HASHED, $event->oldCategoryId);
-            $this->assertSame(1, $event->groupId);
             $this->assertSame('poster@example.test', $event->poster);
         }
         $this->assertNull($events[1]->categoryOverride);

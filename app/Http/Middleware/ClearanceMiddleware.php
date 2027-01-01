@@ -25,16 +25,6 @@ class ClearanceMiddleware
     {
         $user = $request->user();
 
-        // Admin/Moderator bypass only applies to Admin section pages
-        // They should still respect their personal category permission settings
-        if ($request->is(['Admin', 'Admin/*'])) {
-            if (! $user->hasAnyRole(['Admin', 'Moderator'])) {
-                abort(403, 'Unauthorized access to admin area');
-            }
-
-            return $next($request);
-        }
-
         // Get the path for pattern matching
         $path = $request->path();
 
@@ -72,10 +62,9 @@ class ClearanceMiddleware
             return $next($request);
         }
 
-        // The category pages outside those browse forms (movies/…, tv/…, adult/…, browse/tv/a/b, …):
+        // The category pages outside those browse forms (movies/…, tv/…, adult/…, …):
         // each takes its root's view permission.
-        $segments = explode('/', strtolower($path));
-        $category = $segments[0] === 'browse' ? ($segments[1] ?? '') : $segments[0];
+        $category = explode('/', strtolower($path))[0];
         if (in_array($category, self::CATEGORY_PATHS, true)) {
             $blockedCategory = $this->checkMainCategoryPermission($user, $category);
             if ($blockedCategory) {

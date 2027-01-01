@@ -149,16 +149,6 @@ class AdminUserController extends BasePageController
                         ? $editedUser->rolechangedate->toDateTimeString()
                         : null;
 
-                    Log::info('AdminUserController - Before updates', [
-                        'user_id' => $editedUser->id,
-                        'originalRoleChangeDate' => $originalRoleChangeDate,
-                        'current_roles_id' => $editedUser->roles_id,
-                        'requested_role' => $roleId,
-                        'roleChanged' => $roleChanged,
-                        'stackRole' => $stackRole,
-                        'form_rolechangedate' => $request->input('rolechangedate'),
-                    ]);
-
                     // Handle pending role cancellation
                     if ($request->has('cancel_pending_role') && $request->input('cancel_pending_role')) {
                         $editedUser->cancelPendingRole();
@@ -177,24 +167,11 @@ class AdminUserController extends BasePageController
                             $editedUser->update(['rolechangedate' => null]);
                         }
                         $editedUser->refresh();
-
-                        Log::info('AdminUserController - After expiry update', [
-                            'user_id' => $editedUser->id,
-                            'new_rolechangedate' => $editedUser->rolechangedate,
-                            'adminManuallySetExpiry' => $adminManuallySetExpiry,
-                        ]);
                     }
 
                     // If role is changing, handle it with stacking logic
                     // Pass the original expiry so history records the correct old_expiry_date
                     if ($roleChanged) {
-                        Log::info('AdminUserController - About to call updateUserRole', [
-                            'user_id' => $editedUser->id,
-                            'new_role' => $roleId,
-                            'originalRoleChangeDate_passed' => $originalRoleChangeDate,
-                            'current_user_rolechangedate' => $editedUser->rolechangedate,
-                        ]);
-
                         User::updateUserRole(
                             $editedUser->id,
                             $roleId,
@@ -362,10 +339,6 @@ class AdminUserController extends BasePageController
             return redirect()
                 ->route('admin.user-list')
                 ->with('success', 'User "'.$username.'" has been deleted successfully.');
-        }
-
-        if ($request->has('redir')) {
-            return redirect()->to($request->input('redir'));
         }
 
         return redirect()->to($request->server('HTTP_REFERER'));

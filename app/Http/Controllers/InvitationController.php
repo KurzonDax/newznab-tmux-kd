@@ -83,7 +83,6 @@ class InvitationController extends BasePageController
         $this->viewData['invite_mode'] = true;
         $this->viewData['invitations'] = $invitationsArray;
         $this->viewData['stats'] = $stats;
-        $this->viewData['status'] = $status;
         $this->viewData['pagination_links'] = $invitations->links();
 
         return view('invitations.index', $this->viewData);
@@ -123,7 +122,6 @@ class InvitationController extends BasePageController
         $availableInvites = $user->invites - $activeInvitations;
 
         $this->viewData['invite_mode'] = true;
-        $this->viewData['user_roles'] = config('nntmux.user_roles', []);
         $this->viewData['user_invites_left'] = $availableInvites;
         $this->viewData['user_invites_total'] = $user->invites;
         $this->viewData['user_invites_pending'] = $activeInvitations;
@@ -144,22 +142,16 @@ class InvitationController extends BasePageController
         $request->validate([
             'email' => 'required|email|unique:users,email',
             'expiry_days' => 'sometimes|integer|min:1|max:30',
-            'role' => 'nullable|integer|in:'.implode(',', array_keys(config('nntmux.user_roles', []))),
         ]);
 
         try {
             $expiryDays = $request->get('expiry_days', Invitation::DEFAULT_INVITE_EXPIRY_DAYS);
-            $metadata = [];
 
-            if ($request->filled('role')) {
-                $metadata['role'] = $request->get('role');
-            }
-
-            $invitation = $this->invitationService->createAndSendInvitation(
+            $this->invitationService->createAndSendInvitation(
                 $request->email,
                 (int) Auth::id(),
                 $expiryDays,
-                $metadata
+                []
             );
 
             return redirect()->route('invitations.index')
@@ -183,12 +175,6 @@ class InvitationController extends BasePageController
         // Convert timestamps - use Carbon's timestamp property
         if ($preview && isset($preview['expires_at'])) {
             $preview['expires_at'] = $preview['expires_at']->timestamp;
-        }
-
-        // Add role name if role is set
-        if ($preview && isset($preview['metadata']['role'])) {
-            $roles = config('nntmux.user_roles', []);
-            $preview['role_name'] = $roles[$preview['metadata']['role']] ?? 'Default';
         }
 
         $this->viewData['preview'] = $preview;

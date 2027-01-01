@@ -279,7 +279,7 @@ class CategoryChangeCharacterizationTest extends TestCase
 
     private function event(int $id, ?int $override = null): ReleaseNameFixed
     {
-        return new ReleaseNameFixed($id, 'old', 'Some.Movie.2024.1080p.BluRay.x264-GROUP', Category::OTHER_HASHED, 1, 'poster', $override);
+        return new ReleaseNameFixed($id, 'old', 'Some.Movie.2024.1080p.BluRay.x264-GROUP', Category::OTHER_HASHED, 'poster', $override);
     }
 
     private function recategorizer(int $pipelineCategory): ReleaseRecategorizer

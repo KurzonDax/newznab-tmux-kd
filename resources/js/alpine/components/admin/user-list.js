@@ -4,8 +4,6 @@
 import Alpine from '@alpinejs/csp';
 
 Alpine.data('adminUserList', () => ({
-    allChecked: false,
-
     init() {
         const top = document.getElementById('topScroll');
         const bottom = document.getElementById('bottomScroll');
@@ -84,10 +82,8 @@ Alpine.data('adminUserList', () => ({
         const selectAll = this.$el.querySelector('#selectAllUserList');
         const boxes = this._checkboxes();
         const checked = this._checkedBoxes();
-        this.allChecked = boxes.length > 0 && checked.length === boxes.length;
-
         if (selectAll) {
-            selectAll.checked = this.allChecked;
+            selectAll.checked = boxes.length > 0 && checked.length === boxes.length;
             selectAll.indeterminate = checked.length > 0 && checked.length < boxes.length;
         }
     },

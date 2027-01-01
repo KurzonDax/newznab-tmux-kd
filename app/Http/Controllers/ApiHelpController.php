@@ -9,11 +9,6 @@ use Illuminate\View\View;
 
 class ApiHelpController extends BasePageController
 {
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
     /**
      * @throws \Exception
      */

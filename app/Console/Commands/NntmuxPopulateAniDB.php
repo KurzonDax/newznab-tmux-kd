@@ -15,8 +15,7 @@ class NntmuxPopulateAniDB extends Command
      * @var string
      */
     protected $signature = 'nntmux:populate-anidb
-    {--info : Populate info only}
-    {--anilistid : Populate tables for specific AniList ID}';
+    {--info : Populate info only}';
 
     /**
      * The console command description.
@@ -32,9 +31,7 @@ class NntmuxPopulateAniDB extends Command
     {
         $palist = new PopulateAniListService;
 
-        if ($this->option('info') && is_numeric($this->option('anilistid'))) {
-            $palist->populateTable('info', $this->option('anilistid'));
-        } elseif ($this->option('info')) {
+        if ($this->option('info')) {
             $palist->populateTable('info');
         } else {
             $this->error('Please specify --info option');

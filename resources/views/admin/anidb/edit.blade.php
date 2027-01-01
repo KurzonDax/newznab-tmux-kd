@@ -201,39 +201,6 @@
                     </div>
                 </div>
 
-                <!-- Episode Information -->
-                <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div>
-                        <label for="epnos" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                            Episode Numbers
-                        </label>
-                        <textarea id="epnos"
-                                  name="epnos"
-                                  rows="4"
-                                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">{{ $anime->epnos ?? '' }}</textarea>
-                    </div>
-
-                    <div>
-                        <label for="airdates" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                            Air Dates
-                        </label>
-                        <textarea id="airdates"
-                                  name="airdates"
-                                  rows="4"
-                                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">{{ $anime->airdates ?? '' }}</textarea>
-                    </div>
-
-                    <div>
-                        <label for="episodetitles" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                            Episode Titles
-                        </label>
-                        <textarea id="episodetitles"
-                                  name="episodetitles"
-                                  rows="4"
-                                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md focus:ring-primary-500 focus:border-primary-500">{{ $anime->episodetitles ?? '' }}</textarea>
-                    </div>
-                </div>
-
                 <!-- Action Buttons -->
                 <div class="mt-6 flex items-center justify-between border-t border-gray-200 dark:border-gray-700 pt-6">
                     <x-button-link href="{{ route('admin.anidb-list') }}" variant="secondary" icon="fas fa-times">

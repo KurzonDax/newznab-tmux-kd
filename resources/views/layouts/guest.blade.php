@@ -41,7 +41,7 @@
     @yield('content')
 
     @include('partials.back-to-top')
-    @include('partials.toast-notifications', ['publicToasts' => true])
+    @include('partials.toast-notifications')
 
     @empty($standaloneError)
         @include('partials.flash-messages-data')

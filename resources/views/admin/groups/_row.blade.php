@@ -41,7 +41,7 @@
     <td class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400" title="{{ userDate($group->last_updated) }}">
         {{ $group->last_updated ? userDateDiffForHumans($group->last_updated) : 'Never' }}
     </td>
-    <td class="px-6 py-4 text-center" id="group-{{ $group->id }}">
+    <td class="px-6 py-4 text-center">
         @if($group->active == 1)
             <button type="button"
                     @click="handleAction('toggle-group-status', '{{ $group->id }}', '0')"
@@ -56,7 +56,7 @@
             </button>
         @endif
     </td>
-    <td class="px-6 py-4 text-center" id="backfill-{{ $group->id }}">
+    <td class="px-6 py-4 text-center">
         @if($group->backfill == 1)
             <button type="button"
                     @click="handleAction('toggle-backfill', '{{ $group->id }}', '0')"
@@ -122,7 +122,7 @@
             <span class="text-gray-400 dark:text-gray-500">Off</span>
         @endif
     </td>
-    <td class="px-6 py-4 text-center" id="groupdel-{{ $group->id }}">
+    <td class="px-6 py-4 text-center">
         <div class="flex justify-center gap-1">
             <x-button-link :href="route('admin.group-edit', ['id' => $group->id, 'return_to' => $returnTo] + $returnQuery)"
                            variant="ghost"

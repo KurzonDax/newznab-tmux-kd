@@ -106,7 +106,7 @@ class FindSizeMismatchedReleases extends Command
         $this->outputReleaseIdsAsCsv($mismatches);
     }
 
-    private function attemptRename(Release $release, NameFixingService $nameFixingService): ?string
+    private function attemptRename(Release $release, NameFixingService $nameFixingService): void
     {
         if (preg_match(FileNameExtractor::PREDB_REGEX, $this->stripDomainFromString($release->name), $matches)) {
             $newName = $matches[1];
@@ -120,11 +120,7 @@ class FindSizeMismatchedReleases extends Command
                 show: true,
                 preId: 0
             );
-
-            return $newName;
         }
-
-        return null;
     }
 
     private function outputReleaseIdsAsCsv(mixed $mismatches): void

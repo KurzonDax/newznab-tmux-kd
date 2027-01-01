@@ -181,7 +181,7 @@ final class WatchlistService
             $selected = $followed ? $this->selected($subscriptions->get($id), $root, array_keys($categories)) : [];
 
             return new WatchlistEntry(
-                id: $id, root: $root->value, title: (string) $title->title, watched: $followed,
+                id: $id, root: $root->value, title: (string) $title->title,
                 year: substr((string) ($root === BrowseRoot::Movies ? ($title->year ?? '') : ($title->started ?? '')), 0, 4),
                 network: (string) ($title->network ?? ''), latest: $latest->get($id),
                 artwork: getImageAssetUrl($source['art'], $root === BrowseRoot::Movies ? $id.'-cover' : $id),

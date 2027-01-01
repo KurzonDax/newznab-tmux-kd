@@ -16,8 +16,7 @@ use Illuminate\Support\Facades\DB;
  * the `delaytime` window and how far each secondary provider has read.
  *
  * Registered container-scoped in `AppServiceProvider` beside {@see SiteViewSettings}, so a
- * list page and the legacy chip component, which renders one release at a time without knowing
- * the page's rows, both read each value once per request. Every value resolves lazily on its
+ * list page reads each value once per request. Every value resolves lazily on its
  * first read and is held for the rest of the request; a page with no incomplete release reads
  * nothing. The rule itself stays a stateless static method and keeps no cache of its own.
  */

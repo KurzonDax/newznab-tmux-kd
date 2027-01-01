@@ -39,7 +39,6 @@ class AdminRoleController extends BasePageController
     {
         switch ($request->input('action') ?? 'view') {
             case 'submit':
-                $meta_title = $title = 'Add User Role';
                 $role = Role::create([
                     'name' => $request->input('name'),
                     'apirequests' => $request->input('apirequests'),
@@ -78,7 +77,6 @@ class AdminRoleController extends BasePageController
 
         switch ($request->input('action') ?? 'view') {
             case 'submit':
-                $meta_title = $title = 'Update User Role';
                 $role = Role::find($request->input('id'));
                 $role->update([
                     'name' => $request->input('name'),

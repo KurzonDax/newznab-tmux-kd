@@ -32,11 +32,6 @@ class ReprocessUnmatchedTvReleases extends Command
      */
     protected $description = 'Reprocess all TV releases that are not matched to any show in the database (videos_id = 0)';
 
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
     /**
      * Execute the console command.
      */

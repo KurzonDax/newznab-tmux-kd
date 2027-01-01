@@ -42,16 +42,6 @@ class NntmuxResetPostProcessing extends Command
     protected $description = 'Reset all, multiple or single release category postprocessing';
 
     /**
-     * Create a new command instance.
-     *
-     * @return void
-     */
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
-    /**
      * Execute the console command.
      */
     public function handle(): void

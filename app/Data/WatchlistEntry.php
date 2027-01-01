@@ -11,7 +11,6 @@ final readonly class WatchlistEntry
         public string $id,
         public string $root,
         public string $title,
-        public bool $watched,
         public string $year,
         public string $network,
         public ?object $latest,

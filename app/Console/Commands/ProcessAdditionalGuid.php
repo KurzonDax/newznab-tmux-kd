@@ -39,9 +39,6 @@ class ProcessAdditionalGuid extends Command
             return 4; // conflicting identifiers
         }
 
-        $release = null;
-        $guid = '';
-
         if ($idOpt !== null && $idOpt !== '') {
             if (! ctype_digit((string) $idOpt)) {
                 $this->error('Release ID must be numeric.');

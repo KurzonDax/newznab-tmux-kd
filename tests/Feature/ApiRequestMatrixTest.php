@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\Api\ApiController;
 use App\Http\Controllers\Api\ApiV2Controller;
 use App\Models\Category;
+use App\Services\Api\ApiCapabilitiesService;
 use App\Services\Api\V1\ReleaseItemPayloadBuilder;
 use App\Services\Releases\ReleaseBrowseService;
 use App\Services\Releases\ReleaseSearchService;
@@ -20,7 +21,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Mockery;
-use ReflectionClass;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
@@ -600,13 +600,7 @@ class ApiRequestMatrixTest extends TestCase
 
     public function test_v1_caps_menu_data_includes_groups_and_genres(): void
     {
-        $apiController = app(ApiController::class);
-        $reflection = new ReflectionClass($apiController);
-        $typeProperty = $reflection->getProperty('type');
-        $typeProperty->setAccessible(true);
-        $typeProperty->setValue($apiController, 'caps');
-
-        $menu = $apiController->getForMenu();
+        $menu = app(ApiCapabilitiesService::class)->v1(true);
 
         $this->assertSame('alt.binaries.test', $menu['groups'][0]['name']);
         $this->assertSame('Test Genre', $menu['genres'][0]['name']);
@@ -624,13 +618,7 @@ class ApiRequestMatrixTest extends TestCase
     {
         $this->insertRedesignAndLegacyGenres();
 
-        $apiController = app(ApiController::class);
-        $reflection = new ReflectionClass($apiController);
-        $typeProperty = $reflection->getProperty('type');
-        $typeProperty->setAccessible(true);
-        $typeProperty->setValue($apiController, 'caps');
-
-        $menu = $apiController->getForMenu();
+        $menu = app(ApiCapabilitiesService::class)->v1(true);
 
         $this->assertSame(
             ['Legacy Genre', 'Test Genre', 'Untyped Genre'],

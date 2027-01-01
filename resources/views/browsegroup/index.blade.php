@@ -1,8 +1,6 @@
 <x-breadcrumb :items="[['label' => 'Browse', 'url' => url('/browse')]]" />
 <x-page-header title="Browse Groups" icon="fas fa-users" />
 
-{!! $site['adbrowse'] ?? '' !!}
-
 <!-- Search Filter -->
 <div class="bg-(--surface-card) dark:bg-(--surface-card-dark) rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 mb-6">
     <div class="p-4 bg-(--surface-panel-alt) dark:bg-(--surface-body-dark) border-b border-gray-200 dark:border-gray-700">

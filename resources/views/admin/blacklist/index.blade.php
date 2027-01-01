@@ -33,9 +33,6 @@
             <strong>Click Edit or on the blacklist to enable/disable.</strong>
         </x-admin.info-alert>
 
-        <!-- Messages -->
-        <div id="message" class="px-6"></div>
-
         @if(count($binlist) > 0)
             <x-admin.data-table>
                 <x-slot:head>

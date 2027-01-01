@@ -129,7 +129,7 @@
                                     </span>
                                     @if($report->description)
                                         <button type="button"
-                                                class="report-description-btn ml-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                                                class="ml-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                                                 data-description="{{ $report->description }}"
                                                 data-reason="{{ $report->reason_label }}"
                                                 data-reporter="{{ $report->user ? $report->user->username : 'Unknown' }}"
@@ -252,8 +252,7 @@
                                         @elseif(in_array($report->status, ['resolved', 'dismissed']))
                                             <!-- Revert Button for resolved/dismissed reports -->
                                             <button type="button"
-                                                    class="revert-report-btn px-3 py-1.5 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition text-sm inline-flex items-center"
-                                                    data-report-id="{{ $report->id }}"
+                                                    class="px-3 py-1.5 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition text-sm inline-flex items-center"
                                                     data-report-status="{{ $report->status }}"
                                                     data-action-url="{{ route('admin.release-reports.revert', $report->id) }}"
                                                     @click="showRevert($event.currentTarget.dataset.actionUrl, $event.currentTarget.dataset.reportStatus)"
@@ -264,15 +263,9 @@
                                                  <i class="fas {{ $statusIcons[$report->status] ?? 'fa-question' }} mr-1"></i>
                                                  {{ ucfirst($report->status) }}
                                              </span>
-                                        @else
-                                             <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium {{ $statusColors[$report->status] ?? 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200' }}">
-                                                 <i class="fas {{ $statusIcons[$report->status] ?? 'fa-question' }} mr-1"></i>
-                                                 {{ ucfirst($report->status) }}
-                                             </span>
                                         @endif
 
                                         <x-button type="button" size="sm"
-                                                class="response-report-btn"
                                                 data-action-url="{{ route('admin.release-reports.update-response', $report->id) }}"
                                                 data-response="{{ e($report->response ?? '') }}"
                                                 data-public="{{ $report->response_is_public ? '1' : '0' }}"
@@ -318,20 +311,20 @@
             <div class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Reason</label>
-                    <p id="reportDescReason" x-text="descReason" class="text-gray-900 dark:text-gray-100 font-medium"></p>
+                    <p x-text="descReason" class="text-gray-900 dark:text-gray-100 font-medium"></p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Reported By</label>
-                    <p id="reportDescReporter" x-text="descReporter" class="text-gray-900 dark:text-gray-100"></p>
+                    <p x-text="descReporter" class="text-gray-900 dark:text-gray-100"></p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Additional Details</label>
-                    <div id="reportDescContent" x-text="descContent" class="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-words max-h-64 overflow-y-auto"></div>
+                    <div x-text="descContent" class="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-words max-h-64 overflow-y-auto"></div>
                 </div>
             </div>
 
             <div class="mt-6 flex justify-end">
-                <x-button type="button" variant="muted" class="report-desc-modal-close" @click="closeDescription()">
+                <x-button type="button" variant="muted" @click="closeDescription()">
                     Close
                 </x-button>
             </div>
@@ -371,7 +364,7 @@
                 </div>
 
                 <div class="mt-6 flex justify-end gap-3">
-                    <x-button type="button" variant="muted" class="response-modal-close" @click="closeResponse()">
+                    <x-button type="button" variant="muted" @click="closeResponse()">
                         Cancel
                     </x-button>
                     <x-button type="submit" icon="fas fa-save">
@@ -385,7 +378,7 @@
 <x-admin.dialog-shell id="revertConfirmModal" show="revertModalOpen" close="closeRevert" width="md" icon="fas fa-undo text-orange-500" title="Confirm Revert">
             <div class="mb-6">
                 <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                    Are you sure you want to revert this <span id="revertReportStatus" x-text="revertStatus" class="font-semibold text-orange-600 dark:text-orange-400"></span> report back to <span class="font-semibold text-primary-600 dark:text-primary-400">Reviewed</span> status?
+                    Are you sure you want to revert this <span x-text="revertStatus" class="font-semibold text-orange-600 dark:text-orange-400"></span> report back to <span class="font-semibold text-primary-600 dark:text-primary-400">Reviewed</span> status?
                 </p>
                 <p class="text-sm text-gray-500 dark:text-gray-500">
                     This will allow further action to be taken on the report if an issue was found with the release.
@@ -395,7 +388,7 @@
             <form id="revertConfirmForm" x-ref="revertForm" method="POST" action="" @submit.prevent="submitRevert()">
                 @csrf
                 <div class="flex justify-end gap-3">
-                    <x-button type="button" variant="muted" class="revert-modal-close" @click="closeRevert()">
+                    <x-button type="button" variant="muted" @click="closeRevert()">
                         Cancel
                     </x-button>
                     <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-orange-600 rounded-lg hover:bg-orange-700 transition">

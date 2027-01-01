@@ -456,8 +456,8 @@ class NameWriteCharacterizationTest extends TestCase
     {
         Event::assertDispatchedTimes(ReleaseNameFixed::class, 1);
         $event = Event::dispatched(ReleaseNameFixed::class)->first()[0];
-        $this->assertSame([$id, $oldName, $newName, Category::OTHER_HASHED, 1, 'poster@example.test', $override], [
-            $event->releaseId, $event->oldName, $event->newName, $event->oldCategoryId, (int) $event->groupId, $event->poster, $event->categoryOverride,
+        $this->assertSame([$id, $oldName, $newName, Category::OTHER_HASHED, 'poster@example.test', $override], [
+            $event->releaseId, $event->oldName, $event->newName, $event->oldCategoryId, $event->poster, $event->categoryOverride,
         ]);
     }
 }

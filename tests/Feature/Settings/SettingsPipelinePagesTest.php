@@ -224,11 +224,11 @@ class SettingsPipelinePagesTest extends TestCase
 
         $this->assertSame(
             NzbSettingRules::rules()['nzbsplitlevel'],
-            $registry->definition('nzbsplitlevel')?->validationRules()['nzbsplitlevel'],
+            $registry->locate('nzbsplitlevel')?->definition->validationRules()['nzbsplitlevel'],
         );
         $this->assertSame(
             BackfillSettingRules::rules()['safebackfilldate'],
-            $registry->definition('safebackfilldate')?->validationRules()['safebackfilldate'],
+            $registry->locate('safebackfilldate')?->definition->validationRules()['safebackfilldate'],
         );
     }
 

@@ -31,33 +31,6 @@ class TrustedDevice2FAMiddleware
             }
         }
 
-        $response = $next($request);
-
-        if ($request->session()->has('2fa_trusted_device_pending')) {
-            $cookieData = $request->session()->pull('2fa_trusted_device_pending');
-            $cookieValue = json_encode($cookieData, JSON_UNESCAPED_SLASHES);
-
-            try {
-                if ($cookieValue !== false) {
-                    $response->headers->setCookie(cookie(
-                        '2fa_trusted_device',
-                        $cookieValue,
-                        60 * 24 * 30,
-                        '/',
-                        config('session.domain'),
-                        config('session.secure'),
-                        true,
-                        false,
-                        config('session.same_site', 'lax')
-                    ));
-                }
-            } catch (\Exception $e) {
-                Log::error('TrustedDevice2FAMiddleware - Error setting cookie', [
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
-
-        return $response;
+        return $next($request);
     }
 }

@@ -16,7 +16,7 @@
      id="adminDashboard"
      data-data-url="{{ route('admin.api.dashboard-data') }}"
      data-refresh-interval="{{ 60 * 1000 }}">
-    <div class="space-y-6" data-dashboard-content>
+    <div class="space-y-6">
     <!-- Welcome Section -->
     <x-admin.card class="p-6">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -409,11 +409,11 @@
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
                             <h5 class="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-3"><i class="fas fa-microchip mr-2 text-orange-600 dark:text-orange-400"></i>CPU Usage</h5>
-                            <div class="chart-container"><canvas id="cpuHistory24hChart" data-chart-label="CPU Usage %"></canvas></div>
+                            <div class="chart-container"><canvas id="cpuHistory24hChart"></canvas></div>
                         </div>
                         <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
                             <h5 class="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-3"><i class="fas fa-memory mr-2 text-cyan-600 dark:text-cyan-400"></i>RAM Usage</h5>
-                            <div class="chart-container"><canvas id="ramHistory24hChart" data-chart-label="RAM Usage %"></canvas></div>
+                            <div class="chart-container"><canvas id="ramHistory24hChart"></canvas></div>
                         </div>
                     </div>
                 </div>
@@ -425,11 +425,11 @@
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
                             <h5 class="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-3"><i class="fas fa-microchip mr-2 text-orange-600 dark:text-orange-400"></i>CPU Usage</h5>
-                            <div class="chart-container"><canvas id="cpuHistory30dChart" data-chart-label="CPU Usage %"></canvas></div>
+                            <div class="chart-container"><canvas id="cpuHistory30dChart"></canvas></div>
                         </div>
                         <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
                             <h5 class="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-3"><i class="fas fa-memory mr-2 text-cyan-600 dark:text-cyan-400"></i>RAM Usage</h5>
-                            <div class="chart-container"><canvas id="ramHistory30dChart" data-chart-label="RAM Usage %"></canvas></div>
+                            <div class="chart-container"><canvas id="ramHistory30dChart"></canvas></div>
                         </div>
                     </div>
                 </div>

@@ -103,16 +103,9 @@ class GlobalDataComposer
 
             $viewData = array_merge($viewData, [
                 'userdata' => $userdata,
-                'loggedin' => true,
                 'isadmin' => $userdata->hasRole('Admin'),
                 'navigationRoots' => $this->navigationRoots($parentcatlist),
                 'userTheme' => $userdata->theme_preference ?? 'light',
-            ]);
-        } else {
-            $viewData = array_merge($viewData, [
-                'isadmin' => false,
-                'loggedin' => false,
-                'userTheme' => 'light',
             ]);
         }
 

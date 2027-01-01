@@ -11,16 +11,6 @@ use Illuminate\Support\Facades\Log;
 class UpdateUserLoggedIn
 {
     /**
-     * Create the event listener.
-     *
-     * @return void
-     */
-    public function __construct()
-    {
-        //
-    }
-
-    /**
      * Handle the event.
      */
     public function handle(UserLoggedIn $event): void

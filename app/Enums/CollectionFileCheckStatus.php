@@ -35,21 +35,4 @@ enum CollectionFileCheckStatus: int
 
     /** Collection has zero-numbered parts (special handling) */
     case ZeroPart = 16;
-
-    /**
-     * Get the human-readable description for this status.
-     */
-    public function description(): string
-    {
-        return match ($this) {
-            self::Default => 'Newly discovered',
-            self::CompleteCollection => 'Complete collection',
-            self::CompleteParts => 'Complete parts',
-            self::Sized => 'Size calculated',
-            self::Inserted => 'Inserted as release',
-            self::Delete => 'Marked for deletion',
-            self::TempComplete => 'Temporarily complete',
-            self::ZeroPart => 'Zero-part collection',
-        };
-    }
 }

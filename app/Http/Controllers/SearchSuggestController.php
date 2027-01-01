@@ -53,23 +53,17 @@ class SearchSuggestController extends Controller
         try {
             $suggestions = $this->searchEngine->suggest($query, $index);
 
-            // Get the best suggestion (highest doc count)
-            $bestSuggestion = null;
             if (! empty($suggestions)) {
                 usort($suggestions, fn ($a, $b) => $b['docs'] - $a['docs']);
-                $bestSuggestion = $suggestions[0]['suggest'] ?? null;
             }
 
             return response()->json([
                 'success' => true,
-                'query' => $query,
                 'suggestions' => array_map(fn ($s) => $s['suggest'], $suggestions),
-                'best' => $bestSuggestion,
             ]);
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => true,
-                'query' => $query,
                 'suggestions' => [],
             ]);
         }

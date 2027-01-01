@@ -175,7 +175,7 @@ final class PublicShellTest extends TestCase
         foreach (['serverroot', 'ismod', 'parentcatlist', 'header_menu_cat'] as $key) {
             $this->assertArrayNotHasKey($key, $data);
         }
-        foreach (['navigationRoots', 'usefulLinks', 'userdata', 'loggedin', 'isadmin', 'userTheme', 'site'] as $key) {
+        foreach (['navigationRoots', 'usefulLinks', 'userdata', 'isadmin', 'userTheme', 'site'] as $key) {
             $this->assertArrayHasKey($key, $data);
         }
         $this->assertSame([BrowseRoot::Movies, BrowseRoot::Tv], array_column($data['navigationRoots'], 'root'));
@@ -185,7 +185,7 @@ final class PublicShellTest extends TestCase
         $this->resetGlobalComposerState();
         $view = view('layouts.guest');
         app(GlobalDataComposer::class)->compose($view);
-        $this->assertEqualsCanonicalizing(['usefulLinks', 'isadmin', 'loggedin', 'userTheme', 'site'], array_keys($view->getData()));
+        $this->assertEqualsCanonicalizing(['usefulLinks', 'site'], array_keys($view->getData()));
     }
 
     /** @param list<string> $roots */

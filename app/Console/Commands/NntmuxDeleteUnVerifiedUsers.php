@@ -24,16 +24,6 @@ class NntmuxDeleteUnVerifiedUsers extends Command
     protected $description = 'Deletes unverified users from site';
 
     /**
-     * Create a new command instance.
-     *
-     * @return void
-     */
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
-    /**
      * Execute the console command.
      */
     public function handle(): void

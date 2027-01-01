@@ -196,7 +196,12 @@ final class DeadSettingsCleanupTest extends TestCase
             $this->assertNotNull(DB::table('settings')->where('name', $name)->value('value'), $name);
         }
 
-        foreach (app(SettingsRegistry::class)->keys() as $key) {
+        $keys = collect(app(SettingsRegistry::class)->sections())
+            ->flatMap(static fn ($section): array => $section->cards)
+            ->flatMap(static fn ($card): array => $card->settings)
+            ->map(static fn ($definition): string => $definition->key);
+
+        foreach ($keys as $key) {
             if (! in_array($key, $survivors, true)) {
                 continue;
             }
@@ -247,6 +252,29 @@ final class DeadSettingsCleanupTest extends TestCase
 
         $migration->up();
         $this->assertSame(['grabstatus'], DB::table('settings')->pluck('name')->all(), 'A rerun must change nothing.');
+    }
+
+    public function test_the_website_cleanup_deletes_exactly_its_three_rows_and_is_safe_to_run_twice(): void
+    {
+        // issue #1333 s-config-env-f25: the meta description, footer and terms fields nothing renders
+        DB::table('settings')->insert(array_map(
+            static fn (string $name): array => ['name' => $name, 'value' => '1'],
+            ['footer', 'metadescription', 'tandc', 'metatitle', 'grabstatus'],
+        ));
+
+        /** @var Migration $migration */
+        $migration = require database_path('migrations/2027_01_01_133300_delete_website_settings_with_no_reader.php');
+        $migration->up();
+
+        $this->assertEqualsCanonicalizing(['metatitle', 'grabstatus'], DB::table('settings')->pluck('name')->all());
+        $this->assertSame('1', DB::table('settings')->where('name', 'metatitle')->value('value'));
+        $this->assertSame('1', DB::table('settings')->where('name', 'grabstatus')->value('value'));
+
+        $migration->up();
+        $this->assertEqualsCanonicalizing(['metatitle', 'grabstatus'], DB::table('settings')->pluck('name')->all(), 'A rerun must change nothing.');
+
+        $migration->down();
+        $this->assertEqualsCanonicalizing(['metatitle', 'grabstatus'], DB::table('settings')->pluck('name')->all(), 'Rolling back restores nothing.');
     }
 
     public function test_the_seeder_seeds_none_of_the_twelve_rows_the_third_cleanup_deletes(): void

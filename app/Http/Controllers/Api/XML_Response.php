@@ -157,8 +157,6 @@ class XML_Response
                 $this->namespace = 'nntmux';
 
                 return $this->returnApiRssXml();
-            case 'reg':
-                return $this->returnReg();
         }
 
         return false;
@@ -175,7 +173,6 @@ class XML_Response
         return match ($this->type) {
             'caps' => $this->buildCapsArray(),
             'api' => $this->buildApiArray(),
-            'reg' => $this->buildRegArray(),
             default => false,
         };
     }
@@ -245,16 +242,6 @@ class XML_Response
     }
 
     /**
-     * Build a single release as array.
-     *
-     * @return array<string, mixed>
-     */
-    protected function buildReleaseArray(): array
-    {
-        return $this->releasePayload($this->release);
-    }
-
-    /**
      * @return array{
      *     title: mixed,
      *     guid: string,
@@ -280,20 +267,6 @@ class XML_Response
         }
 
         return $this->releasePayloadBuilder;
-    }
-
-    /**
-     * Build registration response as array.
-     *
-     * @return array<string, mixed>
-     */
-    protected function buildRegArray(): array
-    {
-        return [
-            'username' => $this->parameters['username'],
-            'password' => $this->parameters['password'],
-            'apikey' => $this->parameters['token'],
-        ];
     }
 
     /**
@@ -339,22 +312,6 @@ class XML_Response
         $this->includeReleases();
         $this->xml->endElement(); // End channel
         $this->xml->endElement(); // End RSS
-        $this->xml->endDocument();
-
-        return $this->xml->outputMemory();
-    }
-
-    /**
-     * @return string The XML formatted registration information
-     */
-    protected function returnReg(): string
-    {
-        $this->xml->startDocument('1.0', 'UTF-8');
-        $this->xml->startElement('register');
-        $this->writeXmlAttribute('username', $this->parameters['username'] ?? '');
-        $this->writeXmlAttribute('password', $this->parameters['password'] ?? '');
-        $this->writeXmlAttribute('apikey', $this->parameters['token'] ?? '');
-        $this->xml->endElement();
         $this->xml->endDocument();
 
         return $this->xml->outputMemory();

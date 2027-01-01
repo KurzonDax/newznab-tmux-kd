@@ -9,28 +9,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <!-- Search Form -->
-        <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
-            <form method="GET" action="{{ url('/admin/failrel-list') }}">
-                <div class="flex gap-2">
-                    <div class="relative flex-1">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i class="fas fa-search text-gray-400"></i>
-                        </div>
-                        <input type="text"
-                               name="failrelsearch"
-                               value="{{ request('failrelsearch') }}"
-                               placeholder="Search by name or category..."
-                               class="pl-10 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:text-white">
-                    </div>
-                    <x-button type="submit">Search</x-button>
-                    @if(request('failrelsearch'))
-                        <x-button-link href="{{ url('/admin/failrel-list') }}" variant="secondary">Clear</x-button-link>
-                    @endif
-                </div>
-            </form>
-        </div>
-
         <!-- Failed Releases List Table -->
         @if($releaselist && $releaselist->count() > 0)
             <x-admin.data-table>
@@ -131,10 +109,7 @@
                 </div>
             </div>
         @else
-            @php
-                $failedEmptyMessage = request('failrelsearch') ? 'No failed releases found matching "'.request('failrelsearch').'".' : 'No failed releases found. Great job!';
-            @endphp
-            <x-admin.empty-state icon="fas fa-check-circle" title="No failed releases found" :message="$failedEmptyMessage" />
+            <x-admin.empty-state icon="fas fa-check-circle" title="No failed releases found" message="No failed releases found. Great job!" />
         @endif
     </x-admin.card>
 </div>

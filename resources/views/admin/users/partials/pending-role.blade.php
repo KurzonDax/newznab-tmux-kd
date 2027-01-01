@@ -79,7 +79,6 @@
                             @php
                                 $pendingRole = $user->pendingRole;
                                 $pendingStartDate = \Carbon\Carbon::parse($user->pending_role_start_date);
-                                $daysUntilActivation = $pendingStartDate->diffInDays(now());
                             @endphp
 
                             <div class="bg-white dark:bg-gray-700 rounded-md p-3 mb-3 border border-primary-200 dark:border-primary-700">

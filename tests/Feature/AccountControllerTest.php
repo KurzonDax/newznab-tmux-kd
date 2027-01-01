@@ -203,7 +203,6 @@ final class AccountControllerTest extends TestCase
     public function test_invitation_sections_keep_pagination_and_guest_invitation_links_work(): void
     {
         (require database_path('migrations/2025_01_01_000000_create_invitations_table.php'))->up();
-        config(['nntmux.user_roles' => [1 => 'User']]);
         $user = $this->browserUser();
         $user->forceFill(['invites' => 40])->save();
         $status = app(RegistrationStatusService::class)->resolve();
@@ -213,7 +212,7 @@ final class AccountControllerTest extends TestCase
         }
         $response = $this->actingAs($user)->get('/account?section=invitations&status=pending')->assertOk();
         $response->assertSee('section=invitations&amp;status=pending&amp;page=2', false);
-        $this->get('/invitations/create')->assertOk()->assertSee('System default')->assertSee('account-section-invitations');
+        $this->get('/invitations/create')->assertOk()->assertSee('account-section-invitations');
         $this->partialMock(InvitationService::class, function ($mock) use ($user, $invitation): void {
             $mock->shouldReceive('createAndSendInvitation')->once()->with('new@example.test', $user->id, 7, [])->andReturn($invitation);
         });

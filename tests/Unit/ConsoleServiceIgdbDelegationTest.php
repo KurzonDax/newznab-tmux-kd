@@ -125,7 +125,7 @@ class ConsoleServiceIgdbDelegationTest extends TestCase
         $this->createConsoleTables();
 
         $consoleId = $this->serviceFindingAGameWithACover(
-            ImageProcessingResult::success('/covers/console/1.jpg', 264, 374, 'image/jpeg'),
+            ImageProcessingResult::success('/covers/console/1.jpg'),
             '1',
         )->updateConsoleInfo(['title' => 'Halo', 'platform' => 'X360']);
 
@@ -157,7 +157,7 @@ class ConsoleServiceIgdbDelegationTest extends TestCase
         ]);
 
         $consoleId = $this->serviceFindingAGameWithACover(
-            ImageProcessingResult::success('/covers/console/1.jpg', 264, 374, 'image/jpeg'),
+            ImageProcessingResult::success('/covers/console/1.jpg'),
             (string) $existingId,
         )->updateConsoleInfo(['title' => 'Halo', 'platform' => 'X360']);
 

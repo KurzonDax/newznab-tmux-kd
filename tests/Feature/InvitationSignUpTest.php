@@ -131,10 +131,11 @@ final class InvitationSignUpTest extends TestCase
         $this->assertSame((int) User::query()->where('username', 'inviteduser')->value('id'), (int) DB::table('invitations')->where('token', self::CODE)->value('used_by'));
     }
 
-    public function test_open_mode_sign_up_from_an_invitation_link_uses_the_invitation_and_applies_its_role(): void
+    public function test_open_mode_sign_up_from_an_invitation_link_uses_the_invitation_and_gives_the_default_role(): void
     {
         $this->registrationStatus(Settings::REGISTER_STATUS_OPEN);
         $friend = Role::query()->create(['name' => 'Invented Friend', 'guard_name' => 'web', 'isdefault' => false, 'defaultinvites' => 0, 'rate_limit' => 60]);
+        // a role stored on an older invitation no longer picks the account's role (#1333)
         $this->invitation('invitee@example.test', ['role' => (int) $friend->id]);
 
         $fields = $this->registerFormFields('/register?token='.self::CODE);
@@ -144,8 +145,8 @@ final class InvitationSignUpTest extends TestCase
 
         $user = User::query()->where('username', 'inviteduser')->first();
         $this->assertNotNull($user);
-        $this->assertSame((int) $friend->id, (int) $user->roles_id);
-        $this->assertSame(['Invented Friend'], $user->getRoleNames()->all());
+        $this->assertSame((int) Role::query()->where('name', 'User')->value('id'), (int) $user->roles_id);
+        $this->assertSame(['User'], $user->getRoleNames()->all());
         $invitation = DB::table('invitations')->where('token', self::CODE)->first();
         $this->assertNotNull($invitation->used_at);
         $this->assertSame((int) $user->id, (int) $invitation->used_by);

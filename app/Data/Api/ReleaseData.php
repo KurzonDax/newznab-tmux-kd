@@ -52,14 +52,6 @@ final class ReleaseData extends Data
     ) {}
 
     /**
-     * Build a ReleaseData from an Eloquent {@see Release} or stdClass row.
-     */
-    public static function fromRelease(Release|\stdClass $release, User $user): self
-    {
-        return new self(...self::toArrayFromRelease($release, $user));
-    }
-
-    /**
      * Build the API array directly for hot search response paths.
      *
      * @return array<string, mixed>
@@ -67,15 +59,13 @@ final class ReleaseData extends Data
     public static function toArrayFromRelease(
         Release|\stdClass $release,
         User $user,
-        ?string $detailsBaseUrl = null,
-        ?string $getNzbBaseUrl = null
+        string $detailsBaseUrl,
+        string $getNzbBaseUrl
     ): array {
         $get = static fn (string $key, mixed $default = null): mixed => $release->{$key} ?? $default;
 
         $categoriesId = (int) $get('categories_id', 0);
         $guid = (string) $get('guid', '');
-        $detailsBaseUrl ??= url('/details').'/';
-        $getNzbBaseUrl ??= url('/getnzb');
 
         $base = [
             'title' => (string) $get('searchname', ''),

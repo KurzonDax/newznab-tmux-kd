@@ -9,19 +9,16 @@ final readonly class ImageProcessingResult
     private function __construct(
         public bool $success,
         public ?string $path,
-        public ?int $width,
-        public ?int $height,
-        public ?string $mimeType,
         public ?string $failureReason,
     ) {}
 
-    public static function success(string $path, int $width, int $height, string $mimeType): self
+    public static function success(string $path): self
     {
-        return new self(true, $path, $width, $height, $mimeType, null);
+        return new self(true, $path, null);
     }
 
     public static function failure(string $reason): self
     {
-        return new self(false, null, null, null, null, $reason);
+        return new self(false, null, $reason);
     }
 }

@@ -7,7 +7,6 @@ namespace Tests\Feature\Mail;
 use App\Enums\IncidentImpactEnum;
 use App\Enums\IncidentStatusEnum;
 use App\Mail\AccountChange;
-use App\Mail\AccountDeleted;
 use App\Mail\AccountExpired;
 use App\Mail\AccountWillExpire;
 use App\Mail\BackupFailed;
@@ -73,7 +72,6 @@ class MailRenderingTest extends TestCase
         yield 'AccountChange' => [static fn () => new AccountChange($userFactory())];
         yield 'AccountWillExpire' => [static fn () => new AccountWillExpire($userFactory(), 5)];
         yield 'AccountExpired' => [static fn () => new AccountExpired($userFactory())];
-        yield 'AccountDeleted' => [static fn () => new AccountDeleted($userFactory())];
         yield 'ContactUs' => [static fn () => new ContactUs('admin@example.test', 'visitor@example.test', "Hello!\nQuestion inside.")];
         yield 'BackupFailed' => [static fn () => new BackupFailed('Dump process failed.', '20260817-020000')];
     }
@@ -211,7 +209,6 @@ class MailRenderingTest extends TestCase
             [new AccountChange($user), '[NNTmux] Account level changed'],
             [new AccountWillExpire($user, 1), '[NNTmux] Your account is about to expire'],
             [new AccountExpired($user), '[NNTmux] Your account has expired'],
-            [new AccountDeleted($user), '[NNTmux] User account deleted'],
             [new ContactUs('admin@example.test', 'visitor@example.test', 'hi'), '[NNTmux] Contact form submitted'],
         ];
 

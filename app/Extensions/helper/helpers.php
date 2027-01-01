@@ -8,7 +8,6 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 
 if (! function_exists('getUserBrowseOrdering')) {
@@ -280,43 +279,6 @@ if (! function_exists('getImageAssetUrl')) {
         $filename = resolveImageAssetFilename($type, $basename, $alternateBasenames, $extensions);
 
         return $filename === null ? $fallbackUrl : url("/covers/{$type}/{$filename}");
-    }
-}
-
-if (! function_exists('sanitize')) {
-    /**
-     * @param  array<string, mixed>  $doNotSanitize
-     * @param  array<string, mixed>  $phrases
-     */
-    function sanitize(array|string $phrases, array $doNotSanitize = []): string
-    {
-        if (! is_array($phrases)) {
-            $wordArray = explode(' ', str_replace('.', ' ', $phrases));
-        } else {
-            $wordArray = $phrases;
-        }
-
-        $keywords = [];
-        $tempWords = [];
-        foreach ($wordArray as $words) {
-            $words = preg_split('/\s+/', $words);
-            foreach ($words as $st) {
-                if (Str::startsWith($st, ['!', '+', '-', '?', '*']) && Str::length($st) > 1 && ! preg_match('/([!+?\-*]){2,}/', $st)) {
-                    $str = $st;
-                } elseif (Str::endsWith($st, ['+', '-', '?', '*']) && Str::length($st) > 1 && ! preg_match('/([!+?\-*]){2,}/', $st)) {
-                    $str = $st;
-                } else {
-                    $str = in_array($st, $doNotSanitize, true)
-                        ? $st
-                        : (preg_replace('/([+\-=&|><!(){}\[\]^"~*?:\\\\\\/])/', '\\\\$1', $st) ?? $st);
-                }
-                $tempWords[] = $str;
-            }
-
-            $keywords = $tempWords;
-        }
-
-        return implode(' ', $keywords);
     }
 }
 

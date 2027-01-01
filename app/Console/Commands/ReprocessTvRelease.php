@@ -29,11 +29,6 @@ class ReprocessTvRelease extends Command
      */
     protected $description = 'Reprocess a specific TV release by GUID to rematch it against TV databases';
 
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
     /**
      * Execute the console command.
      */

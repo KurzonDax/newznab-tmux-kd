@@ -331,7 +331,7 @@ final class ConsoleGameDetailsTest extends TestCase
         DB::table('consoleinfo')->where('id', $id)->update(['cover' => 0]);
 
         $this->processReleaseOf($id, $this->igdbFinding(null, $this->game(['cover' => ['image_id' => 'co1abc']])),
-            $this->imageServiceSaving(ImageProcessingResult::success('/covers/console/1.jpg', 264, 374, 'image/jpeg')));
+            $this->imageServiceSaving(ImageProcessingResult::success('/covers/console/1.jpg')));
 
         $this->assertSame(1, (int) DB::table('consoleinfo')->where('id', $id)->value('cover'));
     }

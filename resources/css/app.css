@@ -402,14 +402,6 @@ footer {
     background-color: var(--surface-panel-alt-dark);
     border-color: var(--border-default-dark);
 }
-.surface-panel-alt.border-b,
-.surface-panel-alt.border-t {
-    border-color: var(--border-default);
-}
-.dark .surface-panel-alt.border-b,
-.dark .surface-panel-alt.border-t {
-    border-color: var(--border-default-dark);
-}
 
 .auth-page {
     background-color: var(--surface-body);
@@ -701,7 +693,6 @@ main tbody tr:hover {
 
 /* Public page headings and navigation paths use the shared type scale. */
 .public-ui .page-heading {
-    font-size: 20px;
     line-height: 1.25;
 }
 

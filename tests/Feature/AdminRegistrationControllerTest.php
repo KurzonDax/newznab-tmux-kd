@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\Api\ApiController;
 use App\Http\Middleware\Google2FAMiddleware;
 use App\Models\RegistrationStatusHistory;
 use App\Models\Settings;
+use App\Services\Api\ApiCapabilitiesService;
 use App\Services\RegistrationFailureLogService;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Schema\Blueprint;
@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use ReflectionClass;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\TestCase;
@@ -195,13 +194,7 @@ class AdminRegistrationControllerTest extends TestCase
             ->assertJsonPath('registration.available', 'yes')
             ->assertJsonPath('registration.open', 'yes');
 
-        $apiController = app(ApiController::class);
-        $reflection = new ReflectionClass($apiController);
-        $typeProperty = $reflection->getProperty('type');
-        $typeProperty->setAccessible(true);
-        $typeProperty->setValue($apiController, 'caps');
-
-        $menu = $apiController->getForMenu();
+        $menu = app(ApiCapabilitiesService::class)->v1(true);
         $this->assertSame('yes', $menu['registration']['available']);
         $this->assertSame('yes', $menu['registration']['open']);
 
