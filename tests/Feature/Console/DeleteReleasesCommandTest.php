@@ -13,8 +13,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\MysqlIntervalSqlitePdo;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
@@ -134,6 +136,145 @@ class DeleteReleasesCommandTest extends TestCase
         $this->assertDatabaseHas('releases', ['id' => 1]);
     }
 
+    #[Test]
+    public function an_unknown_group_is_rejected_and_nothing_is_deleted(): void
+    {
+        $this->seedReleases();
+
+        $this->artisan('nntmux:delete-releases', ['--group' => 'alt.binaries.typo', '--force' => true])
+            ->expectsOutput('Rejected groupname=equals="alt.binaries.typo": no group is named "alt.binaries.typo".')
+            ->assertFailed();
+
+        $this->assertSame(3, DB::table('releases')->count());
+    }
+
+    #[Test]
+    public function a_group_pattern_that_matches_no_group_is_rejected_and_nothing_is_deleted(): void
+    {
+        $this->seedReleases();
+
+        $this->artisan('nntmux:delete-releases', ['--group-like' => 'nomatch', '--force' => true])
+            ->expectsOutput('Rejected groupname=like="nomatch": no group name matches "nomatch".')
+            ->assertFailed();
+
+        $this->assertSame(3, DB::table('releases')->count());
+    }
+
+    #[Test]
+    public function an_option_passed_with_an_empty_value_is_rejected_and_nothing_is_deleted(): void
+    {
+        // The other filter, an age filter, must run on SQLite so it would select every release on its own.
+        $pdo = new MysqlIntervalSqlitePdo('sqlite:'.$this->isolatedDatabasePath);
+        DB::connection()->setPdo($pdo)->setReadPdo($pdo);
+        $this->seedReleases();
+
+        $this->artisan('nntmux:delete-releases', ['--group' => '', '--hours-old' => '1', '--force' => true])
+            ->expectsOutput('Rejected --group: the option was passed with an empty value.')
+            ->assertFailed();
+
+        $this->assertSame(3, DB::table('releases')->count());
+    }
+
+    #[Test]
+    public function only_ignore_criteria_show_usage_and_delete_nothing(): void
+    {
+        $this->seedReleases();
+
+        $this->artisan('nntmux:delete-releases', ['criteria' => ['ignore'], '--force' => true])
+            ->expectsOutput('Delete releases based on various criteria.')
+            ->assertExitCode(1);
+
+        $this->assertSame(3, DB::table('releases')->count());
+    }
+
+    #[Test]
+    public function a_value_containing_an_equals_sign_filters_on_the_whole_value(): void
+    {
+        $this->seedReleases();
+
+        $this->artisan('nntmux:delete-releases', ['--name' => 'a=b', '--force' => true])
+            ->expectsOutput('Successfully deleted 1 release(s).')
+            ->assertSuccessful();
+
+        $this->assertSame([1, 3], DB::table('releases')->orderBy('id')->pluck('id')->all());
+    }
+
+    #[Test]
+    #[DataProvider('unusableCriteria')]
+    public function a_hand_written_criterion_that_cannot_become_sql_is_rejected_and_nothing_is_deleted(string $criterion, string $rejection): void
+    {
+        $this->seedReleases();
+
+        $this->artisan('nntmux:delete-releases', ['criteria' => [$criterion], '--force' => true])
+            ->expectsOutput($rejection)
+            ->assertFailed();
+
+        $this->assertSame(3, DB::table('releases')->count());
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function unusableCriteria(): array
+    {
+        return [
+            'no equals sign' => ['first', 'Rejected first: expected column=modifier=value.'],
+            'unknown modifier' => ['name=starts="first"', 'Rejected name=starts="first": modifier "starts" is not supported for column "name".'],
+            'unknown column' => ['title=equals="first"', 'Rejected title=equals="first": unknown column "title".'],
+        ];
+    }
+
+    #[Test]
+    public function one_invalid_criterion_beside_a_valid_one_deletes_nothing(): void
+    {
+        $this->seedReleases();
+
+        $this->artisan('nntmux:delete-releases', ['--name' => 'first', '--group' => 'alt.binaries.typo', '--force' => true])
+            ->expectsOutput('Rejected groupname=equals="alt.binaries.typo": no group is named "alt.binaries.typo".')
+            ->assertFailed();
+
+        $this->assertSame(3, DB::table('releases')->count());
+    }
+
+    #[Test]
+    public function a_dry_run_with_an_invalid_criterion_is_rejected(): void
+    {
+        $this->seedReleases();
+
+        $this->artisan('nntmux:delete-releases', ['--group' => 'alt.binaries.typo', '--dry-run' => true])
+            ->expectsOutput('Rejected groupname=equals="alt.binaries.typo": no group is named "alt.binaries.typo".')
+            ->doesntExpectOutput('Total: 3 release(s) would be deleted')
+            ->assertFailed();
+    }
+
+    #[Test]
+    public function an_invalid_criterion_is_rejected_before_any_confirmation_is_asked(): void
+    {
+        $this->seedReleases();
+
+        // An unexpected confirmation question fails the test.
+        $this->artisan('nntmux:delete-releases', ['--group' => 'alt.binaries.typo'])
+            ->expectsOutput('Rejected groupname=equals="alt.binaries.typo": no group is named "alt.binaries.typo".')
+            ->assertFailed();
+
+        $this->assertSame(3, DB::table('releases')->count());
+    }
+
+    /**
+     * Three releases in one group, added two hours ago; a bare `WHERE 1=1` selects them all.
+     */
+    private function seedReleases(): void
+    {
+        Search::spy();
+        DB::table('usenet_groups')->insert(['id' => 1, 'name' => 'alt.binaries.example']);
+        foreach (['first', 'a=b', 'third'] as $index => $name) {
+            DB::table('releases')->insert([
+                'id' => $index + 1, 'guid' => str_repeat((string) ($index + 1), 40), 'searchname' => $name,
+                'name' => $name, 'groups_id' => 1, 'adddate' => now()->subHours(2)->toDateTimeString(),
+            ]);
+        }
+    }
+
     private function publication(int $releaseId, string $guid): void
     {
         DB::table('obfuscation_recovery_publications')->insert([
@@ -151,7 +292,8 @@ class DeleteReleasesCommandTest extends TestCase
     private function createSchema(): void
     {
         $tables = ProductionTables::fromAuthority();
-        $tables->create('releases', ['id', 'guid', 'searchname', 'name']);
+        $tables->create('releases', ['id', 'guid', 'searchname', 'name', 'groups_id', 'adddate']);
+        $tables->create('usenet_groups', ['id', 'name']);
         // ProductionTables emits no foreign keys; production cascades release_files on release delete.
         Schema::create('release_files', function (Blueprint $table): void {
             $table->unsignedInteger('releases_id');
