@@ -159,8 +159,6 @@ class BackfillRunnerFakeProcessFactory
 
 class BackfillRunnerFakeProcess extends Process
 {
-    private bool $started = false;
-
     /**
      * @param  array{output: string, exitCode: int}  $definition
      */
@@ -174,18 +172,11 @@ class BackfillRunnerFakeProcess extends Process
 
     public function start(?callable $callback = null, array $env = []): void
     {
-        $this->started = true;
         $this->factory->startedCommands[] = $this->fakeCommand;
     }
 
     public function isRunning(): bool
     {
-        if (! $this->started) {
-            return false;
-        }
-
-        $this->started = false;
-
         return false;
     }
 

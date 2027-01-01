@@ -671,7 +671,6 @@ final class AudioReleasePageTest extends TestCase
         $this->details($current)->assertOk()->assertDontSee('data-similar-releases', false)->assertSee('<section class="tv-siblings tv-list-end" id="releases"', false);
 
         // The release-only page leaves out only itself.
-        $this->similarIds = [$sameAlbum, $noAlbum];
         $this->tag($noAlbum, ['performer' => 'Nama']);
         $this->similarIds = [$noAlbum, $current];
         $this->assertSame([$current], $this->rowIds($this->between($this->details($noAlbum), 'data-similar-releases>', '</section>')));

@@ -934,7 +934,6 @@ class NzbImportSegmentHashDedupeTest extends TestCase
     {
         $settings = [
             'nzbsplitlevel' => '1',
-            'check_passworded_rars' => '0',
             'categorizeforeign' => '1',
             'catwebdl' => '1',
             'crossposttime' => '2',

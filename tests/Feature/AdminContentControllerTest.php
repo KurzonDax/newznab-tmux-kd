@@ -562,8 +562,6 @@ class AdminContentControllerTest extends TestCase
             'status' => Content::STATUS_ENABLED,
             'ordinal' => 1,
             'role' => Content::ROLE_EVERYONE,
-            'created_at' => now(),
-            'updated_at' => now(),
         ];
 
         return Content::query()->create(array_merge($defaults, $overrides));

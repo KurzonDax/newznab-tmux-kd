@@ -144,7 +144,6 @@ def build(root, case, tied=False, substitute=False):
             files[name] = path
         totals = [(path.stat().st_size+C-1)//C for path in files.values()]
         assert min(totals) >= 3 and len(set(totals)) == len(totals)
-        (root / "tools.json").write_text(json.dumps({"ffmpeg": subprocess.check_output(["/usr/bin/ffmpeg", "-version"], text=True).splitlines()[0]}))
     elif case == "rar4":
         files = rar_files(root)
     else:

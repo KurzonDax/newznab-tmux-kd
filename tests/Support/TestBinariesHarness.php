@@ -4,15 +4,12 @@ namespace Tests\Support;
 
 use App\Enums\HeaderScanDirection;
 use App\Services\Binaries\BinariesConfig;
-use App\Services\Binaries\BinariesService;
 use App\Services\Binaries\HeaderParser;
 use App\Services\Binaries\HeaderStorageService;
 use App\Services\Binaries\MissedPartHandler;
 
-class TestBinariesHarness extends BinariesService
+class TestBinariesHarness
 {
-    private int $flushCount = 0;
-
     private array $testGroupMySQL = [];
 
     private HeaderParser $testHeaderParser;
@@ -38,10 +35,6 @@ class TestBinariesHarness extends BinariesService
             echoCli: false
         );
 
-        // Call parent with config (will still try to create NNTP, but we won't use it)
-        parent::__construct($config);
-
-        // Override with test-specific services
         $this->testHeaderParser = new HeaderParser(new NeverBlacklistedService);
         $this->testHeaderStorage = new HeaderStorageService(config: $config);
         $this->testMissedPartHandler = new MissedPartHandler(
@@ -56,16 +49,10 @@ class TestBinariesHarness extends BinariesService
         if (empty($this->testGroupMySQL)) {
             $this->testGroupMySQL = ['id' => 1, 'name' => 'alt.test'];
         }
-        config(['tests.force_simulated_rollback' => false]);
 
         $parsedHeaders = $this->testHeaderParser->parse($headers, $this->testGroupMySQL['name'])['headers'];
 
         $this->testHeaderStorage->store($parsedHeaders, $this->testGroupMySQL, true, $direction);
-    }
-
-    public function setAddToPartRepair(bool $val): void
-    {
-        // This is now handled by passing parameter to store()
     }
 
     // Simulate scan path minimally to test rollback + part repair queue logic without NNTP.

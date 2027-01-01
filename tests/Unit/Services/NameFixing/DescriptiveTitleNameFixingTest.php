@@ -269,11 +269,6 @@ class RecordingDescriptiveTitleUpdater extends ReleaseUpdateService
     {
         $this->statusUpdates[] = [$column, $status, $id];
     }
-
-    public function incrementChecked(): void
-    {
-        $this->checked++;
-    }
 }
 
 /**

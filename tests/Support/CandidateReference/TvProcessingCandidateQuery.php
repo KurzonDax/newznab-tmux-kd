@@ -11,7 +11,6 @@ use App\Services\CollectionReconciliation\BundleIdentity;
 use App\Services\ObfuscationRecovery\RecoveryIdentityPolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Single source of truth for TV post-processing admission.
@@ -74,38 +73,6 @@ final class TvProcessingCandidateQuery
         });
     }
 
-    /**
-     * Build one legacy-provider stage query while retaining known-show rows.
-     *
-     * @return Builder<Release>
-     */
-    public static function providerStage(
-        int $status,
-        string $groupId = '',
-        string $guidChar = '',
-        int|string|null $processTv = null,
-    ): Builder {
-        $query = self::baseQuery($groupId, $guidChar, $processTv, false);
-
-        return $query->where('tv_episodes_id', $status)
-            ->where(function (Builder $stage) use ($status): void {
-                $stage->where(function (Builder $unmatched) use ($status): void {
-                    $unmatched->where('videos_id', 0);
-
-                    if ($status === self::FIRST_PROVIDER_STATUS) {
-                        self::constrainFirstProviderDue($unmatched, includeExpired: true);
-                    }
-                })
-                    ->orWhere(function (Builder $episodeMissing) use ($status): void {
-                        $episodeMissing->where('videos_id', '>', 0);
-
-                        if ($status === self::FIRST_PROVIDER_STATUS) {
-                            self::constrainFirstProviderDue($episodeMissing, includeExpired: true);
-                        }
-                    });
-            });
-    }
-
     /** @param Builder<Release> $query */
     private static function constrainFirstProviderDue(Builder $query, bool $includeExpired): void
     {
@@ -117,31 +84,6 @@ final class TvProcessingCandidateQuery
                 $due->orWhere('postdate', '<', self::revisitWindowCutoff());
             }
         });
-    }
-
-    public static function count(bool $renamedOnly = false, ?int $lookupMode = null): int
-    {
-        return self::query(processTv: $lookupMode, renamedOnly: $renamedOnly)->count();
-    }
-
-    /**
-     * @return list<object{id: string}>
-     */
-    public static function buckets(bool $renamedOnly = false, ?int $lookupMode = null): array
-    {
-        $bucketExpression = DB::getDriverName() === 'sqlite'
-            ? 'substr(leftguid, 1, 1)'
-            : 'LEFT(leftguid, 1)';
-
-        return self::query(processTv: $lookupMode, renamedOnly: $renamedOnly)
-            ->selectRaw($bucketExpression.' AS id')
-            ->distinct()
-            ->limit(16)
-            ->toBase()
-            ->get()
-            ->map(static fn (\stdClass $row): object => (object) ['id' => (string) $row->id])
-            ->values()
-            ->all();
     }
 
     /**

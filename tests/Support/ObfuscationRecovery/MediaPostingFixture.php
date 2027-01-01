@@ -10,13 +10,13 @@ use DateTimeImmutable;
 final class MediaPostingFixture
 {
     /** @param array<string,string> $files
-     * @return array{headers:list<array<string,mixed>>,cache:array<string,RecoveryArticle>,messages:array<string,list<string>>,index_id:string}
+     * @return array{headers:list<array<string,mixed>>,cache:array<string,RecoveryArticle>,index_id:string}
      */
     public static function make(array $files, string $date = '2026-01-01T00:00:00Z'): array
     {
         $time = new DateTimeImmutable($date);
         $base = $time->getTimestamp() * 1000;
-        $headers = $cache = $messages = [];
+        $headers = $cache = [];
         $fileOrdinal = 0;
         foreach ($files as $name => $bytes) {
             $size = strlen($bytes);
@@ -29,7 +29,6 @@ final class MediaPostingFixture
                 $timestamp = $base + 100 * $fileOrdinal + $ordinal;
                 $id = 'f'.$fileOrdinal.'-p'.$part.'-'.$timestamp.'@nyuu';
                 $headers[] = self::header($id, '[f] - '.str_repeat(chr(65 + $fileOrdinal % 26), 32).' yEnc (1/'.$total.')', $time, 740000);
-                $messages[$name][] = $id;
                 if ($part === 1) {
                     $cache[$id] = new RecoveryArticle('opaque', $size, 1, $total, 1, min(SyntheticPosting::ARTICLE_BYTES, $size),
                         substr($bytes, 0, 16384), $size <= 16384, false, false, null);
@@ -40,7 +39,7 @@ final class MediaPostingFixture
         $indexId = 'index-'.($base + 100 * $fileOrdinal + 1000).'@nyuu';
         [$headers, $cache] = self::withIndexAndBoundaries($headers, $cache, $files, $time, $indexId, '[i] - '.str_repeat('Z', 32).' yEnc (1/1)', 'Boundary marker');
 
-        return ['headers' => $headers, 'cache' => $cache, 'messages' => $messages, 'index_id' => $indexId];
+        return ['headers' => $headers, 'cache' => $cache, 'index_id' => $indexId];
     }
 
     /**

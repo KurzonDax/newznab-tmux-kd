@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Category;
 use App\Models\User;
 use App\Models\UserExcludedCategory;
 use Illuminate\Support\Facades\Cache;

@@ -125,7 +125,7 @@ final class AccountControllerTest extends TestCase
         $user = $this->browserUser();
         $this->actingAs($user)->postJson('/account/recovery-codes', ['current_password' => 'password'])->assertUnprocessable();
         PasswordSecurity::query()->create(['user_id' => $user->id, 'google2fa_enable' => true, 'google2fa_secret' => 'JBSWY3DPEHPK3PXP']);
-        $response = $this->post('/account/recovery-codes', ['current_password' => 'password'])->assertRedirect('/account?section=security');
+        $this->post('/account/recovery-codes', ['current_password' => 'password'])->assertRedirect('/account?section=security');
         $codes = session('recovery_codes');
         $this->assertCount(10, $codes);
         $stored = DB::table('password_securities')->where('user_id', $user->id)->value('recovery_codes');

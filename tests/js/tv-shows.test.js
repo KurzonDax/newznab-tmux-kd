@@ -7,18 +7,18 @@ import { resultItems, tvSearch } from '../../resources/js/alpine/components/tv-s
 import { attributes } from './fakes.js';
 
 function browser(href) {
-    const requests = [], history = [], toasts = [];
+    const requests = [], history = [];
     globalThis.window = {
         location: { href, assign: value => history.push(['assign', value]) },
         history: { replaceState: (state, title, url) => { history.push(['replace', url]); globalThis.window.location.href = url; } },
-        showToast: (message, type) => toasts.push({ message, type }),
+        showToast() {},
     };
     globalThis.document = { querySelector: () => ({ content: 'csrf-token' }) };
     globalThis.fetch = async (url, options = {}) => {
         requests.push({ url: String(url), ...options });
         return { ok: true, redirected: false, json: async () => ({ success: true }), text: async () => '<div class="tv-tiles">new wall</div>' };
     };
-    return { requests, history, toasts };
+    return { requests, history };
 }
 
 function wall() {

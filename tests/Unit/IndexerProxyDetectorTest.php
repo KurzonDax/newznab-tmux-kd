@@ -8,43 +8,21 @@ use App\Services\Security\IndexerProxyDetector;
 use App\Services\Security\ProxyRequestContext;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
-use Tests\Support\IsolatedSqliteDatabase;
 use Tests\TestCase;
 
 class IndexerProxyDetectorTest extends TestCase
 {
-    use IsolatedSqliteDatabase;
-
     private IndexerProxyDetector $detector;
-
-    /**
-     * @return array<string, string>
-     */
-    protected function bootstrapSettings(): array
-    {
-        return [
-            'categorizeforeign' => '0',
-            'catwebdl' => '0',
-            'innerfileblacklist' => '',
-        ];
-    }
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->bootIsolatedDatabase();
 
         // Each test gets an isolated in-memory cache so sliding-window state
         // never leaks between cases.
         $this->detector = new IndexerProxyDetector(new Repository(new ArrayStore));
 
         $this->configureDetector();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->tearDownIsolatedDatabase();
-        parent::tearDown();
     }
 
     public function test_disabled_detector_never_blocks_even_with_strong_signals(): void

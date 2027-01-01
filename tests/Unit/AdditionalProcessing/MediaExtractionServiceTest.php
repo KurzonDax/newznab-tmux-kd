@@ -6,7 +6,6 @@ namespace Tests\Unit\AdditionalProcessing;
 
 use App\Enums\ImageAssetProfile;
 use App\Models\MediaInfoProbe;
-use App\Services\AdditionalProcessing\Config\ProcessingConfiguration;
 use App\Services\AdditionalProcessing\DTO\VideoClipEncodeResult;
 use App\Services\AdditionalProcessing\FreeDiskGuard;
 use App\Services\AdditionalProcessing\MediaExtractionService;
@@ -306,15 +305,5 @@ class MediaExtractionServiceTest extends TestCase
 
         $this->assertFalse($service->getVideo($source, $this->tmpPath, 'clip-guid', 5040));
         $this->assertFileDoesNotExist($clip);
-    }
-
-    private function makeService(ProcessingConfiguration $config): MediaExtractionService
-    {
-        return new MediaExtractionService(
-            $config,
-            Mockery::mock(ReleaseImageService::class),
-            Mockery::mock(ReleaseExtraService::class),
-            new VideoFrameExtractor($config),
-        );
     }
 }

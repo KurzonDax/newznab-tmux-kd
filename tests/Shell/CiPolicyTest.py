@@ -196,7 +196,6 @@ class PolicyTest(unittest.TestCase):
         self.assertNotIn('php_seconds', json.loads((ROOT / '.github/ci-policy.json').read_text()))
 
     def test_shard_command_is_accepted_with_or_without_the_inner_cutoff(self):
-        import os
         import runpy
         shard = 'scripts/run-tests-isolated.sh scripts/ci-phpunit-shard --index "$SHARD_INDEX" --count 4'
         cases = [('timeout --kill-after=5 480 ' + shard, None), (shard, None),

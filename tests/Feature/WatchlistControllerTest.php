@@ -39,7 +39,7 @@ final class WatchlistControllerTest extends TestCase
         }
         $this->createGenresTable();
         DB::table('genres')->insert(['id' => 1, 'title' => 'Adventure']);
-        foreach (self::entityRoots() as [$root, $table, $key, $category]) {
+        foreach (self::entityRoots() as [$root, $table, $category]) {
             DB::table('root_categories')->insert(['id' => $category - 30, 'title' => ucfirst($root)]);
             DB::table('categories')->insert(['id' => $category, 'title' => 'HD', 'root_categories_id' => $category - 30]);
             ProductionTables::fromAuthority()->create($table);
@@ -65,11 +65,11 @@ final class WatchlistControllerTest extends TestCase
         parent::tearDown();
     }
 
-    /** @return iterable<string, array{string, string, string, int}> */
+    /** @return iterable<string, array{string, string, int}> */
     public static function entityRoots(): iterable
     {
-        yield 'movies' => ['movies', 'movieinfo', 'imdbid', 2030];
-        yield 'tv' => ['tv', 'videos', 'videos_id', 5030];
+        yield 'movies' => ['movies', 'movieinfo', 2030];
+        yield 'tv' => ['tv', 'videos', 5030];
     }
 
     public function test_picker_add_edit_and_remove_share_categories_without_changing_another_users_list(): void

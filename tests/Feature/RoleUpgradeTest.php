@@ -232,8 +232,6 @@ final class RoleUpgradeTest extends TestCase
         $user = new User;
         $user->username = 'testuser_'.Str::random(8);
         $user->email = Str::random(8).'@test.com';
-        $user->roles_id = $roleId;
-        $user->rolechangedate = $roleChangeDate;
         $user->api_token = md5(Str::random(32));
 
         // Insert directly to avoid hashed cast issue

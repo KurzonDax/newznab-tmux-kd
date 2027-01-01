@@ -1,6 +1,5 @@
 """Drive pinned clients against the loopback fixture; compare independent hashes."""
 import argparse
-import base64
 import gzip
 import hashlib
 import json

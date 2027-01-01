@@ -1569,13 +1569,6 @@ class ReleaseNameFixedRecategorizationTest extends TestCase
     {
         $tables = ProductionTables::fromAuthority();
 
-        if (! Schema::hasTable('settings')) {
-            Schema::create('settings', function (Blueprint $table): void {
-                $table->string('name')->primary();
-                $table->text('value')->nullable();
-            });
-        }
-
         if (! Schema::hasTable('root_categories')) {
             $tables->create('root_categories', ['id', 'title', 'generate_previews']);
         }

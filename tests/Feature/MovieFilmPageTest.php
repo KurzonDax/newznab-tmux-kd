@@ -140,7 +140,7 @@ final class MovieFilmPageTest extends TestCase
         $this->genreOf(self::FILM, self::DRAMA);
         $this->movie(self::FILM, categories: self::FOREIGN);
         $this->excludeForUser(self::FOREIGN);
-        $this->similarTo(self::FILM, 20, [self::DRAMA]);
+        $this->similarTo(20, [self::DRAMA]);
 
         $response = $this->page('/movies/film/'.self::FILM)->assertOk();
         $head = $this->between($response, '<div class="tv-show-head">', '<section class="tv-film-releases"');
@@ -445,7 +445,7 @@ final class MovieFilmPageTest extends TestCase
         $this->film(self::FILM, 'Heat', '1995');
         $this->genreOf(self::FILM, self::CRIME);
         $this->movie(self::FILM);
-        $this->similarTo(self::FILM, 20, [self::CRIME]);
+        $this->similarTo(20, [self::CRIME]);
 
         $filtered = $this->page('/movies/film/'.self::FILM.'?resolution[]=4k&source[]=web&sort=size_asc')->assertOk();
         $this->assertMatchesRegularExpression('/<a class="tv-tile is-film" href="'.preg_quote(route('movies.film', ['movieinfoId' => 20]), '/').'" data-film="20"/', (string) $filtered->getContent());
@@ -485,7 +485,7 @@ final class MovieFilmPageTest extends TestCase
     }
 
     /** A film sharing the given genres with another, with a release the viewer may see. */
-    private function similarTo(int $film, int $id, array $genres): void
+    private function similarTo(int $id, array $genres): void
     {
         $this->film($id, 'Film '.$id);
         foreach ($genres as $position => $genre) {

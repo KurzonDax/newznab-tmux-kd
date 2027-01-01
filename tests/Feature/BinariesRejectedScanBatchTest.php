@@ -236,13 +236,5 @@ final class StubbedXoverNntp extends NNTPService
         return $this->headers;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function selectGroup(string $group, mixed $articles = false, bool $force = false): mixed
-    {
-        return ['group' => $group, 'first' => 1, 'last' => 900];
-    }
-
     public function __destruct() {}
 }

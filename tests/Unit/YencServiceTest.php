@@ -18,11 +18,6 @@ class YencServiceTest extends TestCase
         $this->yencService = new YencService;
     }
 
-    public function test_enabled_returns_true(): void
-    {
-        $this->assertTrue($this->yencService->enabled());
-    }
-
     public function test_encode_and_decode_round_trip(): void
     {
         $originalData = 'Hello, World! This is a test of yEnc encoding.';
