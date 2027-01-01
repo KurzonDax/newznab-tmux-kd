@@ -19,7 +19,7 @@ NAMES = {'ar': 'Arabic', 'bg': 'Bulgarian', 'bn': 'Bengali', 'br': 'Breton', 'ca
   'kn': 'Kannada', 'ko': 'Korean', 'lv': 'Latvian', 'ml': 'Malayalam', 'ms': 'Malay', 'nb': 'Norwegian', 'nl': 'Dutch',
   'no': 'Norwegian', 'pl': 'Polish', 'pt': 'Portuguese', 'ro': 'Romanian', 'ru': 'Russian', 'sk': 'Slovak', 'sl': 'Slovenian', 'sr': 'Serbian',
   'sv': 'Swedish', 'ta': 'Tamil', 'te': 'Telugu', 'th': 'Thai', 'tr': 'Turkish', 'uk': 'Ukrainian', 'vi': 'Vietnamese', 'yue': 'Cantonese',
-  'zh': 'Chinese', 'ko': 'Korean', 'eng': 'English', 'fre': 'French', 'fra': 'French', 'ger': 'German', 'deu': 'German', 'spa': 'Spanish',
+  'zh': 'Chinese', 'eng': 'English', 'fre': 'French', 'fra': 'French', 'ger': 'German', 'deu': 'German', 'spa': 'Spanish',
   'ita': 'Italian', 'jpn': 'Japanese', 'kor': 'Korean', 'hin': 'Hindi', 'por': 'Portuguese', 'rus': 'Russian', 'chi': 'Chinese', 'zho': 'Chinese'}
 NOT_A_LANGUAGE = re.compile(r'^(zxx|mul|und|q[a-t][a-z])$', re.I)
 

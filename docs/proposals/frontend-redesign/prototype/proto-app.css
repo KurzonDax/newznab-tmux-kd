@@ -4,8 +4,6 @@ body{min-height:100vh}
 .topbar{background:var(--surface-header);color:#fff;height:56px;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--surface-chrome-border);position:sticky;top:0;z-index:20}
 .topbar .logo{font-weight:700;letter-spacing:-.01em;margin-right:8px;color:#fff}
 .topbar .nav{display:flex;gap:2px}
-.topbar .nav > button,.topbar .nav > a{background:transparent;border:0;color:#cbd5e1;height:36px;padding:0 12px;border-radius:8px;font-size:13px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
-.topbar .nav > button:hover,.topbar .nav > a:hover,.topbar .nav > .is-open,.topbar .nav > .active{background:rgba(255,255,255,.12);color:#fff}
 .topbar .spacer{flex:1}
 .topbar .search{width:min(460px,40vw);background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#fff}
 .topbar .search input{color:#fff}
@@ -26,9 +24,6 @@ body{min-height:100vh}
 .menu .sep{border-top:1px solid var(--border-default);margin:6px 0}
 main.page{flex:1;padding:18px 22px 60px;max-width:1500px;width:100%;margin:0 auto}
 .page-head .crumbs a{color:var(--text-muted)}
-.filters-row{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--border-default);align-items:center}
-select.field{appearance:auto;padding-right:8px}
-.seg button.is-hidden{display:none}
 /* watch picker */
 .overlay{position:fixed;inset:0;background:rgba(2,6,23,.45);z-index:40;display:flex;align-items:center;justify-content:center}
 .dialog{background:var(--surface-card);color:var(--text);border:1px solid var(--border-default);border-radius:12px;padding:16px 18px;width:340px;box-shadow:0 24px 60px -20px rgba(2,6,23,.6)}
@@ -47,21 +42,17 @@ select.field{appearance:auto;padding-right:8px}
 .cover-heart:hover{background:var(--p700)}
 .cover-card.compact .cover-heart{top:6px;left:6px;right:auto}
 .wl-card{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:10px 12px}
-.wl-card .poster{width:56px}
 .qchips{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border-default)}
 .qchips .chip.on{background:var(--p600);color:#fff}
 .empty-page{padding:40px;text-align:center;color:var(--text-muted)}
 .tabs button{background:transparent;border:0;padding:8px 12px;font-size:13px;color:var(--text-2);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
 .tabs button.active{color:var(--p700);border-color:var(--p600);font-weight:600}
 .letters a.on{background:var(--p600);color:#fff}
-.hint{font-size:12px;color:var(--text-muted)}
 .proto-banner{background:var(--review-accent-bg);color:var(--review-accent);font-size:12px;padding:6px 18px;text-align:center}
 @media (max-width:900px){.topbar .nav > a.text{display:none}.mega{grid-template-columns:1fr 1fr}main.page{padding:12px}}
 /* top bar: every item centred on one line (the Browse button was wrapped in an inline span that sat on the text baseline) */
-.topbar{align-items:center}
 .topbar .nav{align-items:center;height:36px}
 .topbar .nav > span,.topbar > span{display:inline-flex;align-items:center;position:relative;height:36px;line-height:1}
-.topbar .nav > button,.topbar .nav > a{line-height:1}
 /* no native button chrome anywhere; the Browse trigger is a button, Trending/Watchlist are links, they must look identical */
 button,[type="button"],[type="submit"]{appearance:none;-webkit-appearance:none;border:0;background:none;font:inherit;color:inherit;margin:0}
 .topbar .nav > button,.topbar .nav > a{appearance:none;-webkit-appearance:none;border:0;border-radius:8px;background:transparent;color:#cbd5e1;height:36px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;line-height:1}
@@ -90,7 +81,6 @@ table.rel td > div[style*="gap:8px"],table.rel td > div[style*="gap:10px"]{white
 .dc-rels{display:grid;gap:6px;border-top:1px solid var(--border-default);padding-top:10px;margin-top:4px}
 .dc-rel{background:var(--surface-panel-alt);border:1px solid var(--border-default);border-radius:8px;padding:8px 10px;align-items:center;gap:12px}
 .dc-rel:last-child{border-bottom:1px solid var(--border-default)}
-.dc-rel .titleline a.title{font-size:13px}
 .dc-rel .subline{margin-top:4px}
 .dc-rel .actions{flex:none}
 /* release rows inside XL cards: a fill that actually contrasts with the card in both themes, a solid accent edge, real spacing */
@@ -105,11 +95,9 @@ table.rel td > div[style*="gap:8px"],table.rel td > div[style*="gap:10px"]{white
 .dc{align-items:start}
 .dc-art{display:block;min-height:0;padding:14px 0 14px 14px}
 .dc-art .cover-art{width:140px;height:0;padding-bottom:150%;flex:none;border-radius:8px}
-.dc-rel .titleline a.title,.grid.cards .titleline a.title{font-size:14px;font-family:var(--font-sans)}
 /* ---------- Type scale: 11 · 12 · 13 · 14 · 16 · 20. One face (Figtree); monospace only inside NFO content. ---------- */
 main.page h1{font-size:20px;font-weight:700;line-height:1.25}
 main.page h3,.dialog h3{font-size:16px;font-weight:600}
-main.page .card h3{font-size:16px}
 .eyebrow{font-size:11px}
 .small,.subline,.crumbs,.hint,.cover-sub{font-size:12px}
 .chip,.pill,.cover-count,.sev{font-size:11px}
@@ -123,20 +111,15 @@ table.rel th{font-size:11px}
 .cover-art-title{font-family:var(--font-sans)}
 .topbar .nav > button,.topbar .nav > a,.topbar .search input{font-size:13px}
 .mono{font-family:var(--font-mono);font-size:12px}
-pre.mono{font-size:12px}
 /* NFO modal */
 .nfo-dialog{width:min(820px,94vw);padding:0;overflow:hidden;display:flex;flex-direction:column;max-height:88vh}
 .modal-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border-default)}
 .modal-foot{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--surface-panel-alt);border-top:1px solid var(--border-default)}
 .nfo-body{overflow:auto;background:#0b1220;padding:16px 20px}
 .nfo-pre{margin:0;font-family:var(--font-mono);font-size:12px;line-height:1.35;color:#cbd5e1;white-space:pre;tab-size:4}
-:root[data-theme="light"] .nfo-body,.nfo-body{background:#0b1220}
 /* missing artwork: same box, panel fill, faint border, root icon; the title still sits on it in the cover grid */
 .no-art{background:var(--surface-panel-alt)!important;background-image:none!important;border:1px solid var(--border-default);display:flex;align-items:center;justify-content:center;color:var(--text-muted)}
-.no-art > i{font-size:22px;opacity:.55}
-.poster.no-art > i{font-size:16px}
 .cover-art.no-art{display:block}
-.cover-art.no-art > i{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:26px}
 .cover-art.no-art .cover-art-title{color:var(--text-2);text-shadow:none}
 .cover-art.no-art::before,.cover-art.no-art::after{content:none}
 /* Font Awesome swaps <i> for <svg>; target both */
@@ -147,34 +130,9 @@ pre.mono{font-size:12px}
 .cover-art.square{padding-bottom:100%}.cover-art.wide{padding-bottom:56.25%}
 .poster.fixed.square{width:60px;height:60px}.poster.fixed.wide{width:96px;height:54px}
 .art-tag{position:absolute;top:6px;right:6px;z-index:2;font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;background:rgba(15,23,42,.7);color:#fff;padding:2px 6px;border-radius:4px}
-.cover-grid.compact .cover-card .cover-art.wide + .cover-count{display:none}
 .cover-card .cover-art.wide ~ .cover-body .cover-title.one{font-size:12px}
 
 .pagination [aria-disabled="true"]{opacity:.4;pointer-events:none}
-/* ---------- Cards view: one release per card, four zones ---------- */
-.grid.cards{grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
-.rcard{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;padding:0;overflow:hidden}
-.rcard-art{grid-row:1;padding:14px 0 14px 14px}
-.rcard-body{grid-row:1;padding:14px 14px 12px 14px;min-width:0;display:grid;gap:8px;align-content:start}
-.rcard-ent{font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rcard-ent a{color:var(--text-2);font-weight:500}
-.rcard-name{font-size:14px;font-weight:600;color:var(--link);line-height:1.3;word-break:break-all;display:block}
-.rcard-chips{display:flex;flex-wrap:wrap;gap:4px}
-.rcard-chips .chip{height:20px;font-size:11px}
-.rcard-meta{display:grid;grid-template-columns:repeat(4,auto);gap:2px 16px;width:max-content;max-width:100%}
-.rcard-meta div{display:flex;flex-direction:column;min-width:0}
-.rcard-meta span{font-size:11px;color:var(--text-muted);letter-spacing:.04em;text-transform:uppercase}
-.rcard-meta b{font-size:13px;font-weight:500;color:var(--text);white-space:nowrap}
-.rcard-foot{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:10px 14px;border-top:1px solid var(--border-default);background:var(--surface-panel-alt)}
-.rcard-sel{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);cursor:pointer}
-.rcard-stats{display:inline-flex;gap:12px;font-size:12px;color:var(--text-2)}
-.rcard .poster.fixed{width:72px;height:108px}.rcard .poster.fixed.square{width:72px;height:72px}.rcard .poster.fixed.wide{width:112px;height:63px}
-@media (max-width:900px){.grid.cards{grid-template-columns:1fr}}
-.rcard-body{gap:10px;padding:16px 16px 14px 16px}
-.rcard-art{padding:16px 0 16px 16px}
-.rcard-chips{gap:5px}
-.rcard-meta{gap:2px 22px}
-.rcard-foot{padding:10px 16px}
 /* ---------- Cards view: one release per row, columns aligned down the page ---------- */
 .rlist{display:flex;flex-direction:column}
 .rrow{display:grid;grid-template-columns:28px auto minmax(0,1fr) 96px 96px 84px auto;gap:0 16px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border-default)}
@@ -184,8 +142,6 @@ pre.mono{font-size:12px}
 .rrow-sel{margin:0}
 .rrow-art .poster.fixed{width:56px;height:84px}.rrow-art .poster.fixed.square{width:56px;height:56px}.rrow-art .poster.fixed.wide{width:96px;height:54px}
 .rrow-main{display:grid;gap:6px;min-width:0;align-content:center}
-.rrow-ent{font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rrow-ent a{color:var(--text-2);font-weight:500}
 .rrow-name{font-size:14px;font-weight:600;color:var(--link);line-height:1.3;word-break:break-all;display:block}
 .rrow-chips{display:flex;flex-wrap:wrap;gap:4px}
 .rrow-chips .chip{height:20px;font-size:11px}
@@ -225,7 +181,6 @@ table.rel .name a.chip.origin:hover{color:var(--link);border-color:var(--p400)}
 .ent-stats span{font-size:11px;color:var(--text-muted);letter-spacing:.04em;text-transform:uppercase}
 .ent-stats b{font-weight:600}
 .ent-h2{font-size:16px;margin:20px 0 10px}
-.season{margin-bottom:12px}
 .season-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border-default);background:var(--surface-panel-alt);border-radius:12px 12px 0 0}
 .season-head b{font-size:14px}
 .chip.entity{background:color-mix(in srgb,var(--p500) 12%,var(--chip-bg));color:var(--text-2);border:1px solid color-mix(in srgb,var(--p500) 35%,var(--border-default));height:20px;font-size:11px;text-decoration:none}

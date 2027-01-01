@@ -943,11 +943,9 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const ic=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DIR='hm/';
-document.title='NNTmux home';
 // the header bar of #908: one button per category, in his order, then All. Here every button opens its section in the app
 const NAV=[['Movies','/movies'],['TV','/tv'],['Audio','/audio'],['Books','/books'],['Console','/console'],['PC','/pc'],['Adult','/adult'],['Other','/browse/other'],['All','/browse/all']];
 const SECTION_PATH=Object.fromEntries(NAV);
-const MOCKUPS=[[1,'Following first'],[2,'Shelves'],[3,'Saved views'],[4,'Blocks']];
 const NOCACHE='?t='+Date.now();
 const store={get(k,d){try{const v=localStorage.getItem('nntmux.home.'+k);return v==null?d:v;}catch(e){return d;}},set(k,v){try{localStorage.setItem('nntmux.home.'+k,v);}catch(e){}},del(k){try{localStorage.removeItem('nntmux.home.'+k);}catch(e){}}};
 let D,INV,NOW,LAST_VISIT,BYID={},ENT={},REL={},CONTENT=[];
@@ -958,7 +956,6 @@ const E=r=>ENT[r.id]||null;
 const gb=b=>b>=1073741824?(b/1073741824).toFixed(b>=10737418240?1:2)+' GB':b>=1048576?Math.round(b/1048576)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const shortDate=t=>new Date(t*1000).toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'});
 const fullDate=t=>new Date(t*1000).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});
-const dayTime=t=>new Date(t*1000).toLocaleString('en-US',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 // relative to the data's "now" (the newest adddate in the lab copy); a posting time later than that reads "just now"
 const ago=t=>{const m=Math.max(1,Math.round((NOW-t)/60));if(m<60)return m+' min ago';if(m<1440)return Math.round(m/60)+' hr ago';const d=Math.round(m/1440);return d<8?d+(d===1?' day ago':' days ago'):shortDate(t);};
 const num=n=>n.toLocaleString('en-US');
@@ -967,7 +964,6 @@ const DEMO_KEY='prototype0000demo0000apikey000000';
 const nzbLink=r=>location.origin+'/api/v1/api?t=get&id='+encodeURIComponent(r.guid)+'&apikey='+DEMO_KEY;
 function copyText(t){window.__copied=t;if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t).then(()=>true,()=>legacyCopy(t));return Promise.resolve(legacyCopy(t));}
 function legacyCopy(t){const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}a.remove();return ok;}
-const sectionCount=root=>{const c=D.counts[root]||[0,0,0];return c[1]?`${num(c[1])} added in the last 24 hours`:c[2]?`${num(c[2])} in the last 7 days, none today`:'nothing new this week';};
 const shortCount=root=>{const c=D.counts[root]||[0,0,0];return c[1]?`${num(c[1])} today`:c[2]?`${num(c[2])} this week`:'none this week';};
 // the followed titles: 'show:ID' / 'film:ID' (INVENTED set, hm/invented.json), with the newest releases of each (real)
 const titleOf=key=>{const [k,id]=key.split(':');const e=k==='show'?D.shows[id]:D.films[id];return e?{kind:k,id:+id,t:e.t,y:e.y,net:e.net||'',p:e.p,art:e.p?`${DIR}art/${k==='show'?'tv':'mv'}/${id}.webp`:'',path:k==='show'?`/tv/show/${id}`:`/movies/film/${id}`}:null;};
@@ -1004,14 +1000,7 @@ function rowsTable(rows,{root=null,dateLabel='Added',dayrow=null}={}){
     <td class="c-cat" title="${esc(x.root+' > '+x.sub)}">${esc(catLabel(x,root))}</td><td class="num c-size">${gb(x.size)}</td>
     <td class="num c-date" title="Posted ${fullDate(x.t)} · Added ${fullDate(x.added)}">${ago(x.added)}</td>
     <td class="c-acts">${rowActions(x)}</td></tr>`;});
-  if(dayrow&&dayrow.at>=rows.length)h+=dayrow.html;
   return h+'</tbody></table>';}
-// a compact row for narrow blocks: the name, one meta line, Download and Cart
-// the meta line: the entity (if any), then the category (the sub alone inside one section, "Root > Sub" in a mixed block), size, age
-function crow(r,{meta=null,cart=true,root=null}={}){const inC=state.cart.has(r.id);const e=E(r);
-  const entity=e?(e[0]==='album'?[e[1],e[2]].filter(Boolean).join(' · '):e[1]+(e[2]?' · '+e[2]:'')):'';
-  const m=meta!=null?meta:[entity,catLabel(r,root),gb(r.size),ago(r.added)].filter(Boolean).join(' · ');
-  return `<div class="crow"><div class="txt"><a class="nm" href="#" data-applink="/details/${r.guid}" title="${esc(r.name)}">${esc(r.name)}</a><span class="meta" title="Posted ${fullDate(r.t)} · Added ${fullDate(r.added)}">${esc(m)}</span></div><div class="iconacts stack"><button class="ia dl" data-nzb="${r.id}" title="Download NZB" aria-label="Download NZB">${ic('down')}</button>${cart?`<button class="ia" data-cart="${r.id}" aria-pressed="${inC}" title="${inC?'In cart · click to remove':'Add to cart'}" aria-label="${inC?'Remove from cart':'Add to cart'}">${ic('cart')}</button>`:''}</div></div>`;}
 // a poster tile (the TV / Movies prototypes' tile): artwork 2:3, title under it, one meta line; a "N new" badge in the corner when asked
 function tile(f,{badge='',what='',button=false,expanded=null,cls=''}={}){const art=f.art?`<img src="${f.art}" alt="" loading="lazy">`:`<div class="ph">${ic(f.kind==='show'?'tv':'film')}<span class="t">${esc(f.t)}</span></div>`;
   const inner=`<div class="art">${art}${badge?`<span class="count">${esc(badge)}</span>`:''}</div><b>${esc(f.t)}</b>${what?`<div class="what ago">${esc(what)}</div>`:''}`;
@@ -1019,44 +1008,14 @@ function tile(f,{badge='',what='',button=false,expanded=null,cls=''}={}){const a
 const secHead=(title,cnt,see)=>`<div class="sech"><h2>${title}</h2>${cnt?`<span class="cnt">${cnt}</span>`:''}<span class="grow"></span>${see||''}</div>`;
 const seeAll=(label,path)=>`<a class="see" href="#" data-applink="${path}">${label}${ic('open')}</a>`;
 const pageHead=(controls)=>`<div class="filters home"><h1>Home</h1><span class="grow"></span>${controls}</div>`;
-// window.ONLY (set by build-home.py for the public copy) pins the page to the approved mockup and drops the selector bar
-const protoBar=()=>window.ONLY?'':`<div class="proto" role="group" aria-label="Mockup selector"><span>Four home-page mockups on the same data. Pick one:</span><div class="seg">${MOCKUPS.map(([n,l])=>`<button data-m="${n}" aria-pressed="${state.m===n}"><b>${n}</b>${l}</button>`).join('')}</div></div>`;
 function renderNav(){$('#navlinks').innerHTML=NAV.map(([l,p])=>`<a class="l" href="#" data-applink="${p}">${l}</a>`).join('');
   $('#scope').innerHTML=['All',...NAV.slice(0,8).map(n=>n[0])].map(l=>`<option>${l}</option>`).join('');$('#cartn').textContent=state.cart.size;}
-// the last-visit line: the label on a rule through the list; everything above it arrived since the last visit
-const lastVisitRow=(at)=>({at,html:`<tr class="dayrow visit"><td colspan="5"><span class="vline"><b>You were last here ${esc(dayTime(LAST_VISIT))}</b><span>· everything above arrived since</span></span></td></tr>`});
 const emptyFollow=()=>`<div class="empty inline"><b>Nothing followed yet.</b>Follow a show or a film from its page, or with the bookmark button on any release row, and its newest releases will be waiting here.<br><a href="#" data-applink="/tv/shows">Browse shows</a> · <a href="#" data-applink="/movies/films">Browse films</a></div>`;
 
-/* ---------- idea 1: Following first ---------- */
-const M1_DEFAULT={follow:true,sections:['TV','Movies','Audio'],rows:5};
-function m1(){if(!state.m1){try{state.m1={...M1_DEFAULT,...JSON.parse(store.get('m1','{}'))};}catch(e){state.m1={...M1_DEFAULT};}}return state.m1;}
-function viewM1(){const s=m1();let h=pageHead(`<button class="btn sec tool" data-cust="m1">${ic('sliders')}Customize</button>`);
-  if(s.follow){const fl=followed(),withNew=fl.filter(f=>f.newN>0);
-    h+=`<section class="hsec" data-sec="following">${secHead('Following',fl.length?(withNew.length?`${withNew.length} of ${fl.length} with something new since your last visit`:`${fl.length} followed · nothing new since your last visit`):'',seeAll('Manage Following','/watchlist'))}`;
-    if(!fl.length)h+=emptyFollow();
-    else{// the titles with something new lead; the rest are one line, not a wall of posters
-      const strip=withNew.length?withNew:fl.slice(0,8),rest=fl.length-strip.length;
-      h+=`<div class="tiles strip">${strip.map(f=>tile(f,{badge:f.newN?f.newN+' new':'',what:f.newest?ago(f.newest.added):'no releases yet'})).join('')}</div>`;
-      if(rest>0)h+=`<p class="tiles-rest">${withNew.length?`${rest} more followed title${rest===1?' has':'s have'} nothing new since your last visit.`:`${rest} more followed title${rest===1?'':'s'}.`} <a href="#" data-applink="/watchlist">See all of them</a></p>`;
-      // the newest releases of the followed titles: everything since the last visit, the hairline, then the newest older one per title
-      // one row per followed title (its newest release): the new ones above the line, then the newest older ones
-      const fresh=withNew.map(f=>f.newest).sort((a,b)=>b.added-a.added||b.id-a.id);
-      const older=fl.filter(f=>!f.newN&&f.newest).map(f=>f.newest).sort((a,b)=>b.added-a.added||b.id-a.id).slice(0,4);
-      h+=rowsTable([...fresh,...older],{dayrow:lastVisitRow(fresh.length)});}
-    h+='</section>';}
-  s.sections.forEach(root=>{const rows=(REL[root]||[]).slice(0,s.rows);
-    h+=`<section class="hsec" data-sec="${root}">${secHead('Newest in '+root,sectionCount(root),seeAll('All '+root+' releases',SECTION_PATH[root]))}${rows.length?rowsTable(rows,{root}):`<p class="empty inline">No ${root} releases in the catalogue yet.</p>`}</section>`;});
-  if(!s.follow&&!s.sections.length)h+=`<div class="empty inline"><b>Nothing on the home page.</b>Use Customize to choose what it shows.</div>`;
-  return h;}
 // a customize row: a checkbox button (box + label) beside the move buttons, never a checkbox that contains buttons
 const chk=(attrs,on,label,sub)=>`<button class="chk" role="checkbox" aria-checked="${on}" ${attrs}><span class="box">${on?ic('check'):''}</span><span class="lbl">${label}${sub?`<small>${sub}</small>`:''}</span></button>`;
 // reordering is drag and drop (a grip on every row; keyboard: Space grabs, arrow keys move, Space drops), never arrow buttons
 const grip=label=>`<span class="grip" data-grip tabindex="0" role="button" aria-pressed="false" aria-label="Drag to reorder ${esc(label)}" title="Drag to reorder">${ic('grip')}</span>`;
-function custM1(){const s=m1();const row=root=>`<div class="row" data-key="${root}">${chk(`data-m1sec="${root}"`,s.sections.includes(root),'Newest in '+root,sectionCount(root))}${grip('Newest in '+root)}</div>`;
-  const ordered=[...s.sections,...D.roots.filter(r=>!s.sections.includes(r))];
-  return `<div class="row">${chk('data-m1follow',s.follow,'Following','Your followed shows and films, newest release first')}</div>
-   <div class="grp" data-dragzone="m1"><h3>Sections, in the order they appear · drag to reorder</h3>${ordered.map(row).join('')}</div>
-   <div class="grp"><h3>Rows per section</h3><div class="opts"><div class="seg">${[5,10].map(n=>`<button data-m1rows="${n}" aria-pressed="${s.rows===n}">${n}</button>`).join('')}</div></div></div>`;}
 
 /* ---------- idea 2: Shelves ---------- */
 const M2_DEFAULT={order:['Following','TV','Movies','Audio','Books','Console','PC','Adult','Other'],on:['Following','TV','Movies','Audio','Books']};
@@ -1092,72 +1051,6 @@ function viewM2(){const s=m2();let h=pageHead(`<button class="btn sec tool" data
   return h;}
 function custM2(){const s=m2();return `<div class="grp" style="border:0;padding:0;margin:0" data-dragzone="m2"><h3>Shelves, in the order they appear · drag to reorder</h3>${s.order.map(root=>`<div class="row" data-key="${root}">${chk(`data-m2on="${root}"`,s.on.includes(root),root,shelfSub[root])}${grip(root)}</div>`).join('')}</div>`;}
 
-/* ---------- idea 3: Saved views ---------- */
-const BUILTIN_VIEWS=[{id:'new',name:'New today',root:'All',excludeOther:true},{id:'following',name:'Following',root:'Following'}];
-const M3_DEFAULT={views:[...BUILTIN_VIEWS,...[]],def:'new',active:null};
-function m3(){if(!state.m3){let saved=null;try{saved=JSON.parse(store.get('m3','null'));}catch(e){}
-    state.m3=saved||{views:[...BUILTIN_VIEWS,...INV.savedViews.map(v=>({id:v.id,name:v.name,root:v.root,sub:v.sub||[],q:v.id==='tv1080'?'1080p web':v.id==='uhd'?'2160p':''}))],def:'tv1080',active:null};
-    if(!state.m3.active)state.m3.active=state.m3.def;}return state.m3;}
-const viewById=id=>m3().views.find(v=>v.id===id);
-// the rows of a view: the newest releases of its section that carry every word of its name filter and one of its sub-categories
-function viewRows(v){if(v.root==='Following')return followed().flatMap(f=>f.rel).sort((a,b)=>b.added-a.added||b.id-a.id).slice(0,25);
-  let rows=v.root==='All'?Object.values(REL).flat().sort((a,b)=>b.added-a.added||b.id-a.id):(REL[v.root]||[]);
-  if(v.excludeOther)rows=rows.filter(r=>r.root!=='Other');
-  if(v.sub&&v.sub.length)rows=rows.filter(r=>v.sub.includes(r.sub));
-  if(v.q){const words=v.q.toLowerCase().split(/\s+/).filter(Boolean);rows=rows.filter(r=>words.every(w=>r.name.toLowerCase().includes(w)));}
-  return rows.slice(0,25);}
-const viewCells=v=>{const cells=[['Section',v.root==='All'?'All sections':v.root==='Following'?'Followed titles':v.root]];if(v.excludeOther)cells.push(['Category','Exclude Other']);if(v.sub&&v.sub.length)cells.push(['Category',v.sub.length>2?v.sub.length+' chosen':v.sub.join(', ')]);if(v.q)cells.push(['Name contains',v.q]);return cells;};
-const viewPath=v=>v.root==='Following'?'/watchlist':v.root==='All'?'/browse/all':SECTION_PATH[v.root]+(v.q?'?q='+encodeURIComponent(v.q):'');
-function viewM3(){const s=m3();const v=viewById(s.active)||s.views[0];if(!v)return pageHead('')+`<div class="empty inline"><b>No views.</b>Add a view to start.</div>`;
-  const rows=viewRows(v);
-  let h=pageHead(`<button class="btn sec tool" data-addview>${ic('plus')}Add a view</button><button class="btn sec tool" data-cust="m3">${ic('sliders')}Manage views</button>`);
-  h+=`<div class="tabs vtabs" role="tablist" aria-label="Your views">${s.views.map(x=>`<button role="tab" data-view="${esc(x.id)}" aria-selected="${x.id===v.id}">${esc(x.name)}${x.id===s.def?`<span class="n" title="Opens first">· default</span>`:''}</button>`).join('')}</div>`;
-  h+=`<div class="mrow fbar view"><div class="fseg rel" role="group" aria-label="This view's filters">${viewCells(v).map(([k,val])=>`<span class="sfm"><span class="mbtn"><span class="lab"><span class="k">${esc(k)}</span><span class="v">${esc(val)}</span></span></span></span>`).join('')}</div>${v.root!=='Following'&&v.root!=='All'?`<a class="edit" href="#" data-editview="${esc(v.id)}">${ic('sliders')}Edit this view</a>`:''}</div>`;
-  if(v.root==='Following'&&!followed().length)h+=emptyFollow();
-  else if(!rows.length)h+=`<p class="empty inline">Nothing matches ${esc(v.name)} yet.</p>`;
-  else h+=`<nav class="pager slim" aria-label="This view"><span class="sum">Showing the newest ${rows.length} release${rows.length===1?'':'s'} in this view</span></nav>`+rowsTable(rows,{root:v.root==='All'||v.root==='Following'?null:v.root});
-  h+=`<div class="viewfoot"><a class="btn sec" href="#" data-applink="${viewPath(v)}">Open the full list${v.root==='Following'?'':' in '+(v.root==='All'?'All releases':v.root)}${ic('open')}</a></div>`;
-  return h;}
-function custM3(){const s=m3();return `<div class="grp" style="border:0;padding:0;margin:0" data-dragzone="m3"><h3>Your views, in tab order · drag to reorder · the dot marks the one that opens first</h3>${s.views.map(v=>`<div class="row" data-key="${esc(v.id)}" data-vrow="${esc(v.id)}"><button class="dot" role="radio" data-vdef="${esc(v.id)}" aria-checked="${s.def===v.id}" aria-label="Open ${esc(v.name)} first"></button><input class="name" data-vname="${esc(v.id)}" value="${esc(v.name)}" aria-label="Name of this view">${grip(v.name)}<button class="ia rm" data-vrm="${esc(v.id)}" aria-label="Remove ${esc(v.name)}" ${s.views.length===1?'disabled':''}>${ic('x')}</button></div>`).join('')}</div>`;}
-const subsOf=root=>[...new Set((REL[root]||[]).map(r=>r.sub))];
-function addViewForm(v){const edit=!!v;v=v||{id:'',name:'',root:'TV',sub:[],q:''};const root=v.root==='All'||v.root==='Following'?'TV':v.root;
-  return `<form data-viewform data-vid="${esc(v.id)}"><div class="field"><label for="vf-root">Section</label><select id="vf-root" name="root">${D.roots.map(r=>`<option ${r===root?'selected':''}>${r}</option>`).join('')}</select></div>
-   <div class="field"><label>Sub-categories <small>(any of the ticked; none ticked means all)</small></label><div class="subs" data-subs>${subsOf(root).map(sb=>`<button type="button" class="pill" data-vsub="${esc(sb)}" aria-pressed="${v.sub.includes(sb)}">${esc(sb)}</button>`).join('')}</div></div>
-   <div class="field"><label for="vf-q">Name contains</label><input id="vf-q" name="q" value="${esc(v.q||'')}" placeholder="e.g. 1080p web" autocomplete="off"></div>
-   <div class="field"><label for="vf-name">Name of the view</label><input id="vf-name" name="name" value="${esc(v.name)}" placeholder="e.g. TV · 1080p web" required autocomplete="off"></div>
-   <p class="note">The view opens as a tab on the home page and as the same filters in the section's list.</p>
-   <div class="dacts"><button type="button" class="btn sec" data-close>Cancel</button><button type="submit" class="btn">${edit?'Save changes':'Add the view'}</button></div></form>`;}
-
-/* ---------- idea 4: Blocks ---------- */
-const M4_DEFAULT={edit:false,blocks:[{t:'newtoday',w:4},{t:'following',w:8},{t:'newest:TV',w:6},{t:'newest:Movies',w:6},{t:'basket',w:4},{t:'downloads',w:4},{t:'groups',w:4},{t:'notes',w:12}]};
-function m4(){if(!state.m4){try{state.m4={...M4_DEFAULT,...JSON.parse(store.get('m4','{}'))};}catch(e){state.m4={...M4_DEFAULT};}state.m4.edit=false;}return state.m4;}
-const WIDTHS=[[4,'Narrow'],[6,'Half'],[8,'Wide'],[12,'Full']];
-const BLOCK_TYPES=()=>[['newtoday','New today','Counts per section for the last 24 hours and 7 days, with 14 days of arrivals'],['following','Following','Your followed shows and films with something new'],['newepisodes','New episodes','Shows with new episodes in the last 24 hours'],['newfilms','Films this week','Films posted in the last 7 days'],['basket','Basket','What you have set aside to download'],['downloads','Recent downloads','Your last downloads'],['groups','Busiest groups','Groups with the most releases in the last 24 hours'],['notes','Site notes','What the admin wrote for the front page'],...D.roots.map(r=>['newest:'+r,'Newest in '+r,sectionCount(r)])];
-const blockTitle=t=>(BLOCK_TYPES().find(b=>b[0]===t)||[t,t])[1];
-function bars(days){const max=Math.max(1,...days);return `<span class="bars" title="Arrivals per day, 14 days ago to today">${days.map((n,i)=>`<i class="${i===13?'today':''}" style="height:${Math.max(3,Math.round(n/max*26))}px" title="${num(n)} · ${i===13?'last 24 hours':(13-i)+' days ago'}"></i>`).join('')}</span>`;}
-function blockBody(b){const t=b.t,wide=b.w>=8;
-  if(t==='newtoday'){const total=D.roots.reduce((a,r)=>a+(D.counts[r]||[0,0,0])[1],0);
-    return [`Last 24 hours · ${num(total)} releases`,`<table class="ntab"><thead><tr><th>Section</th><th class="num">24 h</th><th class="num">7 days</th><th class="num">14 days</th></tr></thead><tbody>${D.roots.map(r=>{const c=D.counts[r]||[0,0,0];return `<tr><td class="sec"><a href="#" data-applink="${SECTION_PATH[r]}">${r}</a></td><td class="num ${c[1]?'':'zero'}">${num(c[1])}</td><td class="num ${c[2]?'':'zero'}">${num(c[2])}</td><td class="bars">${bars(D.days[r]||[])}</td></tr>`;}).join('')}</tbody></table><p class="foot">Bars are 24-hour windows, 14 days ago to the last 24 hours, each section on its own scale; the Movies spike is a backfill in the lab copy.</p>`,''];}
-  if(t==='following'){const fl=followed(),withNew=fl.filter(f=>f.newN);if(!fl.length)return ['',emptyFollow(),seeAll('Manage Following','/watchlist')];
-    const fresh=withNew.map(f=>f.newest).sort((a,b)=>b.added-a.added).slice(0,wide?4:3);
-    return [withNew.length?`${withNew.length} of ${fl.length} with something new`:`${fl.length} followed · nothing new`,`<div class="tiles">${fl.slice(0,wide?8:4).map(f=>tile(f,{badge:f.newN?f.newN+' new':'',cls:f.newN?'':'dimmed'})).join('')}</div>${fresh.length?`<div class="fresh">${fresh.map(r=>crow(r)).join('')}</div>`:''}`,seeAll('Manage Following','/watchlist')];}
-  if(t==='newepisodes'){const items=shelfItems('TV').slice(0,wide?8:4);return [`${D.newEpisodes24.length} shows`,`<div class="tiles">${items.map(it=>tile({kind:'show',id:it.id,t:it.t,art:it.art,path:'/tv/show/'+it.id},{what:it.what})).join('')}</div>`,seeAll('All TV','/tv')];}
-  if(t==='newfilms'){const items=shelfItems('Movies').slice(0,wide?8:4);return [`${D.newFilms7.length} films`,`<div class="tiles">${items.map(it=>tile({kind:'film',id:it.id,t:it.t,art:it.art,path:'/movies/film/'+it.id},{what:it.what})).join('')}</div>`,seeAll('All Movies','/movies')];}
-  if(t==='basket'){const rows=[...state.cart].map(id=>BYID[id]).filter(Boolean);const size=rows.reduce((a,r)=>a+r.size,0);
-    return [rows.length?`${rows.length} item${rows.length===1?'':'s'} · ${gb(size)}`:'empty',rows.length?`${rows.map(r=>`<div class="crow"><div class="txt"><a class="nm" href="#" data-applink="/details/${r.guid}" title="${esc(r.name)}">${esc(r.name)}</a><span class="meta">${esc(r.root+' > '+r.sub)} · ${gb(r.size)}</span></div><button class="ia" data-rmcart="${r.id}" title="Remove from cart" aria-label="Remove from cart">${ic('x')}</button></div>`).join('')}<div class="btns"><button class="btn" data-dlall>${ic('down')}Download all</button><a class="btn sec" href="#" data-applink="/basket">Open basket</a></div>`:`<p class="empty inline">Your basket is empty. The cart button on any row puts a release here.</p>`,''];}
-  if(t==='downloads'){const rows=INV.downloads.map(([id,ts])=>({r:BYID[id],ts})).filter(x=>x.r).slice(0,wide?8:5);return [`last 3 days`,rows.map(({r,ts})=>crow(r,{meta:'Downloaded '+ago(ts)+' · '+gb(r.size),cart:false})).join(''),seeAll('Download history','/account/downloads')];}
-  if(t==='groups'){const g=D.groups24,max=g[0]?g[0][1]:1;return ['last 24 hours',`<div class="gl">${g.slice(0,wide?10:6).map(([n,c])=>`<a class="g" href="#" data-applink="/browse/all?group=${encodeURIComponent(n)}" title="All releases in ${esc(n)}">${esc(n.replace('alt.binaries.','a.b.'))}</a><span class="n">${num(c)}</span><span class="bar"><i style="width:${Math.round(c/max*100)}%"></i></span>`).join('')}</div>`,seeAll('Browse by group','/browsegroup')];}
-  if(t==='notes')return ['',CONTENT.length?CONTENT.map(c=>`<div class="prose"><p class="lead">${esc(c.title)}</p>${c.body}</div>`).join(''):'<p class="empty inline">The admin has not written front-page notes.</p>',''];
-  if(t.startsWith('newest:')){const root=t.slice(7),rows=(REL[root]||[]).slice(0,5);return [shortCount(root),rows.length?(wide?rowsTable(rows,{root}):rows.map(r=>crow(r,{root})).join('')):`<p class="empty inline">No ${root} releases yet.</p>`,seeAll('All '+root,SECTION_PATH[root])];}
-  return ['','',''];}
-function viewM4(){const s=m4();
-  let h=pageHead(`${s.edit?`<span class="msel addblk${state.dd==='addblk'?' open':''}"><button class="btn sec tool" data-ddtoggle="addblk" aria-haspopup="true" aria-expanded="${state.dd==='addblk'}">${ic('plus')}Add block</button>${state.dd==='addblk'?`<div class="mmenu" role="menu" aria-label="Add a block">${BLOCK_TYPES().filter(([t])=>!s.blocks.some(b=>b.t===t)).map(([t,l,d])=>`<button class="mitem" role="menuitem" data-addblk="${t}" title="${esc(d)}">${l}</button>`).join('')||'<div class="mhead">Every block is on the board.</div>'}</div>`:''}</span><button class="btn sec tool" data-resetblk>Reset layout</button>`:''}<button class="btn sec tool" data-editblk aria-pressed="${s.edit}">${ic('sliders')}${s.edit?'Done':'Edit layout'}</button>`);
-  h+=`<div class="board${s.edit?' edit':''}"${s.edit?' data-dragzone="m4"':''}>`;
-  s.blocks.forEach((b,i)=>{const [cnt,body,see]=blockBody(b);
-    h+=`<section class="blk w${b.w}" data-blk="${b.t}" data-key="${i}" aria-label="${esc(blockTitle(b.t))}"><header class="blkh"><h2>${esc(blockTitle(b.t))}</h2>${cnt?`<span class="cnt">${cnt}</span>`:''}<span class="grow"></span>${see||''}<span class="handles">${grip(blockTitle(b.t))}<span class="msel wsel${state.dd==='w'+i?' open':''}"><button class="btn sec" data-ddtoggle="w${i}" aria-haspopup="true" aria-expanded="${state.dd==='w'+i}" aria-label="Width of ${esc(blockTitle(b.t))}: ${WIDTHS.find(x=>x[0]===b.w)[1]}">${WIDTHS.find(x=>x[0]===b.w)[1]}${ic('chev')}</button>${state.dd==='w'+i?`<div class="mmenu" role="menu" aria-label="Width">${WIDTHS.map(([w,l])=>`<button class="mitem" role="menuitemradio" data-blkw="${i}:${w}" aria-checked="${b.w===w}"><span class="dot"></span>${l}</button>`).join('')}</div>`:''}</span><button class="ia" data-blkrm="${i}" aria-label="Remove ${esc(blockTitle(b.t))}">${ic('x')}</button></span></header><div class="blkb">${body}</div></section>`;});
-  if(!s.blocks.length)h+=`<div class="empty inline" style="grid-column:span 12"><b>An empty board.</b>Add block puts things back.</div>`;
-  h+='</div><div class="list-end" aria-hidden="true"></div>';
-  return h;}
 
 /* ---------- dialogs ---------- */
 let lastFocus=null;
@@ -1170,8 +1063,7 @@ function custDialog(which){const [title,sub,body]=which==='m1'?['Customize the h
   openDialog(title,sub,body);$('#modal .dlg').dataset.cust=which;}
 
 /* ---------- the page ---------- */
-function render(){const y=scrollY;let h=protoBar();
-  h+=state.m===1?viewM1():state.m===2?viewM2():state.m===3?viewM3():viewM4();
+function render(){const y=scrollY;let h=viewM2();
   $('#app').innerHTML=h;$('#cartn').textContent=state.cart.size;scrollTo(0,y);}
 
 </script>
@@ -1179,21 +1071,15 @@ function render(){const y=scrollY;let h=protoBar();
 /* ---------- routing: #/1 … #/4 is the mockup; everything else is state the page remembers ---------- */
 function route(){const m=location.hash.match(/^#\/([1-4])$/);state.m=window.ONLY||(m?+m[1]:+store.get('m','1')||1);store.set('m',state.m);state.dd=null;render();}
 addEventListener('hashchange',()=>{closeDialog();route();scrollTo(0,0);});
-const saveM1=()=>store.set('m1',JSON.stringify(m1()));
 const saveM2=()=>store.set('m2',JSON.stringify(m2()));
-const saveM3=()=>store.set('m3',JSON.stringify(m3()));
-const saveM4=()=>store.set('m4',JSON.stringify({blocks:m4().blocks}));
 const saveUser=()=>{store.set('cart',JSON.stringify([...state.cart]));store.set('follow',JSON.stringify([...state.follow]));};
 function rerender(){render();refreshDialog();}
 function applinkText(p){return /^\/details\//.test(p)?'Opens the release page in the app (built in the generic-lists mockup)':/^\/movies\/film/.test(p)?'Opens the film page in the app':/^\/tv\/show/.test(p)?'Opens the show page in the app':/^\/watchlist/.test(p)?'Opens the Following page in the app':/^\/basket/.test(p)?'Opens the basket in the app':/^\/account/.test(p)?'Opens the account page in the app':/group=/.test(p)?'Opens that group’s releases in the app':/poster=/.test(p)?'Opens that poster’s posts in the app':/browsegroup/.test(p)?'Opens Browse by group in the app':'Opens '+p+' in the app (not part of this prototype)';}
-const mv=(arr,key,dir,of=x=>x)=>{const i=arr.findIndex(x=>of(x)===key),j=i+dir;if(i<0||j<0||j>=arr.length)return false;[arr[i],arr[j]]=[arr[j],arr[i]];return true;};
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,a,[data-close],.row[role=menuitemcheckbox]');if(!t)return;
   // a placeholder link must not change the hash (a hash change closes dialogs and re-routes)
   if(t.matches('a[href="#"]'))e.preventDefault();
-  // the mockup selector (prototype chrome)
-  if(t.dataset.m){location.hash='#/'+t.dataset.m;return;}
   if(t.id==='theme'){const d=document.documentElement;d.dataset.theme=d.dataset.theme==='light'?'dark':'light';store.set('theme',d.dataset.theme);return;}
   if(t.id==='cartbtn'){toast(state.cart.size?`${state.cart.size} release${state.cart.size===1?'':'s'} in the cart · opens the basket in the app`:'The cart is empty');return;}
   // links into the rest of the app
@@ -1203,59 +1089,25 @@ document.addEventListener('click',e=>{
   if(t.dataset.nzb){const r=BYID[+t.dataset.nzb];toast('Downloading '+(r?r.name:'the NZB'));return;}
   if(t.dataset.copynzb){const r=BYID[+t.dataset.copynzb];copyText(nzbLink(r)).then(ok=>toast(ok?'NZB link copied':'Could not copy the link'));return;}
   if(t.dataset.cart){const id=+t.dataset.cart;if(state.cart.has(id)){state.cart.delete(id);toast('Removed from the cart');}else{state.cart.add(id);toast('Added to the cart');}saveUser();rerender();return;}
-  if(t.dataset.dlall){toast(`Downloading ${state.cart.size} NZBs`);return;}
-  if(t.dataset.rmcart){state.cart.delete(+t.dataset.rmcart);toast('Removed from the cart');saveUser();rerender();return;}
   if(t.dataset.watch){const k=t.dataset.watch,[kind]=k.split(':');if(state.follow.has(k)){state.follow.delete(k);toast('Unfollowed this '+kind);}else{state.follow.add(k);toast('Following this '+kind);}saveUser();rerender();return;}
   // customize dialogs
   if(t.dataset.cust){custDialog(t.dataset.cust);return;}
-  // idea 1
-  if(t.hasAttribute('data-m1follow')){const s=m1();s.follow=!s.follow;saveM1();rerender();return;}
-  if(t.dataset.m1sec){const s=m1(),r=t.dataset.m1sec;s.sections=s.sections.includes(r)?s.sections.filter(x=>x!==r):[...s.sections,r];saveM1();rerender();return;}
-  if(t.dataset.m1rows){m1().rows=+t.dataset.m1rows;saveM1();rerender();return;}
   // idea 2
   if(t.dataset.m2on){const s=m2(),r=t.dataset.m2on;s.on=s.on.includes(r)?s.on.filter(x=>x!==r):[...s.on,r];saveM2();rerender();return;}
   if(t.dataset.tile){const shelf=t.closest('[data-shelf]');const key=shelf?shelf.dataset.shelf+'|'+t.dataset.tile:null;state.open=state.open===key?null:key;render();
     if(state.open){const p=$('.shelfpanel');p&&p.scrollIntoView({block:'nearest',behavior:'smooth'});}return;}
   if(t.hasAttribute('data-closepanel')){state.open=null;render();return;}
   if(t.dataset.rail){const [root,d]=t.dataset.rail.split(':'),rail=$(`.rail[data-railof="${root}"]`);if(rail)rail.scrollBy({left:(+d)*Math.round(rail.clientWidth*.8),behavior:'smooth'});return;}
-  // idea 3
-  if(t.dataset.view){m3().active=t.dataset.view;saveM3();render();return;}
-  if(t.hasAttribute('data-addview')){openDialog('Add a view','A saved way of looking at one section: it becomes a tab here and the same filters in the section’s list.',addViewForm(null));return;}
-  if(t.dataset.editview){const v=viewById(t.dataset.editview);openDialog('Edit this view','',addViewForm(v));return;}
-  if(t.dataset.vsub){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');return;}
-  if(t.dataset.vdef){m3().def=t.dataset.vdef;saveM3();rerender();return;}
-  if(t.dataset.vrm){const s=m3();if(s.views.length>1){s.views=s.views.filter(v=>v.id!==t.dataset.vrm);if(s.def===t.dataset.vrm)s.def=s.views[0].id;if(s.active===t.dataset.vrm)s.active=s.def;saveM3();rerender();}return;}
-  // idea 4
-  if(t.hasAttribute('data-editblk')){const s=m4();s.edit=!s.edit;state.dd=null;render();return;}
-  if(t.hasAttribute('data-resetblk')){state.m4={...M4_DEFAULT,blocks:M4_DEFAULT.blocks.map(b=>({...b})),edit:true};saveM4();render();toast('Layout reset');return;}
-  if(t.dataset.ddtoggle){state.dd=state.dd===t.dataset.ddtoggle?null:t.dataset.ddtoggle;render();return;}
-  if(t.dataset.addblk){const s=m4();s.blocks.push({t:t.dataset.addblk,w:t.dataset.addblk==='notes'?12:t.dataset.addblk.startsWith('newest:')?6:4});state.dd=null;saveM4();render();const el=$(`.blk[data-blk="${t.dataset.addblk}"]`);el&&el.scrollIntoView({block:'nearest',behavior:'smooth'});return;}
-  if(t.dataset.blkw){const [i,w]=t.dataset.blkw.split(':').map(Number);m4().blocks[i].w=w;state.dd=null;saveM4();render();return;}
-  if(t.dataset.blkrm!=null){m4().blocks.splice(+t.dataset.blkrm,1);saveM4();render();return;}
-  // an open menu closes on any other click
-  if(state.dd&&!t.closest('.msel')){state.dd=null;render();}
 });
-document.addEventListener('click',e=>{if(state.dd&&!e.target.closest('.msel')){state.dd=null;render();}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(e.target.closest&&e.target.closest('[data-grip][aria-pressed=true]'))return; // a grabbed row: Escape puts it back, the grip's own handler does that
   if($('#modal .dlg'))closeDialog();else if(state.dd){state.dd=null;render();}else if(state.open){state.open=null;render();}}});
-// idea 3: rename a view as you type its name; add / edit a view from the form
-document.addEventListener('input',e=>{if(e.target.dataset.vname){const v=viewById(e.target.dataset.vname);if(v){v.name=e.target.value.trim()||v.name;saveM3();const tab=$(`.vtabs [data-view="${v.id}"]`);if(tab)tab.firstChild.textContent=v.name;}}});
-document.addEventListener('change',e=>{if(e.target.id==='vf-root'){const subs=$('#modal [data-subs]');if(subs)subs.innerHTML=subsOf(e.target.value).map(sb=>`<button type="button" class="pill" data-vsub="${esc(sb)}" aria-pressed="false">${esc(sb)}</button>`).join('');}});
-document.addEventListener('submit',e=>{const f=e.target.closest('[data-viewform]');if(!f)return;e.preventDefault();
-  const s=m3(),name=f.name.value.trim(),root=f.root.value,sub=$$('[data-vsub][aria-pressed=true]',f).map(b=>b.dataset.vsub),q=f.q.value.trim();if(!name)return;
-  let v=f.dataset.vid?viewById(f.dataset.vid):null;
-  if(v){Object.assign(v,{name,root,sub,q});toast('View saved');}
-  else{v={id:'v'+Date.now().toString(36),name,root,sub,q};s.views.push(v);toast('View added');}
-  s.active=v.id;saveM3();closeDialog();render();});
 
 /* ---------- drag and drop reordering (his rule 2026-10-10: never arrow buttons) ----------
    A grip on every reorderable row or block. Pointer: lift a ghost, the list reflows live under the pointer, drop commits.
    Keyboard on the grip: Space grabs, arrow keys move, Space drops, Escape puts it back. One commit handler per zone. */
 const ZONES={
-  m1:keys=>{const s=m1();s.sections=keys.filter(k=>s.sections.includes(k));saveM1();rerender();},
   m2:keys=>{m2().order=keys;saveM2();rerender();},
-  m3:keys=>{const s=m3();s.views=keys.map(id=>s.views.find(v=>v.id===id)).filter(Boolean);saveM3();rerender();},
-  m4:keys=>{const s=m4();s.blocks=keys.map(i=>s.blocks[+i]).filter(Boolean);saveM4();render();}};
+};
 const zoneItems=zone=>[...zone.querySelectorAll('[data-key]')].filter(x=>x.closest('[data-dragzone]')===zone);
 const zoneKeys=zone=>zoneItems(zone).map(x=>x.dataset.key);
 function commitZone(zone,start){const keys=zoneKeys(zone);if(keys.join()!==start.join()){ZONES[zone.dataset.dragzone](keys);toast('Order saved');}}

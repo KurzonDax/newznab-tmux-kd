@@ -1,6 +1,6 @@
 // Drives headless Chrome over CDP: clicks every control on audio.html and reports pass/fail.
 // One check per rule: the TV / Movies / Adult / Console rules Audio inherits, and the Audio calls of 2026-10-04 (AUDIO-DESIGN-RECORD.md).
-// node aucheck.mjs     (V=1 prints progress on stderr)
+// node check.mjs     (V=1 prints progress on stderr)
 import {spawn} from 'node:child_process';
 import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';

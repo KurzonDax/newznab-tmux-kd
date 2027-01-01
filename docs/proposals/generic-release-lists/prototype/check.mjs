@@ -1,6 +1,6 @@
 // Drives headless Chrome over CDP: clicks every control on releases.html (All releases, a group's list, a poster's list, Other)
 // and reports pass/fail. One check per rule: the TV / Movies / Adult / Books SPEC rules these lists inherit, plus the
-// generic-list decisions of 2026-10-09 (RELEASES-DESIGN-RECORD.md).   node rlcheck.mjs      (V=1 prints progress on stderr)
+// generic-list decisions of 2026-10-09 (RELEASES-DESIGN-RECORD.md).   node check.mjs      (V=1 prints progress on stderr)
 import {spawn} from 'node:child_process';
 import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -24,7 +24,6 @@ const close = () => js(`document.querySelector('.pager .sum').click()`);
 const count = () => js(`+document.querySelector('.pager.slim .sum').textContent.replace(/^.* of ([\\d,]+) .*$/,'$1').replace(/,/g,'')`);
 const ROWIDS = `[...document.querySelectorAll('.feed tbody tr [data-nzb]')].map(b=>+b.dataset.nzb)`;
 const every = pred => js(`(()=>{const ids=${ROWIDS};return ids.length>0&&ids.every(id=>{const r=BYID[id],x=X(r);return ${pred};});})()`);
-const rect = sel => js(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height];})()`);
 const heading = () => js(`document.querySelector('.filters h1')?.textContent`);
 const typeQ = async v => { await js(`document.getElementById('q').focus()`); await send('Input.insertText', {text: v}); await sleep(400); };
 

@@ -642,9 +642,6 @@ const NOCACHE='?t='+Date.now();
 const store={get(k,d){try{return localStorage.getItem('nntmux.movies.'+k)||d;}catch(e){return d;}},set(k,v){try{localStorage.setItem('nntmux.movies.'+k,v);}catch(e){}}};
 let MORE=null,BYFILM={},DB,REL,BYID={},NOW,NOWALL,RX={x:{},summ:{}},MEDIA=null,FILES=null,NFO=null,PV=new Set(),PEOPLE={},CATS=[],GENRES=[],CERTS_ON=[],FSTAT={},WGENRES=[],WCERTS_ON=[],ALANG={},FLANG={},AUDS=[],LANGS_ON=[],WLANGS=[];
 
-function parse(name){let codec='';
-  if(/x265|h\.?265|hevc/i.test(name))codec='H.265';else if(/x264|h\.?264|avc/i.test(name))codec='H.264';else if(/\bav1\b/i.test(name))codec='AV1';else if(/xvid/i.test(name))codec='XviD';
-  return {codec};}
 // films and release counts: the list's and the wall's, else the film page's extra films (mv/more.json, gen-film-page-data.py)
 const FILM=id=>(DB.films[id])||(MORE&&MORE.films[id])||null, STAT=id=>FSTAT[id]||(MORE&&MORE.stats[id])||[0,0,0];
 const F=r=>r.f?FILM(r.f):null;
@@ -737,12 +734,12 @@ function chips(r){const x=X(r),pc=Math.floor(r.comp),mi=miSummary(r);
    +(x.pv?`<button class="rc k-pv" data-img="${r.id}" data-kind="preview" title="View preview image">Preview</button>`:'')
    +(x.jpg?`<button class="rc k-sm" data-img="${r.id}" data-kind="sample" title="View sample image">Sample</button>`:'');}
 
-// group and poster chips on a release row; og = 'a' (outline, as on the details page) or 'b' (a hue per kind)
-function rowOrigin(r){const x=X(r),cls=()=>'rc origin';
+// group and poster chips on a release row (outline, as on the details page)
+function rowOrigin(r){const x=X(r);
   // the same links the current site's row chips use (origin.blade.php): the all-categories list for that group / poster, same tab
-  const link=(k,href,t,icon,label,cut)=>`<a class="${cls(k)}" href="${href}" data-applink="${href}" title="${esc(t)}">${ic(icon)}${cut?`<span class="ot">${esc(label)}</span>`:esc(label)}</a>`;
-  return `<span class="orig">`+(x.group?link('k-grp','/browse/all?group='+encodeURIComponent(x.group),'All releases in '+x.group,'users',x.group.replace('alt.binaries.','a.b.')):'')
-   +(x.poster?link('k-pst','/browse/all?poster='+encodeURIComponent(x.poster),'All posts by '+x.poster,'user',x.poster,true):'')+`</span>`;}
+  const link=(href,t,icon,label,cut)=>`<a class="rc origin" href="${href}" data-applink="${href}" title="${esc(t)}">${ic(icon)}${cut?`<span class="ot">${esc(label)}</span>`:esc(label)}</a>`;
+  return `<span class="orig">`+(x.group?link('/browse/all?group='+encodeURIComponent(x.group),'All releases in '+x.group,'users',x.group.replace('alt.binaries.','a.b.')):'')
+   +(x.poster?link('/browse/all?poster='+encodeURIComponent(x.poster),'All posts by '+x.poster,'user',x.poster,true):'')+`</span>`;}
 // noFollow: the film page's table carries no Follow button; the film is followed from its header (his call 2026-09-27)
 function rowActions(r,stack,noFollow){const inC=state.cart.has(r.id),w=state.watch.has(r.f);
   return `<div class="iconacts${stack?' stack':''}"><button class="ia dl" data-nzb="${r.id}" title="Download NZB" aria-label="Download NZB">${ic('down')}</button><button class="ia" data-copynzb="${r.id}" title="Copy NZB link for SABnzbd or NZBGet" aria-label="Copy NZB link for SABnzbd or NZBGet">${ic('link')}</button><button class="ia" data-cart="${r.id}" aria-pressed="${inC}" title="${inC?'In cart · click to remove':'Add to cart'}" aria-label="${inC?'Remove from cart':'Add to cart'}">${ic('cart')}</button>
@@ -828,7 +825,7 @@ function filmsView(){
 const isFilm=()=>/^#\/film\//.test(location.hash);
 const pAnySet=()=>state.pres.size||state.psrc.size;
 const needMore=()=>MORE?Promise.resolve():(needMore.p||(needMore.p=fetch('mv/more.json'+NOCACHE).then(r=>r.json()).then(m=>{
-  const rel=m.rel.map(a=>({id:a[0],f:a[1]&&(DB.films[a[1]]||m.films[a[1]])?a[1]:'',name:a[2],size:a[3],t:a[4],comp:a[5],grabs:a[6],res:a[7],src:a[8],remux:!!a[9],...parse(a[2])}));
+  const rel=m.rel.map(a=>({id:a[0],f:a[1]&&(DB.films[a[1]]||m.films[a[1]])?a[1]:'',name:a[2],size:a[3],t:a[4],comp:a[5],grabs:a[6],res:a[7],src:a[8],remux:!!a[9]}));
   rel.forEach(r=>{BYID[r.id]=r;});Object.assign(RX.x,m.x);Object.assign(RX.summ,m.summ);Object.assign(ALANG,m.audio);Object.assign(FLANG,m.lang);
   BYFILM={};[...REL,...rel].forEach(r=>{if(r.f)(BYFILM[r.f]||(BYFILM[r.f]=[])).push(r);});MORE=m;})));
 // the film page's release table: the TV show page's (select box per row, no check-all; sortable Resolution / Size / Posted; no Grabs column;
@@ -875,7 +872,7 @@ function film(id,page){
    his call 2026-09-27; rows for similar hits the prototype did not hold). ---------- */
 let DET=null;
 const needDetails=()=>DET?Promise.resolve():(needDetails.p||(needDetails.p=needMore().then(()=>fetch('mv/details.json'+NOCACHE)).then(r=>r.json()).then(d=>{
-  d.rel.forEach(a=>{const fm=a[1]&&!FILM(a[1])&&d.mini[a[1]]?a[1]:'';BYID[a[0]]={id:a[0],f:a[1]&&FILM(a[1])?a[1]:'',fm,name:a[2],size:a[3],t:a[4],comp:a[5],grabs:a[6],res:a[7],src:a[8],remux:!!a[9],...parse(a[2])};});
+  d.rel.forEach(a=>{const fm=a[1]&&!FILM(a[1])&&d.mini[a[1]]?a[1]:'';BYID[a[0]]={id:a[0],f:a[1]&&FILM(a[1])?a[1]:'',fm,name:a[2],size:a[3],t:a[4],comp:a[5],grabs:a[6],res:a[7],src:a[8],remux:!!a[9]};});
   Object.assign(RX.x,d.x);Object.assign(RX.summ,d.summ);DET=d;}).catch(e=>{needDetails.p=null;throw e;})));
 const needSimX=()=>needSimX.p||(needSimX.p=fetch('mv/sim-extra.json'+NOCACHE).then(r=>r.json()));
 const fullDate=t=>new Date(t*1000).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});
@@ -937,8 +934,6 @@ function release(id,pg){const h0=location.hash;
 function later(title,line){$('#app').innerHTML=`<div class="later"><h1>${esc(title)}</h1><p>${line}</p><p style="margin-top:18px"><a href="#/">Back to Movie releases</a></p></div>`;}
 </script>
 <script>
-const dur=ms=>{if(!ms)return null;const t=Math.round(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return [h?h+' h':'',m?m+' min':'',(!h&&x)?x+' s':''].filter(Boolean).join(' ');};
-const rate=b=>!b||b<1000?null:b>=1e6?(b/1e6).toLocaleString(undefined,{maximumFractionDigits:2})+' Mb/s':Math.round(b/1000).toLocaleString()+' kb/s';
 const LANGS={en:'English',eng:'English',ko:'Korean',kor:'Korean',ja:'Japanese',jpn:'Japanese',pt:'Portuguese',por:'Portuguese',es:'Spanish',spa:'Spanish',fr:'French',fre:'French',fra:'French',de:'German',ger:'German',deu:'German',it:'Italian',ita:'Italian',nl:'Dutch',sv:'Swedish',da:'Danish',no:'Norwegian',fi:'Finnish',pl:'Polish',ru:'Russian',tr:'Turkish',ar:'Arabic',he:'Hebrew',hi:'Hindi',th:'Thai',vi:'Vietnamese',id:'Indonesian',ms:'Malay',zh:'Chinese',chi:'Chinese',zho:'Chinese',cs:'Czech',hu:'Hungarian',ro:'Romanian',el:'Greek',uk:'Ukrainian'};
 const lang=l=>{if(!l)return null;const [b,reg]=l.split(/[-_]/);const n=LANGS[b.toLowerCase()];return n?(reg?n+' ('+reg.toUpperCase()+')':n):l;};
 const VC={'AVC':'H.264','HEVC':'H.265','AV1':'AV1','MPEG Video':'MPEG-2','MPEG-4 Visual':'MPEG-4 (Xvid/DivX)','VP9':'VP9','xvid':'MPEG-4 (Xvid/DivX)'};
@@ -1046,13 +1041,12 @@ document.addEventListener('click',e=>{
   const cl=e.target.closest('[data-close]');if(cl&&(e.target===cl||cl.tagName==='BUTTON')){closeDialog();return;}
   const cp=e.target.closest('[data-copynzb]');
   if(cp){const r=BYID[cp.dataset.copynzb];copyText(nzbLink(r)).then(ok=>{toast(ok?'NZB link copied. It contains your API key, so only paste it into your own downloader.':'Could not copy. The link is: '+nzbLink(r));if(ok){const svg=cp.querySelector('use');if(svg){svg.setAttribute('href','#i-check');setTimeout(()=>svg.setAttribute('href','#i-link'),1600);}}});return;}
-  const u=e.target.closest('[data-nfo],[data-img],[data-mi],[data-files],[data-watch],[data-bulk],[data-stub]');
+  const u=e.target.closest('[data-nfo],[data-img],[data-mi],[data-files],[data-watch],[data-bulk]');
   if(u){const d=u.dataset;
     if(d.nfo){const r=BYID[d.nfo];needNfo().then(()=>openDialog('NFO',r,nfoHtml(r)));}
     else if(d.img){const r=BYID[d.img];openDialog(d.kind==='sample'?'Sample image':'Preview image',r,imgHtml(r,d.kind));setupImg();}
     else if(d.mi){const r=BYID[d.mi];needMedia().then(()=>openDialog('Media information',r,mediaHtml(r)));}
     else if(d.files){const r=BYID[d.files];needFiles().then(()=>openDialog('Files',r,filesHtml(r)));}
-    else if(d.stub)toast(d.stub);
     else if(d.watch){const v=d.watch,t=FILM(v).t;state.watch.has(v)?state.watch.delete(v):state.watch.add(v);toast(state.watch.has(v)?'Following '+t:'Unfollowed '+t);rerender();}
     else if(d.bulk){const ids=[...state.sel];if(d.bulk==='cart'){ids.forEach(i=>state.cart.add(i));$('#cartn').textContent=state.cart.size;toast(ids.length+' added to the cart');}else if(d.bulk==='nzb')toast('Would download '+ids.length+' NZBs as one zip');state.sel.clear();rerender();}
     return;}
@@ -1094,7 +1088,7 @@ document.addEventListener('focusout',e=>{const m=e.target.closest?.('.msel');if(
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML){closeDialog();return;}if(e.key==='Escape'&&state.dd){const k=state.dd;state.dd=null;clearYerr();rerender();$(`[data-ddtoggle="${k}"]`)?.focus();return;}});
 
 Promise.all(['mv/data.json','mv/relx.json','mv/previews.json','mv/filmstats.json','mv/langs.json'].map(u=>fetch(u+NOCACHE).then(r=>r.json()))).then(([d,rx,pv,fs,lg])=>{DB=d;RX=rx;PV=new Set(pv);FSTAT=fs;ALANG=lg.audio;FLANG=lg.film;
-  REL=d.rel.map(a=>({id:a[0],f:a[1]&&d.films[a[1]]?a[1]:'',name:a[2],size:a[3],t:a[4],comp:a[5],grabs:a[6],res:a[7],src:a[8],remux:!!a[9],...parse(a[2])}));
+  REL=d.rel.map(a=>({id:a[0],f:a[1]&&d.films[a[1]]?a[1]:'',name:a[2],size:a[3],t:a[4],comp:a[5],grabs:a[6],res:a[7],src:a[8],remux:!!a[9]}));
   REL.forEach(r=>{BYID[r.id]=r;});
   Object.entries(d.films).forEach(([id,f])=>[...f.dir,...f.cast].forEach(n=>{const l=PEOPLE[n]||(PEOPLE[n]=[]);if(!l.includes(id))l.push(id);}));
   {const have=new Set(REL.map(catOf));CATS=['HD','UHD','SD','BluRay','DVD','3D','X265','Foreign','Other'].filter(c=>have.has(c));}

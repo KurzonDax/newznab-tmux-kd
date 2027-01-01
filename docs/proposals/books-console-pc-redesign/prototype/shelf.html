@@ -909,9 +909,8 @@ function release(id){const h0=location.hash;
   <div class="dhead${coverOf(r)?'':' noshow'}">${coverOf(r)?`<div class="art"><img src="${coverOf(r)}" alt=""></div>`:''}<div>
    <h1 class="relonly">${esc(r.name)}</h1>
    <div class="rchips" style="margin-top:12px">${chips(r)}</div><div class="rchips">${rowOrigin(r)}</div>
-   <div class="dacts"><button class="btn" data-nzb="${r.id}">${ic('down')}Download NZB</button><button class="btn sec nt" data-copynzb="${r.id}">${ic('link')}Copy NZB link</button>
-    <button class="btn sec nt ct" data-cart="${r.id}" aria-pressed="${inC}" title="${inC?'In cart · click to remove':'Add to cart'}">${ic('cart')}<span class="wl"><span${inC?' hidden':''}>Add to cart</span><span${inC?'':' hidden'}>In cart</span></span></button></div></div></div>
-  <div class="dcols noshow"><div><div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${state.tab===k}">${l}</button>`).join('')}</div><div class="panel" role="tabpanel" aria-label="${esc(tabs.find(t=>t[0]===state.tab)[1])}"><h2 class="vh">${esc(tabs.find(t=>t[0]===state.tab)[1])}</h2>${panel}</div></div></div>`;
+   <div class="dacts">${relBtns}</div></div></div>
+  <div class="dcols noshow"><div>${tabsHtml}</div></div>`;
   // a release of a game: every release of that game, the Movies details page's "All N releases of this film" (his ask
   // 2026-10-01); 50 a page with the Movies pager in the app; this release marked
   if(g){const all=releasesOfGame(r);h+=`<section class="sibs" id="sibs" aria-labelledby="sibh"><h2 id="sibh">${all.length>1?'All '+all.length.toLocaleString()+' releases of this game':'The only release of this game'}</h2>${detTable(detSort(all,state.dsort),'dsort',r.id)}</section>`;}
@@ -927,9 +926,6 @@ function release(id){const h0=location.hash;
 }
 </script>
 <script>
-const RES=['4K','1080p','720p','SD'];
-const dur=ms=>{if(!ms)return null;const t=Math.round(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return [h?h+' h':'',m?m+' min':'',(!h&&x)?x+' s':''].filter(Boolean).join(' ');};
-const rate=b=>!b||b<1000?null:b>=1e6?(b/1e6).toLocaleString(undefined,{maximumFractionDigits:2})+' Mb/s':Math.round(b/1000).toLocaleString()+' kb/s';
 const LANGS={en:'English',eng:'English',ko:'Korean',kor:'Korean',ja:'Japanese',jpn:'Japanese',pt:'Portuguese',por:'Portuguese',es:'Spanish',spa:'Spanish',fr:'French',fre:'French',fra:'French',de:'German',ger:'German',deu:'German',it:'Italian',ita:'Italian',nl:'Dutch',sv:'Swedish',da:'Danish',no:'Norwegian',fi:'Finnish',pl:'Polish',ru:'Russian',tr:'Turkish',ar:'Arabic',he:'Hebrew',hi:'Hindi',th:'Thai',vi:'Vietnamese',id:'Indonesian',ms:'Malay',zh:'Chinese',chi:'Chinese',zho:'Chinese',cs:'Czech',hu:'Hungarian',ro:'Romanian',el:'Greek',uk:'Ukrainian'};
 const lang=l=>{if(!l)return null;const [b,reg]=l.split(/[-_]/);const n=LANGS[b.toLowerCase()];return n?(reg?n+' ('+reg.toUpperCase()+')':n):l;};
 const VC={'AVC':'H.264','HEVC':'H.265','AV1':'AV1','MPEG Video':'MPEG-2','MPEG-4 Visual':'MPEG-4 (Xvid/DivX)','VP9':'VP9','xvid':'MPEG-4 (Xvid/DivX)'};
@@ -949,7 +945,7 @@ const few=(a,n=3)=>a.length<=n?a.join(', '):a.slice(0,n).join(', ')+' and '+(a.l
 const RESC={'4K':'r-4k','1080p':'r-1080','720p':'r-720','SD':'r-sd'};
 const hdrChips=h=>{if(!h)return '';const o=[];if(/Dolby Vision/.test(h)){const p=h.match(/Profile ([\d.]+)/);o.push(`<span class="hue k-dv">Dolby Vision${p?' · profile '+p[1]:''}</span>`);}if(/HDR10\+/.test(h))o.push('<span class="hue k-hdrp">HDR10+</span>');else if(/HDR10/.test(h))o.push('<span class="hue k-hdr">HDR10</span>');return o.join('');};
 const chanChip=t=>{const c=chan(t);return c?`<span class="hue ${{'7.1':'k-71','5.1':'k-51','Stereo':'k-20'}[c]||'grey'}">${c}</span>`:'';};
-function mi2(m,relRes){const col=true,resName=(w,h)=>RES.includes(relRes)?relRes:resByPx(w,h);
+function mi2(m){const col=true,resName=resByPx;
   const v=m.v[0]||{},aL=uniq(m.a.map(t=>lang(t.lang))),sL=uniq(m.s.map(t=>lang(t.lang)));
   const bestA=[...m.a].sort((x,y)=>(+(y.ch||y.chs||0))-(+(x.ch||x.chs||0)))[0];
   const glance=[
@@ -975,14 +971,11 @@ function mi2(m,relRes){const col=true,resName=(w,h)=>RES.includes(relRes)?relRes
       return `<tr><td class="n">${i+1}</td><td class="lead">${esc(lang(t.lang)||'Not stated')}${rest?`<span class="sub">${esc(rest)}</span>`:''}</td><td><span class="chips">${t.d?`<span class="${col?'hue k-def':'flag'}">Default</span>`:''}${forced?`<span class="${col?'hue k-forced':'flag f'}">Forced</span>`:''}${sdh?`<span class="${col?'hue k-sdh':'flag h'}">For hard of hearing</span>`:''}${!t.d&&!forced&&!sdh?(col?'<span class="hue grey">Full</span>':'Full'):''}</span></td><td>${col?`<span class="chips">${esc(sc[0])}${/image/.test(sc[1])?'<span class="hue k-img">Image</span>':''}</span>`:`${esc(sc[0])}${sc[1]?` <span style="color:var(--dim)">(${esc(sc[1])})</span>`:''}`}</td></tr>`;}).join('')}</tbody></table>`;}
   return h+'</div>';
 }
-function mediaHtml(r){const m=MEDIA&&MEDIA[r.id];if(!m)return `<p class="note" style="padding:18px 0">No media information was captured for this release.</p>`;return mi2(m,r.res);}
+function mediaHtml(r){const m=MEDIA&&MEDIA[r.id];if(!m)return `<p class="note" style="padding:18px 0">No media information was captured for this release.</p>`;return mi2(m);}
 function filesHtml(r){const f=FILES&&FILES[r.id];if(!f||!f.length)return `<p class="note" style="padding:18px 0">${X(r).files?`This release has ${X(r).files} file${X(r).files===1?'':'s'}. The file names for it were not copied into this prototype.`:'No file list was stored for this release.'}</p>`;
   return `<table class="filelist"><thead><tr><th>File</th><th class="num">Size</th></tr></thead><tbody>${f.map(([n,z])=>`<tr><td>${esc(n)}</td><td class="num">${z?gb(z):'—'}</td></tr>`).join('')}</tbody></table>`;}
 let lastFocus=null;
 function openDialog(title,r,body){lastFocus=document.activeElement;$('#modal').innerHTML=`<div class="scrim" data-close><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="dlghead"><div><h2>${esc(title)}</h2><p>${esc(r.name)}</p></div><button class="ia" data-close aria-label="Close">${ic('x')}</button></div><div class="body">${body}</div></div></div>`;$('#modal .ia').focus();}
-// full: open straight at full size when the image is larger than the window (the details page's Sample picture, his call 2026-09-29)
-function setupImg(full){const img=$('#modal .pvimg');if(!img)return;if(full)img.style.visibility='hidden';const go=()=>{const b=$('#modal .pvbar [data-full]'),dim=$('#modal .pvdim');if(dim)dim.textContent=img.naturalWidth+' × '+img.naturalHeight;if(b&&img.naturalWidth>img.clientWidth+1){b.hidden=false;$('#modal .dlg').classList.add('canfull');if(full)toggleFull();}img.style.visibility='';};img.complete?go():img.addEventListener('load',go);}
-function toggleFull(){const d=$('#modal .dlg'),b=$('#modal .pvbar [data-full]');if(!d||!d.classList.contains('canfull'))return;const on=d.classList.toggle('full');b.setAttribute('aria-pressed',on);b.textContent=on?'Fit to window':'Full size';}
 </script>
 
 <script>

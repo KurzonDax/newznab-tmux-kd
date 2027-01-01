@@ -28,6 +28,8 @@ const open = k => js(`(()=>{if(state.dd!=='${k}')document.querySelector('[data-d
 const pick = async (k, v) => { await open(k); await js(v === 'Any' ? `document.querySelector('[data-ddany=${k}]').click()` : `document.querySelector('[data-ddpick=${k}][data-v="${v}"]').click()`); };
 const close = () => js(`document.querySelector('.pager .sum').click()`);
 
+const L = `(c=>{const d=document.createElement('canvas').getContext('2d');d.fillStyle=c;d.fillRect(0,0,1,1);const p=[...d.getImageData(0,0,1,1).data].slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*p[0]+.7152*p[1]+.0722*p[2]})`;
+const cr = `((a,b)=>{const x=${L}(a),y=${L}(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);})`;
 if (!process.env.FILMONLY && !process.env.DETONLY) {
 // ---- the screen ----
 ok('front page is Movie releases', await js(`document.querySelector('.filters h1').textContent`) === 'Movie releases');
@@ -36,7 +38,7 @@ ok('search field "Search films or actors" right of the switch', await js(`docume
 ok('no variation selector on the list', await js(`!document.querySelector('[data-ml],[data-fl],.varsel')`));
 ok('pager line: Showing 1–50 of N releases · Page 1 of N', /^Showing 1–50 of [\d,]+ releases/.test(await js(`document.querySelector('.pager.slim .sum').textContent`)) && /^Page 1 of \d+$/.test(await js(`document.querySelector('.pager.slim .pg').textContent`)));
 ok('bottom pager with Go to page', await js(`!!document.querySelector('.pager.bottom form[data-goto]')`));
-ok('50 rows on a page (a collapsed batch counts)', await js(`(()=>{const n=${ROWS}.length,hidden=[...document.querySelectorAll('[data-expand]')].length;return n<=50&&n>=40;})()`), await js(`${ROWS}.length`));
+ok('50 rows on a page (a collapsed batch counts)', await js(`(()=>{const n=${ROWS}.length;return n<=50&&n>=40;})()`), await js(`${ROWS}.length`));
 ok('newest posted first', await js(`(()=>{const t=${rowIds}.map(i=>BYID[i].t);return t.every((x,i)=>!i||t[i-1]>=x);})()`));
 ok('only the release name is bold in a row', await js(`${ROWS}.every(r=>[...r.querySelectorAll('*')].filter(e=>e.childNodes[0]?.nodeType===3&&e.textContent.trim()&&+getComputedStyle(e).fontWeight>=600&&!e.closest('.rname,.res,.btn,button,.rc')).length===0)`));
 ok('release name links to that release\'s details page', await js(`${ROWS}.every(r=>r.querySelector('.rname').getAttribute('href')==='#/release/'+r.querySelector('[data-nzb]').dataset.nzb)`));
@@ -61,12 +63,11 @@ await size(1600, 1000);
 ok('group and poster never split and never pass the release column (the poster name shortens first)', await js(`[...document.querySelectorAll('.feed .rchips .orig')].every(o=>{const c=[...o.children],td=o.closest('td'),right=td.getBoundingClientRect().right-parseFloat(getComputedStyle(td).paddingRight)+0.5;return new Set(c.map(e=>Math.round(e.getBoundingClientRect().top))).size===1&&c.every(e=>e.getBoundingClientRect().right<=right);})`));
 ok('row actions are 2 × 2: download and copy link on top, cart and watch below (cart alone under download when there is no watch)', await js(`[...document.querySelectorAll('.feed tbody tr:not(.dayrow):not(.moreof) .iconacts')].every(a=>{const b=[...a.querySelectorAll('.ia:not(.slot)')],R=e=>e.getBoundingClientRect(),[dl,cp,ct,w]=b;if(!a.classList.contains('stack')||!dl.dataset.nzb||!cp.dataset.copynzb||!ct.dataset.cart)return false;const top=Math.round(R(dl).top)===Math.round(R(cp).top)&&R(dl).left<R(cp).left,low=R(ct).top>=R(dl).bottom&&Math.round(R(ct).left)===Math.round(R(dl).left);return top&&low&&(w?Math.round(R(w).top)===Math.round(R(ct).top)&&Math.round(R(w).left)===Math.round(R(cp).left):b.length===3);})`));
 // ---- release-list buttons in colour (2026-09-26): coral on Download only; own hue when on ----
-{ const L = `(c=>{const d=document.createElement('canvas').getContext('2d');d.fillStyle=c;d.fillRect(0,0,1,1);const q=[...d.getImageData(0,0,1,1).data].slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*q[0]+.7152*q[1]+.0722*q[2]})`;
-  const acc = await js(`getComputedStyle(document.querySelector('.feed .ia.dl')).backgroundColor`);
+{
   await js(`(()=>{const a=document.querySelector('.feed tr:not([data-noshow]):not([data-nofilm]) .iconacts.stack');a.querySelector('[data-cart]').click();})()`); await sleep(150);
   for (const v of ['a']) {
     for (const theme of ['dark', 'light']) { await js(`document.documentElement.dataset.theme='${theme}'`); await sleep(80);
-      ok(`buttons (${v}, ${theme}): Download keeps the approved coral fill and ink, with no on/off state`, await js(`(()=>{const d=[...document.querySelectorAll('.feed .ia.dl')],s=getComputedStyle(document.documentElement),probe=document.createElement('span');probe.style.cssText='background:var(--acc);color:var(--accink)';document.body.appendChild(probe);const ps=getComputedStyle(probe),ok=d.every(b=>getComputedStyle(b).backgroundColor===ps.backgroundColor&&getComputedStyle(b).color===ps.color&&!b.hasAttribute('aria-pressed'))&&![...document.querySelectorAll('.feed [data-copynzb]')].some(b=>b.hasAttribute('aria-pressed'));probe.remove();return ok;})()`));
+      ok(`buttons (${v}, ${theme}): Download keeps the approved coral fill and ink, with no on/off state`, await js(`(()=>{const d=[...document.querySelectorAll('.feed .ia.dl')],probe=document.createElement('span');probe.style.cssText='background:var(--acc);color:var(--accink)';document.body.appendChild(probe);const ps=getComputedStyle(probe),ok=d.every(b=>getComputedStyle(b).backgroundColor===ps.backgroundColor&&getComputedStyle(b).color===ps.color&&!b.hasAttribute('aria-pressed'))&&![...document.querySelectorAll('.feed [data-copynzb]')].some(b=>b.hasAttribute('aria-pressed'));probe.remove();return ok;})()`));
       ok(`buttons (${v}, ${theme}): off buttons sit on a ${theme==='light'?'light':'dark'} tinted ground and a pressed cart is clearly darker/lighter than an unpressed one`, await js(`(()=>{const L=c=>{const d=document.createElement('canvas').getContext('2d');d.fillStyle=c;d.fillRect(0,0,1,1);const q=[...d.getImageData(0,0,1,1).data].slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*q[0]+.7152*q[1]+.0722*q[2]};const off=[...document.querySelectorAll('.feed .iconacts.stack .ia:not(.dl):not(.slot):not([aria-pressed=true])')],on=document.querySelector('.feed .iconacts.stack [data-cart][aria-pressed=true]'),offc=document.querySelector('.feed .iconacts.stack [data-cart]:not([aria-pressed=true])');const bg=e=>L(getComputedStyle(e).backgroundColor);const lightTheme='${theme}'==='light';return off.every(b=>lightTheme?bg(b)>0.6:bg(b)<0.1)&&!!on&&!!offc&&Math.abs(bg(on)-bg(offc))>0.12;})()`));
       ok(`buttons (${v}, ${theme}): every icon ≥ 3:1 on its button, off and on`, await js(`(()=>{const L=${L};return [...document.querySelectorAll('.feed .iconacts.stack .ia:not(.slot)')].every(b=>{const s=getComputedStyle(b),a=L(s.color),g=L(s.backgroundColor);return (Math.max(a,g)+.05)/(Math.min(a,g)+.05)>=3;});})()`));
       ok(`buttons (${v}, ${theme}): Download is the only coral button; copy, cart and watch each their own colour; a pressed cart fills in its own colour`, await js(`(()=>{const acc=getComputedStyle(document.querySelector('.feed .ia.dl')).backgroundColor,r=[...document.querySelectorAll('.feed .iconacts.stack')].find(a=>a.querySelector('[data-watch]')),c=e=>getComputedStyle(e).color,bg=e=>getComputedStyle(e).backgroundColor;const cp=r.querySelector('[data-copynzb]'),ct=document.querySelector('.feed .iconacts.stack [data-cart][aria-pressed=true]'),w=r.querySelector('[data-watch]');const others=[...document.querySelectorAll('.feed .iconacts.stack .ia:not(.dl):not(.slot)')];return !!ct&&others.every(b=>bg(b)!==acc)&&new Set([c(cp),c(w),c(r.querySelector('[data-cart]:not([aria-pressed=true])')||cp)]).size>=2&&bg(ct)!==acc;})()`)); } }
@@ -161,7 +162,7 @@ await js(`document.querySelectorAll('.feed [data-select]')[0].click()`); await s
 await js(`document.querySelector('[data-bulk=clear]').click()`); await sleep(80); ok('Clear selection empties it', await js(`state.sel.size===0&&!document.querySelector('.bulk')`));
 
 // ---- batch expander ----
-const hasBatch = await js(`(()=>{const [sk]=state.rsort.split('_');const rs=REL.filter(matchRel).sort((a,b)=>b.t-a.t||a.id-b.id);for(let p=0;p*50<rs.length;p++){const pg=rs.slice(p*50,p*50+50);for(let i=0;i+4<pg.length;i++){if(pg[i].f&&[1,2,3,4].every(k=>pg[i+k].f===pg[i].f&&dayKey(pg[i+k].t)===dayKey(pg[i].t)))return p+1;}}return 0;})()`);
+const hasBatch = await js(`(()=>{const rs=REL.filter(matchRel).sort((a,b)=>b.t-a.t||a.id-b.id);for(let p=0;p*50<rs.length;p++){const pg=rs.slice(p*50,p*50+50);for(let i=0;i+4<pg.length;i++){if(pg[i].f&&[1,2,3,4].every(k=>pg[i+k].f===pg[i].f&&dayKey(pg[i+k].t)===dayKey(pg[i].t)))return p+1;}}return 0;})()`);
 if (hasBatch) { await go(hasBatch === 1 ? '#/' : '#/p/' + hasBatch); const n0 = await js(`${ROWS}.length`); await js(`document.querySelector('[data-expand]').click()`); await sleep(80);
   ok('same-film batch collapses to three plus "Show N more", and expands', !!n0 && await js(`${ROWS}.length`) > n0 && /^Show fewer from/.test(await js(`document.querySelector('[data-expand]').textContent.trim()`)), 'page ' + hasBatch); await go('#/'); }
 
@@ -186,7 +187,7 @@ await js(`document.querySelector('h1').click()`);
 await js(`document.querySelector('.feed .showlink').click()`); await sleep(200); ok('film line opens the film page route', /^#\/film\/\d+$/.test(await js(`location.hash`))); await go('#/');
 await js(`document.querySelector('.feed .rname').click()`); await sleep(200); ok('release name opens the release details route', /^#\/release\/\d+$/.test(await js(`location.hash`))); await go('#/');
 // ---- filter bar (2026-09-26) ----
-{ const Lm = `(c=>{const d=document.createElement('canvas').getContext('2d');d.fillStyle=c;d.fillRect(0,0,1,1);const p=[...d.getImageData(0,0,1,1).data].slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*p[0]+.7152*p[1]+.0722*p[2]})`;
+{
   const bgOf = `e=>{let n=e,bg='rgba(0, 0, 0, 0)';while(n&&(bg=getComputedStyle(n).backgroundColor)==='rgba(0, 0, 0, 0)')n=n.parentElement;return bg;}`;
   const CELLS = `[...document.querySelectorAll('.fbar .fseg .sfm')]`;
   const G = () => js(`JSON.stringify({c:${CELLS}.map(c=>{const r=c.getBoundingClientRect();return [Math.round(r.left),Math.round(r.width),Math.round(r.height)].join();}),clear:Math.round(document.querySelector('[data-clearall]').getBoundingClientRect().left),list:Math.round(document.querySelector('.pager.slim').getBoundingClientRect().top)})`);
@@ -216,7 +217,7 @@ await js(`document.querySelector('.feed .rname').click()`); await sleep(200); ok
     await js(`document.querySelector('[data-cpick="95"]').click()`); await sleep(100); }
   ok('bar: several values read "N chosen" with the full list in the tooltip', await js(`document.querySelector('[data-ddtoggle=res] .v').textContent==='2 chosen'&&document.querySelector('[data-ddtoggle=res]').title==='Resolution: 4K, 1080p'`));
   for (const theme of ['dark', 'light']) { await js(`document.documentElement.dataset.theme='${theme}'`); await sleep(60);
-    ok(`bar (${theme}): names, values and "any" ≥ 4.5:1, chevrons and the coral line ≥ 3:1`, await js(`(()=>{const L=${Lm},B=${bgOf},cr=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);return ${CELLS}.every(c=>{const b=c.querySelector('.mbtn'),g=L(B(b));const t=[...b.querySelectorAll('.k,.v')].every(x=>cr(L(getComputedStyle(x).color),g)>=4.5);const ch=cr(L(getComputedStyle(b.querySelector('svg')).color),g)>=3;const ln=!c.classList.contains('set')||cr(L(getComputedStyle(b,'::after').backgroundColor),g)>=3;return t&&ch&&ln;});})()`)); }
+    ok(`bar (${theme}): names, values and "any" ≥ 4.5:1, chevrons and the coral line ≥ 3:1`, await js(`(()=>{const L=${L},B=${bgOf},cr=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);return ${CELLS}.every(c=>{const b=c.querySelector('.mbtn'),g=L(B(b));const t=[...b.querySelectorAll('.k,.v')].every(x=>cr(L(getComputedStyle(x).color),g)>=4.5);const ch=cr(L(getComputedStyle(b.querySelector('svg')).color),g)>=3;const ln=!c.classList.contains('set')||cr(L(getComputedStyle(b,'::after').backgroundColor),g)>=3;return t&&ch&&ln;});})()`)); }
   await js(`document.documentElement.dataset.theme='dark'`);
   for (const w of [1280, 1366, 1600]) { await size(w, 900); await sleep(100);
     ok(`bar at ${w} px: one row inside the page`, await js(`(()=>{const r=document.querySelector('.fbar');const t=new Set([...r.children].map(c=>{const b=c.getBoundingClientRect();return Math.round(b.top+b.height/2);}));return t.size===1&&document.documentElement.scrollWidth<=innerWidth&&r.lastElementChild.getBoundingClientRect().right<=innerWidth-39;})()`));
@@ -225,7 +226,7 @@ await js(`document.querySelector('.feed .rname').click()`); await sleep(200); ok
   // opening: the cell lifts; long lists search
   await js(reset); await sleep(60); await js(`document.querySelector('[data-ddtoggle=genre]').click()`); await sleep(100);
   for (const theme of ['dark', 'light']) { await js(`document.documentElement.dataset.theme='${theme}'`); await sleep(60);
-    ok(`bar (${theme}): the open cell is lighter than the bar (it lifts, never sinks)`, await js(`(()=>{const L=${Lm},c=document.querySelector('.fbar .sfm.open .mbtn'),bar=c.closest('.fseg');return L(getComputedStyle(c).backgroundColor)>L(getComputedStyle(bar).backgroundColor);})()`)); }
+    ok(`bar (${theme}): the open cell is lighter than the bar (it lifts, never sinks)`, await js(`(()=>{const L=${L},c=document.querySelector('.fbar .sfm.open .mbtn'),bar=c.closest('.fseg');return L(getComputedStyle(c).backgroundColor)>L(getComputedStyle(bar).backgroundColor);})()`)); }
   await js(`document.documentElement.dataset.theme='dark'`);
   ok('bar: the magnifier sits inside the search field', await js(`(()=>{const i=document.querySelector('[data-msearch=genre]').getBoundingClientRect(),g=document.querySelector('.fbar [data-msel=genre] .msearch svg').getBoundingClientRect();return g.left>=i.left&&g.right<=i.right&&g.top>=i.top&&g.bottom<=i.bottom;})()`));
   ok('bar: the open cell lifts out of the bar (own ground, shadow); its neighbours lose their divider', await js(`(()=>{const c=document.querySelector('.fbar .sfm.open');const b=getComputedStyle(c.querySelector('.mbtn'));return b.backgroundColor!=='rgba(0, 0, 0, 0)'&&b.boxShadow!=='none'&&getComputedStyle(c,'::before').opacity==='0'&&getComputedStyle(c.nextElementSibling,'::before').opacity==='0';})()`));
@@ -250,7 +251,7 @@ await js(`document.querySelector('.feed .rname').click()`); await sleep(200); ok
   ok('bar (wall): the film bar with the same five cells, as wide as on the list', await js(`[...document.querySelectorAll('.fbar .fseg .mbtn .k')].map(k=>k.textContent).join()`) === 'Genre,Year,Score,MPAA Rating,Language' && Math.abs(await js(`Math.round(document.querySelector('.fbar .fseg.film .sfm').getBoundingClientRect().width)`) - listCell) <= 1);
   await js(`state.wgenre.add('Drama');state.wyear={kind:'decade',v:2010};route()`); await sleep(80);
   for (const theme of ['dark', 'light']) { await js(`document.documentElement.dataset.theme='${theme}'`); await sleep(60);
-    ok(`bar (wall, ${theme}): names, values and "any" ≥ 4.5:1, chevrons and the coral line ≥ 3:1`, await js(`(()=>{const L=${Lm},B=${bgOf},cr=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);return ${CELLS}.every(c=>{const b=c.querySelector('.mbtn'),g=L(B(b));const t=[...b.querySelectorAll('.k,.v')].every(x=>cr(L(getComputedStyle(x).color),g)>=4.5);const ch=cr(L(getComputedStyle(b.querySelector('svg')).color),g)>=3;const ln=!c.classList.contains('set')||cr(L(getComputedStyle(b,'::after').backgroundColor),g)>=3;return t&&ch&&ln;});})()`)); }
+    ok(`bar (wall, ${theme}): names, values and "any" ≥ 4.5:1, chevrons and the coral line ≥ 3:1`, await js(`(()=>{const L=${L},B=${bgOf},cr=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);return ${CELLS}.every(c=>{const b=c.querySelector('.mbtn'),g=L(B(b));const t=[...b.querySelectorAll('.k,.v')].every(x=>cr(L(getComputedStyle(x).color),g)>=4.5);const ch=cr(L(getComputedStyle(b.querySelector('svg')).color),g)>=3;const ln=!c.classList.contains('set')||cr(L(getComputedStyle(b,'::after').backgroundColor),g)>=3;return t&&ch&&ln;});})()`)); }
   await js(`document.documentElement.dataset.theme='dark'`);
   for (const w of [1280, 1366, 1600]) { await size(w, 900); await sleep(100);
     ok(`bar (wall) at ${w} px: one row inside the page`, await js(`(()=>{const r=document.querySelector('.fbar');const t=new Set([...r.children].map(c=>{const b=c.getBoundingClientRect();return Math.round(b.top+b.height/2);}));return t.size===1&&document.documentElement.scrollWidth<=innerWidth&&r.lastElementChild.getBoundingClientRect().right<=innerWidth-39;})()`)); }
@@ -339,8 +340,6 @@ await js(`document.querySelector('.feed .rname').click()`); await sleep(200); ok
 }
 // ---- film page (2026-09-27) ----
 if (!process.env.DETONLY) { const FR = `[...document.querySelectorAll('.frel table.rt tbody tr')]`, fids = `${FR}.map(r=>+r.querySelector('[data-nzb]').dataset.nzb)`;
-  const L = `(c=>{const d=document.createElement('canvas').getContext('2d');d.fillStyle=c;d.fillRect(0,0,1,1);const p=[...d.getImageData(0,0,1,1).data].slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*p[0]+.7152*p[1]+.0722*p[2]})`;
-  const cr = `((a,b)=>{const x=${L}(a),y=${L}(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);})`;
   const fgeom = () => js(`JSON.stringify({bar:Math.round(document.querySelector('.pf .fseg').getBoundingClientRect().top),w:[...document.querySelectorAll('.pf .mbtn')].map(b=>Math.round(b.getBoundingClientRect().width)),clear:Math.round(document.querySelector('.frel [data-clearall]').getBoundingClientRect().left),line:Math.round(document.querySelector('.frel .pager.slim').getBoundingClientRect().top),prev:Math.round(document.querySelector('.frel .pager.slim [aria-label="Previous page"]').getBoundingClientRect().left),table:Math.round(document.querySelector('.frel table.rt')?.getBoundingClientRect().top||0)})`);
   await go('#/films'); await sleep(150);
   const listCell = await js(`(()=>{location.hash='#/';return new Promise(r=>setTimeout(()=>{route();r(Math.round(document.querySelector('.fbar .fseg.rel .mbtn')?.getBoundingClientRect().width||0));},250));})()`);
@@ -426,8 +425,6 @@ const noWatchD = `(()=>{const t=[...document.querySelectorAll('button,[role=butt
 // ---- release details (2026-09-27): the approved TV details page adapted (SPEC 6.5) ----
 { const DT = `[...document.querySelectorAll('.mdet #sibs table.rt tbody tr')]`, dids = `${DT}.map(r=>+r.querySelector('[data-nzb]').dataset.nzb)`;
   const SR = `[...document.querySelectorAll('.mdet .simrel table.rt tbody tr')]`;
-  const L = `(c=>{const d=document.createElement('canvas').getContext('2d');d.fillStyle=c;d.fillRect(0,0,1,1);const p=[...d.getImageData(0,0,1,1).data].slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*p[0]+.7152*p[1]+.0722*p[2]})`;
-  const cr = `((a,b)=>{const x=${L}(a),y=${L}(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);})`;
   const R = FX.release, waitDet = async () => { for (let i = 0; i < 60 && !(await js(`!!DET&&!!document.querySelector('.mdet,.later')`)); i++) await sleep(200); await sleep(120); };
   await go('#/'); await sleep(200);
   await js(`document.querySelector('.feed .rname').click()`); await waitDet();
@@ -495,11 +492,10 @@ const noWatchD = `(()=>{const t=[...document.querySelectorAll('button,[role=butt
   await go('#/'); await sleep(200);
 }
 // ---- colour ----
-const lum =`(c=>{const d=document.createElement('canvas').getContext('2d');d.fillStyle=c;d.fillRect(0,0,1,1);const p=[...d.getImageData(0,0,1,1).data].slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*p[0]+.7152*p[1]+.0722*p[2]})`;
 for (const theme of ['dark', 'light']) {
   await js(`document.documentElement.dataset.theme='${theme}'`); await sleep(80);
-  ok(`chips and resolution chips ≥ 4.5:1 (${theme})`, await js(`(()=>{const L=${lum};return [...document.querySelectorAll('.feed .rc:not(.origin),.feed .res:not(.r-unk)')].every(e=>{const s=getComputedStyle(e),a=L(s.color),b=L(s.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;});})()`));
-  ok(`muted text ≥ 4.5:1 on the page (${theme})`, await js(`(()=>{const L=${lum},a=L(getComputedStyle(document.querySelector('.pager .sum')).color),b=L(getComputedStyle(document.body).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;})()`));
+  ok(`chips and resolution chips ≥ 4.5:1 (${theme})`, await js(`(()=>{const L=${L};return [...document.querySelectorAll('.feed .rc:not(.origin),.feed .res:not(.r-unk)')].every(e=>{const s=getComputedStyle(e),a=L(s.color),b=L(s.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;});})()`));
+  ok(`muted text ≥ 4.5:1 on the page (${theme})`, await js(`(()=>{const L=${L},a=L(getComputedStyle(document.querySelector('.pager .sum')).color),b=L(getComputedStyle(document.body).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;})()`));
 }
 await js(`document.documentElement.dataset.theme='dark'`);
 { // Follow icon (2026-09-27): a bookmark (his pick over the eye and a bell), filled solid only while followed
@@ -509,10 +505,9 @@ await js(`document.documentElement.dataset.theme='dark'`);
   ok('follow icon: a followed bookmark fills solid, an unfollowed one stays an outline', await js(`(()=>{const on=document.querySelector('[data-watch][aria-pressed=true] svg'),off=document.querySelector('[data-watch][aria-pressed=false] svg');return !!on&&getComputedStyle(on).fill!=='none'&&(!off||getComputedStyle(off).fill==='none');})()`));
   await js(`state.watch.clear();route()`); await sleep(100);
 }
-const noWatch = `(()=>{const t=[...document.querySelectorAll('button,[role=button],.btn,#toast')].map(e=>e.textContent+' '+(e.title||'')+' '+(e.getAttribute('aria-label')||'')).join(' ');return !/\\bwatch(ing|es|ed)?\\b/i.test(t);})()`;
 for (const h of ['#/','#/films','#/film/'+FX.film]) { await js(`location.hash=${JSON.stringify(h)}`); for (let i=0;i<30&&!(await js(`!isFilm()||!!document.querySelector('.fhead')`));i++) await sleep(200); await sleep(200);
   await js(`document.querySelectorAll('[data-watch]').forEach(b=>{if(b.getAttribute('aria-pressed')!=='true')b.click();})`); await sleep(100);
-  ok(`no "watch" wording on ${h} (buttons, tooltips, labels, toasts; following and not following): it reads Follow (his ruling 2026-09-27)`, await js(noWatch)); await js(`state.watch.clear();route()`); }
+  ok(`no "watch" wording on ${h} (buttons, tooltips, labels, toasts; following and not following): it reads Follow (his ruling 2026-09-27)`, await js(noWatchD)); await js(`state.watch.clear();route()`); }
 { // #870: a page that ends in a list keeps 70 px at its end with or without the bottom pager; a drawn pager keeps 26 px above it.
   // The Releases of a film page and All N releases of a details page end the page only without Similar films / Similar releases;
   // with one, the space above it is unchanged (44 px, or the pager's 70 px). A short window makes every one-page list taller than it.

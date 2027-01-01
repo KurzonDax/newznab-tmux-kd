@@ -999,9 +999,6 @@ function release(id){const h0=location.hash;
 }
 </script>
 <script>
-const RES=['4K','1080p','720p','SD'];
-const dur=ms=>{if(!ms)return null;const t=Math.round(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return [h?h+' h':'',m?m+' min':'',(!h&&x)?x+' s':''].filter(Boolean).join(' ');};
-const rate=b=>!b||b<1000?null:b>=1e6?(b/1e6).toLocaleString(undefined,{maximumFractionDigits:2})+' Mb/s':Math.round(b/1000).toLocaleString()+' kb/s';
 const LANGS={en:'English',eng:'English',ko:'Korean',kor:'Korean',ja:'Japanese',jpn:'Japanese',pt:'Portuguese',por:'Portuguese',es:'Spanish',spa:'Spanish',fr:'French',fre:'French',fra:'French',de:'German',ger:'German',deu:'German',it:'Italian',ita:'Italian',nl:'Dutch',sv:'Swedish',da:'Danish',no:'Norwegian',fi:'Finnish',pl:'Polish',ru:'Russian',tr:'Turkish',ar:'Arabic',he:'Hebrew',hi:'Hindi',th:'Thai',vi:'Vietnamese',id:'Indonesian',ms:'Malay',zh:'Chinese',chi:'Chinese',zho:'Chinese',cs:'Czech',hu:'Hungarian',ro:'Romanian',el:'Greek',uk:'Ukrainian'};
 const lang=l=>{if(!l)return null;const [b,reg]=l.split(/[-_]/);const n=LANGS[b.toLowerCase()];return n?(reg?n+' ('+reg.toUpperCase()+')':n):l;};
 const VC={'AVC':'H.264','HEVC':'H.265','AV1':'AV1','MPEG Video':'MPEG-2','MPEG-4 Visual':'MPEG-4 (Xvid/DivX)','VP9':'VP9','xvid':'MPEG-4 (Xvid/DivX)'};
@@ -1021,7 +1018,7 @@ const few=(a,n=3)=>a.length<=n?a.join(', '):a.slice(0,n).join(', ')+' and '+(a.l
 const RESC={'4K':'r-4k','1080p':'r-1080','720p':'r-720','SD':'r-sd'};
 const hdrChips=h=>{if(!h)return '';const o=[];if(/Dolby Vision/.test(h)){const p=h.match(/Profile ([\d.]+)/);o.push(`<span class="hue k-dv">Dolby Vision${p?' · profile '+p[1]:''}</span>`);}if(/HDR10\+/.test(h))o.push('<span class="hue k-hdrp">HDR10+</span>');else if(/HDR10/.test(h))o.push('<span class="hue k-hdr">HDR10</span>');return o.join('');};
 const chanChip=t=>{const c=chan(t);return c?`<span class="hue ${{'7.1':'k-71','5.1':'k-51','Stereo':'k-20'}[c]||'grey'}">${c}</span>`:'';};
-function mi2(m,relRes,tag){const col=true,resName=(w,h)=>RES.includes(relRes)?relRes:resByPx(w,h);
+function mi2(m,tag){const col=true,resName=resByPx;
   const v=m.v[0]||{},aL=uniq(m.a.map(t=>lang(t.lang))),sL=uniq(m.s.map(t=>lang(t.lang)));
   const bestA=[...m.a].sort((x,y)=>(+(y.ch||y.chs||0))-(+(x.ch||x.chs||0)))[0];
   const glance=[
@@ -1037,7 +1034,7 @@ function mi2(m,relRes,tag){const col=true,resName=(w,h)=>RES.includes(relRes)?re
   m.v.forEach((t,i)=>{const f=[['Codec',(VC[t.fmt]||t.fmt)+(VC[t.fmt]&&VC[t.fmt]!==t.fmt?' ('+t.fmt+')':'')],['Resolution',t.w&&t.h?t.w+' × '+t.h:null],['Aspect ratio',t.ar&&/^\d\.\d+$/.test(t.ar)?(+t.ar).toFixed(2)+':1':t.ar],['Frame rate',t.fr?(+t.fr).toFixed(3).replace(/\.?0+$/,'')+' fps':null],['HDR',hdr(t.hdr)],['Bit depth',t.bd?t.bd+'-bit':null],['Profile',t.prof],['Bit rate',miRate(t.br)],['Language',lang(t.lang)]].filter(([,x])=>x);
     const cell=(k,x)=>col&&k==='HDR'?`<span class="chips">${hdrChips(t.hdr)}</span>`:col&&k==='Resolution'?`<span class="chips">${esc(x)}<span class="res ${RESC[resName(t.w,t.h)]}">${resName(t.w,t.h)}</span></span>`:esc(x);
     h+=`<h3>${secChip('Video')}${m.v.length>1?' '+(i+1):''}</h3><dl class="vgrid hv">${f.map(([k,x])=>`<div><dt>${k}</dt><dd>${cell(k,x)}</dd></div>`).join('')}</dl>`;});
-  if(m.a.length){const hasT=m.a.some(t=>t.title&&t.title!==lang(t.lang)),hasB=m.a.some(t=>miRate(t.br,t.brs));
+  if(m.a.length){const hasB=m.a.some(t=>miRate(t.br,t.brs));
     h+=`<h3>${secChip('Audio')}<small>${m.a.length} track${m.a.length===1?'':'s'}</small></h3><table class="ha"><thead><tr><th class="n">#</th><th style="width:24%">Title</th><th>Format</th><th style="width:14%">Channels</th>${hasB?'<th class="num" style="width:13%">Bit rate</th>':''}<th class="num" style="width:13%">Sample rate</th></tr></thead><tbody>${m.a.map((t,i)=>`<tr><td class="n">${i+1}</td><td class="lead">${esc(t.title||(m.a.length===1&&tag)||'—')}</td><td>${col&&/JOC/.test(t.fmt||'')?`<span class="chips">Dolby Digital Plus<span class="hue k-atmos">Atmos</span></span>`:esc(AC[t.fmt]||t.fmt||'')}<span class="sub">${esc(t.fmt||'')}</span></td><td>${col?chanChip(t):esc(chan(t)||'')}</td>${hasB?`<td class="num">${esc(miRate(t.br,t.brs)||'')}</td>`:''}<td class="num">${esc(t.sr?(t.sr/1000)+' kHz':(t.srs||'').replace('.0',''))}</td></tr>`).join('')}</tbody></table>`;}
   if(m.s.length){const bare=m.s.every(t=>Object.keys(t).length<=1);
     h+=`<h3>${secChip('Subtitles')}<small>${m.s.length} track${m.s.length===1?'':'s'}${sL.length>1?' · '+sL.length+' languages':''}</small></h3>`;
@@ -1047,7 +1044,7 @@ function mi2(m,relRes,tag){const col=true,resName=(w,h)=>RES.includes(relRes)?re
       return `<tr><td class="n">${i+1}</td><td class="lead">${esc(lang(t.lang)||'Not stated')}${rest?`<span class="sub">${esc(rest)}</span>`:''}</td><td><span class="chips">${t.d?`<span class="${col?'hue k-def':'flag'}">Default</span>`:''}${forced?`<span class="${col?'hue k-forced':'flag f'}">Forced</span>`:''}${sdh?`<span class="${col?'hue k-sdh':'flag h'}">For hard of hearing</span>`:''}${!t.d&&!forced&&!sdh?(col?'<span class="hue grey">Full</span>':'Full'):''}</span></td><td>${col?`<span class="chips">${esc(sc[0])}${/image/.test(sc[1])?'<span class="hue k-img">Image</span>':''}</span>`:`${esc(sc[0])}${sc[1]?` <span style="color:var(--dim)">(${esc(sc[1])})</span>`:''}`}</td></tr>`;}).join('')}</tbody></table>`;}
   return h+'</div>';
 }
-function mediaHtml(r){const m=MEDIA&&MEDIA[r.id];if(!m)return `<p class="note" style="padding:18px 0">No media information was captured for this release.</p>`;return mi2(m,r.res,(mu(r)||{}).tn);}
+function mediaHtml(r){const m=MEDIA&&MEDIA[r.id];if(!m)return `<p class="note" style="padding:18px 0">No media information was captured for this release.</p>`;return mi2(m,(mu(r)||{}).tn);}
 function filesHtml(r){const f=FILES&&FILES[r.id];if(!f||!f.length)return `<p class="note" style="padding:18px 0">${X(r).files?`This release has ${X(r).files} file${X(r).files===1?'':'s'}. The file names for it were not copied into this prototype.`:'No file list was stored for this release.'}</p>`;
   return `<table class="filelist"><thead><tr><th>File</th><th class="num">Size</th></tr></thead><tbody>${f.map(([n,z])=>`<tr><td>${esc(n)}</td><td class="num">${z?gb(z):'—'}</td></tr>`).join('')}</tbody></table>`;}
 let lastFocus=null;

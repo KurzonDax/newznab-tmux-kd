@@ -55,12 +55,7 @@ svg.i{width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:1.8;st
 .filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:22px 0 6px}
 .filters h1{font:800 30px/1.1 Manrope,sans-serif;letter-spacing:-.025em;margin-right:6px}
 .filters .grow{flex:1}
-/* releases list filter row (2026-09-26, with Audio + Language): the Movie releases list's fixed-width menus */
-.mfilters{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding:14px 0 0}
 .mfilters .sfm .mbtn{width:clamp(128px,calc((min(100vw,1500px) - 80px - 134px)/7),183px)}
-.mfilters .clearall{flex:none;width:64px;text-align:left;color:var(--acc);font-weight:500;font-size:14px;white-space:nowrap}
-.mfilters .clearall:hover{text-decoration:underline;text-underline-offset:3px}
-.mfilters .clearall[aria-hidden=true]{visibility:hidden}
 .filters .search label{height:38px;border-radius:19px}
 .filters .search input{font-size:13.5px}
 .filters .results{top:44px;z-index:12}
@@ -482,10 +477,6 @@ td.num{text-align:right;white-space:nowrap} th.num{text-align:right}
 .msearch input::placeholder{color:var(--dim)}
 .msearch input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .mitem[hidden]{display:none}
-.pager.slim.fixed .pg{min-width:calc(13ch + 20px);text-align:center}
-.pager.slim .clearall{width:64px;margin-right:12px;text-align:right;color:var(--acc);font-weight:500;font-size:14px;white-space:nowrap}
-.pager.slim .clearall:hover{text-decoration:underline;text-underline-offset:3px}
-.pager.slim .clearall[aria-hidden=true]{visibility:hidden}
 .mrow{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding:14px 0 0}
 /* one-choice menus (Completion): round markers, as on Movie releases */
 .mitem .dot{display:grid;place-items:center;width:18px;height:18px;border-radius:9px;border:1.5px solid var(--dim);flex:none}
@@ -578,7 +569,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const ic=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const RES=['4K','1080p','720p','SD'], SRC=['WEB','Blu-ray','DVD','HDTV'];
-const state={tgenre:new Set(),tdecade:new Set(),tnet:new Set(),trating:new Set(),tstatus:new Set(),comp:false,msq:{},aud:new Set(),lang:new Set(),rsort:'posted_desc',page:1,spage:1,per:50,sper:42,sel:new Set(),watch:new Set(),tab:'overview',res:new Set(),src:new Set(),cat:new Set(),dd:null,days:6,rows:150,sf:null,ssort:'recent',expanded:new Set(),list:'#/',cart:new Set(),sort:{k:'size',dir:-1},open:new Set()};
+const state={tgenre:new Set(),tdecade:new Set(),tnet:new Set(),trating:new Set(),tstatus:new Set(),comp:false,msq:{},aud:new Set(),lang:new Set(),rsort:'posted_desc',page:1,spage:1,per:50,sper:42,sel:new Set(),watch:new Set(),tab:'overview',res:new Set(),src:new Set(),cat:new Set(),dd:null,sf:null,ssort:'recent',expanded:new Set(),list:'#/',cart:new Set(),sort:{k:'size',dir:-1},open:new Set()};
 const NOCACHE='?t='+Date.now();
 const newSf=()=>({lang:new Set(),genre:new Set(),decade:new Set(),net:new Set(),rating:new Set(),status:new Set(),person:''});state.sf=newSf();
 const fs=k=>k.startsWith('sf_')?state.sf[k.slice(3)]:state[k];
@@ -586,11 +577,10 @@ const store={get(k,d){try{return localStorage.getItem('nntmux.tv.'+k)||d;}catch(
 let ALANG={},AUDS=[],TLANGS=[];let DB,REL,BYSHOW={},NOW,NOWALL,META={},PEOPLE={},RX={x:{},summ:{}},MEDIA=null,FILES=null,NFO=null,PV=new Set(),REPAIRDONE=new Set(),BYID={};
 
 function parse(name){
-  const n=name; let res='Unknown',src='Unknown',codec='';
+  const n=name; let res='Unknown',src='Unknown';
   if(/2160p|\b4k\b|uhd/i.test(n))res='4K';else if(/1080[pi]/i.test(n))res='1080p';else if(/720p/i.test(n))res='720p';else if(/(576|540|480|360)[pi]/i.test(n))res='SD';
   if(/remux|blu-?ray|bdrip|brrip/i.test(n))src='Blu-ray';else if(/web-?dl|webrip|\bweb\b/i.test(n))src='WEB';else if(/dvd/i.test(n))src='DVD';else if(/[hps]dtv/i.test(n))src='HDTV';
-  if(/x265|h\.?265|hevc/i.test(n))codec='H.265';else if(/x264|h\.?264|avc/i.test(n))codec='H.264';else if(/\bav1\b/i.test(n))codec='AV1';else if(/xvid/i.test(n))codec='XviD';
-  const remux=/remux/i.test(n), g=(n.replace(/\.(mkv|mp4|avi)$/i,'').match(/-([A-Za-z0-9_]+)$/)||[])[1]||'';
+  const remux=/remux/i.test(n);
   // mirrors the app's TvReleaseMembership::describe() after #792: SxxEyy with an optional separator, 4-digit seasons,
   // a bare Sxx (no episode token anywhere) or Sxx COMBINED/COMPLETE/FULL/PACK is a whole-season pack
   const m=n.replace(/_/g,'.'), se=m.match(/\bS(\d{1,4})[ ._-]?EP?(\d{1,3})\b/i);
@@ -598,7 +588,7 @@ function parse(name){
   if(se){ps=+se[1];pe=+se[2];}
   else{const sp=m.match(/\bS(\d{1,4})\b/i);
     if(sp&&(/\bS\d{1,4}[ ._-]+(COMPLETE|FULL|PACK|COMBINED)\b/i.test(m)||!/\bEP?[ ._-]?\d{1,3}\b|\b(Part|Pt)[ ._-]?\d|\b\d{1,2}x\d{2}\b|[ ._-]-[ ._-]\d{1,3}[ ._-]/i.test(m)))ps=+sp[1];}
-  return {res,src,codec,remux,group:g,ps,pe};
+  return {res,src,remux,ps,pe};
 }
 const sOf=r=>r.s??r.ps??null, eOf=r=>sOf(r)==null?null:(r.e??r.pe??null);
 const showHref=r=>'#/show/'+r.v+(sOf(r)==null?'':'/'+sOf(r)), openKey=r=>sOf(r)==null?'':`${r.v}-${sOf(r)}-${eOf(r)}`;
@@ -609,8 +599,6 @@ const srcLabel=r=>r.remux?'Remux':r.src;
 const gb=b=>b>=1073741824?(b/1073741824).toFixed(b>=10737418240?1:2)+' GB':b>=1048576?Math.round(b/1048576)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const pad=n=>String(n).padStart(2,'0');
 const dayKey=t=>{const d=new Date(t*1000);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
-function dayLabel(k){const d=new Date(k+'T12:00:00'),n=new Date(NOW*1000);n.setHours(12,0,0,0);const diff=Math.round((n-d)/864e5);
-  if(diff===0)return'Today';if(diff===1)return'Yesterday';return d.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long'});}
 const shortDate=t=>new Date(t*1000).toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'});
 const match=r=>(!state.res.size||state.res.has(r.res))&&(!state.src.size||state.src.has(r.src));
 // the TV sub-category filter belongs to the Releases list only
@@ -657,31 +645,18 @@ const rowMenus=()=>`<div class="mrow fbar tvbar"><div class="fseg rel" role="gro
 const barClear=html=>html.replace('class="pager slim"','class="pager slim fixed"').replace('</span>',`</span><button class="clearall" data-clearall ${listAny()?'':'tabindex="-1" aria-hidden="true"'}>Clear all</button>`);
 function filterBar(title,view){const seg=`<div class="seg" role="group" aria-label="View"><a href="#/" aria-pressed="${view==='releases'}">Releases</a><a href="#/shows" aria-pressed="${view==='shows'}">Shows</a></div>`+tvSearch();
   if(view==='shows')return `<div class="filters"><h1>${title}</h1>${seg}<span class="grow"></span><label class="sel"><select data-ssort aria-label="Sort">${[['recent','Newest releases first'],['newsite','Newest to the site first'],['prem','Newest premiere first'],['az','A to Z']].map(([k,l])=>`<option value="${k}" ${state.ssort===k?'selected':''}>${l}</option>`).join('')}</select>${ic('chev')}</label></div>`;
-  const dd=(k,label,opts)=>`<label class="sel ${state[k]!=='Any'?'set':''}"><select data-fsel="${k}" aria-label="${label}"><option value="Any">${label}: any</option>${opts.map(o=>`<option ${state[k]===o?'selected':''}>${o}</option>`).join('')}</select>${ic('chev')}</label>`;
-  if(view==='releases')return `<div class="filters"><h1>${title}</h1>${seg}<span class="grow"></span><label class="sel"><select data-rsort aria-label="Sort releases">${[['posted_desc','Posted: newest first'],['posted_asc','Posted: oldest first'],['added_desc','Added: newest first'],['added_asc','Added: oldest first']].map(([k,l])=>`<option value="${k}" ${state.rsort===k?'selected':''}>${l}</option>`).join('')}</select>${ic('chev')}</label></div>`+rowMenus();
-  return `<div class="filters"><h1>${title}</h1>
-  ${seg}
-  <div class="fg" role="group" aria-label="Resolution"><span>Resolution</span>${['Any',...RES].map(v=>`<button class="pill" data-f="res" data-v="${v}" aria-pressed="${state.res===v}">${v}</button>`).join('')}</div>
-  <div class="fg" role="group" aria-label="Source"><span>Source</span>${['Any',...SRC].map(v=>`<button class="pill" data-f="src" data-v="${v}" aria-pressed="${state.src===v}">${v}</button>`).join('')}</div></div>`;}
+  if(view==='releases')return `<div class="filters"><h1>${title}</h1>${seg}<span class="grow"></span><label class="sel"><select data-rsort aria-label="Sort releases">${[['posted_desc','Posted: newest first'],['posted_asc','Posted: oldest first'],['added_desc','Added: newest first'],['added_asc','Added: oldest first']].map(([k,l])=>`<option value="${k}" ${state.rsort===k?'selected':''}>${l}</option>`).join('')}</select>${ic('chev')}</label></div>`+rowMenus();}
 const filtered=()=>state.res.size>0||state.src.size>0;
 const ordered=(k)=>(k==='cat'?CATS:k==='res'?[...RES,'Unknown']:[...SRC,'Unknown']).filter(v=>state[k].has(v));
 const filterText=withCat=>[withCat?ordered('cat').join(' or '):'',ordered('res').join(' or '),ordered('src').join(' or '),withCat&&state.comp?(state.comp==='100'?'100% complete':'95%+ complete'):'',withCat&&state.aud.size?[...state.aud].join(' or ')+' audio':'',withCat&&state.lang.size?'in '+[...state.lang].join(' or '):'',withCat?[...state.tgenre,...state.tdecade,...state.tnet,...state.trating,...state.tstatus].join(' · '):''].filter(Boolean).join(' · ');
 
 /* ---------- home ---------- */
-function spanText(rs){
-  const eps=new Map();rs.forEach(r=>{const s=sOf(r),e=eOf(r);if(s!=null)eps.set(s+'x'+(e??'p'+r.id),[s,e]);});
-  const list=[...eps.values()];if(!list.length)return rs.length===1?'1 release':rs.length+' releases';
-  const seasons=[...new Set(list.map(x=>x[0]))].sort((a,b)=>a-b);
-  if(list.length===1){const [s,e]=list[0];return e==null?`Season ${s} pack`:`S${pad(s)}E${pad(e)}`;}
-  if(seasons.length===1)return `Season ${seasons[0]} · ${list.length} episodes`;
-  return `Seasons ${seasons[0]}–${seasons[seasons.length-1]} · ${list.length} episodes`;
-}
 const X=r=>{const a=RX.x[r.id]||[];return {guid:a[0]||'',group:a[1]||'',poster:a[2]||'',added:a[3]||r.t,nfo:a[4]===1,jpg:a[5]===1,pv:a[6]===1,pw:a[7]>0,pwChecked:a[7]>=0,cm:a[8]||0,files:a[9]||0,cat:a[10]||'TV'};};
 const niceCodec=c=>({'V_MPEG4/ISO/AVC':'H.264','AVC':'H.264','V_MPEGH/ISO/HEVC':'H.265','HEVC':'H.265','V_AV1':'AV1','V_MPEG2':'MPEG-2','MPEG Video':'MPEG-2'}[c]||c);
 const niceCh=c=>({'1':'1.0','2':'2.0','6':'5.1','8':'7.1'}[String(c)]||c);
 function miSummary(r,short){const sm=RX.summ[r.id];if(sm==null)return null;if(short){const f=miSummary(r).split(' · ');return (/^\d+p$/.test(f[0])?f.slice(1):f).join(' · ')||'Media info';}const p=sm.split(' · ');return p.map((x,i)=>{if(i===1)return niceCodec(x);if(i===2){const m=x.match(/^(.*?)\s+(\d+)$/);return m?m[1]+' '+niceCh(m[2]):x;}return x;}).join(' · ')||'Media Info';}
 const epLabel=x=>{const s=sOf(x),e=eOf(x);return s==null?'':e==null?'Season '+s+' pack':`S${pad(s)}E${pad(e)}`;};
-function chips(r,compact){const x=X(r),pc=Math.floor(r.comp),mi=miSummary(r,compact),small=(cls,icon,label,msg)=>compact?`<button class="rc ${cls}" data-stub="${msg}" title="${label}" aria-label="${label}">${ic(icon)}</button>`:`<button class="rc ${cls}" data-stub="${msg}">${ic(icon)}${label}</button>`;
+function chips(r,compact){const x=X(r),pc=Math.floor(r.comp),mi=miSummary(r,compact);
   return (pc>=100?'':`<span class="rc comp ${pc>=95?'c-ok':pc>=75?'c-mid':'c-low'}" title="${pc}% of this release's articles were seen by the indexer. ${REPAIRDONE.has(r.id)?'Repair has finished: this is as complete as it will get.':'The site may still recover more of it.'}">${pc}% complete${REPAIRDONE.has(r.id)?'':' · still repairing'}</span>`)
    +(x.pw?`<span class="rc">${ic('lock')}Password</span>`:'')
    +(mi!=null?`<button class="rc k-mi" data-mi="${r.id}" title="View media info">${ic('info')}${esc(mi)}</button>`:'')
@@ -694,12 +669,12 @@ function origin(r,withShow,showOnly){const x=X(r),lbl=epLabel(r);
    +(x.group?`<button class="rc origin" data-stub="All releases in ${esc(x.group)}" title="All releases in ${esc(x.group)}">${ic('users')}${esc(x.group.replace('alt.binaries.','a.b.'))}</button>`:'')
    +(x.poster?`<button class="rc origin" data-stub="All posts by ${esc(x.poster)}" title="All posts by ${esc(x.poster)}">${ic('user')}${esc(x.poster.length>26?x.poster.slice(0,25)+'…':x.poster)}</button>`:'');}
 
-// group and poster chips on a release row; og = 'a' (outline, as on the details page) or 'b' (a hue per kind)
-function rowOrigin(r){const x=X(r),cls=()=>'rc origin';
+// group and poster chips on a release row (outline, as on the details page)
+function rowOrigin(r){const x=X(r);
   // the same links the current site's row chips use (origin.blade.php): the all-categories list for that group / poster, same tab
-  const link=(k,href,t,icon,label,cut)=>`<a class="${cls(k)}" href="${href}" data-applink="${href}" title="${esc(t)}">${ic(icon)}${cut?`<span class="ot">${esc(label)}</span>`:esc(label)}</a>`;
-  return `<span class="orig">`+(x.group?link('k-grp','/browse/all?group='+encodeURIComponent(x.group),'All releases in '+x.group,'users',x.group.replace('alt.binaries.','a.b.')):'')
-   +(x.poster?link('k-pst','/browse/all?poster='+encodeURIComponent(x.poster),'All posts by '+x.poster,'user',x.poster,true):'')+`</span>`;}
+  const link=(href,t,icon,label,cut)=>`<a class="rc origin" href="${href}" data-applink="${href}" title="${esc(t)}">${ic(icon)}${cut?`<span class="ot">${esc(label)}</span>`:esc(label)}</a>`;
+  return `<span class="orig">`+(x.group?link('/browse/all?group='+encodeURIComponent(x.group),'All releases in '+x.group,'users',x.group.replace('alt.binaries.','a.b.')):'')
+   +(x.poster?link('/browse/all?poster='+encodeURIComponent(x.poster),'All posts by '+x.poster,'user',x.poster,true):'')+`</span>`;}
 // noFollow: the show page's tables carry no Follow button; the show is followed from its header (his call 2026-09-27)
 function rowActions(r,stack,noFollow){const inC=state.cart.has(r.id),w=state.watch.has(r.v);
   return `<div class="iconacts${stack?' stack':''}"><button class="ia dl" data-nzb="${r.id}" title="Download NZB" aria-label="Download NZB">${ic('down')}</button><button class="ia" data-copynzb="${r.id}" title="Copy NZB link for SABnzbd or NZBGet" aria-label="Copy NZB link for SABnzbd or NZBGet">${ic('link')}</button><button class="ia" data-cart="${r.id}" aria-pressed="${inC}" title="${inC?'In cart · click to remove':'Add to cart'}" aria-label="${inC?'Remove from cart':'Add to cart'}">${ic('cart')}</button>
@@ -730,7 +705,7 @@ function releasesView(){
   if(state.sel.size)h+=`<div class="bulk"><span>${state.sel.size} selected</span><button class="btn" data-bulk="nzb">${ic('down')}Download NZBs</button><button class="btn sec" data-bulk="cart">${ic('cart')}Add to cart</button><button class="btn sec" data-bulk="clear">Clear selection</button></div>`;
   h+=pg(false);
   h+=`<table class="feed${pages>1?'':' list-end'}"><colgroup><col style="width:34px"><col style="width:116px"><col><col style="width:100px"><col style="width:80px"><col style="width:82px"><col style="width:112px"><col style="width:96px"></colgroup><thead><tr><th class="selall"><input type="checkbox" data-selectall aria-label="Select all releases on this page"></th><th colspan="2">Release</th><th>Resolution</th><th>Source</th><th class="num">Size</th><th class="num">${sk==='added'?'Added':'Posted'}</th><th></th></tr></thead><tbody>`;
-  let day='',i=0;
+  let i=0;
   while(i<page.length){
     const r=page[i],d=dayKey(tk(r));
     let j=i;while(j<page.length&&r.v&&page[j].v===r.v&&dayKey(tk(page[j]))===d)j++;if(j===i)j=i+1;
@@ -758,7 +733,7 @@ const RATINGS=['TV-Y','TV-Y7','TV-G','TV-PG','TV-14','TV-MA'];
 function showMatches(id){const f=state.sf,m=M(id);
   return (!f.net.size||f.net.has(netOf(id)))&&(!f.lang.size||f.lang.has(m.lang))&&(!f.genre.size||m.g.some(g=>f.genre.has(g)))&&(!f.decade.size||f.decade.has(decadeOf(id)))&&(!f.rating.size||f.rating.has(m.us))&&(!f.status.size||f.status.has(m.st))&&(!f.person||m.cast.includes(f.person));}
 function home(){
-  const ids=Object.keys(DB.shows).filter(id=>BYSHOW[id]), count=a=>{const c={};a.forEach(x=>{if(x)c[x]=(c[x]||0)+1;});return Object.keys(c).sort((x,y)=>c[y]-c[x]||x.localeCompare(y));};
+  const ids=Object.keys(DB.shows).filter(id=>BYSHOW[id]);
   let list=ids.filter(showMatches).map(id=>{const all=BYSHOW[id];return {id,first:Math.min(...all.map(r=>r.t)),last:Math.max(...all.map(r=>r.t))};});
   list.sort({recent:(a,b)=>b.last-a.last,newsite:(a,b)=>b.first-a.first,prem:(a,b)=>premOf(b.id)-premOf(a.id),az:(a,b)=>DB.shows[a.id].t.localeCompare(DB.shows[b.id].t)}[state.ssort]);
   const total=list.length,spages=Math.max(1,Math.ceil(total/state.sper));state.spage=Math.min(Math.max(1,state.spage),spages);state.list=state.spage>1?'#/shows/p/'+state.spage:'#/shows';
@@ -768,8 +743,7 @@ function home(){
     <button class="clearall" data-clearshows ${any?'':'tabindex="-1" aria-hidden="true"'}>Clear all</button>
     ${state.sf.person?`<span class="person">Starring ${esc(state.sf.person)}<button data-unperson aria-label="Remove ${esc(state.sf.person)}">${ic('x')}</button></span>`:''}</div>`;
   if(!list.length)h+=pager('#/shows',1,1,0,'show',false)+`<p class="empty list-end">No shows match. Try removing one of the choices above.</p>`;
-  else h+=pager('#/shows',state.spage,spages,total,'show',false)+`<div class="tiles${spages>1?'':' list-end'}" style="margin-top:4px">${list.map(({id})=>{const s=DB.shows[id],m=M(id);return `<a class="tile" href="#/show/${id}"><div class="art">${poster(id)}</div><b>${esc(s.t)}</b>
-    <div class="what">${[premOf(id)||'',m.g.slice(0,2).join(', ')].filter(Boolean).map(esc).join(' · ')}</div><div class="m2">${[m.lang,m.us&&m.us!=='NR'?m.us:''].filter(Boolean).map(esc).join(' · ')}</div></a>`;}).join('')}</div>`+pager('#/shows',state.spage,spages,total,'show',true);
+  else h+=pager('#/shows',state.spage,spages,total,'show',false)+`<div class="tiles${spages>1?'':' list-end'}" style="margin-top:4px">${list.map(({id})=>showTile(id)).join('')}</div>`+pager('#/shows',state.spage,spages,total,'show',true);
   $('#app').innerHTML=h;
 }
 
@@ -777,8 +751,8 @@ function home(){
 // every release table (show page and details page) has the releases list's 2 x 2 tinted buttons with no per-row Follow: the show is followed
 // from the page header (his calls 2026-09-27). The show page's tables (pick) have no Grabs column; the details page's table keeps it.
 // No "same name posted more than once" line (his call 2026-09-27).
-function relTable(rs,key,cur,pick){
-  const g=!pick,{k,dir}=state.sort, val={size:r=>r.size,posted:r=>r.t,comp:r=>r.comp,res:r=>RES.indexOf(r.res)<0?9:RES.indexOf(r.res),grabs:r=>r.grabs}[k];
+function relTable(rs,cur,pick){
+  const g=!pick,{k,dir}=state.sort, val={size:r=>r.size,posted:r=>r.t,res:r=>RES.indexOf(r.res)<0?9:RES.indexOf(r.res),grabs:r=>r.grabs}[k];
   rs=[...rs].sort((a,b)=>(val(a)-val(b))*dir);
   const th=(id,l,num)=>`<th class="${num?'num':''}"><button data-sort="${id}" ${k===id?`aria-sort="${dir>0?'ascending':'descending'}"`:''}>${l}${ic('sort')}</button></th>`;
   return `<table class="rt${pick?' pick':''}"><colgroup>${pick?'<col style="width:34px">':''}<col><col style="width:100px"><col style="width:80px"><col style="width:82px"><col style="width:64px"><col style="width:124px">${g?'<col style="width:76px">':''}<col style="width:96px"></colgroup><thead><tr>${pick?'<th class="selcol"><span class="vh">Select</span></th>':''}<th>Release</th>${th('res','Resolution')}<th>Source</th>${th('size','Size',1)}<th class="num">Files</th>${th('posted','Posted',1)}${g?th('grabs','Grabs',1):''}<th></th></tr></thead><tbody>${rs.map(r=>`<tr${r.id===cur?' class="me" aria-current="true"':''}>
@@ -816,7 +790,6 @@ function show(id,season){
   if(season==null||!seasons.includes(season))season=seasons.includes(1)?1:(seasons.find(n=>n>0)??seasons[0]);
   const inSeason=all.filter(r=>sOf(r)===season), epRel=inSeason.filter(r=>eOf(r)!=null), packs=inSeason.filter(r=>eOf(r)==null);
   const eps=new Map();epRel.forEach(r=>{const e=eOf(r);(eps.get(e)||eps.set(e,{e,title:r.title,aired:r.aired,rs:[]}).get(e)).rs.push(r);});
-  const hiddenCount=inSeason.filter(r=>!match(r)).length;
   const many=seasons.length>8;
   let h=`<a class="back" href="${state.list}">${ic('back')}${state.list==='#/'?'Releases':'Shows'}</a>
   <div class="showhead"><div class="art">${poster(id,s.t+' poster')}</div><div><h1>${esc(s.t)}</h1><div class="meta">${[s.n,s.y&&s.y!=='NULL'?s.y:(M(id).prem||''),seasons.length?seasons.length+' season'+(seasons.length===1?'':'s')+' on site':'',all.length+' releases'].filter(Boolean).map(esc).join(' · ')}</div>${s.s?`<p>${esc(s.s)}</p>`:''}
@@ -830,22 +803,20 @@ function show(id,season){
   if(!list.some(ep=>ep.rs.some(match))&&!packs.some(match)&&!other.some(match))h+=`<p class="empty">No releases${season==null?'':' in this season'} match ${esc(filterText())}.</p>`;
   // whole-season packs sit above the episode list (his call 2026-09-27)
   const pk=packs.filter(match);
-  if(season!=null)h+=`<div class="packs top"><h3>Whole-season packs</h3>${pk.length?`<div class="rels">${relTable(pk,'pack',null,true)}</div>`:`<p class="note">None available for this season${filtered()?' with your filter':''}.</p>`}</div>`;
+  if(season!=null)h+=`<div class="packs top"><h3>Whole-season packs</h3>${pk.length?`<div class="rels">${relTable(pk,null,true)}</div>`:`<p class="note">None available for this season${filtered()?' with your filter':''}.</p>`}</div>`;
   // episodes ascending, E00 first (his call 2026-09-26, #810), under their own heading, styled as the packs heading (his call 2026-09-27)
   if(list.some(ep=>ep.rs.some(match)))h+=`<h3 class="eph">Episodes</h3>`;
   list.forEach(ep=>{const rs=ep.rs.filter(match);if(!rs.length)return;const key=id+'-'+season+'-'+ep.e,open=state.open.has(key),res=RES.filter(x=>rs.some(r=>r.res===x)),sz=rs.map(r=>r.size);
     h+=`<div class="ep" ${open?'open-':''}><button data-ep="${key}" aria-expanded="${open}"><span class="no">${epNo(ep.e)}</span><span class="ti">${esc(ep.title||'Episode '+ep.e)}${ep.aired?`<small>Aired ${esc(ep.aired)}</small>`:''}</span>
      <span class="facts fc">${res.map(x=>`${resChip(x)}`).join('')}</span><span class="n">${gb(Math.min(...sz))}${gb(Math.max(...sz))!==gb(Math.min(...sz))?' – '+gb(Math.max(...sz)):''}</span><span class="relbtn">${rs.length} release${rs.length===1?'':'s'}${ic('chev')}</span></button>
-     ${open?`<div class="rels">${relTable(rs,key,null,true)}</div>`:''}</div>`;});
-  const ot=other.filter(match);if(ot.length)h+=`<div class="packs other"><h3>Other releases</h3><div class="rels">${relTable(ot,'other',null,true)}</div></div>`;
+     ${open?`<div class="rels">${relTable(rs,null,true)}</div>`:''}</div>`;});
+  const ot=other.filter(match);if(ot.length)h+=`<div class="packs other"><h3>Other releases</h3><div class="rels">${relTable(ot,null,true)}</div></div>`;
   h+=similarShows(id);
   if(state.sel.size)h+=`<div class="bulk"><span>${state.sel.size} selected</span><button class="btn" data-bulk="nzb">${ic('down')}Download NZBs</button><button class="btn sec" data-bulk="cart">${ic('cart')}Add to cart</button><button class="btn sec" data-bulk="clear">Clear selection</button></div>`;
   $('#app').innerHTML=h;
 }
 
 /* ---------- dialogs ---------- */
-const dur=ms=>{if(!ms)return null;const t=Math.round(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return [h?h+' h':'',m?m+' min':'',(!h&&x)?x+' s':''].filter(Boolean).join(' ');};
-const rate=b=>!b||b<1000?null:b>=1e6?(b/1e6).toLocaleString(undefined,{maximumFractionDigits:2})+' Mb/s':Math.round(b/1000).toLocaleString()+' kb/s';
 const LANGS={en:'English',eng:'English',ko:'Korean',kor:'Korean',ja:'Japanese',jpn:'Japanese',pt:'Portuguese',por:'Portuguese',es:'Spanish',spa:'Spanish',fr:'French',fre:'French',fra:'French',de:'German',ger:'German',deu:'German',it:'Italian',ita:'Italian',nl:'Dutch',sv:'Swedish',da:'Danish',no:'Norwegian',fi:'Finnish',pl:'Polish',ru:'Russian',tr:'Turkish',ar:'Arabic',he:'Hebrew',hi:'Hindi',th:'Thai',vi:'Vietnamese',id:'Indonesian',ms:'Malay',zh:'Chinese',chi:'Chinese',zho:'Chinese',cs:'Czech',hu:'Hungarian',ro:'Romanian',el:'Greek',uk:'Ukrainian'};
 const lang=l=>{if(!l)return null;const [b,reg]=l.split(/[-_]/);const n=LANGS[b.toLowerCase()];return n?(reg?n+' ('+reg.toUpperCase()+')':n):l;};
 const VC={'AVC':'H.264','HEVC':'H.265','AV1':'AV1','MPEG Video':'MPEG-2','MPEG-4 Visual':'MPEG-4 (Xvid/DivX)','VP9':'VP9','xvid':'MPEG-4 (Xvid/DivX)'};
@@ -931,7 +902,7 @@ function release(id){
    <div class="dacts"><button class="btn" data-nzb="${r.id}">${ic('down')}Download NZB</button><button class="btn sec nt" data-copynzb="${r.id}">${ic('link')}Copy NZB link</button><button class="btn sec nt ct" data-cart="${r.id}" aria-pressed="${state.cart.has(r.id)}" title="${state.cart.has(r.id)?'In cart · click to remove':'Add to cart'}">${ic('cart')}<span class="wl"><span${state.cart.has(r.id)?' hidden':''}>Add to cart</span><span${state.cart.has(r.id)?'':' hidden'}>In cart</span></span></button>${s?`<button class="btn wat" data-watch="${r.v}" aria-pressed="${state.watch.has(r.v)}" title="${state.watch.has(r.v)?'Following this show · click to unfollow':'Follow this show'}">${fic()}<span class="wl"><span${state.watch.has(r.v)?' hidden':''}>Follow show</span><span${state.watch.has(r.v)?'':' hidden'}>Following show</span></span></button>`:''}</div></div></div>
   <div class="dcols${s?'':' noshow'}"><div><div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${state.tab===k}">${l}</button>`).join('')}</div><div class="panel" role="tabpanel">${panel}</div></div>
    ${s?`<aside class="aboutshow"><h2>About the show</h2>${about}</aside>`:''}</div>
-  ${sib.length?`<section class="sibs"><h2>${sib.length>1?'All '+sib.length+' releases of this '+kind:'The only release of this '+kind}</h2>${relTable(sib,'sib',r.id)}</section>`:''}`;
+  ${sib.length?`<section class="sibs"><h2>${sib.length>1?'All '+sib.length+' releases of this '+kind:'The only release of this '+kind}</h2>${relTable(sib,r.id)}</section>`:''}`;
   if(state.tab==='nfo'&&!NFO&&x.nfo)needNfo().then(()=>{if(location.hash==='#/release/'+id)release(id);});
   if(state.tab==='media'&&!MEDIA)needMedia().then(()=>{if(location.hash==='#/release/'+id)release(id);});
   if(state.tab==='files'&&!FILES)needFiles().then(()=>{if(location.hash==='#/release/'+id)release(id);});
@@ -979,13 +950,11 @@ document.addEventListener('click',e=>{
     else if(d.bulk){const ids=[...state.sel];if(d.bulk==='cart'){ids.forEach(i=>state.cart.add(i));$('#cartn').textContent=state.cart.size;toast(ids.length+' added to the cart');}else if(d.bulk==='nzb')toast('Would download '+ids.length+' NZBs as one zip');state.sel.clear();keep();}
     return;}
   const sf=e.target.closest('[data-setsf]');if(sf){state.sf=newSf();if(sf.dataset.setsf==='person')state.sf.person=sf.dataset.v;else state.sf[sf.dataset.setsf].add(sf.dataset.v);state.spage=1;if(/^#\/shows/.test(location.hash)){if(location.hash==='#/shows')route();}}
-  const t=e.target.closest('[data-unperson],[data-clearshows],[data-expand],[data-f],[data-clear],[data-ep],[data-sort],[data-nzb],[data-cart],[data-dummy]');if(!t)return;
+  const t=e.target.closest('[data-unperson],[data-clearshows],[data-expand],[data-ep],[data-sort],[data-nzb],[data-cart],[data-dummy]');if(!t)return;
   if(t.dataset.dummy!==undefined){e.preventDefault();toast('Only the TV section is part of this prototype');return;}
   if(t.dataset.unperson!==undefined){state.sf.person='';firstPage();}
   else if(t.dataset.clearshows!==undefined){state.sf=newSf();firstPage();$('.fbar .mbtn')?.focus({preventScroll:true});}
   else if(t.dataset.expand){const k=t.dataset.expand;state.expanded.has(k)?state.expanded.delete(k):state.expanded.add(k);const y=scrollY;route();scrollTo(0,y);}
-  else if(t.dataset.f){state[t.dataset.f]=t.dataset.v;firstPage();}
-  else if(t.dataset.clear!==undefined){state.res.clear();state.src.clear();firstPage();}
   else if(t.dataset.ep){const k=t.dataset.ep;state.open.has(k)?state.open.delete(k):state.open.add(k);const y=scrollY;route();scrollTo(0,y);$(`[data-ep="${k}"]`)?.focus({preventScroll:true});}
   else if(t.dataset.sort){const k=t.dataset.sort;state.sort=state.sort.k===k?{k,dir:-state.sort.dir}:{k,dir:-1};const y=scrollY;route();scrollTo(0,y);$(`[data-sort="${k}"]`)?.focus({preventScroll:true});}
   else if(t.dataset.nzb){const r=REL.find(x=>x.id==t.dataset.nzb);toast('Would download the NZB: '+gb(r.size)+' '+r.res+' '+r.src);}

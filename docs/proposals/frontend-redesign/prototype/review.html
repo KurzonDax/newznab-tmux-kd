@@ -738,7 +738,6 @@ window.PROTO = {
     {name:'Alien.Romulus.2024.1080p.BluRay.x264-DEF', cat:'Movies > HD', catRoot:'movies', size:'9.8 GB', files:41, added:'2 d ago', posted:'Sep 11, 2026 22:41', grabs:2204, comments:3, complete:88, media:'1080p · x264 · DTS-HD 5.1', nfo:true, preview:'image', pw:'none', group:'alt.binaries.movies', poster:'yEncBin@poster.com', imdb:'18412256', year:2024, rating:7.2, cover:'poster-alien', title:'Alien: Romulus'},
     {name:'Gran.Turismo.7.PS5-DUPLEX', cat:'Console > PS5', catRoot:'console', size:'93.1 GB', files:160, added:'3 d ago', posted:'Sep 10, 2026 17:03', grabs:210, comments:2, complete:100, media:null, nfo:true, preview:null, pw:'none', group:'alt.binaries.console.ps5', poster:'ps5@po.st', title:'Gran Turismo 7', platform:'PS5', cover:'cover-gt7'},
   ],
-  cats: ['Console','Movies','Audio','PC / Games','TV','Adult','Books','Other'],
 };
 
 </script>
@@ -1090,9 +1089,7 @@ window.PROTO = {
   const subCompact = (root, e) => ({ movies: `${e.year}`, music: esc(e.artist), games: `${e.year}`, console: e.platform, books: esc(e.author), tv: e.network })[root];
   const sub = (root, e) => ({ movies: `${e.year} · ${e.genre}`, music: `${esc(e.artist)} · ${e.year}`, games: `${e.publisher} · ${e.year}`, console: `${e.platform} · ${e.esrb}`, books: `${esc(e.author)} · ${e.year}`, tv: `${e.network} · ${e.status}` })[root];
   const badge = (root, e) => root==='movies'||root==='tv' ? `<span class="chip" title="Rating">★ ${e.rating}</span>` : root==='console'||root==='games' ? `<span class="chip">${e.platform}</span>` : root==='music' ? `<span class="chip">${esc(e.genre)}</span>` : `<span class="chip">EPUB</span>`;
-  const best = e => e.releases[0];
   const nRel = e => `${e.releases.length} release${e.releases.length>1?'s':''}`;
-  const pipClass = e => { const r=best(e); return r.pw==='passworded'?'bad':r.complete===100?'ok':r.complete>=95?'warn':'bad'; };
   const expandedTable = e => `<div class="cover-expanded"><div class="cover-expanded-head"><span style="white-space:nowrap"><b>${esc(e.title)}</b> · ${nRel(e)}</span><span class="muted small" style="white-space:nowrap">List-view table for this title · Esc closes · ← → next title</span><span class="grow"></span><button class="btn secondary sm"><i class="far fa-square-check"></i> Select all</button><button class="btn success sm"><i class="fas fa-download"></i> Download selected</button><button class="btn secondary sm"><i class="fas fa-arrow-up-right-from-square"></i> Title page</button><button class="btn ghost sm icon" data-collapse title="Collapse"><i class="fas fa-xmark"></i></button></div>${window.PR.table(e.releases)}</div>`;
 
   function compactCard(e, root, i, open){
