@@ -17,6 +17,7 @@ use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
+use Tests\Support\ReadsReleaseListPage;
 use Tests\TestCase;
 
 /** The TV shows wall, GET /tv/shows, and the TV search, GET /tv/search (issue #778; check.mjs lines 201-270). */
@@ -25,6 +26,7 @@ final class TvShowsPageTest extends TestCase
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;
     use IsolatedSqliteDatabase;
+    use ReadsReleaseListPage;
 
     private const HD = 5040;
 
@@ -419,13 +421,6 @@ final class TvShowsPageTest extends TestCase
             'postdate' => $posted, 'adddate' => $added ?? $posted, 'tv_episodes_id' => 0, 'resolution' => 2, 'source' => 1]);
     }
 
-    private function page(string $uri, ?User $user = null): TestResponse
-    {
-        $this->resetGlobalComposerState();
-
-        return $this->actingAs($user ?? $this->user ??= $this->browserUser())->get($uri);
-    }
-
     /** @param list<string> $titles */
     private function assertWall(string $uri, array $titles): void
     {
@@ -458,14 +453,5 @@ final class TvShowsPageTest extends TestCase
         $this->assertNotFalse($start, 'No tile for show '.$id);
 
         return substr($html, $start, strpos($html, '</a>', $start) - $start);
-    }
-
-    /** A filter cell's text as check.mjs reads it (textContent): "Genre: 2 chosen". */
-    private function cellText(TestResponse $response, string $name): string
-    {
-        $this->assertMatchesRegularExpression('/data-name="'.$name.'".*?<span class="checkbox-menu-label">(.*?)<\/span><i /s', (string) $response->getContent());
-        preg_match('/data-name="'.$name.'".*?<span class="checkbox-menu-label">(.*?)<\/span><i /s', (string) $response->getContent(), $match);
-
-        return html_entity_decode(strip_tags($match[1]), ENT_QUOTES);
     }
 }

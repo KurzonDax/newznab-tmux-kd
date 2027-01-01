@@ -13,15 +13,16 @@ use App\Services\AudioProcessing\DTO\AudioEvidenceFile;
 use App\Services\AudioProcessing\DTO\AudioFetchResult;
 use App\Services\AudioProcessing\DTO\AudioSource;
 use App\Services\AudioProcessing\Enums\AudioSourceKind;
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\LoadsMigrationFiles;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class AudioEvidenceRecorderTest extends TestCase
 {
+    use LoadsMigrationFiles;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -33,18 +34,9 @@ class AudioEvidenceRecorderTest extends TestCase
         DB::purge();
         DB::reconnect();
 
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('guid')->unique();
-            $table->string('name');
-            $table->string('searchname');
-            $table->unsignedInteger('categories_id');
-            $table->unsignedInteger('groups_id');
-            $table->unsignedBigInteger('size');
-            $table->dateTime('postdate')->nullable();
-        });
+        ProductionTables::fromAuthority()->create('releases', ['id', 'guid', 'name', 'searchname', 'categories_id', 'groups_id', 'size', 'postdate']);
 
-        $this->evidenceMigration()->up();
+        $this->migration('*_create_release_audio_evidence_tables.php', 'The audio evidence migration is missing.')->up();
     }
 
     #[Test]
@@ -198,7 +190,7 @@ class AudioEvidenceRecorderTest extends TestCase
     #[Test]
     public function it_persists_a_fingerprint_with_its_provenance_on_the_sampled_track_only(): void
     {
-        $this->fingerprintMigration()->up();
+        $this->migration('*_add_acoustic_fingerprints_to_release_audio_evidence_tracks.php', 'The acoustic fingerprint migration is missing.')->up();
         $release = $this->release();
         $source = new AudioSource(
             kind: AudioSourceKind::Archive,
@@ -425,27 +417,5 @@ class AudioEvidenceRecorderTest extends TestCase
         ]);
 
         return Release::query()->findOrFail(1);
-    }
-
-    private function evidenceMigration(): Migration
-    {
-        $paths = glob(database_path('migrations/*_create_release_audio_evidence_tables.php')) ?: [];
-        $this->assertCount(1, $paths, 'The audio evidence migration is missing.');
-
-        /** @var Migration $migration */
-        $migration = require $paths[0];
-
-        return $migration;
-    }
-
-    private function fingerprintMigration(): Migration
-    {
-        $paths = glob(database_path('migrations/*_add_acoustic_fingerprints_to_release_audio_evidence_tracks.php')) ?: [];
-        $this->assertCount(1, $paths, 'The acoustic fingerprint migration is missing.');
-
-        /** @var Migration $migration */
-        $migration = require $paths[0];
-
-        return $migration;
     }
 }

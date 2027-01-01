@@ -19,16 +19,18 @@ use App\Services\MusicIdentity\Enums\IdentificationStatus;
 use App\Services\MusicIdentity\Exceptions\LostMusicIdentityLease;
 use App\Services\MusicIdentity\Persistence\IdentificationDecisionStore;
 use App\Services\MusicIdentity\Persistence\MusicIdentityLeaseManager;
-use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\LoadsMigrationFiles;
 use Tests\TestCase;
 
 final class IdentificationDecisionStoreTest extends TestCase
 {
+    use LoadsMigrationFiles;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -48,7 +50,7 @@ final class IdentificationDecisionStoreTest extends TestCase
             $table->unsignedInteger('releases_id');
             $table->char('evidence_hash', 64);
         });
-        $this->identificationMigration()->up();
+        $this->migration('*_create_release_music_identification_tables.php', 'The identification migration is missing.')->up();
         $this->migration('*_add_accepted_music_text_to_release_music_identifications.php')->up();
         foreach (['*_create_musicbrainz_release_group_genres_table.php', '*_create_musicbrainz_release_tracks_table.php', '*_create_musicbrainz_artist_tables.php'] as $pattern) {
             $this->migration($pattern)->up();
@@ -201,19 +203,13 @@ final class IdentificationDecisionStoreTest extends TestCase
         $this->assertNotNull($lease);
         Carbon::setTestNow(now()->addSeconds(61));
 
-        try {
-            (new IdentificationDecisionStore)->persist(
-                10,
-                $this->evidence(),
-                $this->decision('music-identity-v1'),
-                leaseToken: 'worker-a',
-            );
-            $this->fail('An expired worker lease unexpectedly persisted a decision.');
-        } catch (LostMusicIdentityLease) {
-            $this->addToAssertionCount(1);
-        } finally {
-            Carbon::setTestNow();
-        }
+        $this->expectException(LostMusicIdentityLease::class);
+        (new IdentificationDecisionStore)->persist(
+            10,
+            $this->evidence(),
+            $this->decision('music-identity-v1'),
+            leaseToken: 'worker-a',
+        );
     }
 
     #[Test]
@@ -373,27 +369,5 @@ final class IdentificationDecisionStoreTest extends TestCase
             operationalError: $operationalError,
             acceptedText: $acceptedText,
         );
-    }
-
-    private function migration(string $pattern): Migration
-    {
-        $paths = glob(database_path('migrations/'.$pattern)) ?: [];
-        $this->assertCount(1, $paths);
-
-        /** @var Migration $migration */
-        $migration = require $paths[0];
-
-        return $migration;
-    }
-
-    private function identificationMigration(): Migration
-    {
-        $paths = glob(database_path('migrations/*_create_release_music_identification_tables.php')) ?: [];
-        $this->assertCount(1, $paths, 'The identification migration is missing.');
-
-        /** @var Migration $migration */
-        $migration = require $paths[0];
-
-        return $migration;
     }
 }

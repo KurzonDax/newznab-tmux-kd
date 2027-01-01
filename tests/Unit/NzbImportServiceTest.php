@@ -85,35 +85,7 @@ final class NzbImportServiceTest extends TestCase
         $noGroupFile = $this->makeNzbFile('nogroup');
         $failedFile = $this->makeNzbFile('failed');
 
-        $service = new class(['Browser' => true], [NzbImportStatus::Duplicate, NzbImportStatus::Blacklisted, NzbImportStatus::NoGroup, NzbImportStatus::Failed]) extends NzbImportService
-        {
-            /**
-             * @param  array<NzbImportStatus>  $statuses
-             */
-            public function __construct(array $options, private array $statuses)
-            {
-                parent::__construct($options);
-            }
-
-            protected function getAllGroups(): bool
-            {
-                return true;
-            }
-
-            protected function scanNZBFile(mixed &$nzbXML, mixed $nzbFileName = '', mixed $source = ''): NzbImportStatus
-            {
-                $status = array_shift($this->statuses) ?? NzbImportStatus::Failed;
-
-                match ($status) {
-                    NzbImportStatus::Duplicate => $this->echoOut('This release is already in our DB so skipping: duplicate subject'),
-                    NzbImportStatus::Blacklisted => $this->echoOut('Subject is blacklisted: blacklisted subject'),
-                    NzbImportStatus::NoGroup => $this->echoOut('No group found for missing-group subject (one of alt.test are missing'),
-                    default => null,
-                };
-
-                return $status;
-            }
-        };
+        $service = $this->scriptedStatusImporter([NzbImportStatus::Duplicate, NzbImportStatus::Blacklisted, NzbImportStatus::NoGroup, NzbImportStatus::Failed]);
 
         $result = $service->beginImport(
             [$duplicateFile, $blacklistedFile, $noGroupFile, $failedFile],
@@ -141,35 +113,7 @@ final class NzbImportServiceTest extends TestCase
         $blacklistedFile = $this->makeNzbFile('blacklisted-delete');
         $noGroupFile = $this->makeNzbFile('nogroup-delete');
 
-        $service = new class(['Browser' => true], [NzbImportStatus::Duplicate, NzbImportStatus::Blacklisted, NzbImportStatus::NoGroup]) extends NzbImportService
-        {
-            /**
-             * @param  array<NzbImportStatus>  $statuses
-             */
-            public function __construct(array $options, private array $statuses)
-            {
-                parent::__construct($options);
-            }
-
-            protected function getAllGroups(): bool
-            {
-                return true;
-            }
-
-            protected function scanNZBFile(mixed &$nzbXML, mixed $nzbFileName = '', mixed $source = ''): NzbImportStatus
-            {
-                $status = array_shift($this->statuses) ?? NzbImportStatus::Failed;
-
-                match ($status) {
-                    NzbImportStatus::Duplicate => $this->echoOut('This release is already in our DB so skipping: duplicate subject'),
-                    NzbImportStatus::Blacklisted => $this->echoOut('Subject is blacklisted: blacklisted subject'),
-                    NzbImportStatus::NoGroup => $this->echoOut('No group found for missing-group subject (one of alt.test are missing'),
-                    default => null,
-                };
-
-                return $status;
-            }
-        };
+        $service = $this->scriptedStatusImporter([NzbImportStatus::Duplicate, NzbImportStatus::Blacklisted, NzbImportStatus::NoGroup]);
 
         $result = $service->beginImport(
             [$duplicateFile, $blacklistedFile, $noGroupFile],
@@ -758,6 +702,45 @@ final class NzbImportServiceTest extends TestCase
     }
 
     /**
+     * An importer whose scanNZBFile() returns $statuses in turn (Failed once they
+     * run out) and echoes the skip message each status prints.
+     *
+     * @param  array<NzbImportStatus>  $statuses
+     */
+    private function scriptedStatusImporter(array $statuses): NzbImportService
+    {
+        return new class(['Browser' => true], $statuses) extends NzbImportService
+        {
+            /**
+             * @param  array<NzbImportStatus>  $statuses
+             */
+            public function __construct(array $options, private array $statuses)
+            {
+                parent::__construct($options);
+            }
+
+            protected function getAllGroups(): bool
+            {
+                return true;
+            }
+
+            protected function scanNZBFile(mixed &$nzbXML, mixed $nzbFileName = '', mixed $source = ''): NzbImportStatus
+            {
+                $status = array_shift($this->statuses) ?? NzbImportStatus::Failed;
+
+                match ($status) {
+                    NzbImportStatus::Duplicate => $this->echoOut('This release is already in our DB so skipping: duplicate subject'),
+                    NzbImportStatus::Blacklisted => $this->echoOut('Subject is blacklisted: blacklisted subject'),
+                    NzbImportStatus::NoGroup => $this->echoOut('No group found for missing-group subject (one of alt.test are missing'),
+                    default => null,
+                };
+
+                return $status;
+            }
+        };
+    }
+
+    /**
      * An importer that scans for real and records what reaches `insertNZB()`.
      */
     private function recordingImporter(BlacklistService $blacklist): NzbImportService
@@ -966,7 +949,7 @@ final class NzbImportServiceTest extends TestCase
 
     private function makeNzbFile(string $suffix): string
     {
-        $path = sys_get_temp_dir().'/'.$suffix.'-'.bin2hex(random_bytes(5)).'.nzb';
+        $path = $this->makeTempPath($suffix, '.nzb');
         file_put_contents($path, '<nzb></nzb>');
 
         return $path;

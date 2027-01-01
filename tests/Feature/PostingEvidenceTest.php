@@ -117,9 +117,6 @@ class PostingEvidenceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
-        DB::purge();
-        DB::reconnect();
         (require database_path('migrations/2026_09_08_121907_create_collection_reconciliation_tables.php'))->up();
         $this->freezeSecond();
     }

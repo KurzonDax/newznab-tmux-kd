@@ -13,7 +13,6 @@ use App\Services\Binaries\BinariesService;
 use App\Services\Binaries\CollectionHandler;
 use App\Services\Binaries\HeaderStorageService;
 use App\Services\CollectionCleanupService;
-use App\Services\CollectionsCleaningService;
 use App\Services\NNTP\NntpProvider;
 use App\Services\NNTP\NNTPService;
 use App\Services\Nzb\NzbCreationCandidateQuery;
@@ -48,18 +47,23 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ObfuscationRecovery\CreatesDisposableRecoveryDatabase;
 use Tests\Support\ObfuscationRecovery\CreatesRecoveryCbpSchema;
 use Tests\Support\ObfuscationRecovery\CreatesRecoveryReleaseSchema;
 use Tests\Support\ObfuscationRecovery\InteractsWithRecoveryNntpServer;
 use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
+use Tests\Support\ObfuscationRecovery\RunsRecoveryBaselineMigrations;
+use Tests\Support\PassThroughCollectionsCleaningService;
 use Tests\TestCase;
 
 final class RecoveryPublicationMariaDbTest extends TestCase
 {
+    use CreatesDisposableRecoveryDatabase;
     use CreatesRecoveryCbpSchema;
     use CreatesRecoveryReleaseSchema;
     use InteractsWithRecoveryNntpServer;
     use IsolatedSqliteDatabase;
+    use RunsRecoveryBaselineMigrations;
 
     private string $fixtureDatabase = '';
 
@@ -68,28 +72,12 @@ final class RecoveryPublicationMariaDbTest extends TestCase
         parent::setUp();
         $this->bootIsolatedDatabase();
         $this->fixtureDatabase = 'recovery_publication_'.bin2hex(random_bytes(8));
-        $config = ['driver' => 'mariadb', 'host' => 'mariadb', 'port' => 3306, 'database' => null,
-            'username' => 'root', 'password' => 'password', 'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci', 'prefix' => '', 'strict' => true];
-        config(['database.connections.recovery_admin' => $config]);
-        DB::connection('recovery_admin')->statement('CREATE DATABASE `'.$this->fixtureDatabase.'`');
+        $config = $this->createDisposableRecoveryDatabase();
         config(['database.connections.recovery_publication' => [...$config, 'database' => $this->fixtureDatabase],
             'database.default' => 'recovery_publication']);
         DB::purge('recovery_publication');
-        Schema::create('settings', function (Blueprint $table): void {
-            $table->string('name')->primary();
-            $table->text('value')->nullable();
-        });
-        Schema::create('usenet_groups', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name')->unique();
-        });
-        (require database_path('migrations/2026_09_07_172435_add_obfuscation_recovery_storage.php'))->up();
-        (require database_path('migrations/2026_09_13_002751_add_recovery_frontier_evidence.php'))->up();
-        (require database_path('migrations/2026_09_13_155226_add_recovery_frontier_repair_allowances.php'))->up();
-        (require database_path('migrations/2026_09_13_190549_add_recovery_frontier_request_attribution.php'))->up();
-        (require database_path('migrations/2026_09_14_110835_add_recovery_handoff_and_process_identity.php'))->up();
-        (require database_path('migrations/2026_09_18_120000_bucket_obfuscation_recovery_dirty_marks.php'))->up();
+        $this->createRecoverySettingsAndGroupTables();
+        $this->runRecoveryBaselineMigrations();
         DB::table('usenet_groups')->insert(['id' => 1, 'name' => 'alt.fixture', 'obfuscation_recovery_profile' => 'media']);
         DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
         $this->createRecoveryCbpSchema();
@@ -123,11 +111,7 @@ final class RecoveryPublicationMariaDbTest extends TestCase
         $this->travelBack();
         try {
             $this->stopRecoveryServers();
-            DB::disconnect('recovery_publication');
-            if ($this->fixtureDatabase !== '') {
-                DB::connection('recovery_admin')->statement('DROP DATABASE IF EXISTS `'.$this->fixtureDatabase.'`');
-            }
-            DB::disconnect('recovery_admin');
+            $this->dropDisposableRecoveryDatabase('recovery_publication');
         } finally {
             $this->tearDownIsolatedDatabase();
             parent::tearDown();
@@ -680,9 +664,6 @@ final class RecoveryPublicationMariaDbTest extends TestCase
     public function test_enrichment_worker_hands_off_a_verified_cached_head_after_cbp_cleanup(bool $tls): void
     {
         [$artifacts, $plan, $claim] = $this->fixture();
-        DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
-        DB::table('usenet_groups')->where('id', 1)->update(['obfuscation_recovery_profile' => 'media']);
-        DB::table('obfuscation_recovery_bundles')->where('id', $plan->bundleId)->update(['profile' => $plan->algorithm->value, 'groups_id' => 1]);
         (new RecoveryMaterialization($artifacts, app(HeaderStorageService::class), app(RecoveryWork::class)))->run($claim);
         $publication = app(RecoveryPublications::class)->register($plan);
         $this->assertSame('created', app(ReleaseCreationService::class)->createRecovered($claim, $publication->id));
@@ -768,15 +749,7 @@ final class RecoveryPublicationMariaDbTest extends TestCase
         $nntp->shouldReceive('getXOVER', 'getOverview')->andReturn($headers);
         $scanner = new BinariesService(config: new BinariesConfig(
             messageBuffer: 20000, compressedHeaders: false, partRepair: true, echoCli: false, headerChunkSize: 10),
-            headerStorage: new HeaderStorageService(new CollectionHandler(
-                new class extends CollectionsCleaningService
-                {
-                    public function collectionsCleaner(string $subject, string $groupName = ''): array
-                    {
-                        return ['id' => 0, 'name' => $subject];
-                    }
-                }
-            )), nntp: $nntp);
+            headerStorage: new HeaderStorageService(new CollectionHandler(new PassThroughCollectionsCleaningService)), nntp: $nntp);
         $locker = DB::build(DB::connection()->getConfig());
         $locker->beginTransaction();
         $locker->table('binaryblacklist')->where('id', 1)->lockForUpdate()->first();

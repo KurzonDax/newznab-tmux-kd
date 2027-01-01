@@ -10,13 +10,17 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
-use Spatie\LaravelPasskeys\Models\Passkey;
+use Tests\Support\PasskeyTestFixtures;
+use Tests\TestCase;
 
-final class PasskeyLogoutOtherDevicesTest extends PasskeyAuthenticationTest
+final class PasskeyLogoutOtherDevicesTest extends TestCase
 {
+    use PasskeyTestFixtures;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->bootPasskeyDatabase();
 
         Route::middleware(['web', 'auth'])->get('__session_token_probe', fn () => response('ok', 200));
     }
@@ -27,18 +31,7 @@ final class PasskeyLogoutOtherDevicesTest extends PasskeyAuthenticationTest
         $user = $this->createUser('passkey-logout-devices@example.test');
         $user->forceFill(['session_token' => 'pre_rotation_token'])->save();
 
-        $passkey = new Passkey;
-        $passkey->setRawAttributes([
-            'id' => 10,
-            'authenticatable_id' => $user->id,
-            'name' => 'Laptop',
-            'credential_id' => 'credential-10',
-            'data' => '{}',
-        ], true);
-        $passkey->setRelation('authenticatable', $user);
-
-        FakeFindPasskeyAction::$passkey = $passkey;
-        config()->set('passkeys.actions.find_passkey', FakeFindPasskeyAction::class);
+        $this->fakePasskey($user, 10, 'Laptop', 'credential-10');
 
         $this
             ->withSession(['passkey-authentication-options' => '{}'])
@@ -65,18 +58,7 @@ final class PasskeyLogoutOtherDevicesTest extends PasskeyAuthenticationTest
         $user = $this->createUser('passkey-single-session@example.test');
         $user->forceFill(['session_token' => 'pre_rotation_token'])->save();
 
-        $passkey = new Passkey;
-        $passkey->setRawAttributes([
-            'id' => 11,
-            'authenticatable_id' => $user->id,
-            'name' => 'Laptop',
-            'credential_id' => 'credential-11',
-            'data' => '{}',
-        ], true);
-        $passkey->setRelation('authenticatable', $user);
-
-        FakeFindPasskeyAction::$passkey = $passkey;
-        config()->set('passkeys.actions.find_passkey', FakeFindPasskeyAction::class);
+        $this->fakePasskey($user, 11, 'Laptop', 'credential-11');
 
         $this
             ->withSession(['passkey-authentication-options' => '{}'])

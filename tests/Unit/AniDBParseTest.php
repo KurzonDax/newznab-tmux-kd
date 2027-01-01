@@ -40,10 +40,12 @@ class AniDBParseTest extends TestCase
     public function test_standard_bracketed_pattern_with_numeric_episode(): void
     {
         $sut = $this->makeAnimeProcessorInstance();
+        (new ReflectionProperty($sut, 'status'))->setValue($sut, null);
         $name = '[HorribleSubs] My Hero Academia - 12 [1080p].mkv';
         $res = $this->invokeExtract($sut, $name);
 
         $this->assertSame(['title' => 'My Hero Academia'], $res);
+        $this->assertNull($this->getStatus($sut), 'Status should remain null on successful extraction');
     }
 
     public function test_e_prefix_with_underscores_and_dots(): void

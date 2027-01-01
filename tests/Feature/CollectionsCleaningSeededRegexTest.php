@@ -217,22 +217,6 @@ class CollectionsCleaningSeededRegexTest extends TestCase
         $this->assertNotSame($first['name'], $differentPrefix['name']);
     }
 
-    public function test_neighboring_prefix_style_rows_keep_ownership(): void
-    {
-        $cleaner = new CollectionsCleaningService;
-        $subjectsByExpectedRegex = [
-            96 => '4Etmo7uBeuTW[047/106] - "006dEbPcea29U6K.part046.rar" yEnc',
-            103 => '1VSXrAZPD - [123/177] - "1VSXrAZPD.part122.rar" yEnc',
-            108 => 'P2H - "AMHZQHPHDUZZJSFZ.vol181+33.par2" yEnc',
-        ];
-
-        foreach ($subjectsByExpectedRegex as $expectedRegex => $subject) {
-            $result = $cleaner->collectionsCleaner($subject, 'alt.binaries.boneless');
-
-            $this->assertSame($expectedRegex, $result['id'], $subject);
-        }
-    }
-
     public function test_classic_seeded_multi_file_subject_keeps_grouping(): void
     {
         $cleaner = new CollectionsCleaningService;

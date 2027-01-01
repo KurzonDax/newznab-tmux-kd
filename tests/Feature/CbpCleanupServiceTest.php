@@ -13,10 +13,8 @@ use App\Services\Nzb\NzbService;
 use App\Services\ReleaseCleaningService;
 use App\Services\ReleaseCreationService;
 use App\Services\ReleaseProcessingService;
-use App\Services\Releases\CollectionCompletionMeasurer;
 use App\Services\Releases\CollectionDeletionSelection;
 use App\Services\Releases\KeptReleases;
-use App\Services\Releases\ReleaseDuplicateAbsorber;
 use App\Services\Releases\ReleaseDuplicateFinder;
 use App\Support\ReleaseNameNormalizer;
 use Illuminate\Database\Events\QueryExecuted;
@@ -80,7 +78,6 @@ class CbpCleanupServiceTest extends TestCase
     protected function tearDown(): void
     {
         NzbCreationCandidateQuery::flushCapabilityCache();
-        $this->travelBack();
         date_default_timezone_set($this->originalTimezone);
 
         parent::tearDown();
@@ -88,36 +85,7 @@ class CbpCleanupServiceTest extends TestCase
 
     public function test_retention_cleanup_deletes_parts_binaries_and_collections_without_fk_cascades(): void
     {
-        DB::table('collections')->insert([
-            'id' => 100,
-            'subject' => 'Retention.Release',
-            'fromname' => 'poster@example.com',
-            'date' => now()->subHours(10)->format('Y-m-d H:i:s'),
-            'dateadded' => now()->subHours(10)->format('Y-m-d H:i:s'),
-            'added' => now()->subHours(10)->format('Y-m-d H:i:s'),
-            'xref' => 'alt.test:123',
-            'groups_id' => 1,
-            'totalfiles' => 1,
-            'filesize' => 500,
-            'filecheck' => CollectionFileCheckStatus::Sized->value,
-            'collectionhash' => 'retention-hash',
-            'collection_regexes_id' => 0,
-            'releases_id' => null,
-            'noise' => '',
-        ]);
-        DB::table('binaries')->insert([
-            'id' => 1000,
-            'name' => 'Retention.Release.par2',
-            'collections_id' => 100,
-            'totalparts' => 1,
-        ]);
-        DB::table('parts')->insert([
-            'binaries_id' => 1000,
-            'number' => 1,
-            'messageid' => '<retention-1@example.com>',
-            'partnumber' => 1,
-            'size' => 10,
-        ]);
+        $this->insertCollectionTree(100, now()->subHours(10)->format('Y-m-d H:i:s'), CollectionFileCheckStatus::Sized->value, 1);
 
         app(CollectionCleanupService::class)->deleteFinishedAndOrphans(false);
 
@@ -626,14 +594,7 @@ class CbpCleanupServiceTest extends TestCase
             'size' => 10,
         ]);
 
-        $service = new ReleaseCreationService(
-            app(ReleaseCleaningService::class),
-            app(CollectionCleanupService::class),
-            app(ReleaseDuplicateFinder::class),
-            app(CollectionCompletionMeasurer::class),
-            app(ReleaseDuplicateAbsorber::class),
-        );
-        $result = $service->createReleases(null, 10, false);
+        $result = app(ReleaseCreationService::class)->createReleases(null, 10, false);
 
         $this->assertSame(['added' => 0, 'dupes' => 1], $result);
         $this->assertSame(0, DB::table('parts')->count());
@@ -767,27 +728,7 @@ class CbpCleanupServiceTest extends TestCase
 
     public function test_release_duplicate_finder_matches_predb_id_when_searchname_differs(): void
     {
-        DB::table('releases')->insert([
-            'id' => 21,
-            'name' => 'old',
-            'searchname' => 'Old Style Name',
-            'totalpart' => 1,
-            'groups_id' => 1,
-            'adddate' => now()->format('Y-m-d H:i:s'),
-            'guid' => str_repeat('d', 36),
-            'leftguid' => 'd',
-            'postdate' => now()->format('Y-m-d H:i:s'),
-            'fromname' => 'p@example.com',
-            'size' => 2_000_000,
-            'passwordstatus' => 0,
-            'haspreview' => -1,
-            'categories_id' => 1,
-            'nfostatus' => -1,
-            'nzbstatus' => NzbService::NZB_NONE,
-            'isrenamed' => 1,
-            'iscategorized' => 1,
-            'predb_id' => 9001,
-        ]);
+        $this->insertRelease(21, 'Old Style Name', 2_000_000, name: 'old', predbId: 9001);
 
         $finder = app(ReleaseDuplicateFinder::class);
         [$dup, $reason] = $finder->findDuplicate(
@@ -805,27 +746,7 @@ class CbpCleanupServiceTest extends TestCase
     {
         config(['nntmux.release_dedupe_size_tolerance' => 0.05]);
 
-        DB::table('releases')->insert([
-            'id' => 22,
-            'name' => 'x',
-            'searchname' => 'Same.Search',
-            'totalpart' => 1,
-            'groups_id' => 1,
-            'adddate' => now()->format('Y-m-d H:i:s'),
-            'guid' => str_repeat('e', 36),
-            'leftguid' => 'e',
-            'postdate' => now()->format('Y-m-d H:i:s'),
-            'fromname' => 'p@example.com',
-            'size' => 1_000_000,
-            'passwordstatus' => 0,
-            'haspreview' => -1,
-            'categories_id' => 1,
-            'nfostatus' => -1,
-            'nzbstatus' => NzbService::NZB_NONE,
-            'isrenamed' => 1,
-            'iscategorized' => 1,
-            'predb_id' => 0,
-        ]);
+        $this->insertRelease(22, 'Same.Search', 1_000_000);
 
         $finder = app(ReleaseDuplicateFinder::class);
         [$dup] = $finder->findDuplicate('x', 'Same.Search', 0, 1_200_000);
@@ -835,27 +756,7 @@ class CbpCleanupServiceTest extends TestCase
 
     public function test_release_duplicate_finder_falls_back_to_name_when_searchname_empty(): void
     {
-        DB::table('releases')->insert([
-            'id' => 23,
-            'name' => 'fallback.unique',
-            'searchname' => '',
-            'totalpart' => 1,
-            'groups_id' => 1,
-            'adddate' => now()->format('Y-m-d H:i:s'),
-            'guid' => str_repeat('f', 36),
-            'leftguid' => 'f',
-            'postdate' => now()->format('Y-m-d H:i:s'),
-            'fromname' => 'p@example.com',
-            'size' => 500,
-            'passwordstatus' => 0,
-            'haspreview' => -1,
-            'categories_id' => 1,
-            'nfostatus' => -1,
-            'nzbstatus' => NzbService::NZB_NONE,
-            'isrenamed' => 1,
-            'iscategorized' => 1,
-            'predb_id' => 0,
-        ]);
+        $this->insertRelease(23, '', 500, name: 'fallback.unique');
 
         $finder = app(ReleaseDuplicateFinder::class);
         [$dup, $reason] = $finder->findDuplicate('fallback.unique', '', 0, 500);
@@ -1136,11 +1037,11 @@ class CbpCleanupServiceTest extends TestCase
         ]);
     }
 
-    private function insertRelease(int $id, string $searchName, int $size, int $groupId = 1): void
+    private function insertRelease(int $id, string $searchName, int $size, int $groupId = 1, ?string $name = null, int $predbId = 0): void
     {
         DB::table('releases')->insert([
             'id' => $id,
-            'name' => 'raw-subject-'.$id,
+            'name' => $name ?? 'raw-subject-'.$id,
             'searchname' => $searchName,
             'searchname_normalized' => ReleaseNameNormalizer::normalize($searchName),
             'totalpart' => 135,
@@ -1158,7 +1059,7 @@ class CbpCleanupServiceTest extends TestCase
             'nzbstatus' => NzbService::NZB_NONE,
             'isrenamed' => 1,
             'iscategorized' => 1,
-            'predb_id' => 0,
+            'predb_id' => $predbId,
         ]);
     }
 

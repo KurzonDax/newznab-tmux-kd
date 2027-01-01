@@ -29,11 +29,6 @@ class PostProcessRunnerBooksGateTest extends TestCase
         parent::setUp();
         $this->bootIsolatedDatabase();
 
-        DB::table('settings')->upsert([
-            ['name' => 'lookupbooks', 'value' => '1'],
-            ['name' => 'postthreadsnon', 'value' => '1'],
-        ], ['name'], ['value']);
-
         $this->createSchema();
     }
 
@@ -60,21 +55,7 @@ class PostProcessRunnerBooksGateTest extends TestCase
             'bookinfo_id' => -2,
         ]);
 
-        $runner = new class extends PostProcessRunner
-        {
-            public array $captured = [];
-
-            public function headerNone(): void {}
-
-            protected function headerStart(string $workType, int $count, int $maxProcesses): void {}
-
-            protected function executeCommand(array|string $command): string
-            {
-                $this->captured[] = $command;
-
-                return '';
-            }
-        };
+        $runner = $this->capturingRunner();
 
         $runner->processBooks();
 
@@ -101,21 +82,7 @@ class PostProcessRunnerBooksGateTest extends TestCase
             'isrenamed' => 0,
         ]);
 
-        $runner = new class extends PostProcessRunner
-        {
-            public array $captured = [];
-
-            public function headerNone(): void {}
-
-            protected function headerStart(string $workType, int $count, int $maxProcesses): void {}
-
-            protected function executeCommand(array|string $command): string
-            {
-                $this->captured[] = $command;
-
-                return '';
-            }
-        };
+        $runner = $this->capturingRunner();
 
         $runner->processBooks();
 
@@ -141,7 +108,19 @@ class PostProcessRunnerBooksGateTest extends TestCase
             'isrenamed' => 0,
         ]);
 
-        $runner = new class extends PostProcessRunner
+        $runner = $this->capturingRunner();
+
+        $runner->processBooks();
+
+        $this->assertSame([], $runner->captured);
+    }
+
+    /**
+     * A runner that records each command instead of running it and prints no headers.
+     */
+    private function capturingRunner(): PostProcessRunner
+    {
+        return new class extends PostProcessRunner
         {
             public array $captured = [];
 
@@ -156,10 +135,6 @@ class PostProcessRunnerBooksGateTest extends TestCase
                 return '';
             }
         };
-
-        $runner->processBooks();
-
-        $this->assertSame([], $runner->captured);
     }
 
     private function createSchema(): void

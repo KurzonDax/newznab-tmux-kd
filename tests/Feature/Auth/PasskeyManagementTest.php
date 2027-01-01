@@ -5,21 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature\Auth;
 
 use App\Http\Middleware\Google2FAMiddleware;
-use App\Models\User;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Spatie\LaravelPasskeys\Actions\GeneratePasskeyRegisterOptionsAction;
 use Spatie\LaravelPasskeys\Actions\StorePasskeyAction;
 use Spatie\LaravelPasskeys\Models\Concerns\HasPasskeys;
 use Spatie\LaravelPasskeys\Models\Passkey;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Support\PasskeyTestFixtures;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class PasskeyManagementTest extends TestCase
 {
+    use PasskeyTestFixtures;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -35,7 +34,7 @@ class PasskeyManagementTest extends TestCase
         DB::reconnect();
 
         $this->createSchema();
-        $this->seedSettings();
+        $this->seedPasskeySettings();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->withoutMiddleware(Google2FAMiddleware::class);
 
@@ -82,99 +81,10 @@ class PasskeyManagementTest extends TestCase
 
     private function createSchema(): void
     {
-        ProductionTables::fromAuthority()->create('settings');
-
-        Schema::create('roles', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name');
-            $table->string('guard_name');
-            $table->integer('rate_limit')->default(60);
-            $table->boolean('isdefault')->default(false);
-            $table->unsignedInteger('defaultinvites')->default(0);
-            $table->timestamps();
-        });
-
-        Schema::create('permissions', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name');
-            $table->string('guard_name');
-            $table->timestamps();
-        });
-
-        ProductionTables::fromAuthority()->create('users');
-
-        Schema::create('model_has_roles', function (Blueprint $table): void {
-            $table->unsignedInteger('role_id');
-            $table->string('model_type');
-            $table->unsignedInteger('model_id');
-            $table->primary(['role_id', 'model_id', 'model_type']);
-        });
-
-        Schema::create('model_has_permissions', function (Blueprint $table): void {
-            $table->unsignedInteger('permission_id');
-            $table->string('model_type');
-            $table->unsignedInteger('model_id');
-            $table->primary(['permission_id', 'model_id', 'model_type']);
-        });
-
-        Schema::create('role_has_permissions', function (Blueprint $table): void {
-            $table->unsignedInteger('permission_id');
-            $table->unsignedInteger('role_id');
-            $table->primary(['permission_id', 'role_id']);
-        });
-
-        Schema::create('user_activities', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('user_id')->nullable();
-            $table->string('username');
-            $table->string('activity_type', 50);
-            $table->text('description');
-            $table->json('metadata')->nullable();
-            $table->timestamp('created_at')->nullable();
-        });
-
-        Schema::create('passkeys', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedInteger('authenticatable_id');
-            $table->text('name');
-            $table->text('credential_id');
-            $table->json('data');
-            $table->timestamp('last_used_at')->nullable();
-            $table->timestamps();
-        });
-    }
-
-    private function seedSettings(): void
-    {
-        DB::table('settings')->insert([
-            ['name' => 'title', 'value' => 'NNTmux Test'],
-            ['name' => 'home_link', 'value' => '/'],
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-        ]);
-    }
-
-    private function createUser(string $email): User
-    {
-        $role = Role::query()->firstOrCreate(
-            ['name' => 'User', 'guard_name' => 'web'],
-            ['rate_limit' => 60, 'isdefault' => true, 'defaultinvites' => 1]
-        );
-
-        $user = User::query()->create([
-            'username' => 'user_'.md5($email),
-            'email' => $email,
-            'password' => bcrypt('password'),
-            'roles_id' => $role->id,
-            'rate_limit' => 60,
-            'api_token' => md5($email),
-            'verified' => true,
-            'email_verified_at' => now(),
-            'lastlogin' => now(),
-        ]);
-        $user->assignRole($role);
-
-        return $user->fresh();
+        foreach (['settings', 'roles', 'permissions', 'users', 'model_has_roles', 'model_has_permissions',
+            'role_has_permissions', 'user_activities', 'passkeys'] as $table) {
+            ProductionTables::fromAuthority()->create($table);
+        }
     }
 }
 

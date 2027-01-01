@@ -4,23 +4,24 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use App\Services\Binaries\BinariesConfig;
-use App\Services\Binaries\HeaderParser;
-use App\Services\Binaries\HeaderStorageService;
 use App\Services\NNTPService;
 use Database\Seeders\CollectionRegexesTableSeeder;
-use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Reconciliation\CreatesPostingSchema;
-use Tests\TestCase;
 
-abstract class MultimediaMediaParityTestCase extends TestCase
+abstract class MultimediaMediaParityTestCase extends ArchiveRegexMigrationTestCase
 {
     use CreatesPostingSchema;
 
     public const string PREVIOUS = '/.*"(?P<match0>.+?)(\\.part\\d*|\\.rar)?(\\.vol\\d+\\+\\d+\\.par2"|\\.[A-Za-z0-9]{2,4}").+?yEnc$/i';
+
+    protected const string ARCHIVE_GROUP = 'alt.binaries.multimedia';
+
+    protected const int ARCHIVE_REGEX_ID = 461;
+
+    protected const string ARCHIVE_MIGRATION = '2026_11_21_120000_group_media_named_par2_in_multimedia_collection_regex.php';
 
     protected function setUp(): void
     {
@@ -32,7 +33,7 @@ abstract class MultimediaMediaParityTestCase extends TestCase
         DB::reconnect();
         $this->registerSqliteFunction('regexp', static fn (string $pattern, string $value): int => preg_match('/'.str_replace('/', '\\/', $pattern).'/i', $value) === 1 ? 1 : 0, 2);
         $this->createPostingSchema();
-        DB::table('usenet_groups')->where('id', 1)->update(['name' => 'alt.binaries.multimedia']);
+        DB::table('usenet_groups')->where('id', 1)->update(['name' => static::ARCHIVE_GROUP]);
         $this->seed(CollectionRegexesTableSeeder::class);
         Cache::flush();
     }
@@ -58,32 +59,11 @@ abstract class MultimediaMediaParityTestCase extends TestCase
                     'Date' => '2026-01-01 12:00:00 +0000',
                     'Bytes' => 100,
                     'Message-ID' => "<fixture-{$number}@example.invalid>",
-                    'Xref' => "news.example.invalid alt.binaries.multimedia:{$number}",
+                    'Xref' => 'news.example.invalid '.static::ARCHIVE_GROUP.":{$number}",
                 ];
             }
         }
 
         return $headers;
-    }
-
-    /** @param list<array<string, mixed>> $headers */
-    protected function ingest(array $headers): void
-    {
-        $parsed = (new HeaderParser(new NeverBlacklistedService))->parse($headers, 'alt.binaries.multimedia');
-        $this->assertCount(count($headers), $parsed['headers']);
-        $result = (new HeaderStorageService(config: new BinariesConfig(echoCli: false, headerChunkSize: 1)))
-            ->store($parsed['headers'], ['id' => 1, 'name' => 'alt.binaries.multimedia'], false);
-        $this->assertSame([], $result->uniqueFailedNumbers());
-    }
-
-    protected function migration(): Migration
-    {
-        return require database_path('migrations/2026_11_21_120000_group_media_named_par2_in_multimedia_collection_regex.php');
-    }
-
-    protected function installPrevious(): void
-    {
-        DB::table('collection_regexes')->where('id', 461)->update(['regex' => self::PREVIOUS]);
-        Cache::flush();
     }
 }

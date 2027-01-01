@@ -86,6 +86,7 @@ use Tests\Support\ObfuscationRecovery\CreatesRecoveryReleaseSchema;
 use Tests\Support\ObfuscationRecovery\LocalMediaFixture;
 use Tests\Support\ObfuscationRecovery\MediaPostingFixture;
 use Tests\Support\ObfuscationRecovery\RarPostingFixture;
+use Tests\Support\ObfuscationRecovery\RunsRecoveryBaselineMigrations;
 use Tests\Support\ObfuscationRecovery\SyntheticPosting;
 use Tests\TestCase;
 
@@ -94,6 +95,7 @@ final class RecoveryPreparationTest extends TestCase
     use CreatesRecoveryCbpSchema;
     use CreatesRecoveryReleaseSchema;
     use IsolatedSqliteDatabase;
+    use RunsRecoveryBaselineMigrations;
 
     protected function setUp(): void
     {
@@ -103,12 +105,7 @@ final class RecoveryPreparationTest extends TestCase
             $table->increments('id');
             $table->string('name')->unique();
         });
-        (require database_path('migrations/2026_09_07_172435_add_obfuscation_recovery_storage.php'))->up();
-        (require database_path('migrations/2026_09_13_002751_add_recovery_frontier_evidence.php'))->up();
-        (require database_path('migrations/2026_09_13_155226_add_recovery_frontier_repair_allowances.php'))->up();
-        (require database_path('migrations/2026_09_13_190549_add_recovery_frontier_request_attribution.php'))->up();
-        (require database_path('migrations/2026_09_14_110835_add_recovery_handoff_and_process_identity.php'))->up();
-        (require database_path('migrations/2026_09_18_120000_bucket_obfuscation_recovery_dirty_marks.php'))->up();
+        $this->runRecoveryBaselineMigrations();
         DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
         DB::table('usenet_groups')->insert(['id' => 1, 'name' => 'alt.binaries.fixture', 'obfuscation_recovery_profile' => 'media']);
     }
@@ -746,11 +743,17 @@ final class RecoveryPreparationTest extends TestCase
         ];
     }
 
-    private function createNamingSchema(): void
+    private function createPreparationSchema(): void
     {
         $this->createRecoveryCbpSchema();
         $this->createRecoveryReleaseSchema();
         $this->createIdentificationSchema();
+        $this->registerSqliteFunction('UNIX_TIMESTAMP', static fn (?string $value): int => (int) strtotime((string) $value));
+    }
+
+    private function createNamingSchema(): void
+    {
+        $this->createPreparationSchema();
         Schema::create('predb', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('title')->unique();
@@ -759,7 +762,6 @@ final class RecoveryPreparationTest extends TestCase
             $table->unsignedInteger('id')->primary();
             $table->boolean('generate_previews')->default(true);
         });
-        $this->registerSqliteFunction('UNIX_TIMESTAMP', static fn (?string $value): int => (int) strtotime((string) $value));
     }
 
     /** @param list<string> $names */
@@ -801,10 +803,7 @@ final class RecoveryPreparationTest extends TestCase
     #[DataProvider('recoveryForcedRoots')]
     public function test_recovery_formation_and_cached_inventory_naming_honor_all_group_forces(?int $primary, array $associated, int $expected, string $gate = '', bool $naming = true): void
     {
-        $this->createRecoveryCbpSchema();
-        $this->createRecoveryReleaseSchema();
-        $this->createIdentificationSchema();
-        $this->registerSqliteFunction('UNIX_TIMESTAMP', static fn (?string $value): int => (int) strtotime((string) $value));
+        $this->createPreparationSchema();
         $indexedCategories = [];
         Search::shouldReceive('updateRelease')->zeroOrMoreTimes()->andReturnUsing(static function (int $id) use (&$indexedCategories): void {
             $indexedCategories[] = (int) Release::query()->whereKey($id)->value('categories_id');
@@ -877,10 +876,7 @@ final class RecoveryPreparationTest extends TestCase
     #[DataProvider('bundleSizes')]
     public function test_cached_bundle_naming_keeps_all_files_and_rejects_unscoped_parent_changes(int $count): void
     {
-        $this->createRecoveryCbpSchema();
-        $this->createRecoveryReleaseSchema();
-        $this->createIdentificationSchema();
-        $this->registerSqliteFunction('UNIX_TIMESTAMP', static fn (?string $value): int => (int) strtotime((string) $value));
+        $this->createPreparationSchema();
         Search::shouldReceive('updateRelease')->zeroOrMoreTimes();
         config(['nntmux_settings.path_to_nzbs' => $this->makeTempDirectory('bundle-nzb'), 'nntmux_settings.add_par2' => true]);
         $files = [];
@@ -1021,10 +1017,7 @@ final class RecoveryPreparationTest extends TestCase
     #[DataProvider('archiveForces')]
     public function test_multiple_contained_main_videos_revoke_archive_root_naming_and_cannot_be_renamed_from_volumes(?int $force, bool $associated): void
     {
-        $this->registerSqliteFunction('UNIX_TIMESTAMP', static fn (?string $value): int => (int) strtotime((string) $value));
-        $this->createRecoveryCbpSchema();
-        $this->createRecoveryReleaseSchema();
-        $this->createIdentificationSchema();
+        $this->createPreparationSchema();
         $indexedCategories = [];
         Search::shouldReceive('updateRelease')->zeroOrMoreTimes()->andReturnUsing(static function (int $id) use (&$indexedCategories): void {
             $indexedCategories[] = (int) Release::query()->whereKey($id)->value('categories_id');
@@ -1115,10 +1108,7 @@ final class RecoveryPreparationTest extends TestCase
 
     public function test_cached_media_resolution_leaves_the_optional_file_allowance_for_later_unresolved_files(): void
     {
-        $this->createRecoveryCbpSchema();
-        $this->createRecoveryReleaseSchema();
-        $this->createIdentificationSchema();
-        $this->registerSqliteFunction('UNIX_TIMESTAMP', static fn (?string $value): int => (int) strtotime((string) $value));
+        $this->createPreparationSchema();
         Search::shouldReceive('updateRelease')->zeroOrMoreTimes();
         config(['nntmux_settings.path_to_nzbs' => $this->makeTempDirectory('resolved-media-nzb'), 'nntmux_settings.add_par2' => true]);
         $files = [];
@@ -1164,10 +1154,7 @@ final class RecoveryPreparationTest extends TestCase
     #[DataProvider('containerInventories')]
     public function test_actual_media_inspection_retains_per_file_evidence_and_fences_parent_metadata(string $firstFormat, string $secondFormat, bool $tailMetadata): void
     {
-        $this->createRecoveryCbpSchema();
-        $this->createRecoveryReleaseSchema();
-        $this->createIdentificationSchema();
-        $this->registerSqliteFunction('UNIX_TIMESTAMP', static fn (?string $value): int => (int) strtotime((string) $value));
+        $this->createPreparationSchema();
         Search::shouldReceive('updateRelease')->zeroOrMoreTimes();
         config(['nntmux_settings.path_to_nzbs' => $this->makeTempDirectory('media-nzb'), 'nntmux_settings.add_par2' => true,
             'nntmux_settings.mediainfo_path' => '/usr/bin/mediainfo']);

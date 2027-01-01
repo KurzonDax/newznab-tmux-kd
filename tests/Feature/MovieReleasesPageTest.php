@@ -15,7 +15,6 @@ use App\Services\Releases\ReleaseBrowseService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\AssertsFollowWording;
@@ -24,6 +23,8 @@ use Tests\Support\AssertsReleaseDeleteDialog;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
+use Tests\Support\ReadsReleaseListPage;
+use Tests\Support\WritesMoviePosters;
 use Tests\TestCase;
 
 /** The Movie releases screen, GET /movies (issue #834; the list checks of docs/proposals/movies-redesign/prototype/check.mjs). */
@@ -35,6 +36,8 @@ final class MovieReleasesPageTest extends TestCase
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;
     use IsolatedSqliteDatabase;
+    use ReadsReleaseListPage;
+    use WritesMoviePosters;
 
     private const HD = 2040;
 
@@ -96,7 +99,6 @@ final class MovieReleasesPageTest extends TestCase
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
         $this->resetGlobalComposerState();
         $this->tearDownAdminListPage();
         $this->tearDownIsolatedDatabase();
@@ -955,25 +957,6 @@ final class MovieReleasesPageTest extends TestCase
         $this->assertNoReleaseDelete((string) $response->getContent(), 'The Movies list');
     }
 
-    /** The response after the one redirect a bare open answers with while filters are remembered (#881). */
-    private function opened(string $uri): TestResponse
-    {
-        $response = $this->page($uri);
-
-        return $response->isRedirect() ? $this->page((string) $response->headers->get('Location')) : $response;
-    }
-
-    private function remembered(User $user, string $root): mixed
-    {
-        return User::query()->findOrFail($user->id)->releaseViewPreferences($root)['filters'] ?? null;
-    }
-
-    /** @return list<string> the listed releases' names, A to Z */
-    private function listedNames(TestResponse $response): array
-    {
-        return DB::table('releases')->whereIn('id', $this->listedIds($response))->orderBy('name')->pluck('name')->all();
-    }
-
     /** @param array<string, mixed> $attributes */
     private function movie(string $name, array $attributes = []): int
     {
@@ -996,12 +979,6 @@ final class MovieReleasesPageTest extends TestCase
         }
     }
 
-    private function poster(string $imdbId): void
-    {
-        File::ensureDirectoryExists($this->covers.'/movies');
-        File::put($this->covers.'/movies/'.$imdbId.'-cover.jpg', 'jpg');
-    }
-
     /**
      * @param  list<int>  $genres
      * @param  list<int>  $decades
@@ -1014,38 +991,12 @@ final class MovieReleasesPageTest extends TestCase
         return new MovieReleaseFilters(films: new MovieFilmFilters($genres, $decades, $yearFrom, $yearTo, $scores, $ratings, $languages));
     }
 
-    private function page(string $uri, ?User $user = null): TestResponse
-    {
-        $this->resetGlobalComposerState();
-
-        return $this->actingAs($user ?? $this->user ??= $this->browserUser())->get($uri);
-    }
-
     /** @param list<string> $names */
     private function assertListed(string $uri, array $names, ?User $user = null): void
     {
         $response = $this->page($uri, $user)->assertOk();
         $listed = DB::table('releases')->whereIn('id', $this->listedIds($response))->orderBy('name')->pluck('name')->all();
         $this->assertSame($names, $listed, $uri);
-    }
-
-    /** @return list<int> */
-    private function listedIds(TestResponse $response): array
-    {
-        preg_match_all('/data-select value="([0-9a-f]{32})"/', (string) $response->getContent(), $matches);
-        $ids = DB::table('releases')->whereIn('guid', $matches[1])->pluck('id', 'guid');
-
-        return array_map(static fn (string $guid): int => (int) $ids[$guid], $matches[1]);
-    }
-
-    private function rowOf(TestResponse $response, string $name): string
-    {
-        foreach (explode('<tr data-release-row', (string) $response->getContent()) as $row) {
-            if (str_contains($row, 'title="'.e($name).'"')) {
-                return strstr($row, '</tr>', true) ?: $row;
-            }
-        }
-        $this->fail('No row for '.$name);
     }
 
     private function posterCell(string $row): string
@@ -1059,17 +1010,6 @@ final class MovieReleasesPageTest extends TestCase
     private function openingTag(TestResponse $response, string $name): string
     {
         return strstr($this->rowOf($response, $name), '>', true);
-    }
-
-    /** @return list<string> */
-    private function actions(string $row): array
-    {
-        preg_match_all('/class="tv-action(?: tv-action-download download-nzb)?" (?:data-copy-nzb|data-cart|data-watch-picker|title="Download)/', $row, $matches);
-
-        return array_map(static fn (string $match): string => match (true) {
-            str_contains($match, 'Download') => 'download', str_contains($match, 'copy') => 'copy',
-            str_contains($match, 'cart') => 'cart', default => 'watch',
-        }, $matches[0]);
     }
 
     /**
@@ -1148,15 +1088,6 @@ final class MovieReleasesPageTest extends TestCase
         $ids = array_keys($kept);
 
         return $filters->ascending() ? $ids : array_reverse($ids);
-    }
-
-    /** A filter cell's text as check.mjs reads it (textContent): "Genre: 2 chosen". */
-    private function cellText(TestResponse $response, string $name): string
-    {
-        $this->assertMatchesRegularExpression('/data-name="'.$name.'".*?<span class="checkbox-menu-label">(.*?)<\/span><i /s', (string) $response->getContent());
-        preg_match('/data-name="'.$name.'".*?<span class="checkbox-menu-label">(.*?)<\/span><i /s', (string) $response->getContent(), $match);
-
-        return html_entity_decode(strip_tags($match[1]), ENT_QUOTES);
     }
 
     public function test_an_imported_release_ends_its_own_chips_with_the_imported_chip_ahead_of_the_group_and_poster(): void

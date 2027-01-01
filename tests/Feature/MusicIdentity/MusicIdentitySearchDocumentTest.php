@@ -52,12 +52,6 @@ final class MusicIdentitySearchDocumentTest extends TestCase
         DB::table('musicinfo')->insert(['id' => 7, 'title' => 'Legacy Album', 'artist' => 'Legacy Artist']);
     }
 
-    protected function tearDown(): void
-    {
-        Carbon::setTestNow();
-        parent::tearDown();
-    }
-
     #[Test]
     public function a_recording_only_acceptance_adds_its_recording_title_and_no_album_text(): void
     {

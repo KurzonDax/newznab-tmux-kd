@@ -50,7 +50,6 @@ class PredbSearchLifecycleTest extends TestCase
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
         Schema::dropIfExists('predb');
         Schema::dropIfExists('usenet_groups');
 

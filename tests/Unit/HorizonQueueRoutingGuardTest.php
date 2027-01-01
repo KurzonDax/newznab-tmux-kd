@@ -8,6 +8,7 @@ use PhpToken;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use Tests\Support\SetsEnvironmentValues;
 use Tests\TestCase;
 
 /**
@@ -17,6 +18,8 @@ use Tests\TestCase;
  */
 class HorizonQueueRoutingGuardTest extends TestCase
 {
+    use SetsEnvironmentValues;
+
     /** The onQueue() sites in app/ when #1150 was built. */
     private const int MINIMUM_ON_QUEUE_SITES = 11;
 
@@ -37,12 +40,12 @@ class HorizonQueueRoutingGuardTest extends TestCase
         parent::setUp();
 
         $this->originalHorizonQueues = getenv('HORIZON_QUEUES');
-        $this->setHorizonQueues(null);
+        $this->writeEnvironmentValue('HORIZON_QUEUES', null);
     }
 
     protected function tearDown(): void
     {
-        $this->setHorizonQueues($this->originalHorizonQueues === false ? null : $this->originalHorizonQueues);
+        $this->writeEnvironmentValue('HORIZON_QUEUES', $this->originalHorizonQueues === false ? null : $this->originalHorizonQueues);
 
         parent::tearDown();
     }
@@ -322,19 +325,5 @@ class HorizonQueueRoutingGuardTest extends TestCase
         $segments = explode('\\', $token->text);
 
         return end($segments);
-    }
-
-    private function setHorizonQueues(?string $value): void
-    {
-        if ($value === null) {
-            putenv('HORIZON_QUEUES');
-            unset($_ENV['HORIZON_QUEUES'], $_SERVER['HORIZON_QUEUES']);
-
-            return;
-        }
-
-        putenv('HORIZON_QUEUES='.$value);
-        $_ENV['HORIZON_QUEUES'] = $value;
-        $_SERVER['HORIZON_QUEUES'] = $value;
     }
 }

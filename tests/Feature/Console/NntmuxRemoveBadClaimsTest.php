@@ -6,17 +6,16 @@ namespace Tests\Feature\Console;
 
 use App\Facades\Search;
 use App\Services\Nzb\NzbCreationCandidateQuery;
-use App\Services\Nzb\NzbService;
-use App\Services\ReleaseImageService;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\WritesReleaseArtifacts;
 use Tests\TestCase;
 
 class NntmuxRemoveBadClaimsTest extends TestCase
 {
     use IsolatedSqliteDatabase;
+    use WritesReleaseArtifacts;
 
     private string $nzbRoot;
 
@@ -68,11 +67,11 @@ class NntmuxRemoveBadClaimsTest extends TestCase
             $this->releaseRow(5),
         ]);
 
-        $protectedArtifacts = $this->createArtifacts(1);
+        $protectedArtifacts = $this->createArtifacts(sprintf('%032x', 1));
         $deletedArtifacts = [
-            ...$this->createArtifacts(3),
-            ...$this->createArtifacts(4),
-            ...$this->createArtifacts(5),
+            ...$this->createArtifacts(sprintf('%032x', 3)),
+            ...$this->createArtifacts(sprintf('%032x', 4)),
+            ...$this->createArtifacts(sprintf('%032x', 5)),
         ];
         foreach ([3, 4, 5] as $releaseId) {
             Search::shouldReceive('deleteReleases')->once()->with([$releaseId]);
@@ -122,28 +121,5 @@ class NntmuxRemoveBadClaimsTest extends TestCase
             releases_id INTEGER NOT NULL,
             passworded INTEGER NOT NULL DEFAULT 0
         )');
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function createArtifacts(int $releaseId): array
-    {
-        $guid = sprintf('%032x', $releaseId);
-        $nzb = app(NzbService::class);
-        $images = new ReleaseImageService;
-        $paths = [
-            $nzb->getNzbPath($guid, 1, true),
-            $images->vidSavePath.$guid.'.ogv',
-            $images->audSavePath.$guid.'.mp3',
-            $images->audSavePath.$guid.'_spectrum.png',
-        ];
-
-        foreach ($paths as $path) {
-            File::ensureDirectoryExists(dirname($path));
-            File::put($path, 'delete me');
-        }
-
-        return $paths;
     }
 }

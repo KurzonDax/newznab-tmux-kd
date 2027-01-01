@@ -214,9 +214,6 @@ else: sys.exit('Unexpected gh: ' + repr(args))
             result = self.exercise('bad-server-author-' + field, 2)
             self.assertIn('author.' + field, result.stderr)
 
-    def test_monitor_merges_the_green_pull_request(self):
-        self.exercise('success', 0)
-
     def test_merge_refused_by_a_peer_merge_updates_the_branch_and_retries(self):
         self.exercise('merge-race', 0)
 

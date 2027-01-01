@@ -1,18 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { listUrl, nextSort, selectionKey, sortRows, SWITCH_KEY, tvEpisodeList } from '../../resources/js/alpine/components/tv-episode-list-component.js';
-
-function attributes(initial = {}) {
-    const values = { ...initial };
-    return {
-        values,
-        getAttribute: name => values[name] ?? null,
-        setAttribute(name, value) { values[name] = String(value); },
-        removeAttribute(name) { delete values[name]; },
-        hasAttribute: name => name in values,
-    };
-}
+import { attributes, cssRules } from './fakes.js';
 
 function storage(initial = {}) {
     const values = { ...initial };
@@ -337,20 +326,19 @@ test('a plain Tab after a mouse season switch brings the ring back', () => {
     assert.equal(currentTab.hasAttribute('data-focus-quiet'), false);
 });
 
-for (const name of ['Enter on the tab', 'a record written before pointer was stored']) {
-    test(`after a keyboard season switch (${name}) the focused tab carries the ring marker until it loses focus`, () => {
-        const { session } = browser();
-        if (name === 'Enter on the tab') page().component.handleClick(tabClick({ detail: 0 }));
-        else session.setItem(SWITCH_KEY, JSON.stringify({ show: '7', y: 640 }));
-        const currentTab = seasonTab();
-        page({ currentTab });
-        assert.deepEqual(currentTab.focused, { preventScroll: true });
-        assert.equal(currentTab.hasAttribute('data-focus-ring'), true);
-        assert.equal(currentTab.hasAttribute('data-focus-quiet'), false);
-        currentTab.blur();
-        assert.equal(currentTab.hasAttribute('data-focus-ring'), false);
-    });
-}
+test('after a keyboard season switch (Enter on the tab) the focused tab carries the ring marker until it loses focus', () => {
+    const { session } = browser();
+    page().component.handleClick(tabClick({ detail: 0 }));
+    // a record with no pointer key, the same as one written before pointer was stored
+    assert.deepEqual(JSON.parse(session.values[SWITCH_KEY]), { show: '7', y: 640 });
+    const currentTab = seasonTab();
+    page({ currentTab });
+    assert.deepEqual(currentTab.focused, { preventScroll: true });
+    assert.equal(currentTab.hasAttribute('data-focus-ring'), true);
+    assert.equal(currentTab.hasAttribute('data-focus-quiet'), false);
+    currentTab.blur();
+    assert.equal(currentTab.hasAttribute('data-focus-ring'), false);
+});
 
 test('every page load scrolls the tab row, and only the row, so the current tab is whole', () => {
     const { scrolled } = browser();
@@ -386,16 +374,6 @@ for (const [name, overrides] of [
         assert.equal(click.prevented, false);
         assert.deepEqual(replaced, []);
     });
-}
-
-function cssRules(file) {
-    const rules = new Map();
-    for (const [, selectors, body] of readFileSync(new URL(file, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        for (const selector of selectors.split(',').map(part => part.trim().replace(/\s+/g, ' '))) {
-            rules.set(selector, [rules.get(selector) ?? '', body.trim()].filter(Boolean).join(' '));
-        }
-    }
-    return rules;
 }
 
 test('the show page: packs first, an Episodes heading styled as the packs heading, Similar shows as wall tiles, no same-name line', () => {

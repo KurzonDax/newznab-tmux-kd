@@ -14,11 +14,9 @@ use App\Services\TvProcessing\TvReleaseContext;
 use App\Services\TvProcessing\TvShowDetails;
 use App\Services\TvProcessing\TvShowResolution;
 use CanIHaveSomeCoffee\TheTVDbAPI\Route\RouteFactory;
-use Database\Factories\VideoFactory;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -26,16 +24,18 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Sleep;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\RequestInterface;
+use Tests\Support\CreatesTvLookupFixture;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 final class EpisodeAwareVideoTitleLookupTest extends TestCase
 {
+    use CreatesTvLookupFixture;
+
     private int $tvdbRequests = 0;
 
     private int $tvdbDownloads = 0;
@@ -51,29 +51,7 @@ final class EpisodeAwareVideoTitleLookupTest extends TestCase
         DB::purge();
         DB::reconnect();
 
-        Schema::create('videos', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->tinyInteger('type')->default(0);
-            $table->string('title');
-            $table->dateTime('started');
-            $table->tinyInteger('source')->default(0);
-            $table->unsignedInteger('tvdb')->default(0);
-            $table->unsignedInteger('tvmaze')->default(0);
-            $table->unsignedInteger('tmdb')->default(0);
-            $table->unsignedInteger('trakt')->default(0);
-        });
-        ProductionTables::fromAuthority()->create('videos_aliases', ['videos_id', 'title']);
-        Schema::create('tv_episodes', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('videos_id');
-            $table->unsignedInteger('series');
-            $table->unsignedInteger('episode');
-            $table->string('se_complete')->default('');
-            $table->string('title')->default('');
-            $table->string('firstaired')->default('');
-            $table->text('summary')->default('');
-            $table->unique(['videos_id', 'series', 'episode', 'firstaired']);
-        });
+        $this->createTvLookupTables();
         ProductionTables::fromAuthority()->create('tv_info', ['videos_id', 'status']);
 
         // The TVDB library keeps its route objects, and with them the first client, in a static.
@@ -523,23 +501,6 @@ final class EpisodeAwareVideoTitleLookupTest extends TestCase
             $passable,
             static fn (TvProcessingPassable $handled): TvProcessingPassable => $handled,
         );
-    }
-
-    /**
-     * @param  array<string, int>  $providerIds
-     */
-    private function createVideo(string $title, string $started, int $source = 0, array $providerIds = []): int
-    {
-        $video = VideoFactory::new()->make([
-            'title' => $title,
-            'type' => 0,
-            'started' => $started,
-            'source' => $source,
-            ...$providerIds,
-        ]);
-        $video->saveQuietly();
-
-        return (int) $video->getKey();
     }
 
     private function createEpisode(int $videoId, int $series, int $episode, string $title): int

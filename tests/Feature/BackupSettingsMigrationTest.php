@@ -9,10 +9,13 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Settings\InteractsWithSettingsHub;
 use Tests\TestCase;
 
 class BackupSettingsMigrationTest extends TestCase
 {
+    use InteractsWithSettingsHub;
+
     private const string DAILY_ONLY_MIGRATION = 'migrations/2026_11_16_130000_switch_backup_settings_to_daily_only.php';
 
     public function test_seeder_and_upgrade_migration_supply_safe_backup_defaults(): void
@@ -21,15 +24,15 @@ class BackupSettingsMigrationTest extends TestCase
 
         (new SettingsTableSeeder)->run();
 
-        $this->assertSame('0', $this->setting('backup_enabled'));
-        $this->assertSame('02:00', $this->setting('backup_time'));
-        $this->assertSame(storage_path('app/backups'), $this->setting('backup_location'));
-        $this->assertSame('4', $this->setting('backup_keep'));
-        $this->assertSame('7', $this->setting('backup_offsite_keep'));
-        $this->assertSame('1', $this->setting('backup_pause_tmux'));
-        $this->assertSame('1', $this->setting('backup_incl_working'));
+        $this->assertSame('0', $this->storedSettingValue('backup_enabled'));
+        $this->assertSame('02:00', $this->storedSettingValue('backup_time'));
+        $this->assertSame(storage_path('app/backups'), $this->storedSettingValue('backup_location'));
+        $this->assertSame('4', $this->storedSettingValue('backup_keep'));
+        $this->assertSame('7', $this->storedSettingValue('backup_offsite_keep'));
+        $this->assertSame('1', $this->storedSettingValue('backup_pause_tmux'));
+        $this->assertSame('1', $this->storedSettingValue('backup_incl_working'));
         foreach (['backup_full_dow', 'backup_full_time', 'backup_daily_time', 'backup_keep_fulls'] as $removed) {
-            $this->assertNull($this->setting($removed), $removed);
+            $this->assertNull($this->storedSettingValue($removed), $removed);
         }
 
         DB::table('settings')->delete();
@@ -43,12 +46,12 @@ class BackupSettingsMigrationTest extends TestCase
         ]);
         $this->dailyOnlyMigration()->up();
 
-        $this->assertSame('1', $this->setting('backup_enabled'));
-        $this->assertSame('01:30', $this->setting('backup_time'));
-        $this->assertSame('1', $this->setting('backup_keep'));
-        $this->assertSame('8', $this->setting('backup_offsite_keep'));
+        $this->assertSame('1', $this->storedSettingValue('backup_enabled'));
+        $this->assertSame('01:30', $this->storedSettingValue('backup_time'));
+        $this->assertSame('1', $this->storedSettingValue('backup_keep'));
+        $this->assertSame('8', $this->storedSettingValue('backup_offsite_keep'));
         foreach (['backup_full_dow', 'backup_full_time', 'backup_daily_time', 'backup_keep_fulls'] as $removed) {
-            $this->assertNull($this->setting($removed), $removed);
+            $this->assertNull($this->storedSettingValue($removed), $removed);
         }
 
         // Installs that already ran the 2026_08_17 migration never run it again, so it keeps its original keys.
@@ -69,7 +72,7 @@ class BackupSettingsMigrationTest extends TestCase
 
         $this->dailyOnlyMigration()->up();
 
-        $this->assertSame($expected, $this->setting('backup_offsite_keep'));
+        $this->assertSame($expected, $this->storedSettingValue('backup_offsite_keep'));
     }
 
     /**
@@ -99,12 +102,5 @@ class BackupSettingsMigrationTest extends TestCase
     private function dailyOnlyMigration(): object
     {
         return require database_path(self::DAILY_ONLY_MIGRATION);
-    }
-
-    private function setting(string $name): ?string
-    {
-        $value = DB::table('settings')->where('name', $name)->value('value');
-
-        return $value === null ? null : (string) $value;
     }
 }

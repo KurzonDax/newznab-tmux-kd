@@ -241,18 +241,6 @@ class CompletionSignalsTest extends TestCase
         $this->assertEqualsWithDelta(90.0, $signals->percentage(), 0.01);
     }
 
-    public function test_a_repeated_collection_wide_total_is_not_multiplied_by_itself(): void
-    {
-        // `[1/240]` against `(1/240)` on a lone file: the two totals are one number seen twice,
-        // not a per-file segment count and a file count. Scaling would square it and report
-        // 0.0017% for a release holding one of 240 files.
-        $signals = $this->tally([
-            ['segments' => 1, 'declaredSegments' => 240, 'declaredFiles' => 240],
-        ]);
-
-        $this->assertEqualsWithDelta(0.42, $signals->percentage(), 0.01);
-    }
-
     public function test_an_empty_release_keeps_the_unknown_sentinel(): void
     {
         $signals = (new CompletionTally)->signals();

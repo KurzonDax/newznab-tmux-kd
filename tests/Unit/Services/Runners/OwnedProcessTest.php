@@ -29,11 +29,7 @@ class OwnedProcessTest extends TestCase
             }
         } finally {
             $process->stop(0);
-            if (is_file($pids)) {
-                foreach (json_decode(file_get_contents($pids), true) as $pid) {
-                    @posix_kill($pid, 9);
-                }
-            }
+            $this->killRecordedPids($pids);
         }
     }
 
@@ -74,11 +70,7 @@ class OwnedProcessTest extends TestCase
             $this->assertSame([['timeout', 'started', 124], ['nonzero', 'literal "quoted" $HOME', 7]], $completed);
         } finally {
             $output = (string) ob_get_clean();
-            if (is_file($pids)) {
-                foreach (json_decode(file_get_contents($pids), true) as $pid) {
-                    @posix_kill($pid, 9);
-                }
-            }
+            $this->killRecordedPids($pids);
         }
         $this->assertStringContainsString('started', $output);
         $this->assertStringContainsString('literal "quoted" $HOME', $output);
@@ -109,10 +101,16 @@ class OwnedProcessTest extends TestCase
             }
         } finally {
             $process->stop(0);
-            if (is_file($pidsPath)) {
-                foreach (json_decode(file_get_contents($pidsPath), true) as $pid) {
-                    @posix_kill($pid, 9);
-                }
+            $this->killRecordedPids($pidsPath);
+        }
+    }
+
+    /** Kill every pid the fixture recorded as JSON in the given file, so a failed assertion leaves no sleeper behind. */
+    private function killRecordedPids(string $path): void
+    {
+        if (is_file($path)) {
+            foreach (json_decode(file_get_contents($path), true) as $pid) {
+                @posix_kill($pid, 9);
             }
         }
     }

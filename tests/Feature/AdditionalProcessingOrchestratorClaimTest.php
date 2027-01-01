@@ -326,12 +326,6 @@ class AdditionalProcessingOrchestratorClaimTest extends TestCase
             });
         }
 
-        DB::table('settings')->upsert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'releaseprocessingtimeout', 'value' => '120'],
-        ], ['name'], ['value']);
-
         Schema::dropIfExists('releases_groups');
         Schema::dropIfExists('releases');
         Schema::dropIfExists('categories');

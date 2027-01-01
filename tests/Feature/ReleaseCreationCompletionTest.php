@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\ArbitratesCategoriesInShadow;
+use Tests\Support\CreatesReleaseFormationFixture;
 use Tests\TestCase;
 use Throwable;
 
@@ -28,34 +29,18 @@ use Throwable;
 class ReleaseCreationCompletionTest extends TestCase
 {
     use ArbitratesCategoriesInShadow;
+    use CreatesReleaseFormationFixture;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
-        DB::purge();
-        DB::reconnect();
-        $this->registerSqliteFunction('UNIX_TIMESTAMP', static fn (?string $value): int => strtotime((string) $value));
-        $this->registerSqliteFunction(
-            'REGEXP',
-            static function (?string $pattern, ?string $subject): int {
-                if ($pattern === null || $pattern === '' || $subject === null) {
-                    return 0;
-                }
-                set_error_handler(static fn (): true => true);
-                $ok = @preg_match('/'.str_replace('/', '\\/', $pattern).'/i', $subject);
-                restore_error_handler();
-
-                return $ok === 1 ? 1 : 0;
-            },
-            2
-        );
+        $this->bootReleaseFormationDatabase();
 
         Search::shouldReceive('updateRelease')->zeroOrMoreTimes();
 
         $this->createTables();
-        $this->seedSettings();
+        $this->seedReleaseFormationSettings();
     }
 
     #[Test]
@@ -501,19 +486,6 @@ class ReleaseCreationCompletionTest extends TestCase
 
         if ($parts !== []) {
             DB::table('parts')->insert($parts);
-        }
-    }
-
-    private function seedSettings(): void
-    {
-        foreach ([
-            'partretentionhours' => '1',
-            'nzbsplitlevel' => '1',
-            'check_passworded_rars' => '0',
-            'categorizeforeign' => '1',
-            'catwebdl' => '1',
-        ] as $name => $value) {
-            DB::table('settings')->insert(['name' => $name, 'value' => $value]);
         }
     }
 

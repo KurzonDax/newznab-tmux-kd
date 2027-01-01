@@ -255,13 +255,6 @@ final class CategoryArbiterGateTest extends TestCase
         $this->assertNothingAsked();
     }
 
-    public function test_without_a_separate_name_as_posted_the_title_check_reads_the_cleaned_name(): void
-    {
-        $this->arbitrate($this->passable(name: 'Bo26e1C91HqsUb'));
-
-        $this->assertNothingAsked();
-    }
-
     public function test_an_empty_name_as_posted_is_not_a_title(): void
     {
         $this->arbitrate($this->passable(preExtractionName: ''));

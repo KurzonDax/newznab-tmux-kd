@@ -61,11 +61,7 @@ class CategorizeBookTest extends TestCase
     #[DataProvider('validBookProvider')]
     public function test_book_categorizer_detects_valid_books(string $name, int $expectedCategory): void
     {
-        $context = new ReleaseContext(
-            releaseName: $name,
-            groupName: '',
-            poster: ''
-        );
+        $context = $this->context($name);
 
         $result = $this->bookCategorizer->categorize($context);
 
@@ -76,11 +72,7 @@ class CategorizeBookTest extends TestCase
     #[DataProvider('nonBookProvider')]
     public function test_book_categorizer_rejects_non_books(string $name): void
     {
-        $context = new ReleaseContext(
-            releaseName: $name,
-            groupName: '',
-            poster: ''
-        );
+        $context = $this->context($name);
 
         $this->assertTrue(
             $this->bookCategorizer->shouldSkip($context) || ! $this->bookCategorizer->categorize($context)->isSuccessful(),

@@ -33,12 +33,6 @@ final class SrrdbProviderGatewayTest extends TestCase
         ]);
     }
 
-    protected function tearDown(): void
-    {
-        Carbon::setTestNow();
-        parent::tearDown();
-    }
-
     #[Test]
     public function searches_are_a_second_apart(): void
     {

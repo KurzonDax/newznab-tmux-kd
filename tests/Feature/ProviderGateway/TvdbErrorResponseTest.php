@@ -33,13 +33,6 @@ final class TvdbErrorResponseTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'database.default' => 'sqlite',
-            'database.connections.sqlite.database' => ':memory:',
-        ]);
-        DB::purge();
-        DB::reconnect();
-
         ProductionTables::fromAuthority()->create('videos', [
             'id', 'type', 'title', 'started', 'source', 'tvdb', 'tvmaze', 'tmdb', 'trakt',
         ]);
@@ -70,7 +63,6 @@ final class TvdbErrorResponseTest extends TestCase
     protected function tearDown(): void
     {
         $this->resetTvdbRoutes();
-        Carbon::setTestNow();
         parent::tearDown();
     }
 

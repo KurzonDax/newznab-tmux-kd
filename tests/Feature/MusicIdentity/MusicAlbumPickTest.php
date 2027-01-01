@@ -30,7 +30,6 @@ use App\Services\MusicIdentity\Enums\IdentificationStatus;
 use App\Services\MusicIdentity\Exceptions\MusicBrainzGatewayException;
 use App\Services\MusicIdentity\ResolveReleaseMusicIdentity;
 use GuzzleHttp\Promise\PromiseInterface;
-use Illuminate\Database\Migrations\Migration;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +37,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\LoadsMigrationFiles;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
@@ -49,6 +49,8 @@ use Tests\TestCase;
  */
 final class MusicAlbumPickTest extends TestCase
 {
+    use LoadsMigrationFiles;
+
     private const string ENDPOINT = 'https://decision.example.test/v1/systemone';
 
     private const string GROUP_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -481,17 +483,6 @@ final class MusicAlbumPickTest extends TestCase
         }
 
         return $evidence;
-    }
-
-    private function migration(string $pattern): Migration
-    {
-        $paths = glob(database_path('migrations/'.$pattern)) ?: [];
-        $this->assertCount(1, $paths);
-
-        /** @var Migration $migration */
-        $migration = require $paths[0];
-
-        return $migration;
     }
 }
 

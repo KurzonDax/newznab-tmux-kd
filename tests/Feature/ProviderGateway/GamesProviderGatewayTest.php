@@ -5,16 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\ProviderGateway;
 
 use App\Services\IGDBService;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\RecordsIgdbQueries;
 use Tests\TestCase;
 
 /** IGDB searches IGDB could not answer are never remembered as "no such game". */
 final class GamesProviderGatewayTest extends TestCase
 {
+    use RecordsIgdbQueries;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -72,15 +74,6 @@ final class GamesProviderGatewayTest extends TestCase
             'https://id.twitch.test/oauth2/token' => Http::response(['access_token' => 'test-token', 'expires_in' => 3600]),
             'https://api.igdb.test/v4/games' => $games,
         ]);
-    }
-
-    /** @return list<string> */
-    private function sentGameQueries(): array
-    {
-        return Http::recorded(static fn (Request $request): bool => $request->url() === 'https://api.igdb.test/v4/games')
-            ->map(static fn (array $pair): string => $pair[0]->body())
-            ->values()
-            ->all();
     }
 
     private function failedConsoleSearchKey(string $title, string $platformHint): string

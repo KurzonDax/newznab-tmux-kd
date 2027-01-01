@@ -41,24 +41,7 @@ class VerifyEmailBrandedTest extends TestCase
 
     public function test_branded_verification_renders_through_themed_markdown_template(): void
     {
-        $notifiable = new class extends stdClass
-        {
-            public int $id = 7;
-
-            public string $username = 'tester';
-
-            public string $email = 'tester@example.test';
-
-            public function getKey(): int
-            {
-                return $this->id;
-            }
-
-            public function getEmailForVerification(): string
-            {
-                return $this->email;
-            }
-        };
+        $notifiable = $this->verificationNotifiable();
 
         $notification = new VerifyEmailBranded;
         /** @var MailMessage $message */

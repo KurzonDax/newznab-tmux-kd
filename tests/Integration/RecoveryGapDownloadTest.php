@@ -40,6 +40,7 @@ use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\NeverBlacklistedService;
 use Tests\Support\ObfuscationRecovery\InteractsWithRecoveryNntpServer;
 use Tests\Support\ObfuscationRecovery\MediaPostingFixture;
+use Tests\Support\ObfuscationRecovery\RunsRecoveryBaselineMigrations;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
@@ -47,18 +48,14 @@ final class RecoveryGapDownloadTest extends TestCase
 {
     use InteractsWithRecoveryNntpServer;
     use IsolatedSqliteDatabase;
+    use RunsRecoveryBaselineMigrations;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->bootIsolatedDatabase();
         ProductionTables::fromAuthority()->create('usenet_groups', ['id', 'name']);
-        (require database_path('migrations/2026_09_07_172435_add_obfuscation_recovery_storage.php'))->up();
-        (require database_path('migrations/2026_09_13_002751_add_recovery_frontier_evidence.php'))->up();
-        (require database_path('migrations/2026_09_13_155226_add_recovery_frontier_repair_allowances.php'))->up();
-        (require database_path('migrations/2026_09_13_190549_add_recovery_frontier_request_attribution.php'))->up();
-        (require database_path('migrations/2026_09_14_110835_add_recovery_handoff_and_process_identity.php'))->up();
-        (require database_path('migrations/2026_09_18_120000_bucket_obfuscation_recovery_dirty_marks.php'))->up();
+        $this->runRecoveryBaselineMigrations();
         DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
         DB::table('usenet_groups')->insert(['id' => 1, 'name' => 'alt.binaries.fixture', 'obfuscation_recovery_profile' => 'both']);
         $this->app->instance(BlacklistService::class, new NeverBlacklistedService);

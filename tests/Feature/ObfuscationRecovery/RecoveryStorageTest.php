@@ -21,12 +21,16 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ObfuscationRecovery\CreatesRecoveryCbpSchema;
 use Tests\Support\ObfuscationRecovery\RecoveryWorkFixture;
+use Tests\Support\ObfuscationRecovery\RunsRecoveryBaselineMigrations;
 use Tests\TestCase;
 
 final class RecoveryStorageTest extends TestCase
 {
+    use CreatesRecoveryCbpSchema;
     use IsolatedSqliteDatabase;
+    use RunsRecoveryBaselineMigrations;
 
     protected function setUp(): void
     {
@@ -36,25 +40,10 @@ final class RecoveryStorageTest extends TestCase
             $table->increments('id');
             $table->string('name')->unique();
         });
-        (require database_path('migrations/2026_09_07_172435_add_obfuscation_recovery_storage.php'))->up();
-        (require database_path('migrations/2026_09_13_002751_add_recovery_frontier_evidence.php'))->up();
-        (require database_path('migrations/2026_09_13_155226_add_recovery_frontier_repair_allowances.php'))->up();
-        (require database_path('migrations/2026_09_13_190549_add_recovery_frontier_request_attribution.php'))->up();
-        (require database_path('migrations/2026_09_14_110835_add_recovery_handoff_and_process_identity.php'))->up();
-        (require database_path('migrations/2026_09_18_120000_bucket_obfuscation_recovery_dirty_marks.php'))->up();
+        $this->runRecoveryBaselineMigrations();
         DB::table('usenet_groups')->insert(['id' => 1, 'name' => 'alt.fixture', 'obfuscation_recovery_profile' => 'media']);
         DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
-        DB::statement('CREATE TABLE collections (id INTEGER PRIMARY KEY, subject TEXT, fromname TEXT, date TEXT,
-            xref TEXT, groups_id INTEGER, totalfiles INTEGER, declaredfiles INTEGER DEFAULT 0,
-            collectionhash BLOB UNIQUE, collection_regexes_id INTEGER, dateadded TEXT, last_seen_at TEXT,
-            last_seen_head_postdate TEXT, last_seen_tail_postdate TEXT, noise TEXT,
-            filesize INTEGER DEFAULT 0, filecheck INTEGER DEFAULT 0, releases_id INTEGER)');
-        DB::statement('CREATE TABLE collection_groups (collections_id INTEGER, group_name TEXT, UNIQUE(collections_id, group_name))');
-        DB::statement('CREATE TABLE binaries (id INTEGER PRIMARY KEY, binaryhash BLOB, name TEXT, collections_id INTEGER,
-            totalparts INTEGER, currentparts INTEGER, filenumber INTEGER, partsize INTEGER, partcheck INTEGER DEFAULT 0,
-            UNIQUE(binaryhash, collections_id))');
-        DB::statement('CREATE TABLE parts (binaries_id INTEGER, number INTEGER, messageid TEXT,
-            partnumber INTEGER, size INTEGER, UNIQUE(binaries_id, partnumber))');
+        $this->createRecoveryCbpSchema();
     }
 
     protected function tearDown(): void

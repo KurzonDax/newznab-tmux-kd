@@ -27,9 +27,12 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionProperty;
 use RuntimeException;
+use Tests\Support\LocatesShellBinaries;
 
 class AudioWavPackFallbackTest extends TestCase
 {
+    use LocatesShellBinaries;
+
     private string $tmpPath;
 
     private string $savePath;
@@ -261,12 +264,5 @@ class AudioWavPackFallbackTest extends TestCase
             $tools,
             new WavPackDecoder($tools),
         );
-    }
-
-    private static function binary(string $name): ?string
-    {
-        $path = trim((string) shell_exec('command -v '.escapeshellarg($name).' 2>/dev/null'));
-
-        return $path === '' ? null : $path;
     }
 }

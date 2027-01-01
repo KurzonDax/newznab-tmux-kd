@@ -40,7 +40,7 @@ final class NfoImportServiceTest extends TestCase
         $this->bootIsolatedDatabase();
 
         config([
-            'nntmux.tmp_unrar_path' => sys_get_temp_dir().'/nntmux-nfo-import-tmp',
+            'nntmux.tmp_unrar_path' => $this->makeTempPath('nntmux-nfo-import-tmp'),
         ]);
 
         Schema::dropAllTables();
@@ -61,15 +61,11 @@ final class NfoImportServiceTest extends TestCase
             ['name' => 'timeoutseconds', 'value' => '60'],
         ]);
 
-        $this->uploadFolder = sys_get_temp_dir().'/nntmux-nfo-import-'.bin2hex(random_bytes(6));
-        (new Filesystem)->makeDirectory($this->uploadFolder, 0775, true);
+        $this->uploadFolder = $this->makeTempDirectory('nntmux-nfo-import');
     }
 
     protected function tearDown(): void
     {
-        (new Filesystem)->deleteDirectory($this->uploadFolder);
-        (new Filesystem)->deleteDirectory(sys_get_temp_dir().'/nntmux-nfo-import-tmp');
-
         $this->tearDownIsolatedDatabase();
         parent::tearDown();
     }

@@ -12,12 +12,11 @@ use App\Services\AdditionalProcessing\State\PersistenceMetricsCollector;
 use App\Services\Categorization\CategorizationService;
 use App\Services\NameFixing\NameSource;
 use App\Services\NameFixing\ReleaseUpdateService;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Schema;
 use Mockery;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class ReleaseNameTransitionEquivalenceTest extends TestCase
@@ -37,42 +36,15 @@ class ReleaseNameTransitionEquivalenceTest extends TestCase
         parent::setUp();
         $this->bootIsolatedDatabase();
 
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name');
-            $table->string('searchname');
-            $table->string('searchname_normalized')->default('');
-            $table->string('display_name')->nullable();
-            $table->unsignedInteger('groups_id');
-            $table->integer('categories_id');
-            $table->string('fromname')->nullable();
-            $table->unsignedInteger('videos_id')->default(0);
-            $table->integer('tv_episodes_id')->default(0);
-            $table->integer('movieinfo_id')->nullable();
-            $table->string('imdbid')->nullable();
-            $table->integer('musicinfo_id')->nullable();
-            $table->integer('consoleinfo_id')->nullable();
-            $table->integer('bookinfo_id')->nullable();
-            $table->integer('anidbid')->nullable();
-            $table->integer('gamesinfo_id')->default(0);
-            $table->unsignedInteger('predb_id')->default(0);
-            $table->tinyInteger('iscategorized')->default(0);
-            $table->tinyInteger('isrenamed')->default(0);
-            $table->tinyInteger('is_trusted_name')->default(0);
-            $table->string('name_source', 64)->nullable();
-            $table->tinyInteger('proc_files')->default(0);
-            $table->tinyInteger('proc_pp')->default(0);
-        });
-
-        Schema::create('usenet_groups', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('forced_root_categories_id')->nullable();
-        });
-        Schema::create('releases_groups', function (Blueprint $table): void {
-            $table->unsignedInteger('releases_id');
-            $table->unsignedInteger('groups_id');
-            $table->primary(['releases_id', 'groups_id']);
-        });
+        $tables = ProductionTables::fromAuthority();
+        $tables->create('releases', [
+            'id', 'name', 'searchname', 'searchname_normalized', 'display_name', 'groups_id', 'categories_id', 'fromname',
+            'videos_id', 'tv_episodes_id', 'movieinfo_id', 'imdbid', 'musicinfo_id', 'consoleinfo_id', 'bookinfo_id',
+            'anidbid', 'gamesinfo_id', 'predb_id', 'iscategorized', 'isrenamed', 'is_trusted_name', 'name_source',
+            'proc_files', 'proc_pp',
+        ]);
+        $tables->create('usenet_groups', ['id', 'forced_root_categories_id']);
+        $tables->create('releases_groups', ['releases_id', 'groups_id']);
         DB::table('usenet_groups')->insert(['id' => 1]);
 
         Event::fake([ReleaseNameFixed::class]);

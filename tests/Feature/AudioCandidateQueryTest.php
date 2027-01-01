@@ -14,6 +14,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use ReflectionProperty;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 /**
@@ -37,38 +38,14 @@ class AudioCandidateQueryTest extends TestCase
         DB::purge();
         DB::reconnect();
 
-        Schema::create('usenet_groups', function (Blueprint $table): void {
-            $table->unsignedInteger('id')->primary();
-            $table->string('name')->default('')->unique();
-            $table->unsignedInteger('forced_root_categories_id')->nullable();
-        });
-
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->unsignedInteger('id')->primary();
-            $table->string('guid')->unique();
-            $table->char('leftguid', 1);
-            $table->integer('passwordstatus');
-            $table->integer('haspreview');
-            $table->integer('nzbstatus');
-            $table->unsignedInteger('categories_id');
-            $table->unsignedInteger('groups_id')->default(0);
-            $table->unsignedBigInteger('size');
-            $table->unsignedInteger('pp_timeout_count')->default(0);
-            $table->dateTime('postdate')->nullable();
-            $table->timestamp('additional_pp_claimed_at')->nullable();
-            $table->string('additional_pp_claim_token', 64)->nullable();
-        });
-
-        Schema::create('releases_groups', function (Blueprint $table): void {
-            $table->unsignedInteger('releases_id');
-            $table->unsignedInteger('groups_id');
-            $table->primary(['releases_id', 'groups_id']);
-        });
-
-        Schema::create('settings', function (Blueprint $table): void {
-            $table->string('name')->primary();
-            $table->text('value')->nullable();
-        });
+        $tables = ProductionTables::fromAuthority();
+        $tables->create('usenet_groups');
+        $tables->create('releases', [
+            'id', 'guid', 'leftguid', 'passwordstatus', 'haspreview', 'nzbstatus', 'categories_id', 'groups_id',
+            'size', 'pp_timeout_count', 'postdate', 'additional_pp_claimed_at', 'additional_pp_claim_token',
+        ]);
+        $tables->create('releases_groups');
+        $tables->create('settings');
 
         DB::table('settings')->insert([
             ['name' => 'minsizetopostprocess', 'value' => '314572800'],
@@ -389,29 +366,9 @@ class AudioCandidateQueryTest extends TestCase
         DB::table('releases_groups')->insert(['releases_id' => 44, 'groups_id' => 4]);
 
         Schema::table('releases', static fn (Blueprint $table) => $table->timestamp('recovery_claimed_at')->nullable());
-        Schema::create('obfuscation_recovery_publications', static function (Blueprint $table): void {
-            $table->integer('releases_id');
-            $table->string('state');
-            $table->string('initialization_state');
-            $table->string('enrichment_outcome')->nullable();
-            $table->timestamp('enrichment_next_attempt_at')->nullable();
-        });
-        Schema::create('reconciled_postings', static function (Blueprint $table): void {
-            $table->integer('id')->primary();
-            $table->integer('release_id')->unique();
-            $table->string('state');
-        });
-        Schema::create('reconciled_posting_inputs', static function (Blueprint $table): void {
-            $table->integer('release_id');
-            $table->integer('posting_id');
-            $table->primary(['posting_id', 'release_id']);
-        });
-        Schema::create('par2_sidecar_operations', static function (Blueprint $table): void {
-            $table->integer('id')->primary();
-            $table->integer('target_id')->unique();
-            $table->integer('source_id')->nullable()->unique();
-            $table->string('phase');
-        });
+        foreach (['obfuscation_recovery_publications', 'reconciled_postings', 'reconciled_posting_inputs', 'par2_sidecar_operations'] as $table) {
+            ProductionTables::fromAuthority()->create($table);
+        }
         foreach (range(45, 52) as $id) {
             $this->seedRelease($id, Category::MUSIC_MP3, 3);
         }

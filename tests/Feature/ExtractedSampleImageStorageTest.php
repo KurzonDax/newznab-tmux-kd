@@ -57,13 +57,6 @@ class ExtractedSampleImageStorageTest extends TestCase
         config(['nntmux_settings.covers_path' => $this->coversRoot]);
     }
 
-    protected function tearDown(): void
-    {
-        Mockery::close();
-
-        parent::tearDown();
-    }
-
     public function test_a_jpg_sample_is_stored_as_a_thumb_and_a_full_size_copy(): void
     {
         $source = $this->createPng(2600, 1300);

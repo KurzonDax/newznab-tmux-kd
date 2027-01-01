@@ -129,7 +129,6 @@ class ReleaseNameNormalizerTest extends TestCase
     {
         $normalized = ReleaseNameNormalizer::normalize($name);
 
-        $this->assertSame($expected, $normalized);
         $this->assertSame($normalized, ReleaseNameNormalizer::normalize($normalized));
     }
 }

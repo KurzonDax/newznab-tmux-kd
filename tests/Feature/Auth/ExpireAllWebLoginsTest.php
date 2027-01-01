@@ -10,14 +10,13 @@ use App\Services\Auth\WebLoginSessionPolicy;
 use Database\Seeders\SettingsTableSeeder;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 final class ExpireAllWebLoginsTest extends TestCase
@@ -185,86 +184,11 @@ final class ExpireAllWebLoginsTest extends TestCase
 
     private function createSchema(): void
     {
-        Schema::create('settings', function (Blueprint $table): void {
-            $table->string('name')->primary();
-            $table->text('value')->nullable();
-        });
-
-        // The hub's per-root toggle sets are written against this table.
-        Schema::create('root_categories', function (Blueprint $table): void {
-            $table->unsignedInteger('id')->primary();
-            $table->string('title');
-            $table->boolean('discard_executables')->default(false);
-        });
-
-        Schema::create('roles', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name');
-            $table->string('guard_name');
-            $table->integer('rate_limit')->default(60);
-            $table->boolean('isdefault')->default(false);
-            $table->unsignedInteger('defaultinvites')->default(0);
-            $table->timestamps();
-        });
-
-        Schema::create('users', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('username');
-            $table->string('email');
-            $table->string('password');
-            $table->unsignedInteger('roles_id');
-            $table->integer('rate_limit')->default(60);
-            $table->string('api_token')->nullable()->unique();
-            $table->boolean('verified')->default(true);
-            $table->boolean('can_post')->default(true);
-            $table->timestamp('email_verified_at')->nullable();
-            $table->timestamp('lastlogin')->nullable();
-            $table->rememberToken();
-            $table->string('session_token', 60)->nullable();
-            $table->timestamps();
-            $table->softDeletes();
-        });
-
-        Schema::create('trusted_devices', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedInteger('user_id');
-            $table->string('token_hash', 64)->unique();
-            $table->timestamp('expires_at');
-            $table->timestamp('last_used_at')->nullable();
-            $table->string('ip_address', 45)->nullable();
-            $table->string('user_agent', 500)->nullable();
-            $table->timestamps();
-        });
-
-        Schema::create('user_activities', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('user_id')->nullable();
-            $table->string('username');
-            $table->string('activity_type', 50);
-            $table->text('description');
-            $table->json('metadata')->nullable();
-            $table->timestamp('created_at')->nullable();
-        });
-
-        Schema::create('model_has_roles', function (Blueprint $table): void {
-            $table->unsignedInteger('role_id');
-            $table->string('model_type');
-            $table->unsignedInteger('model_id');
-            $table->primary(['role_id', 'model_id', 'model_type']);
-        });
-
-        Schema::create('model_has_permissions', function (Blueprint $table): void {
-            $table->unsignedInteger('permission_id');
-            $table->string('model_type');
-            $table->unsignedInteger('model_id');
-            $table->primary(['permission_id', 'model_id', 'model_type']);
-        });
-
-        Schema::create('role_has_permissions', function (Blueprint $table): void {
-            $table->unsignedInteger('permission_id');
-            $table->unsignedInteger('role_id');
-            $table->primary(['permission_id', 'role_id']);
-        });
+        // The hub's per-root toggle sets are written against root_categories.
+        foreach (['settings', 'root_categories', 'roles', 'users', 'trusted_devices', 'user_activities',
+            'model_has_roles', 'model_has_permissions', 'role_has_permissions'] as $table) {
+            ProductionTables::fromAuthority()->create($table);
+        }
     }
 
     private function seedSettings(): void

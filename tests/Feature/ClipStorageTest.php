@@ -62,12 +62,6 @@ class ClipStorageTest extends TestCase
         file_put_contents($this->tmpPath.'source.mkv', 'downloaded head window');
     }
 
-    protected function tearDown(): void
-    {
-        Mockery::close();
-        parent::tearDown();
-    }
-
     public function test_a_browser_safe_source_stores_a_transcoded_mp4_clip_and_its_metadata_row(): void
     {
         $releaseId = $this->seedRelease('clip-guid');

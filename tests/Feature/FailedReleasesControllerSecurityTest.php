@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Facades\Search;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
@@ -73,31 +71,9 @@ class FailedReleasesControllerSecurityTest extends TestCase
 
     private function createSchema(): void
     {
-        Schema::create('settings', function (Blueprint $table): void {
-            $table->string('name')->primary();
-            $table->text('value')->nullable();
-        });
-        Schema::create('users', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('username');
-            $table->string('email');
-            $table->string('password');
-            $table->unsignedInteger('roles_id')->default(1);
-            $table->string('api_token')->nullable()->unique();
-            $table->boolean('verified')->default(true);
-            $table->timestamp('email_verified_at')->nullable();
-            $table->rememberToken();
-            $table->timestamps();
-            $table->softDeletes();
-        });
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('guid')->unique();
-            $table->string('searchname');
-            $table->unsignedInteger('categories_id');
-            $table->timestamp('postdate')->nullable();
-        });
-        ProductionTables::fromAuthority()->create('dnzb_failures');
+        foreach (['settings', 'users', 'releases', 'dnzb_failures'] as $table) {
+            ProductionTables::fromAuthority()->create($table);
+        }
     }
 
     private function seedSettings(): void

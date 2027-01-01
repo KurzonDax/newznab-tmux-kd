@@ -18,6 +18,7 @@ use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\AssertsFollowWording;
 use Tests\Support\AssertsImportedChip;
 use Tests\Support\AssertsNoRetiredAddress;
+use Tests\Support\ExtractsHtmlBetween;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
@@ -34,6 +35,7 @@ final class DetailsControllerTest extends TestCase
     use AssertsFollowWording;
     use AssertsImportedChip;
     use AssertsNoRetiredAddress;
+    use ExtractsHtmlBetween;
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;
     use IsolatedSqliteDatabase;
@@ -329,17 +331,6 @@ final class DetailsControllerTest extends TestCase
         $this->get($visible)->assertOk()->assertViewIs('details.shelf.index')->assertSee('Visible.Book-GRP');
         $this->post($visible, ['txtAddComment' => 'Lands.'])->assertRedirect($visible.'#comments');
         $this->assertSame(1, DB::table('release_comments')->count());
-    }
-
-    private function between(string $html, string $from, string $to): string
-    {
-        $start = strpos($html, $from);
-        $this->assertNotFalse($start, 'Missing '.$from);
-        $start += strlen($from);
-        $end = strpos($html, $to, $start);
-        $this->assertNotFalse($end, 'Missing '.$to);
-
-        return substr($html, $start, $end - $start);
     }
 
     private function unrootedCategory(): void

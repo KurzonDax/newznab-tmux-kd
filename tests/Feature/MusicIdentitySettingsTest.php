@@ -10,10 +10,13 @@ use Database\Seeders\SettingsTableSeeder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\Settings\InteractsWithSettingsHub;
 use Tests\TestCase;
 
 final class MusicIdentitySettingsTest extends TestCase
 {
+    use InteractsWithSettingsHub;
+
     /**
      * The runtime controls the feature still has.
      *
@@ -62,7 +65,7 @@ final class MusicIdentitySettingsTest extends TestCase
         $this->migration()->up();
 
         foreach (self::SETTINGS as $name => $default) {
-            $this->assertSame($default, $this->settingValue($name));
+            $this->assertSame($default, $this->storedSettingValue($name));
         }
         $this->assertDatabaseHas('service_statuses', [
             'slug' => 'musicbrainz',
@@ -77,12 +80,12 @@ final class MusicIdentitySettingsTest extends TestCase
         DB::table('settings')->insert(['name' => 'music_identity_workers', 'value' => '6']);
         $this->migration()->up();
 
-        $this->assertSame('6', $this->settingValue('music_identity_workers'));
+        $this->assertSame('6', $this->storedSettingValue('music_identity_workers'));
 
         $this->migration()->down();
 
         foreach ([...array_keys(self::SETTINGS), 'music_identity_shadow'] as $name) {
-            $this->assertNull($this->settingValue($name));
+            $this->assertNull($this->storedSettingValue($name));
         }
         $this->assertDatabaseMissing('service_statuses', ['slug' => 'musicbrainz']);
     }
@@ -99,9 +102,9 @@ final class MusicIdentitySettingsTest extends TestCase
 
         (new SettingsTableSeeder)->run();
         foreach (self::SETTINGS as $name => $default) {
-            $this->assertSame($default, $this->settingValue($name));
+            $this->assertSame($default, $this->storedSettingValue($name));
         }
-        $this->assertNull($this->settingValue('music_identity_shadow'), 'A fresh install must not seed the retired shadow switch.');
+        $this->assertNull($this->storedSettingValue('music_identity_shadow'), 'A fresh install must not seed the retired shadow switch.');
     }
 
     public function test_runtime_configuration_clamps_workers_and_stays_dormant_without_an_endpoint(): void
@@ -139,12 +142,5 @@ final class MusicIdentitySettingsTest extends TestCase
     private function migration(): object
     {
         return require database_path('migrations/2026_08_30_221253_add_music_identity_settings_and_status_probe.php');
-    }
-
-    private function settingValue(string $name): ?string
-    {
-        $value = DB::table('settings')->where('name', $name)->value('value');
-
-        return $value === null ? null : (string) $value;
     }
 }

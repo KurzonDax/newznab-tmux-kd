@@ -5,17 +5,13 @@ import { checkboxMenu } from '../../resources/js/alpine/components/checkbox-menu
 import { publicNavigation } from '../../resources/js/alpine/components/public-navigation-component.js';
 import { searchFeed, searchFilters } from '../../resources/js/alpine/components/search-filters-component.js';
 import { tvReleases } from '../../resources/js/alpine/components/tv-releases-component.js';
+import { attributes } from './fakes.js';
 
 // Search results on the generic list (issue #1050): what lives in the browser. The Category cell writes the
 // search's scope (`t`, the ticked roots comma separated) and reloads the list in place, the header's scope picker
 // following; leaving a legacy scope redraws the page; "+ Add filter" opens on its list, swaps to a filter's form and
 // closes on Escape, a click outside and focus leaving; the feed dialog opens from the heading row's button, copies
 // the feed URL and returns focus.
-
-function attributes(initial = {}) {
-    const values = { ...initial };
-    return { values, getAttribute: name => values[name] ?? null, setAttribute(name, value) { values[name] = String(value); } };
-}
 
 const ROOTS = [['2000', 'Movies'], ['5000', 'TV'], ['3000', 'Audio'], ['1', 'Other']];
 

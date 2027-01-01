@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\MovieInfo;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 /**
@@ -30,7 +29,7 @@ class AdminMovieListPageTest extends TestCase
         parent::setUp();
         $this->bootIsolatedDatabase();
         $this->bootAdminListPage();
-        $this->createMovieSchema();
+        ProductionTables::fromAuthority()->create('movieinfo');
 
         // The row links out through the site's dereferrer.
         DB::table('settings')->upsert(
@@ -229,30 +228,5 @@ class AdminMovieListPageTest extends TestCase
         }
 
         DB::table('movieinfo')->insert($rows);
-    }
-
-    private function createMovieSchema(): void
-    {
-        Schema::create('movieinfo', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('imdbid', 100)->unique();
-            $table->unsignedInteger('tmdbid')->default(0);
-            $table->unsignedInteger('traktid')->default(0);
-            $table->string('title')->default('');
-            $table->string('tagline', 1024)->default('');
-            $table->string('rating', 4)->default('');
-            $table->string('rtrating', 10)->default('');
-            $table->string('plot', 1024)->default('');
-            $table->string('year', 4)->default('');
-            $table->string('genre', 64)->default('');
-            $table->string('type', 32)->default('');
-            $table->string('director', 64)->default('');
-            $table->string('actors', 2000)->default('');
-            $table->string('language', 64)->default('');
-            $table->boolean('cover')->default(false);
-            $table->boolean('backdrop')->default(false);
-            $table->string('trailer')->default('');
-            $table->timestamps();
-        });
     }
 }

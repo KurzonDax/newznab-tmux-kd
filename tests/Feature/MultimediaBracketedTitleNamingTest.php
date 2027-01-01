@@ -26,20 +26,7 @@ class MultimediaBracketedTitleNamingTest extends TestCase
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
         DB::purge();
         DB::reconnect();
-        $this->registerSqliteFunction(
-            'REGEXP',
-            static function (?string $pattern, ?string $subject): int {
-                if ($pattern === null || $pattern === '' || $subject === null) {
-                    return 0;
-                }
-                set_error_handler(static fn (): true => true);
-                $ok = @preg_match('/'.str_replace('/', '\\/', $pattern).'/i', $subject);
-                restore_error_handler();
-
-                return $ok === 1 ? 1 : 0;
-            },
-            2
-        );
+        $this->registerMysqlRegexp();
 
         $tables = ProductionTables::fromAuthority();
         $tables->create('release_naming_regexes', ['id', 'group_regex', 'regex', 'status', 'description', 'ordinal']);

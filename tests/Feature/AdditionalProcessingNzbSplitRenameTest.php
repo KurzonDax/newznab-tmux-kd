@@ -6,7 +6,6 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Release;
-use App\Services\AdditionalProcessing\Config\ProcessingConfiguration;
 use App\Services\AdditionalProcessing\ReleaseFileManager;
 use App\Services\AdditionalProcessing\State\ReleaseProcessingContext;
 use App\Services\NameFixing\FileNameCleaner;
@@ -18,9 +17,12 @@ use App\Services\NfoService;
 use App\Services\Nzb\NzbService;
 use App\Services\ReleaseImageService;
 use PHPUnit\Framework\TestCase;
+use Tests\Unit\AdditionalProcessing\CreatesProcessingConfiguration;
 
 class AdditionalProcessingNzbSplitRenameTest extends TestCase
 {
+    use CreatesProcessingConfiguration;
+
     public function test_additional_postprocessing_renames_nzb_split_release_from_nzb_titles(): void
     {
         $wrapped = 'WinterOlympics2026__NZBSPLIT__0456f274737cea074abd86a89144cc7b__NZBSPLIT__Winter_Olympic_Games_Milano_Cortina_2026_Closing_Ceremony_1080p25_WEB-DL_(MultiAudio).7z.065" yEnc(1';
@@ -181,7 +183,7 @@ class AdditionalProcessingNzbSplitRenameTest extends TestCase
         $updateService ??= $this->createStub(ReleaseUpdateService::class);
 
         return new ReleaseFileManager(
-            $this->makeConfiguration(),
+            $this->makeConfig(),
             $this->createStub(ReleaseImageService::class),
             $this->createStub(NfoService::class),
             $this->createStub(NzbService::class),
@@ -190,15 +192,5 @@ class AdditionalProcessingNzbSplitRenameTest extends TestCase
             new FileNameCleaner,
             descriptiveTitleRenameEnabled: true,
         );
-    }
-
-    private function makeConfiguration(): ProcessingConfiguration
-    {
-        $reflection = new \ReflectionClass(ProcessingConfiguration::class);
-
-        /** @var ProcessingConfiguration $config */
-        $config = $reflection->newInstanceWithoutConstructor();
-
-        return $config;
     }
 }

@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Http\Middleware\TrustedDevice2FAMiddleware;
 use App\Models\Settings;
 use App\Models\User;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\AssertsFollowWording;
 use Tests\Support\AssertsImportedChip;
 use Tests\Support\AssertsOffsiteLinks;
+use Tests\Support\BuildsMovieFilmFixture;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
-use Tests\Support\ProductionTables;
+use Tests\Support\ReadsReleaseDetailsPage;
+use Tests\Support\ReadsReleaseListPage;
+use Tests\Support\WritesMoviePosters;
 use Tests\TestCase;
 
 /** The film page, GET /movies/film/{movieinfo.id} (docs/proposals/movies-redesign/SPEC.md 5B; the film checks of prototype/check.mjs). */
@@ -27,9 +27,13 @@ final class MovieFilmPageTest extends TestCase
     use AssertsFollowWording;
     use AssertsImportedChip;
     use AssertsOffsiteLinks;
+    use BuildsMovieFilmFixture;
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;
     use IsolatedSqliteDatabase;
+    use ReadsReleaseDetailsPage;
+    use ReadsReleaseListPage;
+    use WritesMoviePosters;
 
     private const FILM = 10;
 
@@ -56,38 +60,15 @@ final class MovieFilmPageTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->bootIsolatedDatabase();
-        $this->bootAdminListPage();
-        $this->withoutVite();
-        $this->withoutMiddleware(TrustedDevice2FAMiddleware::class);
-        Carbon::setTestNow('2026-09-25 12:00:00');
-        $tables = ProductionTables::fromAuthority();
-        $tables->create('releases', ['id', 'name', 'searchname', 'guid', 'display_name', 'categories_id', 'category_band', 'size', 'totalpart',
-            'adddate', 'postdate', 'grabs', 'comments', 'completion', 'declaredfiles', 'nzbstatus', 'passwordstatus', 'nfostatus',
-            'haspreview', 'jpgstatus', 'groups_id', 'fromname', 'isrenamed', 'additional_pp_claim_token', 'imdbid', 'movieinfo_id', 'videos_id',
-            'tv_episodes_id', 'musicinfo_id', 'consoleinfo_id', 'gamesinfo_id', 'bookinfo_id', 'anidbid', 'resolution', 'source', 'is_imported']);
-        foreach (['usenet_groups', 'users_releases', 'user_series', 'user_movies', 'videos', 'movieinfo', 'people', 'genres', 'movie_genres',
-            'movie_people', 'release_audio_tags', 'release_video_clips', 'languages', 'release_audio_languages'] as $table) {
-            $tables->create($table);
-        }
-        DB::table('root_categories')->insert([['id' => 2000, 'title' => 'Movies', 'status' => 1], ['id' => 5000, 'title' => 'TV', 'status' => 1]]);
-        foreach ([self::FOREIGN => 'Foreign', self::SD => 'SD', self::HD => 'HD'] as $id => $title) {
-            DB::table('categories')->insert(['id' => $id, 'title' => $title, 'root_categories_id' => 2000, 'status' => 1]);
-        }
-        DB::table('categories')->insert(['id' => self::TV_HD, 'title' => 'HD', 'root_categories_id' => 5000, 'status' => 1]);
+        $this->bootMovieFilmFixture();
         foreach ([self::DRAMA => 'Drama', self::CRIME => 'Crime', self::THRILLER => 'Thriller'] as $id => $title) {
             DB::table('genres')->insert(['id' => $id, 'title' => $title, 'type' => 2000, 'disabled' => 0]);
         }
-        $this->covers = $this->makeTempDirectory('movie-covers');
-        config(['nntmux_settings.covers_path' => $this->covers]);
     }
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
-        $this->resetGlobalComposerState();
-        $this->tearDownAdminListPage();
-        $this->tearDownIsolatedDatabase();
+        $this->tearDownMovieFilmFixture();
         parent::tearDown();
     }
 
@@ -503,16 +484,6 @@ final class MovieFilmPageTest extends TestCase
         $this->page('/movies/film/'.self::FILM)->assertForbidden();
     }
 
-    private function film(int $id, string $title, string $year = '2000', array $attributes = []): void
-    {
-        DB::table('movieinfo')->insert(['id' => $id, 'imdbid' => sprintf('%07d', $id), 'title' => $title, 'year' => $year, ...$attributes]);
-    }
-
-    private function genreOf(int $film, int $genre, int $position = 0): void
-    {
-        DB::table('movie_genres')->insert(['movieinfo_id' => $film, 'genres_id' => $genre, 'position' => $position]);
-    }
-
     /** A film sharing the given genres with another, with a release the viewer may see. */
     private function similarTo(int $film, int $id, array $genres): void
     {
@@ -540,33 +511,10 @@ final class MovieFilmPageTest extends TestCase
         return $id;
     }
 
-    private function poster(string $imdbId): void
-    {
-        File::ensureDirectoryExists($this->covers.'/movies');
-        File::put($this->covers.'/movies/'.$imdbId.'-cover.jpg', 'jpg');
-    }
-
     private function excludeForUser(int $category): void
     {
         $this->user ??= $this->browserUser();
         DB::table('user_excluded_categories')->insert(['users_id' => $this->user->id, 'categories_id' => $category]);
-    }
-
-    private function page(string $uri, ?User $user = null): TestResponse
-    {
-        $this->resetGlobalComposerState();
-
-        return $this->actingAs($user ?? $this->user ??= $this->browserUser())->get($uri);
-    }
-
-    private function between(TestResponse $response, string $from, string $to): string
-    {
-        $html = (string) $response->getContent();
-        $start = strpos($html, $from);
-        $this->assertNotFalse($start, 'Missing '.$from);
-        $start += strlen($from);
-
-        return trim(substr($html, $start, strpos($html, $to, $start) - $start));
     }
 
     /** The element whose opening tag carries the attribute, up to its closing </div>. */

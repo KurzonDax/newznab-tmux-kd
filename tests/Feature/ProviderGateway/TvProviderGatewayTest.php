@@ -37,12 +37,6 @@ final class TvProviderGatewayTest extends TestCase
         config(['nntmux.echocli' => false, 'tmdb.api_key' => 'tmdb-key', 'tmdb.retry_delay' => 0]);
     }
 
-    protected function tearDown(): void
-    {
-        Carbon::setTestNow();
-        parent::tearDown();
-    }
-
     #[Test]
     public function an_episode_lookup_asks_a_tmdb_show_once_when_every_id_leads_to_it(): void
     {

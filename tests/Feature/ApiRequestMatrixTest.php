@@ -54,7 +54,6 @@ class ApiRequestMatrixTest extends TestCase
         ]);
 
         Cache::flush();
-        Schema::dropAllTables();
 
         $this->nzbUploadFolder = sys_get_temp_dir().'/nntmux-api-matrix-'.bin2hex(random_bytes(6));
         config(['nntmux.nzb_upload_folder' => $this->nzbUploadFolder]);
@@ -310,24 +309,7 @@ class ApiRequestMatrixTest extends TestCase
         $releaseBrowseService = Mockery::mock(ReleaseBrowseService::class);
         $releaseBrowseService->shouldNotReceive('getBrowseRangeForApi');
 
-        $controller = new class($releaseSearchService, $releaseBrowseService) extends ApiController
-        {
-            /**
-             * @var array{data:mixed,params:array<string,mixed>,xml:bool,offset:int,type:string}|null
-             */
-            public ?array $capturedOutput = null;
-
-            public function output(mixed $data, array $params, bool $xml, int $offset, string $type = '', array $headers = [])
-            {
-                $this->capturedOutput = [
-                    'data' => $data,
-                    'params' => $params,
-                    'xml' => $xml,
-                    'offset' => $offset,
-                    'type' => $type,
-                ];
-            }
-        };
+        $controller = $this->outputCapturingController($releaseSearchService, $releaseBrowseService);
 
         $controller->api($request);
         $this->assertNotNull($controller->capturedOutput);
@@ -353,24 +335,7 @@ class ApiRequestMatrixTest extends TestCase
             ->once()
             ->andReturn(collect());
 
-        $controller = new class($releaseSearchService, $releaseBrowseService) extends ApiController
-        {
-            /**
-             * @var array{data:mixed,params:array<string,mixed>,xml:bool,offset:int,type:string}|null
-             */
-            public ?array $capturedOutput = null;
-
-            public function output(mixed $data, array $params, bool $xml, int $offset, string $type = '', array $headers = [])
-            {
-                $this->capturedOutput = [
-                    'data' => $data,
-                    'params' => $params,
-                    'xml' => $xml,
-                    'offset' => $offset,
-                    'type' => $type,
-                ];
-            }
-        };
+        $controller = $this->outputCapturingController($releaseSearchService, $releaseBrowseService);
 
         $controller->api($request);
         $this->assertNotNull($controller->capturedOutput);
@@ -392,24 +357,7 @@ class ApiRequestMatrixTest extends TestCase
             ->once()
             ->andReturn(collect());
 
-        $controller = new class($releaseSearchService, $releaseBrowseService) extends ApiController
-        {
-            /**
-             * @var array{data:mixed,params:array<string,mixed>,xml:bool,offset:int,type:string}|null
-             */
-            public ?array $capturedOutput = null;
-
-            public function output(mixed $data, array $params, bool $xml, int $offset, string $type = '', array $headers = [])
-            {
-                $this->capturedOutput = [
-                    'data' => $data,
-                    'params' => $params,
-                    'xml' => $xml,
-                    'offset' => $offset,
-                    'type' => $type,
-                ];
-            }
-        };
+        $controller = $this->outputCapturingController($releaseSearchService, $releaseBrowseService);
 
         $controller->api($request);
         $this->assertNotNull($controller->capturedOutput);
@@ -445,24 +393,7 @@ class ApiRequestMatrixTest extends TestCase
             )
             ->andReturn(collect());
 
-        $controller = new class($releaseSearchService, $releaseBrowseService) extends ApiController
-        {
-            /**
-             * @var array{data:mixed,params:array<string,mixed>,xml:bool,offset:int,type:string}|null
-             */
-            public ?array $capturedOutput = null;
-
-            public function output(mixed $data, array $params, bool $xml, int $offset, string $type = '', array $headers = [])
-            {
-                $this->capturedOutput = [
-                    'data' => $data,
-                    'params' => $params,
-                    'xml' => $xml,
-                    'offset' => $offset,
-                    'type' => $type,
-                ];
-            }
-        };
+        $controller = $this->outputCapturingController($releaseSearchService, $releaseBrowseService);
 
         $controller->api($request);
         $this->assertNotNull($controller->capturedOutput);
@@ -498,24 +429,7 @@ class ApiRequestMatrixTest extends TestCase
             )
             ->andReturn(collect());
 
-        $controller = new class($releaseSearchService, $releaseBrowseService) extends ApiController
-        {
-            /**
-             * @var array{data:mixed,params:array<string,mixed>,xml:bool,offset:int,type:string}|null
-             */
-            public ?array $capturedOutput = null;
-
-            public function output(mixed $data, array $params, bool $xml, int $offset, string $type = '', array $headers = [])
-            {
-                $this->capturedOutput = [
-                    'data' => $data,
-                    'params' => $params,
-                    'xml' => $xml,
-                    'offset' => $offset,
-                    'type' => $type,
-                ];
-            }
-        };
+        $controller = $this->outputCapturingController($releaseSearchService, $releaseBrowseService);
 
         $controller->api($request);
         $this->assertNotNull($controller->capturedOutput);
@@ -553,15 +467,7 @@ class ApiRequestMatrixTest extends TestCase
                 )
                 ->andReturn(collect());
 
-            $controller = new class($releaseSearchService, $releaseBrowseService) extends ApiController
-            {
-                public ?array $capturedOutput = null;
-
-                public function output(mixed $data, array $params, bool $xml, int $offset, string $type = '', array $headers = [])
-                {
-                    $this->capturedOutput = compact('data', 'params', 'xml', 'offset', 'type');
-                }
-            };
+            $controller = $this->outputCapturingController($releaseSearchService, $releaseBrowseService);
 
             $controller->api($request);
             $this->assertNotNull($controller->capturedOutput);
@@ -915,6 +821,32 @@ class ApiRequestMatrixTest extends TestCase
             ->assertJsonPath('error', 'Insufficient privileges/not authorized');
     }
 
+    /**
+     * An API controller whose output() records its arguments in a public `capturedOutput`
+     * array instead of sending the response.
+     */
+    private function outputCapturingController(ReleaseSearchService $releaseSearchService, ReleaseBrowseService $releaseBrowseService): ApiController
+    {
+        return new class($releaseSearchService, $releaseBrowseService) extends ApiController
+        {
+            /**
+             * @var array{data:mixed,params:array<string,mixed>,xml:bool,offset:int,type:string}|null
+             */
+            public ?array $capturedOutput = null;
+
+            public function output(mixed $data, array $params, bool $xml, int $offset, string $type = '', array $headers = [])
+            {
+                $this->capturedOutput = [
+                    'data' => $data,
+                    'params' => $params,
+                    'xml' => $xml,
+                    'offset' => $offset,
+                    'type' => $type,
+                ];
+            }
+        };
+    }
+
     private function createSchema(): void
     {
         Schema::create('roles', function (Blueprint $table): void {
@@ -970,11 +902,6 @@ class ApiRequestMatrixTest extends TestCase
             $table->unsignedInteger('permission_id');
             $table->unsignedInteger('role_id');
             $table->primary(['permission_id', 'role_id']);
-        });
-
-        Schema::create('settings', function (Blueprint $table): void {
-            $table->string('name')->primary();
-            $table->text('value')->nullable();
         });
 
         Schema::create('root_categories', function (Blueprint $table): void {
@@ -1106,9 +1033,6 @@ class ApiRequestMatrixTest extends TestCase
             ['name' => 'strapline', 'value' => 'Test strapline'],
             ['name' => 'metakeywords', 'value' => 'test,api'],
             ['name' => 'registerstatus', 'value' => '0'],
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'innerfileblacklist', 'value' => ''],
             ['name' => 'title', 'value' => 'NNTmux Test'],
             ['name' => 'home_link', 'value' => '/'],
         ]);

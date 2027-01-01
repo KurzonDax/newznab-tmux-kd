@@ -9,6 +9,7 @@ use App\Services\AdditionalProcessing\VideoFrameExtractor;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Process\Process;
+use Tests\Support\LocatesShellBinaries;
 use Tests\TestCase;
 use Tests\Unit\AdditionalProcessing\CreatesProcessingConfiguration;
 
@@ -20,6 +21,7 @@ use Tests\Unit\AdditionalProcessing\CreatesProcessingConfiguration;
 class MoovlessStillFfmpegTest extends TestCase
 {
     use CreatesProcessingConfiguration;
+    use LocatesShellBinaries;
 
     private string $tmpPath;
 
@@ -274,12 +276,5 @@ class MoovlessStillFfmpegTest extends TestCase
         $command = [(string) self::binary('ffmpeg'), '-y', '-hide_banner', '-loglevel', 'error', '-nostdin', ...$arguments];
         exec(implode(' ', array_map('escapeshellarg', $command)).' 2>&1', $output, $status);
         $this->assertSame(0, $status, 'ffmpeg failed: '.implode("\n", $output));
-    }
-
-    private static function binary(string $name): ?string
-    {
-        $path = trim((string) shell_exec('command -v '.escapeshellarg($name).' 2>/dev/null'));
-
-        return $path === '' ? null : $path;
     }
 }

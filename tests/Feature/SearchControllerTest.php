@@ -19,6 +19,7 @@ use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\AssertsImportedChip;
+use Tests\Support\ExtractsHtmlBetween;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
@@ -27,6 +28,7 @@ use Tests\TestCase;
 final class SearchControllerTest extends TestCase
 {
     use AssertsImportedChip;
+    use ExtractsHtmlBetween;
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;
     use IsolatedSqliteDatabase;
@@ -1125,16 +1127,5 @@ final class SearchControllerTest extends TestCase
         $this->assertSame(1, preg_match('/data-feed-url x-ref="feedUrl">([^<]*)<\/dd>/', $html, $match));
 
         return html_entity_decode($match[1], ENT_QUOTES);
-    }
-
-    private function between(string $html, string $from, string $to): string
-    {
-        $start = strpos($html, $from);
-        $this->assertNotFalse($start, 'Missing '.$from);
-        $start += strlen($from);
-        $end = strpos($html, $to, $start);
-        $this->assertNotFalse($end, 'Missing '.$to);
-
-        return substr($html, $start, $end - $start);
     }
 }

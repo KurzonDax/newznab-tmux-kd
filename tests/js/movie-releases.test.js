@@ -5,19 +5,10 @@ import { paramsUrl } from '../../resources/js/alpine/components/tv-list.js';
 import { tvReleases } from '../../resources/js/alpine/components/tv-releases-component.js';
 import { resultItems } from '../../resources/js/alpine/components/tv-search-component.js';
 import { yearMenu, yearRange, yearReady } from '../../resources/js/alpine/components/year-menu-component.js';
+import { attributes } from './fakes.js';
 
 // The Movie releases list (issue #834): the checks of docs/proposals/movies-redesign/prototype/check.mjs that
 // live in the browser — the Year menu, the search results, the URL a filter writes and the remembered sort.
-
-function attributes(initial = {}) {
-    const values = { ...initial };
-    return {
-        values,
-        getAttribute: name => values[name] ?? null,
-        setAttribute(name, value) { values[name] = String(value); },
-        removeAttribute(name) { delete values[name]; },
-    };
-}
 
 function classList(initial = []) {
     const classes = new Set(initial);
@@ -193,22 +184,6 @@ test('search lists films (poster, title, year · two genres) then people with th
         ['person', '/movies/films?person=1', 'Ada Glass', '12 films: A, B, C', null],
         ['person', '/movies/films?person=2', 'Glass Onion', '1 film: Salt', null],
     ]);
-});
-
-test('changing the sort saves it under the Movies root and returns to page 1', async () => {
-    const requests = [], history = [];
-    globalThis.window = { location: { href: 'https://nntmux.test/movies?genre[]=3&page=5', assign: value => history.push(value) }, showToast() {} };
-    globalThis.document = { querySelector: () => ({ content: 'csrf-token' }) };
-    globalThis.fetch = async (url, options = {}) => {
-        requests.push({ url: String(url), ...options });
-        return { ok: true, json: async () => ({ success: true }) };
-    };
-    const component = tvReleases();
-    component.$el = { dataset: { preferenceUrl: '/profile/update-view', preferenceRoot: 'movies' }, querySelectorAll: () => [], querySelector: () => null };
-    component.init();
-    await component.changeSort({ target: { value: 'oldest' } });
-    assert.deepEqual(JSON.parse(requests[0].body), { root: 'movies', sort: 'oldest' });
-    assert.deepEqual(history, ['https://nntmux.test/movies?genre%5B%5D=3']);
 });
 
 test('an Audio pick after a bare open keeps the remembered Movies filters in the address bar and the refresh', async () => {

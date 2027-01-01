@@ -11,6 +11,7 @@ use App\Services\AdditionalProcessing\AdditionalCandidateQuery;
 use App\Services\AdditionalProcessing\AdditionalWorkPlanner;
 use App\Services\AdditionalProcessing\ArchiveExtractionService;
 use App\Services\AdditionalProcessing\Config\PasswordInspectionMode;
+use App\Services\AdditionalProcessing\Config\ProcessingConfiguration;
 use App\Services\AdditionalProcessing\ConsoleOutputService;
 use App\Services\AdditionalProcessing\DTO\DownloadMetrics;
 use App\Services\AdditionalProcessing\DTO\ReleaseProcessingResult;
@@ -77,7 +78,6 @@ class AdditionalProcessingReleaseFileManagerTest extends TestCase
 
     protected function tearDown(): void
     {
-        Mockery::close();
         $this->tearDownIsolatedDatabase();
         parent::tearDown();
     }
@@ -262,8 +262,6 @@ class AdditionalProcessingReleaseFileManagerTest extends TestCase
                 ['name' => '2016-04-17 - Anita Bellini - Playful And Petite (4k).mp4'],
             ],
         ], $context);
-
-        $this->addToAssertionCount(1);
     }
 
     public function test_hidden_nested_archive_cannot_name_the_release(): void
@@ -295,8 +293,6 @@ class AdditionalProcessingReleaseFileManagerTest extends TestCase
                 ],
             ],
         ], $context);
-
-        $this->addToAssertionCount(1);
     }
 
     public function test_stored_nested_file_keeps_its_hidden_archive_ancestor_for_later_name_matching(): void
@@ -493,26 +489,8 @@ class AdditionalProcessingReleaseFileManagerTest extends TestCase
         $output->shouldReceive('echoReleaseStart')->once()->andReturnNull();
         $output->shouldReceive('setProcessTitle')->once()->andReturnNull();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            $archiveService,
-            Mockery::mock(MediaExtractionService::class),
-            $downloadService,
-            $manager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $tempWorkspace,
-            $output,
-            $searchSync,
-            $persistenceMetrics,
-            previewPolicy: new AlwaysEnabledPreviewPolicy,
-            // Pinned open: the default guard measures the real covers volume.
-            freeDiskGuard: new FreeDiskGuard(
-                static fn (string $path): float => 900.0,
-                static fn (string $path): float => 1000.0,
-            ),
-        );
+        $processor = $this->makeSniffingProcessor($config, $nzbParser, $archiveService, $downloadService,
+            $manager, $tempWorkspace, $output, $searchSync, $persistenceMetrics);
 
         $result = $processor->process(new ReleaseProcessingContext(Release::query()->findOrFail(1)), $tmpPath);
 
@@ -623,26 +601,8 @@ class AdditionalProcessingReleaseFileManagerTest extends TestCase
         $output->shouldReceive('setProcessTitle')->once()->andReturnNull();
         $output->shouldReceive('echoFileInfoAdded')->once()->andReturnNull();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            $archiveService,
-            Mockery::mock(MediaExtractionService::class),
-            $downloadService,
-            $manager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $tempWorkspace,
-            $output,
-            $searchSync,
-            $persistenceMetrics,
-            previewPolicy: new AlwaysEnabledPreviewPolicy,
-            // Pinned open: the default guard measures the real covers volume.
-            freeDiskGuard: new FreeDiskGuard(
-                static fn (string $path): float => 900.0,
-                static fn (string $path): float => 1000.0,
-            ),
-        );
+        $processor = $this->makeSniffingProcessor($config, $nzbParser, $archiveService, $downloadService,
+            $manager, $tempWorkspace, $output, $searchSync, $persistenceMetrics);
 
         $result = $processor->process(new ReleaseProcessingContext(Release::query()->findOrFail(1)), $tmpPath);
 
@@ -774,26 +734,8 @@ class AdditionalProcessingReleaseFileManagerTest extends TestCase
             $output->shouldIgnoreMissing();
         }
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            $archiveService,
-            Mockery::mock(MediaExtractionService::class),
-            $downloadService,
-            $manager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $tempWorkspace,
-            $output,
-            $searchSync,
-            $persistenceMetrics,
-            previewPolicy: new AlwaysEnabledPreviewPolicy,
-            // Pinned open: the default guard measures the real covers volume.
-            freeDiskGuard: new FreeDiskGuard(
-                static fn (string $path): float => 900.0,
-                static fn (string $path): float => 1000.0,
-            ),
-        );
+        $processor = $this->makeSniffingProcessor($config, $nzbParser, $archiveService, $downloadService,
+            $manager, $tempWorkspace, $output, $searchSync, $persistenceMetrics);
 
         $result = $processor->process(
             new ReleaseProcessingContext(Release::query()->findOrFail(1)),
@@ -1554,6 +1496,39 @@ class AdditionalProcessingReleaseFileManagerTest extends TestCase
         $this->assertSame(ReleaseBrowseService::PASSWD_RAR, $context->passwordStatus);
     }
 
+    private function makeSniffingProcessor(
+        ProcessingConfiguration $config,
+        NzbContentParser $nzbParser,
+        ArchiveExtractionService $archiveService,
+        UsenetDownloadService $downloadService,
+        ReleaseFileManager $manager,
+        TempWorkspaceService $tempWorkspace,
+        ConsoleOutputService $output,
+        ReleaseSearchSyncCoordinator $searchSync,
+        PersistenceMetricsCollector $persistenceMetrics,
+    ): ReleaseProcessor {
+        return new ReleaseProcessor(
+            $config,
+            $nzbParser,
+            new AdditionalWorkPlanner($config),
+            $archiveService,
+            Mockery::mock(MediaExtractionService::class),
+            $downloadService,
+            $manager,
+            Mockery::mock(ReleaseFilesArchiveFallback::class),
+            $tempWorkspace,
+            $output,
+            $searchSync,
+            $persistenceMetrics,
+            previewPolicy: new AlwaysEnabledPreviewPolicy,
+            // Pinned open: the default guard measures the real covers volume.
+            freeDiskGuard: new FreeDiskGuard(
+                static fn (string $path): float => 900.0,
+                static fn (string $path): float => 1000.0,
+            ),
+        );
+    }
+
     private function makeManager(?NameFixingService $nameFixing = null): ReleaseFileManager
     {
         return $this->makeManagerWithImageService(new ReleaseImageService, $nameFixing);
@@ -1611,11 +1586,6 @@ class AdditionalProcessingReleaseFileManagerTest extends TestCase
                 $table->text('value')->nullable();
             });
         }
-
-        DB::table('settings')->upsert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-        ], ['name'], ['value']);
 
         Schema::dropIfExists('par_hashes');
         Schema::dropIfExists('audio_data');

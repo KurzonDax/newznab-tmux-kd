@@ -65,12 +65,6 @@ class RequeueUnknownPayloadsCommandTest extends TestCase
         ]);
     }
 
-    protected function tearDown(): void
-    {
-        Mockery::close();
-        parent::tearDown();
-    }
-
     #[Test]
     public function it_dry_runs_then_requeues_only_processed_unknown_payload_releases(): void
     {

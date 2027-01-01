@@ -231,7 +231,7 @@ class DirectNameWriteCharacterizationTest extends TestCase
     public function test_fix_nzbsplit_unwraps_the_name_through_the_writer(): void
     {
         Search::shouldReceive('updateRelease')->once()->with(1);
-        $wrapped = 'WinterOlympics2026__NZBSPLIT__0456f274737cea074abd86a89144cc7b__NZBSPLIT__Winter_Olympic_Games_Milano_Cortina_2026_Closing_Ceremony_1080p25_WEB-DL_(MultiAudio).7z.065" yEnc(1';
+        $wrapped = $this->nzbSplitSubject();
         $id = $this->linkedRelease(1, ['name' => $wrapped, 'searchname' => $wrapped, 'name_source' => 'PAR2', 'is_trusted_name' => 1, 'predb_id' => 9]);
         $categorization = Mockery::mock(CategorizationService::class);
         $categorization->shouldNotReceive('determineCategory');
@@ -250,25 +250,6 @@ class DirectNameWriteCharacterizationTest extends TestCase
             (int) $row['predb_id'], (int) $row['isrenamed'], (int) $row['iscategorized'], (int) $row['categories_id']]);
         $this->assertSame($this->links(self::CLEARED), $this->linksOf($id));
         $this->assertEvent($id, $wrapped, $unwrapped, Category::OTHER_HASHED, null);
-    }
-
-    /** Decision 7 (#1120): the rename stores the PreDB entry the file matched. */
-    public function test_a_predb_file_match_rename_stores_the_matched_predb_id(): void
-    {
-        $id = $this->linkedRelease(1);
-        $naming = new class($this->updates) extends NameFixingService
-        {
-            protected function findBestPredbMatch(string $fileName): ?array
-            {
-                return ['id' => 55, 'title' => 'Some.Movie.2024.1080p.BluRay.x264-GROUP', 'source' => 'srrdb'];
-            }
-        };
-
-        $this->assertSame(1, $naming->matchPreDbFiles((object) [...(array) $this->snapshot($id), 'filename' => 'some.movie.2024.1080p.bluray.x264-group.mkv'], true, true, false));
-
-        $row = $this->releaseRow($id);
-        $this->assertSame(['Some.Movie.2024.1080p.BluRay.x264-GROUP', 55, 1, 'PreDB file match'], [$row['searchname'], (int) $row['predb_id'],
-            (int) $row['is_trusted_name'], $row['name_source']]);
     }
 
     /** #1240: the PreDB lookup searches the file name as literal text, and the hit's id is stored. */
@@ -290,7 +271,8 @@ class DirectNameWriteCharacterizationTest extends TestCase
         $this->assertSame(1, $naming->matchPreDbFiles((object) [...(array) $this->snapshot($id), 'filename' => 'some.movie.2024.1080p.bluray.x264-group.mkv'], true, true, false));
 
         $row = $this->releaseRow($id);
-        $this->assertSame(['Some.Movie.2024.1080p.BluRay.x264-GROUP', 55, 'PreDB file match'], [$row['searchname'], (int) $row['predb_id'], $row['name_source']]);
+        $this->assertSame(['Some.Movie.2024.1080p.BluRay.x264-GROUP', 55, 1, 'PreDB file match'], [$row['searchname'], (int) $row['predb_id'],
+            (int) $row['is_trusted_name'], $row['name_source']]);
     }
 
     /** @return iterable<string, array{array<string, mixed>, bool}> */

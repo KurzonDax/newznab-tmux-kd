@@ -30,10 +30,12 @@ use App\Services\DTO\YencArticleMetadata;
 use App\Services\TempWorkspaceService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
+use Tests\Support\BuildsSevenZipVolumes;
 use Tests\TestCase;
 
 class SevenZipInspectionTest extends TestCase
 {
+    use BuildsSevenZipVolumes;
     use CreatesProcessingConfiguration;
 
     /** @return iterable<string, array{string, PasswordVerdict}> */
@@ -297,19 +299,6 @@ class SevenZipInspectionTest extends TestCase
     /** @return array{list<ArchiveCandidate>, array<string, array{success: bool, data: string, metadata: YencArticleMetadata}>} */
     private function posting(string $data, int $volumeSize, int $partSize = 16384): array
     {
-        $volumes = $articles = [];
-        foreach (str_split($data, $volumeSize) as $v => $volume) {
-            $parts = str_split($volume, $partSize);
-            $ids = [];
-            foreach ($parts as $p => $part) {
-                $id = 'v'.$v.'p'.$p;
-                $ids[] = $id;
-                $articles[$id] = ['success' => true, 'data' => $part,
-                    'metadata' => new YencArticleMetadata(strlen($volume), $p + 1, count($parts), $p * $partSize, strlen($part))];
-            }
-            $volumes[] = new ArchiveCandidate('"fixture.7z.'.sprintf('%03d', $v + 1).'" yEnc', [$ids[0]], $v === 0, $v, array_slice($ids, 1));
-        }
-
-        return [$volumes, $articles];
+        return $this->sevenZipVolumePosting($data, $volumeSize, $partSize, fn (int $v): string => '"fixture.7z.'.sprintf('%03d', $v + 1).'" yEnc');
     }
 }

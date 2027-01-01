@@ -33,12 +33,6 @@ class BookServiceObfuscatedNormalizationTest extends TestCase
         parent::setUp();
         $this->bootIsolatedDatabase();
 
-        DB::table('settings')->upsert([
-            ['name' => 'maxbooksprocessed', 'value' => '50'],
-            ['name' => 'amazonsleep', 'value' => '0'],
-            ['name' => 'lookupbooks', 'value' => '1'],
-        ], ['name'], ['value']);
-
         $this->createSchema();
         Event::fake([ReleaseNameFixed::class]);
     }

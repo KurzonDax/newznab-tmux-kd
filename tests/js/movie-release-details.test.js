@@ -2,18 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { movieReleaseDetails, opensAtTable, tablePageUrl } from '../../resources/js/alpine/components/movie-release-details-component.js';
 import { tvImageDialog } from '../../resources/js/alpine/components/tv-dialogs-component.js';
+import { attributes } from './fakes.js';
 
 /** The Movies release details page's tables and Preview chip (docs/proposals/movies-redesign/SPEC.md 5C; the details checks of prototype/check.mjs; issue #995). */
-
-function attributes(initial = {}) {
-    const values = { ...initial };
-    return {
-        values,
-        getAttribute: name => values[name] ?? null,
-        setAttribute(name, value) { values[name] = String(value); },
-        removeAttribute(name) { delete values[name]; },
-    };
-}
 
 /** Moves the fake location to a URL, as history and Back do. */
 function go(url) {
@@ -155,16 +146,13 @@ test('Similar releases sorts in the browser, apart from "All N", newest posted f
     const { requests } = browser();
     const { component } = detailsPage();
     const rows = [{ guid: 'a', dataset: { size: '1', posted: '30', resolution: '1' } }, { guid: 'b', dataset: { size: '3', posted: '20', resolution: '9' } }];
-    const cells = ['resolution', 'size', 'posted'].map(key => ({ ...attributes(key === 'posted' ? { 'aria-sort': 'descending' } : {}), querySelector: () => ({ dataset: { similarSort: key } }) }));
-    const body = { rows, append(...ordered) { body.rows = ordered; } };
-    const table = { tBodies: [body], querySelectorAll: () => cells };
-    const header = { dataset: { similarSort: 'size' }, closest: () => table };
-    component.handleClick(click(header, ['[data-similar-sort]']).event);
-    assert.deepEqual(body.rows.map(row => row.guid), ['b', 'a']);
+    const { cells, sortBy, order } = similarTable(component, rows, ['resolution', 'size', 'posted']);
+    sortBy('size');
+    assert.deepEqual(order(), ['b', 'a']);
     assert.equal(cells[1].getAttribute('aria-sort'), 'descending');
     assert.equal(cells[2].getAttribute('aria-sort'), null);
-    component.handleClick(click(header, ['[data-similar-sort]']).event);
-    assert.deepEqual(body.rows.map(row => row.guid), ['a', 'b']);
+    sortBy('size');
+    assert.deepEqual(order(), ['a', 'b']);
     assert.equal(cells[1].getAttribute('aria-sort'), 'ascending');
     assert.equal(requests.length, 0);
 });

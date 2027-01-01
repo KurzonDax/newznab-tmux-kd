@@ -69,21 +69,7 @@ class PostProcessRunnerAdditionalThreadsTest extends TestCase
             DB::table('releases')->insert($this->releaseRow($index + 1, $leftguid));
         }
 
-        $runner = new class extends PostProcessRunner
-        {
-            public int $capturedMaxProcesses = 0;
-
-            /**
-             * @var array<string|int, string>
-             */
-            public array $capturedCommands = [];
-
-            protected function runStreamingCommands(array $commands, int $maxProcesses, string $desc, ?callable $onComplete = null): void
-            {
-                $this->capturedCommands = $commands;
-                $this->capturedMaxProcesses = $maxProcesses;
-            }
-        };
+        $runner = $this->capturingRunner();
 
         $runner->processAdditional();
 
@@ -100,21 +86,7 @@ class PostProcessRunnerAdditionalThreadsTest extends TestCase
             DB::table('releases')->insert($this->releaseRow($id, 'a'));
         }
 
-        $runner = new class extends PostProcessRunner
-        {
-            public int $capturedMaxProcesses = 0;
-
-            /**
-             * @var array<string|int, string>
-             */
-            public array $capturedCommands = [];
-
-            protected function runStreamingCommands(array $commands, int $maxProcesses, string $desc, ?callable $onComplete = null): void
-            {
-                $this->capturedCommands = $commands;
-                $this->capturedMaxProcesses = $maxProcesses;
-            }
-        };
+        $runner = $this->capturingRunner();
 
         $runner->processAdditional();
 
@@ -133,18 +105,7 @@ class PostProcessRunnerAdditionalThreadsTest extends TestCase
             DB::table('releases')->insert($this->releaseRow($id, 'a'));
         }
 
-        $runner = new class extends PostProcessRunner
-        {
-            /**
-             * @var array<string|int, string>
-             */
-            public array $capturedCommands = [];
-
-            protected function runStreamingCommands(array $commands, int $maxProcesses, string $desc, ?callable $onComplete = null): void
-            {
-                $this->capturedCommands = $commands;
-            }
-        };
+        $runner = $this->capturingRunner();
 
         $runner->processAdditional();
 
@@ -408,6 +369,28 @@ class PostProcessRunnerAdditionalThreadsTest extends TestCase
         ];
     }
 
+    /**
+     * A runner that records the streaming commands and pool size instead of spawning workers.
+     */
+    private function capturingRunner(): PostProcessRunner
+    {
+        return new class extends PostProcessRunner
+        {
+            public int $capturedMaxProcesses = 0;
+
+            /**
+             * @var array<string|int, string>
+             */
+            public array $capturedCommands = [];
+
+            protected function runStreamingCommands(array $commands, int $maxProcesses, string $desc, ?callable $onComplete = null): void
+            {
+                $this->capturedCommands = $commands;
+                $this->capturedMaxProcesses = $maxProcesses;
+            }
+        };
+    }
+
     private function createSchema(): void
     {
         if (! Schema::hasTable('settings')) {
@@ -416,13 +399,6 @@ class PostProcessRunnerAdditionalThreadsTest extends TestCase
                 $table->text('value')->nullable();
             });
         }
-
-        DB::table('settings')->upsert([
-            ['name' => 'categorizeforeign', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'postthreads', 'value' => '5'],
-            ['name' => 'releaseprocessingtimeout', 'value' => '120'],
-        ], ['name'], ['value']);
 
         Schema::dropIfExists('releases_groups');
         Schema::dropIfExists('releases');

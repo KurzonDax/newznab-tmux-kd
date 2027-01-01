@@ -137,8 +137,6 @@ final class BackupSchemaMariaDbTest extends TestCase
         return [
             'full with working' => [true, false, ['collections', 'custom_Important', 'multigroup_parts_12', 'users']],
             'full without working' => [false, false, ['custom_Important', 'users']],
-            'daily with working' => [true, false, ['collections', 'custom_Important', 'multigroup_parts_12', 'users']],
-            'daily without working' => [false, false, ['custom_Important', 'users']],
             'legitimate local articles' => [false, true, ['articles', 'custom_Important', 'users']],
         ];
     }

@@ -8,13 +8,12 @@ use App\Events\ReleaseNameFixed;
 use App\Facades\Search;
 use App\Models\Category;
 use App\Services\NameFixing\NameFixingService;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Schema;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class SrrdbNameFixingTest extends TestCase
@@ -508,76 +507,18 @@ class SrrdbNameFixingTest extends TestCase
 
     private function createSchema(): void
     {
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->unsignedInteger('id')->primary();
-            $table->string('name');
-            $table->string('searchname');
-            $table->string('searchname_normalized')->nullable();
-            $table->string('display_name')->nullable();
-            $table->string('fromname')->nullable();
-            $table->unsignedInteger('groups_id');
-            $table->unsignedInteger('categories_id');
-            $table->unsignedBigInteger('size');
-            $table->double('completion')->default(0);
-            $table->string('guid', 40)->unique();
-            $table->char('leftguid', 1);
-            $table->dateTime('adddate')->nullable();
-            $table->unsignedInteger('predb_id')->default(0);
-            $table->unsignedInteger('anidbid')->nullable();
-            $table->boolean('isrenamed')->default(false);
-            $table->boolean('is_trusted_name')->default(false);
-            $table->string('name_source', 64)->nullable();
-            $table->boolean('iscategorized')->default(false);
-            $table->integer('nfostatus')->default(0);
-            $table->integer('proc_nfo')->default(0);
-            $table->integer('proc_files')->default(0);
-            $table->integer('proc_par2')->default(0);
-            $table->integer('proc_uid')->default(0);
-            $table->integer('proc_srr')->default(0);
-            $table->integer('proc_hash16k')->default(0);
-            $table->integer('proc_crc32')->default(0);
-            $table->integer('proc_srrdb')->default(0);
-            $table->unsignedInteger('videos_id')->default(0);
-            $table->unsignedInteger('tv_episodes_id')->default(0);
-            $table->unsignedInteger('movieinfo_id')->nullable();
-            $table->string('imdbid')->nullable();
-            $table->unsignedInteger('musicinfo_id')->nullable();
-            $table->unsignedInteger('consoleinfo_id')->nullable();
-            $table->unsignedInteger('bookinfo_id')->nullable();
-            $table->integer('gamesinfo_id')->default(0);
-        });
-
-        Schema::create('release_files', function (Blueprint $table): void {
-            $table->unsignedInteger('releases_id');
-            $table->string('name');
-            $table->unsignedBigInteger('size')->default(0);
-            $table->string('crc32')->default('');
-            $table->primary(['releases_id', 'name']);
-        });
-
-        Schema::create('predb', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('title')->unique();
-            $table->string('nfo')->nullable();
-            $table->string('size')->nullable();
-            $table->string('category')->nullable();
-            $table->dateTime('predate')->nullable();
-            $table->string('source')->default('');
-            $table->unsignedInteger('requestid')->default(0);
-            $table->unsignedInteger('groups_id')->default(0);
-            $table->boolean('nuked')->default(false);
-            $table->string('nukereason')->nullable();
-            $table->string('files')->nullable();
-            $table->string('filename')->default('');
-            $table->boolean('searched')->default(false);
-        });
-
-        Schema::create('srrdb_lookups', function (Blueprint $table): void {
-            $table->string('crc32', 8)->primary();
-            $table->string('status', 20);
-            $table->json('payload')->nullable();
-            $table->timestamp('checked_at');
-            $table->timestamps();
-        });
+        ProductionTables::fromAuthority()->create('releases', [
+            'id', 'name', 'searchname', 'searchname_normalized', 'display_name', 'fromname', 'groups_id',
+            'categories_id', 'size', 'completion', 'guid', 'leftguid', 'adddate', 'predb_id', 'anidbid', 'isrenamed',
+            'is_trusted_name', 'name_source', 'iscategorized', 'nfostatus', 'proc_nfo', 'proc_files', 'proc_par2',
+            'proc_uid', 'proc_srr', 'proc_hash16k', 'proc_crc32', 'proc_srrdb', 'videos_id', 'tv_episodes_id',
+            'movieinfo_id', 'imdbid', 'musicinfo_id', 'consoleinfo_id', 'bookinfo_id', 'gamesinfo_id',
+        ]);
+        ProductionTables::fromAuthority()->create('release_files', ['releases_id', 'name', 'size', 'crc32']);
+        ProductionTables::fromAuthority()->create('predb', [
+            'id', 'title', 'nfo', 'size', 'category', 'predate', 'source', 'requestid', 'groups_id', 'nuked',
+            'nukereason', 'files', 'filename', 'searched',
+        ]);
+        ProductionTables::fromAuthority()->create('srrdb_lookups', ['crc32', 'status', 'payload', 'checked_at', 'created_at', 'updated_at']);
     }
 }

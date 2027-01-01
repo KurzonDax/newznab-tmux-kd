@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\Log;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
-use ReflectionProperty;
+use Tests\Support\BuildsAudioProcessingConfiguration;
+use Tests\Support\LocatesShellBinaries;
 
 /**
  * Stream-copy correctness is the point of the audio path, and only ffmpeg can
@@ -34,6 +34,9 @@ use ReflectionProperty;
  */
 class AudioPreviewEncoderFfmpegTest extends TestCase
 {
+    use BuildsAudioProcessingConfiguration;
+    use LocatesShellBinaries;
+
     private string $tmpPath;
 
     private string $savePath;
@@ -282,11 +285,7 @@ class AudioPreviewEncoderFfmpegTest extends TestCase
 
     private function config(int $previewSeconds = 30, int $previewStartSeconds = 10): AudioProcessingConfiguration
     {
-        $reflection = new ReflectionClass(AudioProcessingConfiguration::class);
-        /** @var AudioProcessingConfiguration $config */
-        $config = $reflection->newInstanceWithoutConstructor();
-
-        foreach ([
+        return self::audioConfiguration([
             'segmentsToDownload' => 12,
             'maxRarParts' => 6,
             'maxArchiveBytes' => null,
@@ -296,17 +295,6 @@ class AudioPreviewEncoderFfmpegTest extends TestCase
             'spectrogram' => true,
             'savePath' => $this->savePath,
             'debugMode' => false,
-        ] as $property => $value) {
-            (new ReflectionProperty(AudioProcessingConfiguration::class, $property))->setValue($config, $value);
-        }
-
-        return $config;
-    }
-
-    private static function binary(string $name): ?string
-    {
-        $path = trim((string) shell_exec('command -v '.escapeshellarg($name).' 2>/dev/null'));
-
-        return $path === '' ? null : $path;
+        ]);
     }
 }

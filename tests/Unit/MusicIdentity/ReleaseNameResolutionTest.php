@@ -6,7 +6,6 @@ namespace Tests\Unit\MusicIdentity;
 
 use App\Services\MusicIdentity\AcousticFingerprintCandidates;
 use App\Services\MusicIdentity\Contracts\AcousticFingerprintMatcher;
-use App\Services\MusicIdentity\Contracts\CandidateGenerator;
 use App\Services\MusicIdentity\Contracts\MusicBrainzGateway;
 use App\Services\MusicIdentity\DTO\AcousticFingerprintQuery;
 use App\Services\MusicIdentity\DTO\AudioEvidenceSet;
@@ -33,6 +32,8 @@ use App\Services\MusicIdentity\MusicIdentityResolver;
 use App\Services\MusicIdentity\ReleaseNameAlbumCandidates;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\BuildsMusicIdentityCandidates;
+use Tests\Support\FixedCandidatePoolGenerator;
 use Tests\TestCase;
 
 /**
@@ -42,6 +43,8 @@ use Tests\TestCase;
  */
 final class ReleaseNameResolutionTest extends TestCase
 {
+    use BuildsMusicIdentityCandidates;
+
     private const string NAME = 'Example Artist - Example Album (2020) [FLAC]';
 
     /** A release name with no reading: no artist stands in it. */
@@ -124,7 +127,7 @@ final class ReleaseNameResolutionTest extends TestCase
     #[Test]
     public function without_the_name_stage_the_same_release_stays_unresolved(): void
     {
-        $decision = (new MusicIdentityResolver(new FixedNameStageGenerator(new CandidatePool([]))))->resolve($this->evidence([]));
+        $decision = (new MusicIdentityResolver(new FixedCandidatePoolGenerator(new CandidatePool([]))))->resolve($this->evidence([]));
 
         $this->assertSame(IdentificationStatus::Unresolved, $decision->status);
         $this->assertSame('no_candidates', $decision->reasons[0]->code);
@@ -201,8 +204,8 @@ final class ReleaseNameResolutionTest extends TestCase
             new TrackEvidence(3, 'tag', 3, '03.flac', 'Rare Three', 'Example Artist', 210_000),
         ]);
         $pool = [
-            $this->albumCandidate(self::RELEASE, self::GROUP, ['Rare One', 'Rare Two', 'Rare Three'], $this->searchedRecordings(self::GROUP)),
-            $this->albumCandidate(self::OTHER_RELEASE, self::OTHER_GROUP, ['Rare One', 'Rare Two', 'Rare Three'], $this->searchedRecordings(self::OTHER_GROUP)),
+            $this->albumCandidate(self::RELEASE, self::GROUP, ['Rare One', 'Rare Two', 'Rare Three'], $this->searchRecordingSignals(3, self::GROUP)),
+            $this->albumCandidate(self::OTHER_RELEASE, self::OTHER_GROUP, ['Rare One', 'Rare Two', 'Rare Three'], $this->searchRecordingSignals(3, self::OTHER_GROUP)),
         ];
         $withoutNameStage = $this->resolver($pool, null)->resolve($evidence);
         $this->assertSame(IdentificationStatus::NeedsReview, $withoutNameStage->status);
@@ -306,7 +309,7 @@ final class ReleaseNameResolutionTest extends TestCase
         $gateway = new NameStageGateway(genres: [['name' => 'rock', 'count' => 5], ['name' => 'new wave', 'count' => 2]]);
 
         $decision = (new MusicIdentityResolver(
-            candidateGenerator: new FixedNameStageGenerator(new CandidatePool([])),
+            candidateGenerator: new FixedCandidatePoolGenerator(new CandidatePool([])),
             musicBrainz: $gateway,
             releaseNameAlbums: new ReleaseNameAlbumCandidates($gateway, new ReleaseNameAlbumParser),
         ))->resolve($this->evidence([]));
@@ -331,7 +334,7 @@ final class ReleaseNameResolutionTest extends TestCase
         );
 
         $decision = (new MusicIdentityResolver(
-            candidateGenerator: new FixedNameStageGenerator(new CandidatePool([])),
+            candidateGenerator: new FixedCandidatePoolGenerator(new CandidatePool([])),
             fingerprintCandidates: new AcousticFingerprintCandidates(new NoMatchFingerprintMatcher, $gateway),
             releaseNameAlbums: new ReleaseNameAlbumCandidates($gateway, new ReleaseNameAlbumParser),
         ))->resolve($this->evidence([$fingerprinted], complete: false));
@@ -344,7 +347,7 @@ final class ReleaseNameResolutionTest extends TestCase
     private function resolver(array $pool, ?NameStageGateway $gateway): MusicIdentityResolver
     {
         return new MusicIdentityResolver(
-            candidateGenerator: new FixedNameStageGenerator(new CandidatePool($pool)),
+            candidateGenerator: new FixedCandidatePoolGenerator(new CandidatePool($pool)),
             releaseNameAlbums: $gateway === null ? null : new ReleaseNameAlbumCandidates($gateway, new ReleaseNameAlbumParser),
         );
     }
@@ -370,27 +373,6 @@ final class ReleaseNameResolutionTest extends TestCase
             trackEvidenceListComplete: $trackEvidence === [] ? null : $complete,
             albumProvenanceFamily: 'album-tags',
         );
-    }
-
-    /**
-     * Three searched recordings, each from its own file, on a release of the given group.
-     *
-     * @return list<CandidateSignal>
-     */
-    private function searchedRecordings(string $releaseGroupId): array
-    {
-        $signals = [];
-        foreach (range(1, 3) as $index) {
-            $signals[] = new CandidateSignal(
-                CandidateSignalKind::TrackEvidenceSearch,
-                'search-result-'.$index,
-                'search-file:'.$index,
-                false,
-                new CandidateIdentity(recordingId: sprintf('77777777-7777-4777-8777-%012d', $index), releaseGroupId: $releaseGroupId),
-            );
-        }
-
-        return $signals;
     }
 
     /** A one-track text match on a release of the given group: the files accept its recording, never the album. */
@@ -427,16 +409,6 @@ final class ReleaseNameResolutionTest extends TestCase
     }
 }
 
-final readonly class FixedNameStageGenerator implements CandidateGenerator
-{
-    public function __construct(private CandidatePool $pool) {}
-
-    public function generate(AudioEvidenceSet $evidence): CandidatePool
-    {
-        return $this->pool;
-    }
-}
-
 final class NoMatchFingerprintMatcher implements AcousticFingerprintMatcher
 {
     public function available(): bool
@@ -458,6 +430,8 @@ final class NoMatchFingerprintMatcher implements AcousticFingerprintMatcher
  */
 final class NameStageGateway implements MusicBrainzGateway
 {
+    use BuildsMusicIdentityCandidates;
+
     private const string GROUP = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
     private const string EDITION = '99999999-9999-4999-8999-999999999999';
@@ -525,56 +499,6 @@ final class NameStageGateway implements MusicBrainzGateway
     /** @param list<string> $titles */
     public static function album(string $releaseId, string $releaseGroupId, string $title, array $titles): CandidateMetadata
     {
-        $releaseTracks = [];
-        foreach ($titles as $index => $trackTitle) {
-            $length = $index === 0 ? 180_000 : 210_000;
-            $releaseTracks[] = [
-                'musicBrainzReleaseTrackId' => sprintf('33333333-3333-4333-8333-%012d', $index + 1),
-                'title' => $trackTitle,
-                'position' => $index + 1,
-                'number' => (string) ($index + 1),
-                'lengthMs' => $length,
-                'artistCredit' => 'Example Artist',
-                'recording' => [
-                    'recordingId' => $index === 0 ? self::FIRST_RECORDING : sprintf('22222222-2222-4222-8222-%012d', $index + 1),
-                    'title' => $trackTitle,
-                    'artistCredit' => 'Example Artist',
-                    'lengthMs' => $length,
-                    'video' => false,
-                    'isrcs' => [],
-                    'releaseIds' => [$releaseId],
-                    'releaseGroupIds' => [$releaseGroupId],
-                    'providerScore' => null,
-                    'sources' => ['fixture'],
-                ],
-            ];
-        }
-
-        return new CandidateMetadata([], $titles === [] ? [] : [[
-            'releaseId' => $releaseId,
-            'title' => $title,
-            'artistCredit' => 'Example Artist',
-            'releaseGroupId' => $releaseGroupId,
-            'status' => 'Official',
-            'date' => '2020-01-01',
-            'country' => 'US',
-            'barcode' => null,
-            'labels' => [],
-            'media' => [[
-                'position' => 1,
-                'title' => null,
-                'format' => 'CD',
-                'releaseTrackCount' => count($releaseTracks),
-                'discIds' => [],
-                'releaseTracks' => $releaseTracks,
-            ]],
-        ]], [[
-            'releaseGroupId' => $releaseGroupId,
-            'title' => $title,
-            'artistCredit' => 'Example Artist',
-            'primaryType' => 'Album',
-            'secondaryTypes' => [],
-            'firstReleaseDate' => '2020-01-01',
-        ]]);
+        return self::albumMetadata($releaseId, $releaseGroupId, $title, $titles, 'Example Artist', '2020-01-01', self::FIRST_RECORDING, null, false, false);
     }
 }

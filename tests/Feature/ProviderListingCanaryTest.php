@@ -38,7 +38,6 @@ class ProviderListingCanaryTest extends TestCase
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
         NntpProviderPool::forgetConfiguredProviders();
 
         parent::tearDown();

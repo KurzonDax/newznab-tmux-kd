@@ -16,21 +16,19 @@ use App\Services\BlacklistService;
 use App\Services\BlacklistSweepService;
 use App\Services\PosterIdentityBrowserContext;
 use App\Services\Releases\ReleaseRowFacts;
-use App\View\Composers\GlobalDataComposer;
-use DOMDocument;
 use DOMElement;
-use DOMXPath;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Schema;
-use ReflectionClass;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\InteractsWithPublicShell;
 use Tests\Support\IsolatedSqliteDatabase;
+use Tests\Support\ReadsRenderedMarkup;
 use Tests\TestCase;
 
 /**
@@ -40,8 +38,10 @@ use Tests\TestCase;
  */
 final class PosterIdentityControllerTest extends TestCase
 {
+    use InteractsWithAdminListPages;
     use InteractsWithPublicShell;
     use IsolatedSqliteDatabase;
+    use ReadsRenderedMarkup;
 
     protected function setUp(): void
     {
@@ -230,12 +230,12 @@ final class PosterIdentityControllerTest extends TestCase
             ->assertDontSee('name="regex"', false)
             ->assertDontSee('name="groupname"', false);
 
-        $dialog = $this->htmlElement($response->getContent(), '//*[@data-modal-dialog]//*[@role="dialog"]');
+        $dialog = $this->elements($this->xpath((string) $response->getContent()), '//*[@data-modal-dialog]//*[@role="dialog"]')[0] ?? null;
         $this->assertNotNull($dialog);
         $this->assertSame('tv-dialog is-blacklist', $dialog->getAttribute('class'));
         $this->assertSame('blacklist-dialog-title', $dialog->getAttribute('aria-labelledby'));
         $this->assertTrue($this->hasAlpineDataAncestor($dialog, 'posterIdentityBlacklist'));
-        $form = $this->htmlElement($response->getContent(), '//form[@data-blacklist-form]');
+        $form = $this->elements($this->xpath((string) $response->getContent()), '//form[@data-blacklist-form]')[0] ?? null;
         $this->assertNotNull($form);
         $this->assertSame(route('admin.poster-identity.blacklist'), $form->getAttribute('action'));
         $this->assertTrue($this->hasAlpineDataAncestor($form, 'posterIdentityBlacklist'));
@@ -429,7 +429,7 @@ final class PosterIdentityControllerTest extends TestCase
             ->assertSee('<span class="pager-line-status"><span class="tv-sweep-slot">', false)
             ->assertSee('<b>Rule #'.$ruleId.' added · sweep running.</b> Removing this poster’s releases…', false)
             ->assertDontSee('releases…</b>', false);
-        $sweep = $this->htmlElement($page->getContent(), '//*[@data-sweep-status]');
+        $sweep = $this->elements($this->xpath((string) $page->getContent()), '//*[@data-sweep-status]')[0] ?? null;
         $this->assertNotNull($sweep);
         $this->assertSame(['running', 'posterSweepStatus', '1', $runId, route('admin.binaryblacklist-sweep.status', ['run' => $runId])],
             [$sweep->getAttribute('data-sweep-status'), $sweep->getAttribute('x-data'), $sweep->getAttribute('data-running'), $sweep->getAttribute('data-run'), $sweep->getAttribute('data-status-url')]);
@@ -610,8 +610,8 @@ final class PosterIdentityControllerTest extends TestCase
         }
         $admin = $this->verifiedUser('Admin');
         $page = $this->actingAs($admin)->get(route('poster-identity', ['name' => $identity]))->assertOk();
-        $previewToken = (string) $this->htmlElement($page->getContent(), '//input[@name="preview_token"]')?->getAttribute('value');
-        $shownGroupScope = (string) $this->htmlElement($page->getContent(), '//dt[text()="Group scope"]/following-sibling::dd')?->textContent;
+        $previewToken = (string) ($this->elements($this->xpath((string) $page->getContent()), '//input[@name="preview_token"]')[0] ?? null)?->getAttribute('value');
+        $shownGroupScope = (string) ($this->elements($this->xpath((string) $page->getContent()), '//dt[text()="Group scope"]/following-sibling::dd')[0] ?? null)?->textContent;
         $this->assertGreaterThan(4096, strlen($previewToken));
         $this->assertStringStartsWith('^(?:alt\.binaries\.invented\.shelf\-01|alt\.binaries\.invented\.shelf\-02|', $shownGroupScope);
         $this->assertStringEndsWith('|alt\.binaries\.invented\.shelf\-60)$', $shownGroupScope);
@@ -744,10 +744,7 @@ final class PosterIdentityControllerTest extends TestCase
         DB::table('releases')->where('id', $release->id)->update(['passwordstatus' => 1]);
 
         $response = $this->actingAs($user)->get(route('poster-identity', ['name' => 'locked-poster']))->assertOk();
-        $document = new DOMDocument;
-        @$document->loadHTML($response->getContent());
-        $chips = (new DOMXPath($document))->query('//span[@data-chip-variant="password" and normalize-space(.)="Password"]');
-        $this->assertSame(1, $chips->length);
+        $this->assertCount(1, $this->elements($this->xpath((string) $response->getContent()), '//span[@data-chip-variant="password" and normalize-space(.)="Password"]'));
     }
 
     public function test_row_entity_and_basket_state_belong_to_the_current_viewer(): void
@@ -847,7 +844,7 @@ final class PosterIdentityControllerTest extends TestCase
         $response = $this->actingAs($admin)->get(route('poster-identity', ['name' => $identity]));
         $response->assertOk();
 
-        $input = $this->htmlElement($response->getContent(), '//input[@name="preview_token"]');
+        $input = $this->elements($this->xpath((string) $response->getContent()), '//input[@name="preview_token"]')[0] ?? null;
         $this->assertNotNull($input);
 
         return $input->getAttribute('value');
@@ -880,19 +877,6 @@ final class PosterIdentityControllerTest extends TestCase
     private function header(string $poster): array
     {
         return ['Subject' => 'Invented post [1/2] yEnc (1/10)', 'From' => $poster, 'Message-ID' => '<invented-1@example.test>'];
-    }
-
-    private function htmlElement(string $html, string $query): ?DOMElement
-    {
-        $document = new DOMDocument;
-        $previous = libxml_use_internal_errors(true);
-        $document->loadHTML('<?xml encoding="UTF-8">'.$html);
-        libxml_clear_errors();
-        libxml_use_internal_errors($previous);
-
-        $element = (new DOMXPath($document))->query($query)?->item(0);
-
-        return $element instanceof DOMElement ? $element : null;
     }
 
     private function hasAlpineDataAncestor(DOMElement $element, string $component): bool
@@ -1120,11 +1104,5 @@ final class PosterIdentityControllerTest extends TestCase
             $table->integer('msgcol')->default(1);
             $table->timestamp('last_activity')->nullable();
         });
-    }
-
-    private function resetGlobalComposerState(): void
-    {
-        $property = (new ReflectionClass(GlobalDataComposer::class))->getProperty('resolvedData');
-        $property->setValue(null, null);
     }
 }

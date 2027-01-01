@@ -25,6 +25,7 @@ use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\InteractsWithSecondaryProviders;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
+use Tests\Support\ReadsReleaseListPage;
 use Tests\TestCase;
 
 /** The TV releases screen, GET /tv (issue #777; check.mjs lines 27-117 and 134-150). */
@@ -36,6 +37,7 @@ final class TvReleasesPageTest extends TestCase
     use InteractsWithReleaseBrowser;
     use InteractsWithSecondaryProviders;
     use IsolatedSqliteDatabase;
+    use ReadsReleaseListPage;
 
     private const HD = 5040;
 
@@ -1079,13 +1081,6 @@ final class TvReleasesPageTest extends TestCase
         $this->assertFalse($onlyOther->viewData('filters')->any());
     }
 
-    public function test_the_page_needs_the_tv_permission(): void
-    {
-        $user = $this->browserUser();
-        $user->revokePermissionTo('view tv');
-        $this->page('/tv', $user)->assertForbidden();
-    }
-
     public function test_a_user_without_the_tv_permission_gets_the_category_disabled_answer(): void
     {
         $user = $this->browserUser();
@@ -1113,29 +1108,10 @@ final class TvReleasesPageTest extends TestCase
         }
     }
 
-    /** The response after the one redirect a bare open answers with while filters are remembered (#881). */
-    private function opened(string $uri): TestResponse
-    {
-        $response = $this->page($uri);
-
-        return $response->isRedirect() ? $this->page((string) $response->headers->get('Location')) : $response;
-    }
-
     private function remember(User $user, string $root, mixed $filters): void
     {
         $user->view_prefs = [...($user->view_prefs ?? []), $root => ['filters' => $filters, 'filters_at' => 1]];
         $user->save();
-    }
-
-    private function remembered(User $user, string $root): mixed
-    {
-        return User::query()->findOrFail($user->id)->releaseViewPreferences($root)['filters'] ?? null;
-    }
-
-    /** @return list<string> the listed releases' names, A to Z */
-    private function listedNames(TestResponse $response): array
-    {
-        return DB::table('releases')->whereIn('id', $this->listedIds($response))->orderBy('name')->pluck('name')->all();
     }
 
     public function test_a_secondary_provider_still_reading_the_post_holds_the_label_until_its_position_passes_it(): void
@@ -1202,15 +1178,6 @@ final class TvReleasesPageTest extends TestCase
         $this->assertSame($names, $listed, $uri);
     }
 
-    /** @return list<int> */
-    private function listedIds(TestResponse $response): array
-    {
-        preg_match_all('/data-select value="([0-9a-f]{32})"/', (string) $response->getContent(), $matches);
-        $ids = DB::table('releases')->whereIn('guid', $matches[1])->pluck('id', 'guid');
-
-        return array_map(static fn (string $guid): int => (int) $ids[$guid], $matches[1]);
-    }
-
     private function rowOf(TestResponse $response, string $name): string
     {
         foreach (explode('<tr data-release-row', (string) $response->getContent()) as $row) {
@@ -1232,17 +1199,6 @@ final class TvReleasesPageTest extends TestCase
     private function openingTag(TestResponse $response, string $name): string
     {
         return strstr($this->rowOf($response, $name), '>', true);
-    }
-
-    /** @return list<string> */
-    private function actions(string $row): array
-    {
-        preg_match_all('/class="tv-action(?: tv-action-download download-nzb)?" (?:data-copy-nzb|data-cart|data-watch-picker|title="Download)/', $row, $matches);
-
-        return array_map(static fn (string $match): string => match (true) {
-            str_contains($match, 'Download') => 'download', str_contains($match, 'copy') => 'copy',
-            str_contains($match, 'cart') => 'cart', default => 'watch',
-        }, $matches[0]);
     }
 
     /**
@@ -1302,14 +1258,5 @@ final class TvReleasesPageTest extends TestCase
         $ids = array_keys($kept);
 
         return $filters->ascending() ? $ids : array_reverse($ids);
-    }
-
-    /** A filter cell's text as check.mjs reads it (textContent): "Genre: 2 chosen". */
-    private function cellText(TestResponse $response, string $name): string
-    {
-        $this->assertMatchesRegularExpression('/data-name="'.$name.'".*?<span class="checkbox-menu-label">(.*?)<\/span><i /s', (string) $response->getContent());
-        preg_match('/data-name="'.$name.'".*?<span class="checkbox-menu-label">(.*?)<\/span><i /s', (string) $response->getContent(), $match);
-
-        return html_entity_decode(strip_tags($match[1]), ENT_QUOTES);
     }
 }

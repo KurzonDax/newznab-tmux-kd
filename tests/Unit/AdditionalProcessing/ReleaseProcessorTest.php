@@ -61,12 +61,6 @@ class ReleaseProcessorTest extends TestCase
         $this->mainTempPath = $this->makeTempPath('nntmux-ap-main').'/';
     }
 
-    protected function tearDown(): void
-    {
-        Mockery::close();
-        parent::tearDown();
-    }
-
     #[Test]
     public function it_deletes_release_when_nzb_is_missing_from_healthy_storage(): void
     {
@@ -79,9 +73,7 @@ class ReleaseProcessorTest extends TestCase
                 ])->getMock(),
             releaseManager: Mockery::mock(ReleaseFileManager::class)
                 ->shouldReceive('deleteRelease')->once()->andReturnNull()->getMock(),
-            tempWorkspace: Mockery::mock(TempWorkspaceService::class)
-                ->shouldReceive('createReleaseTempFolder')->once()->andReturn($this->releaseTempPath)
-                ->shouldReceive('clearDirectory')->once()->with($this->releaseTempPath, false)->andReturnNull()->getMock(),
+            tempWorkspace: $this->successfulTempWorkspace(),
             output: Mockery::mock(ConsoleOutputService::class)
                 ->shouldReceive('echoReleaseStart')->once()->andReturnNull()
                 ->shouldReceive('setProcessTitle')->once()->andReturnNull()
@@ -111,9 +103,7 @@ class ReleaseProcessorTest extends TestCase
                 ])->getMock(),
             releaseManager: Mockery::mock(ReleaseFileManager::class)
                 ->shouldNotReceive('deleteRelease')->getMock(),
-            tempWorkspace: Mockery::mock(TempWorkspaceService::class)
-                ->shouldReceive('createReleaseTempFolder')->once()->andReturn($this->releaseTempPath)
-                ->shouldReceive('clearDirectory')->once()->with($this->releaseTempPath, false)->andReturnNull()->getMock(),
+            tempWorkspace: $this->successfulTempWorkspace(),
             output: Mockery::mock(ConsoleOutputService::class)
                 ->shouldReceive('echoReleaseStart')->once()->andReturnNull()
                 ->shouldReceive('setProcessTitle')->once()->andReturnNull()
@@ -152,30 +142,20 @@ class ReleaseProcessorTest extends TestCase
                 $searchSyncCoordinator->request(1);
             });
 
-        $tempWorkspace = Mockery::mock(TempWorkspaceService::class);
-        $tempWorkspace->shouldReceive('createReleaseTempFolder')->once()->andReturn($this->releaseTempPath);
-        $tempWorkspace->shouldReceive('clearDirectory')->once()->with($this->releaseTempPath, false)->andReturnNull();
+        $tempWorkspace = $this->successfulTempWorkspace();
 
         $output = Mockery::mock(ConsoleOutputService::class);
         $output->shouldReceive('echoReleaseStart')->once()->andReturnNull();
         $output->shouldReceive('setProcessTitle')->once()->andReturnNull();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            Mockery::mock(MediaExtractionService::class),
-            $this->scopedDownloadService(),
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $tempWorkspace,
-            $output,
-            $searchSyncCoordinator,
-            $persistenceMetrics,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            releaseManager: $releaseManager,
+            tempWorkspace: $tempWorkspace,
+            output: $output,
+            searchSyncCoordinator: $searchSyncCoordinator,
+            persistenceMetrics: $persistenceMetrics,
         );
 
         $context = $this->makeContext();
@@ -225,20 +205,12 @@ class ReleaseProcessorTest extends TestCase
         $output->shouldReceive('setProcessTitle')->once()->andReturnNull();
         $output->shouldReceive('echoReleaseTimeout')->once()->andReturnNull();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            Mockery::mock(MediaExtractionService::class),
-            $this->scopedDownloadService(),
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $tempWorkspace,
-            $output,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            releaseManager: $releaseManager,
+            tempWorkspace: $tempWorkspace,
+            output: $output,
         );
 
         $context = $this->makeContext();
@@ -272,20 +244,12 @@ class ReleaseProcessorTest extends TestCase
         $output->shouldReceive('setProcessTitle')->once()->andReturnNull();
         $output->shouldReceive('echoReleaseTimeoutDeleted')->once()->andReturnNull();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            Mockery::mock(MediaExtractionService::class),
-            $this->scopedDownloadService(),
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $tempWorkspace,
-            $output,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            releaseManager: $releaseManager,
+            tempWorkspace: $tempWorkspace,
+            output: $output,
         );
 
         $context = $this->makeContext();
@@ -346,20 +310,14 @@ class ReleaseProcessorTest extends TestCase
         $releaseManager->shouldReceive('processReleaseNameFromNzbContents')->once()->andReturnFalse();
         $releaseManager->shouldReceive('finalizeRelease')->once()->andReturnNull();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            $archiveService,
-            Mockery::mock(MediaExtractionService::class),
-            $downloadService,
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $this->successfulTempWorkspace(),
-            $this->passwordOutput(),
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            archiveService: $archiveService,
+            downloadService: $downloadService,
+            releaseManager: $releaseManager,
+            tempWorkspace: $this->successfulTempWorkspace(),
+            output: $this->passwordOutput(),
         );
 
         $context = $this->makeContext();
@@ -395,20 +353,13 @@ class ReleaseProcessorTest extends TestCase
         $output->shouldReceive('setProcessTitle')->once()->andReturnNull();
         $output->shouldReceive('echoGroupUnavailable')->once()->andReturnNull();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            Mockery::mock(MediaExtractionService::class),
-            $downloadService,
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $this->successfulTempWorkspace(),
-            $output,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            downloadService: $downloadService,
+            releaseManager: $releaseManager,
+            tempWorkspace: $this->successfulTempWorkspace(),
+            output: $output,
         );
 
         $context = $this->makeContext();
@@ -485,20 +436,14 @@ class ReleaseProcessorTest extends TestCase
         $output->shouldReceive('setProcessTitle')->once()->andReturnNull();
         $output->shouldReceive('echoFileInfoAdded')->once()->andReturnNull();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            $archiveService,
-            Mockery::mock(MediaExtractionService::class),
-            $downloadService,
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $this->successfulTempWorkspace(),
-            $output,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            archiveService: $archiveService,
+            downloadService: $downloadService,
+            releaseManager: $releaseManager,
+            tempWorkspace: $this->successfulTempWorkspace(),
+            output: $output,
         );
 
         $context = $this->makeContext();
@@ -607,20 +552,15 @@ class ReleaseProcessorTest extends TestCase
         $tempWorkspace->shouldReceive('createReleaseTempFolder')->once()->andReturn($tmpPath);
         $tempWorkspace->shouldReceive('clearDirectory')->once()->with($tmpPath, false)->andReturnNull();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            $archiveService,
-            $mediaService,
-            $downloadService,
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $tempWorkspace,
-            $output,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            archiveService: $archiveService,
+            mediaService: $mediaService,
+            downloadService: $downloadService,
+            releaseManager: $releaseManager,
+            tempWorkspace: $tempWorkspace,
+            output: $output,
         );
 
         $context = $this->makeContext();
@@ -905,20 +845,14 @@ class ReleaseProcessorTest extends TestCase
         $output->shouldReceive('echoReleaseStart')->once()->andReturnNull();
         $output->shouldReceive('setProcessTitle')->once()->andReturnNull();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            $archiveService,
-            Mockery::mock(MediaExtractionService::class),
-            $downloadService,
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $this->successfulTempWorkspace(),
-            $output,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            archiveService: $archiveService,
+            downloadService: $downloadService,
+            releaseManager: $releaseManager,
+            tempWorkspace: $this->successfulTempWorkspace(),
+            output: $output,
         );
 
         $context = $this->makeContext();
@@ -1067,33 +1001,22 @@ class ReleaseProcessorTest extends TestCase
         $output->shouldReceive('echoMediaInfoDownload')->once();
         $output->shouldReceive('echoMediaInfoAdded')->once();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            $mediaService,
-            $downloadService,
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $tempWorkspace,
-            $output,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            mediaService: $mediaService,
+            downloadService: $downloadService,
+            releaseManager: $releaseManager,
+            tempWorkspace: $tempWorkspace,
+            output: $output,
         );
 
         $context = $this->makeContext();
         $context->release->nfostatus = 1;
 
-        try {
-            $processor->process($context, $tmpPath);
+        $processor->process($context, $tmpPath);
 
-            $this->assertTrue($context->foundMediaInfo);
-        } finally {
-            @unlink($tmpPath.'media.avi');
-            @rmdir($tmpPath);
-        }
+        $this->assertTrue($context->foundMediaInfo);
     }
 
     #[Test]
@@ -1102,10 +1025,11 @@ class ReleaseProcessorTest extends TestCase
         $head = $this->mp4Atom('ftyp', 'isom0000').pack('N', 4096).'mdat'.str_repeat('v', 48);
         $tail = 'tail-prefix'.$this->validMoovAtom();
 
-        [$context, $downloadCalls, $mediaCalls] = $this->processDirectVideoCandidate(
-            'feature.mp4" yEnc',
+        [$context, $downloadCalls, $mediaCalls] = $this->processDynamicBudgetCandidate(
+            $this->directVideoFile('feature.mp4" yEnc'),
             $head,
-            $this->successfulDownload($tail),
+            [$this->successfulDownload($tail)],
+            budgetEnabled: false,
         );
 
         $this->assertSame(
@@ -1126,9 +1050,10 @@ class ReleaseProcessorTest extends TestCase
     {
         $head = "\x1A\x45\xDF\xA3".str_repeat('m', 48);
 
-        [, $downloadCalls, $mediaCalls] = $this->processDirectVideoCandidate(
-            'feature.mkv" yEnc',
+        [, $downloadCalls, $mediaCalls] = $this->processDynamicBudgetCandidate(
+            $this->directVideoFile('feature.mkv" yEnc'),
             $head,
+            budgetEnabled: false,
         );
 
         $this->assertSame([DownloadKind::MediaInfo], array_column($downloadCalls->calls, 'kind'));
@@ -1141,10 +1066,11 @@ class ReleaseProcessorTest extends TestCase
     {
         $head = $this->mp4Atom('ftyp', 'isom0000').pack('N', 4096).'mdat'.str_repeat('v', 48);
 
-        [, $downloadCalls, $mediaCalls] = $this->processDirectVideoCandidate(
-            'feature.mp4" yEnc',
+        [, $downloadCalls, $mediaCalls] = $this->processDynamicBudgetCandidate(
+            $this->directVideoFile('feature.mp4" yEnc'),
             $head,
-            $this->failedDownload(),
+            [$this->failedDownload()],
+            budgetEnabled: false,
         );
 
         $this->assertSame(
@@ -3049,28 +2975,20 @@ class ReleaseProcessorTest extends TestCase
                 $finalizedContext = $context;
             });
 
-        $tempWorkspace = Mockery::mock(TempWorkspaceService::class);
-        $tempWorkspace->shouldReceive('createReleaseTempFolder')->once()->andReturn($this->releaseTempPath);
-        $tempWorkspace->shouldReceive('clearDirectory')->once()->with($this->releaseTempPath, false)->andReturnNull();
+        $tempWorkspace = $this->successfulTempWorkspace();
 
         $output = Mockery::mock(ConsoleOutputService::class);
         $output->shouldReceive('echoReleaseStart')->once();
         $output->shouldReceive('setProcessTitle')->once();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            Mockery::mock(MediaExtractionService::class),
-            $downloadService,
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $tempWorkspace,
-            $output,
-            previewPolicy: $this->stubPreviewPolicy(enabled: false),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            downloadService: $downloadService,
+            releaseManager: $releaseManager,
+            tempWorkspace: $tempWorkspace,
+            output: $output,
+            previewEnabled: false,
         );
 
         $context = $this->makeContext();
@@ -3115,27 +3033,19 @@ class ReleaseProcessorTest extends TestCase
                 $finalizedContext = $context;
             });
 
-        $tempWorkspace = Mockery::mock(TempWorkspaceService::class);
-        $tempWorkspace->shouldReceive('createReleaseTempFolder')->once()->andReturn($this->releaseTempPath);
-        $tempWorkspace->shouldReceive('clearDirectory')->once()->with($this->releaseTempPath, false)->andReturnNull();
+        $tempWorkspace = $this->successfulTempWorkspace();
 
         $output = Mockery::mock(ConsoleOutputService::class);
         $output->shouldReceive('echoReleaseStart')->once();
         $output->shouldReceive('setProcessTitle')->once();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            Mockery::mock(MediaExtractionService::class),
-            $downloadService,
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $tempWorkspace,
-            $output,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            downloadService: $downloadService,
+            releaseManager: $releaseManager,
+            tempWorkspace: $tempWorkspace,
+            output: $output,
             freeDiskGuard: $this->refusingDiskGuard(),
         );
 
@@ -3180,27 +3090,18 @@ class ReleaseProcessorTest extends TestCase
                 $finalizedContext = $context;
             });
 
-        $tempWorkspace = Mockery::mock(TempWorkspaceService::class);
-        $tempWorkspace->shouldReceive('createReleaseTempFolder')->once()->andReturn($this->releaseTempPath);
-        $tempWorkspace->shouldReceive('clearDirectory')->once()->with($this->releaseTempPath, false)->andReturnNull();
+        $tempWorkspace = $this->successfulTempWorkspace();
 
         $output = Mockery::mock(ConsoleOutputService::class);
         $output->shouldReceive('echoReleaseStart')->once();
         $output->shouldReceive('setProcessTitle')->once();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            Mockery::mock(MediaExtractionService::class),
-            $this->scopedDownloadService(),
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $tempWorkspace,
-            $output,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            releaseManager: $releaseManager,
+            tempWorkspace: $tempWorkspace,
+            output: $output,
             freeDiskGuard: $this->refusingDiskGuard(),
         );
 
@@ -3232,27 +3133,18 @@ class ReleaseProcessorTest extends TestCase
                 $finalizedContext = $context;
             });
 
-        $tempWorkspace = Mockery::mock(TempWorkspaceService::class);
-        $tempWorkspace->shouldReceive('createReleaseTempFolder')->once()->andReturn($this->releaseTempPath);
-        $tempWorkspace->shouldReceive('clearDirectory')->once()->with($this->releaseTempPath, false)->andReturnNull();
+        $tempWorkspace = $this->successfulTempWorkspace();
 
         $output = Mockery::mock(ConsoleOutputService::class);
         $output->shouldReceive('echoReleaseStart')->once();
         $output->shouldReceive('setProcessTitle')->once();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            Mockery::mock(MediaExtractionService::class),
-            $this->scopedDownloadService(),
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $tempWorkspace,
-            $output,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            releaseManager: $releaseManager,
+            tempWorkspace: $tempWorkspace,
+            output: $output,
             freeDiskGuard: $this->refusingDiskGuard(),
         );
 
@@ -3288,100 +3180,50 @@ class ReleaseProcessorTest extends TestCase
         ?NzbContentParser $nzbParser = null,
         ?ReleaseFileManager $releaseManager = null,
         ?TempWorkspaceService $tempWorkspace = null,
-        ?ConsoleOutputService $output = null
+        ?ConsoleOutputService $output = null,
+        ?ProcessingConfiguration $config = null,
+        ?ArchiveExtractionService $archiveService = null,
+        ?MediaExtractionService $mediaService = null,
+        ?UsenetDownloadService $downloadService = null,
+        ?ReleaseSearchSyncCoordinator $searchSyncCoordinator = null,
+        ?PersistenceMetricsCollector $persistenceMetrics = null,
+        bool $previewEnabled = true,
+        bool $budgetEnabled = false,
+        ?FreeDiskGuard $freeDiskGuard = null,
+        ?VideoHeadProbe $headProbe = null,
+        ?VideoDecodableLengthProbe $decodableLengthProbe = null,
     ): ReleaseProcessor {
-        $config = $this->makeConfig();
+        $config ??= $this->makeConfig();
 
         return new ReleaseProcessor(
             $config,
             $nzbParser ?? Mockery::mock(NzbContentParser::class),
             new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            Mockery::mock(MediaExtractionService::class),
-            $this->scopedDownloadService(),
+            $archiveService ?? Mockery::mock(ArchiveExtractionService::class),
+            $mediaService ?? Mockery::mock(MediaExtractionService::class),
+            $downloadService ?? $this->scopedDownloadService(),
             $releaseManager ?? Mockery::mock(ReleaseFileManager::class),
             Mockery::mock(ReleaseFilesArchiveFallback::class),
             $tempWorkspace ?? Mockery::mock(TempWorkspaceService::class),
             $output ?? Mockery::mock(ConsoleOutputService::class),
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+            $searchSyncCoordinator,
+            $persistenceMetrics,
+            previewPolicy: $this->stubPreviewPolicy($previewEnabled),
+            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy($budgetEnabled),
+            freeDiskGuard: $freeDiskGuard ?? $this->permissiveDiskGuard(),
+            headProbe: $headProbe ?? new VideoHeadProbe,
+            decodableLengthProbe: $decodableLengthProbe ?? new VideoDecodableLengthProbe,
         );
     }
 
     /**
-     * @param  array{success: bool, data: string|null, groupUnavailable: bool, error: string|null}|null  $tailResponse
-     * @return array{ReleaseProcessingContext, RecordingMp4DownloadCalls, RecordingMediaExtractionCalls}
+     * A four-segment video file: two head and two tail segments.
+     *
+     * @return array<string, mixed>
      */
-    private function processDirectVideoCandidate(
-        string $title,
-        string $head,
-        ?array $tailResponse = null,
-    ): array {
-        File::ensureDirectoryExists($this->releaseTempPath);
-        $config = $this->makeConfig([
-            'processMediaInfo' => true,
-            'processThumbnails' => true,
-            'mp4TailFetch' => true,
-            'segmentsToDownload' => 2,
-            'mp4TailMaxSegments' => 4,
-        ]);
-        $nzbParser = Mockery::mock(NzbContentParser::class);
-        $nzbParser->shouldReceive('parseNzb')->once()->andReturn([
-            'error' => null,
-            'contents' => [[
-                'title' => $title,
-                'segments' => ['<head-1>', '<head-2>', '<tail-1>', '<tail-2>'],
-            ]],
-        ]);
-
-        $responses = [$this->successfulDownload($head)];
-        if ($tailResponse !== null) {
-            $responses[] = $tailResponse;
-        }
-        $downloadCalls = new RecordingMp4DownloadCalls($responses);
-        $downloadService = Mockery::mock(UsenetDownloadService::class);
-        $downloadService->shouldReceive('beginReleaseScope')->once()->andReturnNull();
-        $downloadService->shouldReceive('finishReleaseScope')->once()->andReturn(new DownloadMetrics);
-        $downloadService->shouldReceive('download')
-            ->times(count($responses))
-            ->andReturnUsing($downloadCalls->download(...));
-        $downloadService->shouldReceive('meetsMinimumSize')
-            ->zeroOrMoreTimes()
-            ->andReturnUsing($downloadCalls->meetsMinimumSize(...));
-        $mediaCalls = new RecordingMediaExtractionCalls;
-        $mediaService = Mockery::mock(MediaExtractionService::class);
-        $mediaService->shouldReceive('getMediaInfo')
-            ->once()
-            ->andReturnUsing($mediaCalls->recordMediaInfo(...));
-        $mediaService->shouldReceive('getSample')
-            ->once()
-            ->andReturnUsing($mediaCalls->recordSample(...));
-        $releaseManager = Mockery::mock(ReleaseFileManager::class);
-        $releaseManager->shouldReceive('processReleaseNameFromNzbContents')->once()->andReturnFalse();
-        $releaseManager->shouldReceive('finalizeRelease')->once()->andReturnNull();
-
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            $mediaService,
-            $downloadService,
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $this->successfulTempWorkspace(),
-            new ConsoleOutputService,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy(),
-            freeDiskGuard: $this->permissiveDiskGuard(),
-        );
-
-        $context = $this->makeContext();
-        $context->release->nfostatus = 1;
-        $processor->process($context, $this->mainTempPath);
-
-        return [$context, $downloadCalls, $mediaCalls];
+    private function directVideoFile(string $title): array
+    {
+        return ['title' => $title, 'segments' => ['<head-1>', '<head-2>', '<tail-1>', '<tail-2>']];
     }
 
     /**
@@ -3459,20 +3301,15 @@ class ReleaseProcessorTest extends TestCase
         $releaseManager->shouldReceive('processReleaseNameFromNzbContents')->once()->andReturnFalse();
         $releaseManager->shouldReceive('finalizeRelease')->once()->andReturnNull();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            $mediaService,
-            $downloadService,
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $this->successfulTempWorkspace(),
-            new ConsoleOutputService,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy($budgetEnabled),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            mediaService: $mediaService,
+            downloadService: $downloadService,
+            releaseManager: $releaseManager,
+            tempWorkspace: $this->successfulTempWorkspace(),
+            output: new ConsoleOutputService,
+            budgetEnabled: $budgetEnabled,
             headProbe: new StubVideoHeadProbe($probeResult, $probes, $probeReadableFromBytes),
         );
 
@@ -3544,20 +3381,15 @@ class ReleaseProcessorTest extends TestCase
         $releaseManager->shouldReceive('processReleaseNameFromNzbContents')->once()->andReturnFalse();
         $releaseManager->shouldReceive('finalizeRelease')->once()->andReturnNull();
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            Mockery::mock(ArchiveExtractionService::class),
-            $mediaService,
-            $downloadService,
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $this->successfulTempWorkspace(),
-            new ConsoleOutputService,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy($budgetEnabled),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            mediaService: $mediaService,
+            downloadService: $downloadService,
+            releaseManager: $releaseManager,
+            tempWorkspace: $this->successfulTempWorkspace(),
+            output: new ConsoleOutputService,
+            budgetEnabled: $budgetEnabled,
             headProbe: new StubVideoHeadProbe(null),
         );
 
@@ -3688,20 +3520,15 @@ class ReleaseProcessorTest extends TestCase
             return [];
         });
 
-        $processor = new ReleaseProcessor(
-            $config,
-            $nzbParser,
-            new AdditionalWorkPlanner($config),
-            $archiveService,
-            Mockery::mock(MediaExtractionService::class),
-            $downloadService,
-            $releaseManager,
-            Mockery::mock(ReleaseFilesArchiveFallback::class),
-            $tempWorkspace,
-            new ConsoleOutputService,
-            previewPolicy: $this->stubPreviewPolicy(),
-            dynamicBudgetPolicy: $this->stubDynamicBudgetPolicy($budgetEnabled),
-            freeDiskGuard: $this->permissiveDiskGuard(),
+        $processor = $this->makeProcessor(
+            config: $config,
+            nzbParser: $nzbParser,
+            archiveService: $archiveService,
+            downloadService: $downloadService,
+            releaseManager: $releaseManager,
+            tempWorkspace: $tempWorkspace,
+            output: new ConsoleOutputService,
+            budgetEnabled: $budgetEnabled,
             headProbe: new StubVideoHeadProbe($probeResult, $extraction),
             decodableLengthProbe: new StubVideoDecodableLengthProbe($decodableDurations, $extraction),
         );

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\PhantomTrailingSets;
+use Tests\Support\WritesReleaseNzbFixtures;
 use Tests\TestCase;
 
 /**
@@ -23,6 +24,7 @@ use Tests\TestCase;
 class NzbContentsCompletionFallbackTest extends TestCase
 {
     use IsolatedSqliteDatabase;
+    use WritesReleaseNzbFixtures;
 
     private string $nzbRoot = '';
 
@@ -57,7 +59,7 @@ class NzbContentsCompletionFallbackTest extends TestCase
     #[Test]
     public function an_imported_nzb_gets_its_only_measurement_here(): void
     {
-        $this->releaseWithNzb(1, ['Imported.part01.rar yEnc (1/10)'], segmentsPerFile: 5, completion: 0.0);
+        $this->releaseWithNzbFiles(1, ['Imported.part01.rar yEnc (1/10)'], segmentsPerFile: 5, completion: 0.0);
 
         $this->service()->parseNzb($this->guid(1), 1, 1);
 
@@ -67,7 +69,7 @@ class NzbContentsCompletionFallbackTest extends TestCase
     #[Test]
     public function it_never_overwrites_a_creation_time_measurement(): void
     {
-        $this->releaseWithNzb(1, ['Imported.part01.rar yEnc (1/10)'], segmentsPerFile: 5, completion: 91.67);
+        $this->releaseWithNzbFiles(1, ['Imported.part01.rar yEnc (1/10)'], segmentsPerFile: 5, completion: 91.67);
 
         $this->service()->parseNzb($this->guid(1), 1, 1);
 
@@ -82,7 +84,7 @@ class NzbContentsCompletionFallbackTest extends TestCase
             $subjects[] = sprintf('[%d/240] - "9f2c1b%03d" yEnc (1/240)', $file, $file);
         }
 
-        $this->releaseWithNzb(1, $subjects, segmentsPerFile: 1, completion: 0.0);
+        $this->releaseWithNzbFiles(1, $subjects, segmentsPerFile: 1, completion: 0.0);
 
         $this->service()->parseNzb($this->guid(1), 1, 1);
 
@@ -92,7 +94,7 @@ class NzbContentsCompletionFallbackTest extends TestCase
     #[Test]
     public function subjects_declaring_no_totals_keep_the_never_measured_sentinel(): void
     {
-        $this->releaseWithNzb(1, ['Imported.part01.rar yEnc'], segmentsPerFile: 4, completion: 0.0);
+        $this->releaseWithNzbFiles(1, ['Imported.part01.rar yEnc'], segmentsPerFile: 4, completion: 0.0);
 
         $this->service()->parseNzb($this->guid(1), 1, 1);
 
@@ -102,8 +104,8 @@ class NzbContentsCompletionFallbackTest extends TestCase
     #[Test]
     public function an_imported_phantom_trailing_file_is_measured_against_the_files_held(): void
     {
-        $this->releaseWithNzb(1, PhantomTrailingSets::base(), segmentsPerFile: 1, completion: 0.0);
-        $this->releaseWithNzb(2, PhantomTrailingSets::lastVolumeNotARemainder(), segmentsPerFile: 1, completion: 0.0);
+        $this->releaseWithNzbFiles(1, PhantomTrailingSets::base(), segmentsPerFile: 1, completion: 0.0);
+        $this->releaseWithNzbFiles(2, PhantomTrailingSets::lastVolumeNotARemainder(), segmentsPerFile: 1, completion: 0.0);
 
         $this->service()->parseNzb($this->guid(1), 1, 1);
         $this->service()->parseNzb($this->guid(2), 2, 1);
@@ -122,39 +124,6 @@ class NzbContentsCompletionFallbackTest extends TestCase
     private function guid(int $id): string
     {
         return sprintf('%032x', $id);
-    }
-
-    /**
-     * @param  list<string>  $subjects  One subject per `<file>` element.
-     */
-    private function releaseWithNzb(int $id, array $subjects, int $segmentsPerFile, float $completion): void
-    {
-        $guid = $this->guid($id);
-
-        DB::table('releases')->insert([
-            'id' => $id,
-            'guid' => $guid,
-            'nzbstatus' => 1,
-            'nfostatus' => -1,
-            'completion' => $completion,
-        ]);
-
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<nzb xmlns="http://www.newzbin.com/DTD/2003/nzb">'."\n";
-
-        foreach ($subjects as $index => $subject) {
-            $xml .= '  <file poster="p@example.org" date="1700000000" subject="'.htmlspecialchars($subject, ENT_QUOTES | ENT_XML1).'">'."\n"
-                .'    <groups><group>alt.binaries.test</group></groups>'."\n    <segments>\n";
-
-            for ($number = 1; $number <= $segmentsPerFile; $number++) {
-                $xml .= '      <segment bytes="900" number="'.$number.'">file'.$index.'part'.$number.'@host</segment>'."\n";
-            }
-
-            $xml .= "    </segments>\n  </file>\n";
-        }
-
-        $xml .= '</nzb>'."\n";
-
-        file_put_contents(app(NzbService::class)->getNzbPath($guid, 0, true), gzencode($xml));
     }
 
     private function completionOf(int $id): float

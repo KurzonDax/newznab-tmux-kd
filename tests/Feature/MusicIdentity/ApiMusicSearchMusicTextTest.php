@@ -72,13 +72,6 @@ final class ApiMusicSearchMusicTextTest extends TestCase
         DB::table('musicinfo')->insert(['id' => 7, 'title' => 'Legacy Album', 'artist' => 'Legacy Artist']);
     }
 
-    protected function tearDown(): void
-    {
-        Carbon::setTestNow();
-        Mockery::close();
-        parent::tearDown();
-    }
-
     #[Test]
     public function an_accepted_album_is_found_by_its_album_title_artist_and_a_track_title_but_not_its_release_name(): void
     {

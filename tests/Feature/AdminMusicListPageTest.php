@@ -6,9 +6,7 @@ namespace Tests\Feature;
 
 use App\Enums\SecondarySearchIndex;
 use App\Facades\Search;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\TestCase;
@@ -236,29 +234,8 @@ class AdminMusicListPageTest extends TestCase
 
     private function createMusicSchema(): void
     {
-        Schema::create('genres', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('title');
-            $table->integer('type')->nullable();
-            $table->boolean('disabled')->default(false);
-        });
-
-        Schema::create('musicinfo', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('title');
-            $table->string('asin', 128)->nullable()->unique();
-            $table->string('url', 1000)->nullable();
-            $table->unsignedInteger('salesrank')->nullable();
-            $table->string('artist')->nullable();
-            $table->string('publisher')->nullable();
-            $table->dateTime('releasedate')->nullable();
-            $table->string('review', 3000)->nullable();
-            $table->string('year', 4);
-            $table->integer('genres_id')->nullable();
-            $table->string('tracks', 3000)->nullable();
-            $table->boolean('cover')->default(false);
-            $table->timestamps();
-        });
+        $this->createGenresTable();
+        $this->createMusicInfoTable();
 
         DB::table('genres')->insert([
             'id' => 1,

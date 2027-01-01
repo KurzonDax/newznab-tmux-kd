@@ -37,6 +37,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionProperty;
 use RuntimeException;
+use Tests\Support\BuildsAudioProcessingConfiguration;
 
 /**
  * Scene music uses multi-volume RAR sets. Every volume must remain a separate
@@ -45,6 +46,8 @@ use RuntimeException;
  */
 class AudioFetcherArchiveTest extends TestCase
 {
+    use BuildsAudioProcessingConfiguration;
+
     private string $tmpPath;
 
     /** @var list<list<string>> */
@@ -229,22 +232,7 @@ class AudioFetcherArchiveTest extends TestCase
     #[Test]
     public function a_short_first_audio_entry_advances_to_a_long_second_entry(): void
     {
-        $archive = Mockery::mock(ArchiveExtractionService::class);
-        $archive->shouldReceive('listArchiveContentsAtPath')->once()->andReturn([
-            'files' => [
-                ['name' => '01-intro.flac', 'size' => 8],
-                ['name' => '02-song.flac', 'size' => 8],
-            ],
-            'hasPassword' => false,
-        ]);
-        $archive->shouldReceive('extractSpecificFileToPath')
-            ->twice()
-            ->andReturnUsing(function (string $archivePath, string $name): string {
-                $path = $this->tmpPath.$name;
-                file_put_contents($path, 'abcdefgh');
-
-                return $path;
-            });
+        $archive = $this->archiveWithNamedAudioEntries(['01-intro.flac', '02-song.flac']);
         $lengthProbe = Mockery::mock(AudioDecodableLengthProbe::class);
         $lengthProbe->shouldReceive('demuxedSeconds')->twice()->andReturn(13.0, 42.0);
         $probedFilenames = [];
@@ -1639,11 +1627,7 @@ class AudioFetcherArchiveTest extends TestCase
         float $minimumCompletionPercent = 95,
         bool $debugMode = false,
     ): AudioProcessingConfiguration {
-        $reflection = new ReflectionClass(AudioProcessingConfiguration::class);
-        /** @var AudioProcessingConfiguration $config */
-        $config = $reflection->newInstanceWithoutConstructor();
-
-        foreach ([
+        return self::audioConfiguration([
             'segmentsToDownload' => 12,
             'maxRarParts' => $maxRarParts,
             'maxArchiveBytes' => $maxArchiveBytes,
@@ -1651,30 +1635,18 @@ class AudioFetcherArchiveTest extends TestCase
             'previewSeconds' => 30,
             'previewStartSeconds' => 10,
             'debugMode' => $debugMode,
-        ] as $property => $value) {
-            (new ReflectionProperty(AudioProcessingConfiguration::class, $property))->setValue($config, $value);
-        }
-
-        return $config;
+        ]);
     }
 
     private function previewConfig(): AudioProcessingConfiguration
     {
-        $reflection = new ReflectionClass(AudioProcessingConfiguration::class);
-        /** @var AudioProcessingConfiguration $config */
-        $config = $reflection->newInstanceWithoutConstructor();
-
-        foreach ([
+        return self::audioConfiguration([
             'previewSeconds' => 30,
             'previewStartSeconds' => 10,
             'spectrogram' => false,
             'savePath' => $this->tmpPath,
             'debugMode' => false,
-        ] as $property => $value) {
-            (new ReflectionProperty(AudioProcessingConfiguration::class, $property))->setValue($config, $value);
-        }
-
-        return $config;
+        ]);
     }
 
     /**

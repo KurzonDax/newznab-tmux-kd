@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\Log;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 use ReflectionProperty;
+use Tests\Support\BuildsAudioProcessingConfiguration;
 
 /**
  * Exercises the encoder's decisions -- which container, copy or transcode, and
@@ -31,6 +31,8 @@ use ReflectionProperty;
  */
 class AudioPreviewEncoderTest extends TestCase
 {
+    use BuildsAudioProcessingConfiguration;
+
     private string $tmpPath;
 
     private string $savePath;
@@ -236,21 +238,13 @@ class AudioPreviewEncoderTest extends TestCase
 
     private function config(bool $spectrogram): AudioProcessingConfiguration
     {
-        $reflection = new ReflectionClass(AudioProcessingConfiguration::class);
-        /** @var AudioProcessingConfiguration $config */
-        $config = $reflection->newInstanceWithoutConstructor();
-
-        foreach ([
+        return self::audioConfiguration([
             'previewSeconds' => 30,
             'previewStartSeconds' => 10,
             'spectrogram' => $spectrogram,
             'savePath' => $this->savePath,
             'debugMode' => false,
-        ] as $property => $value) {
-            (new ReflectionProperty(AudioProcessingConfiguration::class, $property))->setValue($config, $value);
-        }
-
-        return $config;
+        ]);
     }
 
     private function mediaTools(string $codec, bool $writesOutput, float $sourceSeconds): MediaTools

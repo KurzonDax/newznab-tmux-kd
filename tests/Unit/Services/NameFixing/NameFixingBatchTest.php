@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Services\NameFixing;
 
 use App\Facades\Search;
-use App\Services\NameFixing\DonorMatchSelector;
-use App\Services\NameFixing\Extractors\FileNameExtractor;
 use App\Services\NameFixing\FileNameCleaner;
-use App\Services\NameFixing\FilePrioritizer;
 use App\Services\NameFixing\NameCandidate;
 use App\Services\NameFixing\NameDecision;
 use App\Services\NameFixing\NameFixingQueryService;
@@ -16,22 +13,19 @@ use App\Services\NameFixing\NameFixingService;
 use App\Services\NameFixing\NameSource;
 use App\Services\NameFixing\NameUpdateResult;
 use App\Services\NameFixing\NameWriteRefusal;
-use App\Services\NameFixing\PredbMatchSelector;
 use App\Services\NameFixing\ReleaseNameWriter;
 use App\Services\NameFixing\ReleaseUpdateService;
-use App\Services\NameFixing\Srrdb\SrrdbLookupService;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use ReflectionClass;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class NameFixingBatchTest extends TestCase
@@ -46,7 +40,6 @@ class NameFixingBatchTest extends TestCase
     public function grouped_processing_fetches_sources_once_for_the_whole_batch(): void
     {
         $database = $this->mockCandidateConnection();
-        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $database->expects($this->exactly(6))
             ->method('select')
             ->willReturnCallback(function (string $sql): array {
@@ -66,15 +59,7 @@ class NameFixingBatchTest extends TestCase
                 return [];
             });
 
-        $serviceReflection = new ReflectionClass(NameFixingService::class);
-        $service = $serviceReflection->newInstanceWithoutConstructor();
-        $serviceReflection->getProperty('queries')
-            ->setValue($service, new NameFixingQueryService($database));
-        $serviceReflection->getProperty('updateService')
-            ->setValue(
-                $service,
-                (new ReflectionClass(ReleaseUpdateService::class))->newInstanceWithoutConstructor()
-            );
+        $service = $this->serviceWith($database, (new ReflectionClass(ReleaseUpdateService::class))->newInstanceWithoutConstructor());
 
         $this->assertSame(
             ['checked' => 2, 'fixed' => 0],
@@ -95,7 +80,6 @@ class NameFixingBatchTest extends TestCase
         $release->adddate = '2026-08-20 00:00:00';
 
         $database = $this->stubCandidateConnection();
-        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $database->method('select')->willReturnCallback(function (string $sql) use ($release): array {
             $sql = str_replace('"', '', $sql);
             if (str_contains($sql, 'r.proc_par2 = 0')) {
@@ -110,10 +94,7 @@ class NameFixingBatchTest extends TestCase
         $updateService = $this->createPartialMock(ReleaseUpdateService::class, ['updateSingleColumn']);
         $updateService->expects($this->never())->method('updateSingleColumn');
 
-        $serviceReflection = new ReflectionClass(NameFixingService::class);
-        $service = $serviceReflection->newInstanceWithoutConstructor();
-        $serviceReflection->getProperty('queries')->setValue($service, new NameFixingQueryService($database));
-        $serviceReflection->getProperty('updateService')->setValue($service, $updateService);
+        $service = $this->serviceWith($database, $updateService);
 
         $par2Calls = [];
         $stats = $service->processStandardBatch('a', 100, false, function (object $candidate) use (&$par2Calls): bool {
@@ -145,7 +126,6 @@ class NameFixingBatchTest extends TestCase
         $release->proc_srrdb = NameFixingService::PROC_SRRDB_NONE;
 
         $database = $this->stubCandidateConnection();
-        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $database->method('select')->willReturnCallback(function (string $sql) use ($release): array {
             $sql = str_replace('"', '', $sql);
             if (str_contains(str_replace('"', '', $sql), 'r.proc_srrdb')) {
@@ -188,7 +168,6 @@ class NameFixingBatchTest extends TestCase
         $release->proc_srrdb = NameFixingService::PROC_SRRDB_NONE;
 
         $database = $this->stubCandidateConnection();
-        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $database->method('select')->willReturnCallback(function (string $sql) use ($release): array {
             $sql = str_replace('"', '', $sql);
             $this->assertStringNotContainsString('LENGTH(rf.crc32) = 8', $sql);
@@ -221,7 +200,6 @@ class NameFixingBatchTest extends TestCase
         $release->proc_uid = NameFixingService::PROC_UID_NONE;
 
         $database = $this->stubCandidateConnection();
-        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $database->method('select')->willReturnCallback(
             static fn (string $sql): array => str_contains(str_replace('"', '', $sql), 'r.proc_srrdb') ? [$release] : []
         );
@@ -247,7 +225,6 @@ class NameFixingBatchTest extends TestCase
         $release->is_trusted_name = 1;
 
         $database = $this->stubCandidateConnection();
-        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $database->method('select')->willReturnCallback(function (string $sql) use ($release): array {
             $sql = str_replace('"', '', $sql);
             if (str_contains(str_replace('"', '', $sql), 'r.proc_srrdb')) {
@@ -283,7 +260,6 @@ class NameFixingBatchTest extends TestCase
         $release->proc_xxx = NameFixingService::PROC_XXX_NONE;
 
         $database = $this->stubCandidateConnection();
-        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $database->method('select')->willReturnCallback(function (string $sql) use ($release): array {
             $sql = str_replace('"', '', $sql);
             if (str_contains($sql, 'r.proc_xxx')) {
@@ -319,7 +295,6 @@ class NameFixingBatchTest extends TestCase
         $release->proc_crc32 = NameFixingService::PROC_CRC_NONE;
 
         $database = $this->stubCandidateConnection();
-        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $database->method('select')->willReturnCallback(static function (string $sql) use ($release): array {
             $sql = str_replace('"', '', $sql);
             if (str_contains($sql, 'match_key')) {
@@ -373,7 +348,6 @@ class NameFixingBatchTest extends TestCase
         $release->proc_media_movie = NameFixingService::PROC_MEDIA_MOVIE_NONE;
 
         $database = $this->stubCandidateConnection();
-        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $database->method('select')->willReturnCallback(function (string $sql) use ($release): array {
             $sql = str_replace('"', '', $sql);
             if (str_contains($sql, 'r.proc_media_movie')) {
@@ -447,7 +421,6 @@ class NameFixingBatchTest extends TestCase
     private function promotionalMediaConnection(object $release, ?string $fileName): Connection
     {
         $database = $this->stubCandidateConnection();
-        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $database->method('select')->willReturnCallback(static function (string $sql) use ($release, $fileName): array {
             $sql = str_replace('"', '', $sql);
             $releaseId = (int) $release->releases_id;
@@ -523,6 +496,7 @@ class NameFixingBatchTest extends TestCase
         $database = $this->getMockBuilder(SQLiteConnection::class)
             ->setConstructorArgs($this->candidateConnectionArguments())
             ->onlyMethods(['select', 'getSchemaBuilder'])->getMock();
+        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $this->registerCandidateConnection($database);
 
         return $database;
@@ -536,6 +510,7 @@ class NameFixingBatchTest extends TestCase
         $database = $this->getStubBuilder(SQLiteConnection::class)
             ->setConstructorArgs($this->candidateConnectionArguments())
             ->onlyMethods(['select', 'getSchemaBuilder'])->getStub();
+        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $this->registerCandidateConnection($database);
 
         return $database;
@@ -562,7 +537,6 @@ class NameFixingBatchTest extends TestCase
         $release = $this->processedRelease(100);
         $release->proc_files = $release->proc_srr = $release->proc_crc32 = 0;
         $database = $this->stubCandidateConnection();
-        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $database->method('select')->willReturnCallback(static fn (string $sql): array => str_contains(str_replace('"', '', $sql), 'r.proc_xxx') ? [$release] : []);
         $updates = $this->createPartialMock(ReleaseUpdateService::class, ['updateSingleColumn']);
         $updates->expects($this->never())->method('updateSingleColumn');
@@ -575,7 +549,6 @@ class NameFixingBatchTest extends TestCase
         $release = $this->processedRelease(100);
         $release->proc_files = $release->proc_srr = $release->proc_crc32 = 0;
         $database = $this->stubCandidateConnection();
-        $database->method('getSchemaBuilder')->willReturn($this->createStub(Builder::class));
         $database->method('select')->willReturnCallback(static function (string $sql) use ($release): array {
             $sql = str_replace('"', '', $sql);
             if (str_contains($sql, 'r.proc_xxx')) {
@@ -597,30 +570,16 @@ class NameFixingBatchTest extends TestCase
         ConnectionInterface $database,
         ReleaseUpdateService $updateService,
     ): NameFixingService {
-        $reflection = new ReflectionClass(NameFixingService::class);
-        $service = $reflection->newInstanceWithoutConstructor();
-        $reflection->getProperty('queries')->setValue($service, new NameFixingQueryService($database));
-        $reflection->getProperty('updateService')->setValue($service, $updateService);
-        $reflection->getProperty('srrdbLookupService')->setValue($service, new SrrdbLookupService);
-        $reflection->getProperty('filePrioritizer')->setValue($service, new FilePrioritizer);
-        $reflection->getProperty('donorMatchSelector')->setValue($service, new DonorMatchSelector);
-        $reflection->getProperty('fileNameCleaner')->setValue($service, new FileNameCleaner);
-        $reflection->getProperty('fileExtractor')->setValue($service, new FileNameExtractor);
-        $reflection->getProperty('predbMatchSelector')->setValue($service, new PredbMatchSelector(new FileNameCleaner));
-        $reflection->getProperty('descriptiveTitleRenameEnabled')->setValue($service, true);
-
-        return $service;
+        return new NameFixingService(
+            updateService: $updateService,
+            queries: new NameFixingQueryService($database),
+            descriptiveTitleRenameEnabled: true,
+        );
     }
 
     private function createSrrdbLookupCache(): void
     {
-        Schema::create('srrdb_lookups', function (Blueprint $table): void {
-            $table->string('crc32', 8)->primary();
-            $table->string('status', 20);
-            $table->json('payload')->nullable();
-            $table->timestamp('checked_at');
-            $table->timestamps();
-        });
+        ProductionTables::fromAuthority()->create('srrdb_lookups');
     }
 
     private function processedRelease(int $id): object

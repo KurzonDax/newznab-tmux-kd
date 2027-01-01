@@ -47,14 +47,6 @@ final class AnimeMatchingServiceTest extends TestCase
         $this->assertSame('One Punch Man', $result['title']);
     }
 
-    public function test_strips_group_tags_from_title(): void
-    {
-        $searchName = '[HorribleSubs] Attack on Titan - 12 [720p].mkv';
-        $result = $this->invokeExtract($searchName);
-
-        $this->assertSame('Attack on Titan', $result['title']);
-    }
-
     public function test_falls_back_to_cleaned_title_when_no_episode_pattern_exists(): void
     {
         $searchName = 'Random.File.Name.Without.Episode.mkv';

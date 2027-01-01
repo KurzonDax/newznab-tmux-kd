@@ -92,9 +92,7 @@ class MetadataProcessingCandidateQueryTest extends TestCase
         $this->assertStringContainsString('artisan postprocess:guid books a', $runner->capturedCommands[0]);
         $this->assertStringContainsString('artisan postprocess:guid books b', $runner->capturedCommands[1]);
 
-        $monitor = new TmuxMonitorService;
-        $monitor->initializeMonitor();
-        $statistics = $monitor->collectStatistics();
+        $statistics = $this->collectStatistics();
 
         $this->assertSame(2, (int) $statistics['counts']['now']['processbooks']);
     }
@@ -151,9 +149,7 @@ class MetadataProcessingCandidateQueryTest extends TestCase
         $this->assertStringContainsString('artisan postprocess:guid console b', $runner->capturedCommands[0]);
         $this->assertStringContainsString('artisan postprocess:guid games d', $runner->capturedCommands[1]);
 
-        $monitor = new TmuxMonitorService;
-        $monitor->initializeMonitor();
-        $statistics = $monitor->collectStatistics();
+        $statistics = $this->collectStatistics();
 
         $this->assertSame(1, (int) $statistics['counts']['now']['processconsole']);
         $this->assertSame(1, (int) $statistics['counts']['now']['processgames']);
@@ -174,29 +170,9 @@ class MetadataProcessingCandidateQueryTest extends TestCase
         $this->assertCount(1, $runner->capturedCommands);
         $this->assertStringContainsString('artisan postprocess:guid movie b', $runner->capturedCommands[0]);
 
-        $monitor = new TmuxMonitorService;
-        $monitor->initializeMonitor();
-        $statistics = $monitor->collectStatistics();
+        $statistics = $this->collectStatistics();
 
         $this->assertSame(1, (int) $statistics['counts']['now']['processmovies']);
-    }
-
-    public function test_disabled_tv_lookup_has_no_worker_runner_or_monitor_work(): void
-    {
-        $this->insertRelease(1, Category::TV_HD, 'a', true);
-
-        $this->assertSame([], TvProcessingCandidateQuery::query()->pluck('id')->all());
-
-        $runner = $this->capturingRunner();
-        $runner->processTv(false);
-
-        $this->assertSame([], $runner->capturedCommands);
-
-        $monitor = new TmuxMonitorService;
-        $monitor->initializeMonitor();
-        $statistics = $monitor->collectStatistics();
-
-        $this->assertSame(0, (int) $statistics['counts']['now']['processtv']);
     }
 
     public function test_anime_lookup_agrees_at_worker_runner_and_monitor_seams(): void
@@ -213,9 +189,7 @@ class MetadataProcessingCandidateQueryTest extends TestCase
         $this->assertCount(1, $runner->capturedCommands);
         $this->assertStringContainsString('artisan postprocess:guid anime a', $runner->capturedCommands[0]);
 
-        $monitor = new TmuxMonitorService;
-        $monitor->initializeMonitor();
-        $statistics = $monitor->collectStatistics();
+        $statistics = $this->collectStatistics();
 
         $this->assertSame(1, (int) $statistics['counts']['now']['processanime']);
     }

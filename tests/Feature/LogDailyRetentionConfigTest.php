@@ -9,10 +9,13 @@ use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Log;
 use Monolog\Handler\RotatingFileHandler;
 use ReflectionProperty;
+use Tests\Support\SetsEnvironmentValues;
 use Tests\TestCase;
 
 class LogDailyRetentionConfigTest extends TestCase
 {
+    use SetsEnvironmentValues;
+
     /**
      * Tests that boot the application with LOG_DAILY_DAYS set to a non-default value.
      *
@@ -35,7 +38,7 @@ class LogDailyRetentionConfigTest extends TestCase
     {
         $this->originalEnvironment = ['LOG_DAILY_DAYS' => getenv('LOG_DAILY_DAYS')];
 
-        $this->setEnvironmentValue(
+        $this->writeEnvironmentValue(
             'LOG_DAILY_DAYS',
             in_array($this->name(), self::TESTS_WITH_CUSTOM_RETENTION, true) ? self::CUSTOM_RETENTION : null,
         );
@@ -51,7 +54,7 @@ class LogDailyRetentionConfigTest extends TestCase
         parent::tearDown();
 
         foreach ($this->originalEnvironment as $key => $value) {
-            $this->setEnvironmentValue($key, $value === false ? null : $value);
+            $this->writeEnvironmentValue($key, $value === false ? null : $value);
         }
     }
 
@@ -131,19 +134,5 @@ class LogDailyRetentionConfigTest extends TestCase
             config('logging.channels'),
             static fn (array $channel): bool => ($channel['driver'] ?? null) === 'daily',
         );
-    }
-
-    private function setEnvironmentValue(string $key, ?string $value): void
-    {
-        if ($value === null) {
-            putenv($key);
-            unset($_ENV[$key], $_SERVER[$key]);
-
-            return;
-        }
-
-        putenv($key.'='.$value);
-        $_ENV[$key] = $value;
-        $_SERVER[$key] = $value;
     }
 }

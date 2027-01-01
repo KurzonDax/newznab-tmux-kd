@@ -15,8 +15,6 @@ use Tests\Support\FixtureSchemaMonitor;
 
 abstract class TestCase extends BaseTestCase
 {
-    use CreatesApplication; // Boot Laravel application for tests.
-
     /**
      * Environment keys guarded against leaking between test classes: the phpunit.xml
      * values every test depends on and that a class booting its own application is
@@ -252,6 +250,30 @@ abstract class TestCase extends BaseTestCase
             $_ENV[$key] = $value;
             $_SERVER[$key] = $value;
         }
+    }
+
+    /**
+     * Register MySQL's REGEXP on the default SQLite connection.
+     */
+    protected function registerMysqlRegexp(): void
+    {
+        // SQLite calls `X REGEXP Y` as regexp(Y, X), and MySQL's REGEXP takes an
+        // undelimited, case-insensitive pattern — which is the shape the
+        // *_regexes tables store in `group_regex`.
+        $this->registerSqliteFunction(
+            'REGEXP',
+            static function (?string $pattern, ?string $subject): int {
+                if ($pattern === null || $pattern === '' || $subject === null) {
+                    return 0;
+                }
+                set_error_handler(static fn (): true => true);
+                $ok = @preg_match('/'.str_replace('/', '\\/', $pattern).'/i', $subject);
+                restore_error_handler();
+
+                return $ok === 1 ? 1 : 0;
+            },
+            2
+        );
     }
 
     /**

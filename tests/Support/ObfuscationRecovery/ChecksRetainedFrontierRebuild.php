@@ -38,6 +38,7 @@ use Tests\Support\NeverBlacklistedService;
 trait ChecksRetainedFrontierRebuild
 {
     use InteractsWithRecoveryNntpServer;
+    use RunsRecoveryBaselineMigrations;
     use SeedsInheritedFrontierHistory;
 
     #[DataProvider('continuationBacklogs')]
@@ -288,16 +289,7 @@ trait ChecksRetainedFrontierRebuild
                 'attempt_id' => 1, 'request_id' => $seed['requests'][0], 'work_id' => 1, 'claim_token' => (string) Str::uuid(),
             ]),
         };
-        (new RecoveryFrontierRebuild)->step();
-        $claim = app(RecoveryWork::class)->claim(RecoveryStage::Download);
-        $this->assertNotNull($claim);
-        $slots = app(RecoverySlots::class);
-        $slot = $slots->acquire(RecoveryConfig::fromSettings());
-        $provider = NntpProvider::fromConfig(['position' => 1, 'name' => 'fixture', 'host' => '127.0.0.1', 'port' => 1]);
-        $this->assertNull(app(RecoveryBudget::class)->reserveGap($claim, $slot, $provider));
-        $this->assertSame(0, DB::table('obfuscation_recovery_frontier_allowances')->count());
-        $this->assertSame(2, DB::table('obfuscation_recovery_attempts')->count());
-        $slots->release($slot);
+        $this->assertRebuiltRepairIsRefused('fixture');
     }
 
     public static function unsafeInheritedHistories(): array
@@ -405,12 +397,7 @@ trait ChecksRetainedFrontierRebuild
             $table->increments('id');
             $table->string('name')->unique();
         });
-        (require database_path('migrations/2026_09_07_172435_add_obfuscation_recovery_storage.php'))->up();
-        (require database_path('migrations/2026_09_13_002751_add_recovery_frontier_evidence.php'))->up();
-        (require database_path('migrations/2026_09_13_155226_add_recovery_frontier_repair_allowances.php'))->up();
-        (require database_path('migrations/2026_09_13_190549_add_recovery_frontier_request_attribution.php'))->up();
-        (require database_path('migrations/2026_09_14_110835_add_recovery_handoff_and_process_identity.php'))->up();
-        (require database_path('migrations/2026_09_18_120000_bucket_obfuscation_recovery_dirty_marks.php'))->up();
+        $this->runRecoveryBaselineMigrations();
         DB::table('settings')->where('name', 'obfuscation_recovery_enabled')->update(['value' => 1]);
         DB::table('usenet_groups')->insert(['id' => 1, 'name' => 'alt.binaries.fixture', 'obfuscation_recovery_profile' => 'media']);
         $provider = NntpProvider::fromConfig(['position' => 1, 'name' => $this->sourceEpoch(), 'host' => '127.0.0.1', 'port' => 1]);
@@ -616,12 +603,18 @@ trait ChecksRetainedFrontierRebuild
             'late_installation' => (clone $requests)->update(['updated_at' => now()->addSecond()]),
             'other_epoch' => (clone $requests)->where('id', 1)->update(['source_epoch' => '00000000-0000-4000-8000-000000000554']),
         };
+        $this->assertRebuiltRepairIsRefused($this->sourceEpoch());
+    }
+
+    /** Rebuilds the frontier, then proves the claimed download gets no repair allowance and no new attempt. */
+    private function assertRebuiltRepairIsRefused(string $providerName): void
+    {
         (new RecoveryFrontierRebuild)->step();
         $claim = app(RecoveryWork::class)->claim(RecoveryStage::Download);
         $this->assertNotNull($claim);
         $slots = app(RecoverySlots::class);
         $slot = $slots->acquire(RecoveryConfig::fromSettings());
-        $provider = NntpProvider::fromConfig(['position' => 1, 'name' => $this->sourceEpoch(), 'host' => '127.0.0.1', 'port' => 1]);
+        $provider = NntpProvider::fromConfig(['position' => 1, 'name' => $providerName, 'host' => '127.0.0.1', 'port' => 1]);
         $this->assertNull(app(RecoveryBudget::class)->reserveGap($claim, $slot, $provider));
         $this->assertSame(0, DB::table('obfuscation_recovery_frontier_allowances')->count());
         $this->assertSame(2, DB::table('obfuscation_recovery_attempts')->count());

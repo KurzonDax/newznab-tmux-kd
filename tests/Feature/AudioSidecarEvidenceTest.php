@@ -24,9 +24,9 @@ use App\Services\MusicIdentity\DTO\ReleaseQuery;
 use App\Services\MusicIdentity\Enums\CandidateSignalKind;
 use App\Services\MusicIdentity\Evidence\AudioEvidenceSetFactory;
 use App\Services\MusicIdentity\MusicCandidateGenerator;
-use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\LoadsMigrationFiles;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 use Tests\Unit\AudioProcessing\AudioSidecarReadingTest;
@@ -37,6 +37,8 @@ use Tests\Unit\AudioProcessing\AudioSidecarReadingTest;
  */
 final class AudioSidecarEvidenceTest extends TestCase
 {
+    use LoadsMigrationFiles;
+
     private const string IMAGE = 'Example Artist - Example Album.flac';
 
     protected function setUp(): void
@@ -259,17 +261,6 @@ final class AudioSidecarEvidenceTest extends TestCase
     private function release(): Release
     {
         return Release::query()->findOrFail(1);
-    }
-
-    private function migration(string $pattern): Migration
-    {
-        $paths = glob(database_path('migrations/'.$pattern)) ?: [];
-        $this->assertCount(1, $paths);
-
-        /** @var Migration $migration */
-        $migration = require $paths[0];
-
-        return $migration;
     }
 }
 

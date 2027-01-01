@@ -21,6 +21,8 @@ use PDO;
  */
 trait IsolatedSqliteDatabase
 {
+    use SetsEnvironmentValues;
+
     private string $isolatedDatabasePath = '';
 
     /** @var array<string, string|false> */
@@ -51,9 +53,9 @@ trait IsolatedSqliteDatabase
             }
         }
 
-        $this->setIsolatedEnvironmentValue('APP_ENV', 'testing');
-        $this->setIsolatedEnvironmentValue('DB_CONNECTION', 'sqlite');
-        $this->setIsolatedEnvironmentValue('DB_DATABASE', $this->isolatedDatabasePath);
+        $this->writeEnvironmentValue('APP_ENV', 'testing');
+        $this->writeEnvironmentValue('DB_CONNECTION', 'sqlite');
+        $this->writeEnvironmentValue('DB_DATABASE', $this->isolatedDatabasePath);
 
         $app = require __DIR__.'/../../bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
@@ -99,21 +101,7 @@ trait IsolatedSqliteDatabase
         }
 
         foreach ($this->isolatedOriginalEnvironment as $key => $value) {
-            $this->setIsolatedEnvironmentValue($key, $value === false ? null : $value);
+            $this->writeEnvironmentValue($key, $value === false ? null : $value);
         }
-    }
-
-    private function setIsolatedEnvironmentValue(string $key, ?string $value): void
-    {
-        if ($value === null) {
-            putenv($key);
-            unset($_ENV[$key], $_SERVER[$key]);
-
-            return;
-        }
-
-        putenv($key.'='.$value);
-        $_ENV[$key] = $value;
-        $_SERVER[$key] = $value;
     }
 }

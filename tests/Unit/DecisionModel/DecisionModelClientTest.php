@@ -265,7 +265,7 @@ final class DecisionModelClientTest extends TestCase
 
     public function test_a_body_without_an_answers_map_is_a_failure(): void
     {
-        Http::fake(['*' => Http::response('not json at all')]);
+        Http::fake(['*' => Http::response(['result' => ['readable' => ['noul' => 0.9]]])]);
 
         try {
             (new DecisionModelClient)->ask('state', ['readable' => new NoulQuestion('Is it readable?')]);

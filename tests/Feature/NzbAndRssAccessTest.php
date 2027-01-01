@@ -8,7 +8,6 @@ use App\Http\Controllers\Api\RSS;
 use App\Http\Middleware\TrustedDevice2FAMiddleware;
 use App\Models\TrustedDevice;
 use App\Models\User;
-use App\View\Composers\GlobalDataComposer;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,12 +15,13 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
-use ReflectionClass;
+use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\TestCase;
 
 class NzbAndRssAccessTest extends TestCase
 {
+    use InteractsWithAdminListPages;
     use IsolatedSqliteDatabase;
 
     /**
@@ -558,12 +558,5 @@ class NzbAndRssAccessTest extends TestCase
                 ->get('/api/test-rate-limit', fn () => response()->json(['ok' => true]))
                 ->name('tests.api-rate-limit');
         }
-    }
-
-    private function resetGlobalComposerState(): void
-    {
-        $reflection = new ReflectionClass(GlobalDataComposer::class);
-        $property = $reflection->getProperty('resolvedData');
-        $property->setValue(null, null);
     }
 }

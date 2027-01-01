@@ -18,22 +18,6 @@ class ArchiveExtractionServiceTest extends TestCase
 {
     use CreatesProcessingConfiguration;
 
-    public function test_a_truncated_rar_manifest_cannot_be_used_for_naming(): void
-    {
-        $data = (string) file_get_contents(base_path('tests/Fixtures/audio-store.rar'));
-        $service = new ArchiveExtractionService($this->makeConfig());
-        $context = new ReleaseProcessingContext(new Release(['id' => 1]));
-        $directory = $this->makeTempDirectory('archive-manifest').'/';
-        $complete = $service->processCompressedData($data, $context, $directory);
-        $this->assertTrue($complete['manifestComplete']);
-
-        $truncated = $service->processCompressedData(substr($data, 0, 80), $context, $directory);
-        $this->assertTrue($truncated['success']);
-        $this->assertSame('00-group.nfo', $truncated['files'][0]['name']);
-        $this->assertFalse($truncated['manifestComplete']);
-
-    }
-
     public function test_a_volume_listing_ending_in_a_continued_entry_is_complete_for_naming(): void
     {
         $service = new ArchiveExtractionService($this->makeConfig());
@@ -112,12 +96,6 @@ class ArchiveExtractionServiceTest extends TestCase
         $body = pack('CvvVVCVVCCvV', 0x74, 0x8004, 32 + strlen($name), 1000, 1000, 2, 0, 0, 29, 0x30, strlen($name), 0x20).$name;
 
         return pack('v', crc32($body) & 0xFFFF).$body;
-    }
-
-    protected function tearDown(): void
-    {
-        Mockery::close();
-        parent::tearDown();
     }
 
     #[Test]

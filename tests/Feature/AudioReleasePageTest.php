@@ -22,6 +22,7 @@ use Tests\Support\AssertsNoRetiredAddress;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
+use Tests\Support\ReadsReleaseDetailsPage;
 use Tests\TestCase;
 
 /**
@@ -38,6 +39,7 @@ final class AudioReleasePageTest extends TestCase
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;
     use IsolatedSqliteDatabase;
+    use ReadsReleaseDetailsPage;
 
     private const MP3 = 3010;
 
@@ -107,7 +109,6 @@ final class AudioReleasePageTest extends TestCase
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
         $this->resetGlobalComposerState();
         $this->tearDownAdminListPage();
         $this->tearDownIsolatedDatabase();
@@ -312,10 +313,8 @@ final class AudioReleasePageTest extends TestCase
 
     public function test_audio_release_pages_render_no_retired_address(): void
     {
-        $album = $this->album('Tagged.Album.Release-MP3');
         $untagged = $this->audio('Untagged.Release-MP3');
 
-        $this->assertNoRetiredAddress((string) $this->details($album)->assertOk()->assertViewIs('details.audio.index')->getContent(), 'Audio album page');
         $this->assertNoRetiredAddress((string) $this->details($untagged)->assertOk()->assertViewIs('details.shelf.index')->getContent(), 'Audio page of a release with no tag row');
     }
 
@@ -819,11 +818,6 @@ final class AudioReleasePageTest extends TestCase
         return $this->user ??= $this->browserUser();
     }
 
-    private function guid(int $id): string
-    {
-        return (string) DB::table('releases')->where('id', $id)->value('guid');
-    }
-
     private function details(int $id): TestResponse
     {
         return $this->page($id, '');
@@ -855,36 +849,11 @@ final class AudioReleasePageTest extends TestCase
     }
 
     /** @return list<string> */
-    private function plainTags(string $tags): array
-    {
-        preg_match_all('/<span class="tv-tag tv-tag-plain">([^<]+)<\/span>/', $tags, $plain);
-
-        return $plain[1];
-    }
-
-    /** @return array<string, string> label => value */
-    private function infoLines(string $html): array
-    {
-        preg_match_all('/<div class="tv-starring">([^<]+) <span class="tv-starring-value">([^<]+)<\/span><\/div>/', $html, $lines);
-
-        return array_combine($lines[1], $lines[2]);
-    }
-
-    /** @return list<string> */
     private function buttons(string $html): array
     {
         preg_match_all('/<\/i>(?:<span[^>]*>)*([^<]+)|<a class="tv-details-button is-secondary" href="[^"]*" target="_blank" rel="noopener noreferrer">([^<]+)/', $html, $labels);
 
         return array_values(array_filter(array_map(static fn (string $a, string $b): string => trim($a.$b), $labels[1], $labels[2]), static fn (string $label): bool => $label !== '' && $label !== '(opens in a new tab)'));
-    }
-
-    /** @return array<string, string> the first facts grid's labels and values, in order */
-    private function facts(string $html): array
-    {
-        preg_match('/<dl class="tv-details-facts">(.*?)<\/dl>/s', $html, $match);
-        preg_match_all('/<dt[^>]*>([^<]+)<\/dt><dd[^>]*>([^<]*)<\/dd>/', $match[1] ?? '', $facts);
-
-        return array_combine($facts[1], $facts[2]);
     }
 
     /** @return list<array{string, string}> the Tracks table's number and title cells */
@@ -906,32 +875,6 @@ final class AudioReleasePageTest extends TestCase
 
             return array_map(static fn (string $cell): string => trim(strip_tags($cell)), $cells[1]);
         }, $rows[1]);
-    }
-
-    /** @return list<int> release ids in table order */
-    private function rowIds(string $html): array
-    {
-        preg_match_all('/data-copy-nzb="([0-9a-f]{32})"/', $html, $matches);
-        $ids = DB::table('releases')->whereIn('guid', $matches[1])->pluck('id', 'guid');
-
-        return array_map(static fn (string $guid): int => (int) $ids[$guid], $matches[1]);
-    }
-
-    /** @return list<string> */
-    private function headings(string $html): array
-    {
-        preg_match('/<thead>(.*?)<\/thead>/s', $html, $head);
-        preg_match_all('/<th[^>]*>(.*?)<\/th>/s', $head[1] ?? '', $cells);
-
-        return array_map(static fn (string $cell): string => trim(strip_tags($cell)), $cells[1]);
-    }
-
-    /** @return array<string, string> the sorted heading's key and direction */
-    private function sortedHeadings(string $html, string $attribute = 'data-sort'): array
-    {
-        preg_match_all('/<th[^>]*aria-sort="([a-z]+)"[^>]*><button type="button" '.$attribute.'="([a-z]+)"/', $html, $sorted);
-
-        return array_combine($sorted[2], $sorted[1]);
     }
 
     private function between(TestResponse $response, string $from, string $to): string

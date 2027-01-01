@@ -32,6 +32,7 @@ use App\Services\MusicIdentity\MusicIdentityResolver;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\FixedCandidatePoolGenerator;
 use Tests\TestCase;
 
 /**
@@ -267,7 +268,7 @@ final class AcousticFingerprintResolutionTest extends TestCase
             'music-identity.scoring.fingerprint_duration_tolerance_ratio' => 0.01,
         ]);
         $matcher = new ScriptedFingerprintMatcher(['fp-1' => [$this->match([$this->recordingOn(1, self::RELEASE_ID, self::RELEASE_GROUP_ID)])]]);
-        $this->app->instance(CandidateGenerator::class, new FixedFingerprintTestGenerator(new CandidatePool([])));
+        $this->app->instance(CandidateGenerator::class, new FixedCandidatePoolGenerator(new CandidatePool([])));
         $this->app->instance(AcousticFingerprintCandidates::class, new AcousticFingerprintCandidates(
             $matcher,
             $this->albumGateway(firstLengthMs: self::LENGTHS[0] + 5_000),
@@ -286,7 +287,7 @@ final class AcousticFingerprintResolutionTest extends TestCase
     private function resolver(array $firstPass, AcousticFingerprintMatcher $matcher, MusicBrainzGateway $gateway): MusicIdentityResolver
     {
         return new MusicIdentityResolver(
-            candidateGenerator: new FixedFingerprintTestGenerator(new CandidatePool($firstPass)),
+            candidateGenerator: new FixedCandidatePoolGenerator(new CandidatePool($firstPass)),
             fingerprintCandidates: new AcousticFingerprintCandidates($matcher, $gateway),
         );
     }
@@ -488,17 +489,5 @@ final class AlbumHydratingGateway implements MusicBrainzGateway
             'secondaryTypes' => [],
             'firstReleaseDate' => '2020-03-01',
         ]]);
-    }
-}
-
-final readonly class FixedFingerprintTestGenerator implements CandidateGenerator
-{
-    public function __construct(private CandidatePool $pool) {}
-
-    public function generate(AudioEvidenceSet $evidence): CandidatePool
-    {
-        unset($evidence);
-
-        return $this->pool;
     }
 }

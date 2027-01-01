@@ -31,7 +31,6 @@ use App\Services\MusicIdentity\Rename\MusicRenameProjection;
 use App\Services\NameFixing\NameSource;
 use App\Services\NameFixing\ReleaseUpdateService;
 use App\Services\Releases\PreviewGenerationPolicy;
-use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -39,6 +38,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionClass;
 use ReflectionProperty;
+use Tests\Support\LoadsMigrationFiles;
 use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
@@ -48,6 +48,8 @@ use Tests\TestCase;
  */
 final class MusicRenameProjectionTest extends TestCase
 {
+    use LoadsMigrationFiles;
+
     private const string GROUP = '11111111-1111-4111-8111-111111111111';
 
     private const string OTHER_GROUP = '22222222-2222-4222-8222-222222222222';
@@ -81,12 +83,6 @@ final class MusicRenameProjectionTest extends TestCase
         }
         DB::table('usenet_groups')->insert(['id' => 1]);
         Event::fake([ReleaseNameFixed::class]);
-    }
-
-    protected function tearDown(): void
-    {
-        Carbon::setTestNow();
-        parent::tearDown();
     }
 
     /** @return array<string, array{array<string, mixed>, bool}> */
@@ -570,16 +566,5 @@ final class MusicRenameProjectionTest extends TestCase
         (new ReflectionProperty(AudioProcessingConfiguration::class, 'echoCLI'))->setValue($config, false);
 
         return new AudioTagRenamer($config, new CategorizationService, new ReleaseUpdateService, new PreviewGenerationPolicy);
-    }
-
-    private function migration(string $pattern): Migration
-    {
-        $paths = glob(database_path('migrations/'.$pattern)) ?: [];
-        $this->assertCount(1, $paths);
-
-        /** @var Migration $migration */
-        $migration = require $paths[0];
-
-        return $migration;
     }
 }

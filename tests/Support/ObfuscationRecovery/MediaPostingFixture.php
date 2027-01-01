@@ -37,22 +37,38 @@ final class MediaPostingFixture
             }
             $fileOrdinal++;
         }
-        $index = SyntheticPosting::par2($files);
         $indexId = 'index-'.($base + 100 * $fileOrdinal + 1000).'@nyuu';
-        $headers[] = self::header($indexId, '[i] - '.str_repeat('Z', 32).' yEnc (1/1)', $time, strlen($index) + 100);
+        [$headers, $cache] = self::withIndexAndBoundaries($headers, $cache, $files, $time, $indexId, '[i] - '.str_repeat('Z', 32).' yEnc (1/1)', 'Boundary marker');
+
+        return ['headers' => $headers, 'cache' => $cache, 'messages' => $messages, 'index_id' => $indexId];
+    }
+
+    /**
+     * Appends the PAR2 index article, brackets the posting with two boundary markers and numbers every header from 4000000001.
+     *
+     * @param  list<array<string,mixed>>  $headers
+     * @param  array<string,RecoveryArticle>  $cache
+     * @param  array<string,string>  $files
+     * @return array{list<array<string,mixed>>,array<string,RecoveryArticle>}
+     */
+    public static function withIndexAndBoundaries(array $headers, array $cache, array $files, DateTimeImmutable $time,
+        string $indexId, string $indexSubject, string $boundarySubject): array
+    {
+        $index = SyntheticPosting::par2($files);
+        $headers[] = self::header($indexId, $indexSubject, $time, strlen($index) + 100);
         $cache[$indexId] = new RecoveryArticle('recovery.par2', strlen($index), 1, 1, 1, strlen($index), $index, true, false, false, null);
-        array_unshift($headers, self::header('left@local', 'Boundary marker', $time->modify('-130 minutes'), 100));
-        $headers[] = self::header('right@local', 'Boundary marker', $time->modify('+130 minutes'), 100);
+        array_unshift($headers, self::header('left@local', $boundarySubject, $time->modify('-130 minutes'), 100));
+        $headers[] = self::header('right@local', $boundarySubject, $time->modify('+130 minutes'), 100);
         foreach ($headers as $ordinal => &$header) {
             $header['Number'] = (string) (4000000001 + $ordinal);
         }
         unset($header);
 
-        return ['headers' => $headers, 'cache' => $cache, 'messages' => $messages, 'index_id' => $indexId];
+        return [$headers, $cache];
     }
 
     /** @return array<string,mixed> */
-    private static function header(string $id, string $subject, DateTimeImmutable $date, int $bytes): array
+    public static function header(string $id, string $subject, DateTimeImmutable $date, int $bytes): array
     {
         return ['Subject' => $subject, 'From' => 'fixture@example.invalid', 'Date' => $date->format('D, d M Y H:i:s O'),
             'Message-ID' => '<'.$id.'>', 'Bytes' => $bytes, 'Xref' => ''];

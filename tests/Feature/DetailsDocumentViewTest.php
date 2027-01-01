@@ -6,10 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Content;
 use App\Services\Releases\ReleaseSearchService;
-use App\View\Composers\GlobalDataComposer;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use ReflectionProperty;
 use Tests\Support\Admin\InteractsWithAdminListPages;
 use Tests\Support\AssertsOffsiteLinks;
 use Tests\Support\InteractsWithPublicShell;
@@ -34,8 +31,6 @@ class DetailsDocumentViewTest extends TestCase
         parent::setUp();
         $this->bootIsolatedDatabase();
         $this->withoutVite();
-        Cache::flush();
-        (new ReflectionProperty(GlobalDataComposer::class, 'resolvedData'))->setValue(null, null);
 
         $this->bootAdminListPage();
         $this->createPublicShellCountTables();
@@ -46,7 +41,7 @@ class DetailsDocumentViewTest extends TestCase
 
     protected function tearDown(): void
     {
-        (new ReflectionProperty(GlobalDataComposer::class, 'resolvedData'))->setValue(null, null);
+        $this->resetGlobalComposerState();
         $this->tearDownAdminListPage();
         $this->tearDownIsolatedDatabase();
         parent::tearDown();

@@ -9,7 +9,6 @@ use App\Services\MusicIdentity\CoverArt\CoverArtPacer;
 use App\Services\MusicIdentity\CurrentMusicIdentity;
 use App\Services\MusicIdentity\Enums\IdentificationStatus;
 use GdImage;
-use Illuminate\Database\Migrations\Migration;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
@@ -18,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\LoadsMigrationFiles;
 use Tests\TestCase;
 
 /**
@@ -26,6 +26,8 @@ use Tests\TestCase;
  */
 final class AlbumCoverFetcherTest extends TestCase
 {
+    use LoadsMigrationFiles;
+
     private const string BASE = 'https://caa.test';
 
     private const string EDITION = '33333333-3333-4333-8333-333333333333';
@@ -41,16 +43,12 @@ final class AlbumCoverFetcherTest extends TestCase
         parent::setUp();
 
         config([
-            'database.default' => 'sqlite',
-            'database.connections.sqlite.database' => ':memory:',
             'music-identity.cover_art.base_url' => self::BASE,
             'music-identity.cover_art.min_interval_milliseconds' => 1_000,
             'music-identity.cover_art.lock_wait_seconds' => 10,
             'music-identity.cover_art.retry.initial_seconds' => 3_600,
             'music-identity.cover_art.retry.maximum_seconds' => 86_400,
         ]);
-        DB::purge();
-        DB::reconnect();
         $this->migration('*_create_music_cover_art_lookups_table.php')->up();
         $this->covers = $this->makeTempDirectory('album-cover-fetcher');
         config(['nntmux_settings.covers_path' => $this->covers]);
@@ -240,16 +238,5 @@ final class AlbumCoverFetcherTest extends TestCase
         imagejpeg($image, null, 82);
 
         return (string) ob_get_clean();
-    }
-
-    private function migration(string $pattern): Migration
-    {
-        $paths = glob(database_path('migrations/'.$pattern)) ?: [];
-        $this->assertCount(1, $paths);
-
-        /** @var Migration $migration */
-        $migration = require $paths[0];
-
-        return $migration;
     }
 }

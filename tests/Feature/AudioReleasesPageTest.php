@@ -23,6 +23,7 @@ use Tests\Support\AssertsNoRetiredAddress;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
+use Tests\Support\ReadsReleaseListPage;
 use Tests\TestCase;
 
 /**
@@ -37,6 +38,7 @@ final class AudioReleasesPageTest extends TestCase
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;
     use IsolatedSqliteDatabase;
+    use ReadsReleaseListPage;
 
     private const MP3 = 3010;
 
@@ -93,7 +95,6 @@ final class AudioReleasesPageTest extends TestCase
 
     protected function tearDown(): void
     {
-        Carbon::setTestNow();
         $this->resetGlobalComposerState();
         $this->tearDownAdminListPage();
         $this->tearDownIsolatedDatabase();
@@ -727,66 +728,6 @@ final class AudioReleasesPageTest extends TestCase
         return $ids;
     }
 
-    /** The queries of the second open of a page, its menus and counts already cached. */
-    private function queriesOf(string $uri): int
-    {
-        $this->page($uri)->assertOk();
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $this->page($uri)->assertOk();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
-    }
-
-    private function remembered(?User $user, string $root): mixed
-    {
-        return User::query()->findOrFail($user?->id)->releaseViewPreferences($root)['filters'] ?? null;
-    }
-
-    /** @param list<string> $names */
-    private function assertListed(string $uri, array $names, string $message = ''): void
-    {
-        $this->assertSame($names, $this->listedNames($this->page($uri)->assertOk()), $uri.' '.$message);
-    }
-
-    /** @return list<string> the listed releases' names, A to Z */
-    private function listedNames(TestResponse $response): array
-    {
-        return DB::table('releases')->whereIn('id', $this->listedIds($response))->orderBy('name')->pluck('name')->all();
-    }
-
-    /** @return list<int> */
-    private function listedIds(TestResponse $response): array
-    {
-        preg_match_all('/data-select value="([0-9a-f]{32})"/', (string) $response->getContent(), $matches);
-        $ids = DB::table('releases')->whereIn('guid', $matches[1])->pluck('id', 'guid');
-
-        return array_map(static fn (string $guid): int => (int) $ids[$guid], $matches[1]);
-    }
-
-    private function rowOf(TestResponse $response, string $name): string
-    {
-        foreach (explode('<tr data-release-row', (string) $response->getContent()) as $row) {
-            if (str_contains($row, 'title="'.e($name).'"')) {
-                return strstr($row, '</tr>', true) ?: $row;
-            }
-        }
-        $this->fail('No row for '.$name);
-    }
-
-    /** @return list<string> */
-    private function actions(string $row): array
-    {
-        preg_match_all('/class="tv-action(?: tv-action-download download-nzb)?" (?:data-copy-nzb|data-cart|data-watch-picker|title="Download)/', $row, $matches);
-
-        return array_map(static fn (string $match): string => match (true) {
-            str_contains($match, 'Download') => 'download', str_contains($match, 'copy') => 'copy',
-            str_contains($match, 'cart') => 'cart', default => 'watch',
-        }, $matches[0]);
-    }
-
     /** A filter cell's text as check.mjs reads it (textContent): "Genre: 2 chosen". */
     private function cellText(TestResponse $response, string $name): string
     {
@@ -848,13 +789,6 @@ final class AudioReleasesPageTest extends TestCase
         return $this->release($name, ['categories_id' => self::MP3, 'passwordstatus' => 0, 'resolution' => 0, 'source' => 0, 'imdbid' => null,
             'movieinfo_id' => null, 'videos_id' => 0, 'tv_episodes_id' => 0, 'completion' => 100, 'nfostatus' => 0, 'haspreview' => 0, 'jpgstatus' => 0, 'videostatus' => 0,
             ...$attributes]);
-    }
-
-    private function page(string $uri, ?User $user = null): TestResponse
-    {
-        $this->resetGlobalComposerState();
-
-        return $this->actingAs($user ?? $this->user ??= $this->browserUser())->get($uri);
     }
 
     public function test_an_imported_release_ends_its_own_chips_with_the_imported_chip_after_listen_and_ahead_of_the_group_and_poster(): void

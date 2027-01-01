@@ -1,26 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { tvImageDialog } from '../../resources/js/alpine/components/tv-dialogs-component.js';
+import { imageDialog } from './fakes.js';
 
 // The Adult release details page (issue #888): the Overview's pictures (docs/proposals/adult-redesign/SPEC.md 5A.3).
 // A preview whose release has a clip plays it in the Video preview dialog; the sample opens straight at full size when
 // its image is larger than the dialog, and shows only once laid out that way; the header chips keep the fitted dialog.
-
-function imageDialog(image = {}) {
-    const listeners = {};
-    globalThis.window = { requestAnimationFrame: callback => callback() };
-    globalThis.document = {
-        addEventListener: (name, handler) => { listeners[name] = handler; },
-        removeEventListener() {},
-        createElement: tag => ({ tag, children: [], append(...nodes) { this.children.push(...nodes); } }),
-    };
-    const dialog = tvImageDialog();
-    dialog.$refs = { player: { replaceChildren() {}, querySelector: () => null }, image };
-    dialog.$nextTick = callback => callback();
-    dialog.init();
-    return { dialog, click: listeners.click };
-}
 
 function picture(kind, dataset = {}) {
     return {

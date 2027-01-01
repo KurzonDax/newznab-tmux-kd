@@ -44,15 +44,6 @@ final class UpdateUserAccessedApiTest extends TestCase
         $this->assertNull($event->ip);
     }
 
-    public function test_event_stores_user_and_ip_correctly(): void
-    {
-        $user = new stdClass;
-        $user->id = 999;
-        $event = new UserAccessedApi($user, '10.0.0.1');
-        $this->assertEquals(999, $event->user->id);
-        $this->assertEquals('10.0.0.1', $event->ip);
-    }
-
     public function test_listener_updates_api_access_and_host(): void
     {
         $this->createUsersTable();

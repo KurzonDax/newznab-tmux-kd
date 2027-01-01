@@ -6,36 +6,28 @@ namespace Tests\Unit\Services\Search;
 
 use App\Services\Search\Drivers\ManticoreSearchDriver;
 use App\Support\ReleaseSearchIndexDocument;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Manticoresearch\Client;
 use Manticoresearch\Exceptions\ResponseException;
 use Manticoresearch\Request;
 use Manticoresearch\Response;
 use Manticoresearch\Table;
 use ReflectionMethod;
+use Tests\Support\BuildsManticoreDriver;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 final class ManticoreInsertRetryTest extends TestCase
 {
+    use BuildsManticoreDriver;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        Schema::dropIfExists('search_index_failures');
-        Schema::create('search_index_failures', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('release_id')->unique();
-            $table->string('operation', 32)->default('upsert');
-            $table->unsignedInteger('attempts')->default(0);
-            $table->text('last_error')->nullable();
-            $table->timestamp('next_attempt_at')->nullable();
-            $table->timestamp('resolved_at')->nullable();
-            $table->timestamps();
-        });
+        ProductionTables::fromAuthority()->create('search_index_failures');
     }
 
     private function makeResponseException(string $message = 'err'): ResponseException
@@ -81,15 +73,6 @@ final class ManticoreInsertRetryTest extends TestCase
 
     public function test_replace_release_document_retries_once_on_response_exception(): void
     {
-        $config = [
-            'host' => '127.0.0.1',
-            'port' => 9308,
-            'indexes' => [
-                'releases' => 'releases_rt',
-                'predb' => 'predb_rt',
-            ],
-        ];
-
         $ex = $this->makeResponseException('transient');
 
         $table = $this->createMock(Table::class);
@@ -109,10 +92,7 @@ final class ManticoreInsertRetryTest extends TestCase
             ->with('releases_rt')
             ->willReturn($table);
 
-        $driver = new ManticoreSearchDriver($config);
-        $prop = new \ReflectionProperty(ManticoreSearchDriver::class, 'manticoreSearch');
-        $prop->setAccessible(true);
-        $prop->setValue($driver, $client);
+        $driver = $this->manticoreDriver($client);
 
         $refP = new ReflectionMethod(ManticoreSearchDriver::class, 'replaceReleaseDocumentWithRetry');
         $refP->setAccessible(true);
@@ -123,12 +103,6 @@ final class ManticoreInsertRetryTest extends TestCase
 
     public function test_replace_release_document_returns_false_after_two_response_exceptions(): void
     {
-        $config = [
-            'host' => '127.0.0.1',
-            'port' => 9308,
-            'indexes' => ['releases' => 'releases_rt', 'predb' => 'predb_rt'],
-        ];
-
         $ex = $this->makeResponseException('fail');
 
         $table = $this->createMock(Table::class);
@@ -142,10 +116,7 @@ final class ManticoreInsertRetryTest extends TestCase
             ->with('releases_rt')
             ->willReturn($table);
 
-        $driver = new ManticoreSearchDriver($config);
-        $prop = new \ReflectionProperty(ManticoreSearchDriver::class, 'manticoreSearch');
-        $prop->setAccessible(true);
-        $prop->setValue($driver, $client);
+        $driver = $this->manticoreDriver($client);
 
         $refP = new ReflectionMethod(ManticoreSearchDriver::class, 'replaceReleaseDocumentWithRetry');
         $refP->setAccessible(true);
@@ -156,12 +127,6 @@ final class ManticoreInsertRetryTest extends TestCase
 
     public function test_replace_release_document_preserves_pre_normalized_timestamps(): void
     {
-        $config = [
-            'host' => '127.0.0.1',
-            'port' => 9308,
-            'retry_attempts' => 1,
-            'indexes' => ['releases' => 'releases_rt', 'predb' => 'predb_rt'],
-        ];
         $document = ReleaseSearchIndexDocument::normalize($this->releaseRow(42));
 
         $table = $this->createMock(Table::class);
@@ -180,9 +145,7 @@ final class ManticoreInsertRetryTest extends TestCase
             ->with('releases_rt')
             ->willReturn($table);
 
-        $driver = new ManticoreSearchDriver($config);
-        $prop = new \ReflectionProperty(ManticoreSearchDriver::class, 'manticoreSearch');
-        $prop->setValue($driver, $client);
+        $driver = $this->manticoreDriver($client, ['retry_attempts' => 1]);
 
         $method = new ReflectionMethod(ManticoreSearchDriver::class, 'replaceReleaseDocumentWithRetry');
 
@@ -206,14 +169,7 @@ final class ManticoreInsertRetryTest extends TestCase
             ->with('releases_rt')
             ->willReturn($table);
 
-        $driver = new ManticoreSearchDriver([
-            'host' => '127.0.0.1',
-            'port' => 9308,
-            'retry_attempts' => 3,
-            'retry_delay_ms' => 0,
-            'indexes' => ['releases' => 'releases_rt', 'predb' => 'predb_rt'],
-        ]);
-        $driver->manticoreSearch = $client;
+        $driver = $this->manticoreDriver($client, ['retry_attempts' => 3, 'retry_delay_ms' => 0]);
 
         $driver->insertRelease($this->releaseRow(42));
 
@@ -231,14 +187,7 @@ final class ManticoreInsertRetryTest extends TestCase
         $client = $this->createMock(Client::class);
         $client->expects($this->never())->method('table');
 
-        $driver = new ManticoreSearchDriver([
-            'host' => '127.0.0.1',
-            'port' => 9308,
-            'retry_attempts' => 3,
-            'retry_delay_ms' => 0,
-            'indexes' => ['releases' => 'releases_rt', 'predb' => 'predb_rt'],
-        ]);
-        $driver->manticoreSearch = $client;
+        $driver = $this->manticoreDriver($client, ['retry_attempts' => 3, 'retry_delay_ms' => 0]);
         $row = $this->releaseRow(99);
         $row['filename'] = "Example\xED\xBD\xBF.mkv";
 

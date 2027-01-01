@@ -246,7 +246,8 @@ test('when x-show reveals the dialog after the ticks, Cancel takes the focus onc
 });
 
 test('Cancel, the close button, a click outside and Escape close it sending nothing, and the trashcan has the focus again', () => {
-    for (const how of ['cancel', 'close button', 'scrim', 'escape']) {
+    // Cancel, the close button and a click on the scrim all call close() (delete-dialog.blade.php, components/tv-dialog.blade.php)
+    for (const how of ['close()', 'escape']) {
         const page = adultList();
         const trashcan = page.trash(2);
         open(page, trashcan);

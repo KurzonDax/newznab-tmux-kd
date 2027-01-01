@@ -35,14 +35,12 @@ final class NzbUploadStagingServiceTest extends TestCase
         parent::setUp();
         $this->bootIsolatedDatabase();
 
-        $this->uploadFolder = sys_get_temp_dir().'/nntmux-nzb-upload-'.bin2hex(random_bytes(6));
+        $this->uploadFolder = $this->makeTempPath('nntmux-nzb-upload');
         config(['nntmux.nzb_upload_folder' => $this->uploadFolder]);
     }
 
     protected function tearDown(): void
     {
-        (new Filesystem)->deleteDirectory($this->uploadFolder);
-
         $this->tearDownIsolatedDatabase();
         parent::tearDown();
     }
@@ -123,29 +121,6 @@ final class NzbUploadStagingServiceTest extends TestCase
         );
     }
 
-    public function test_it_rolls_back_the_nzb_when_the_nfo_write_fails(): void
-    {
-        $filesystem = new class extends Filesystem
-        {
-            public function put($path, $contents, $lock = false): int|bool
-            {
-                if (str_ends_with((string) $path, '.nfo')) {
-                    return false;
-                }
-
-                return parent::put($path, $contents, $lock);
-            }
-        };
-
-        $this->expectException(NzbUploadException::class);
-        $this->expectExceptionMessage('Failed to write Release.nfo to disk');
-
-        (new NzbUploadStagingService($filesystem))->stage(
-            $this->nzb('Release.nzb'),
-            UploadedFile::fake()->createWithContent('Release.nfo', 'release information'),
-        );
-    }
-
     public function test_rollback_removes_the_partial_upload_directory(): void
     {
         $filesystem = new class extends Filesystem
@@ -164,7 +139,8 @@ final class NzbUploadStagingServiceTest extends TestCase
                 UploadedFile::fake()->createWithContent('Release.nfo', 'release information'),
             );
             $this->fail('Expected staged pair write to fail.');
-        } catch (NzbUploadException) {
+        } catch (NzbUploadException $e) {
+            $this->assertSame('Failed to write Release.nfo to disk', $e->getMessage());
             $this->assertSame([], $filesystem->directories($this->uploadFolder));
         }
     }

@@ -18,10 +18,14 @@ use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Support\CountingBackupCatalog;
+use Tests\Support\ProductionTables;
+use Tests\Support\WritesBackupSets;
 use Tests\TestCase;
 
 class BackupRunCommandTest extends TestCase
 {
+    use WritesBackupSets;
+
     private string $backupLocation;
 
     protected function setUp(): void
@@ -190,8 +194,6 @@ class BackupRunCommandTest extends TestCase
         return [
             'full with working' => [true, ['collections', 'settings', 'users']],
             'full without working' => [false, ['settings', 'users']],
-            'daily with working' => [true, ['collections', 'settings', 'users']],
-            'daily without working' => [false, ['settings', 'users']],
         ];
     }
 
@@ -296,22 +298,7 @@ class BackupRunCommandTest extends TestCase
         $this->writeExistingBackup('20260801-020000', 'daily', '20260802-0200');
         $this->writeExistingBackup('20260808-020000', 'full', '20260808-0200');
         $this->writeExistingBackup('20260808-020000', 'daily', '20260809-0200');
-
-        Process::fake(function (PendingProcess $process) {
-            if ($process->command === ['sh', '-c', 'command -v mariadb-dump || command -v mysqldump']) {
-                return Process::result('/usr/bin/mariadb-dump'.PHP_EOL);
-            }
-
-            if ($process->command === ['sh', '-c', 'command -v pigz || command -v gzip']) {
-                return Process::result('/usr/bin/gzip'.PHP_EOL);
-            }
-
-            if (($process->environment['BACKUP_OUTPUT'] ?? null) !== null) {
-                file_put_contents($process->environment['BACKUP_OUTPUT'], gzencode("new full\n"));
-            }
-
-            return Process::result();
-        });
+        $this->fakeSuccessfulDump();
 
         $this->artisan('backup:run')->assertSuccessful();
 
@@ -424,20 +411,6 @@ class BackupRunCommandTest extends TestCase
 
         $this->assertSame(['backup-20260817-0200.sql.gz'], array_map(basename(...), glob($this->backupLocation.'/20260817-020000/*.sql.gz') ?: []));
         $this->assertSame(['backup-20260816-0200.sql.gz'], array_map(basename(...), glob($this->backupLocation.'/20260816-020000/*.sql.gz') ?: []));
-    }
-
-    public function test_full_backup_can_exclude_working_tables(): void
-    {
-        DB::table('settings')->where('name', 'backup_incl_working')->update(['value' => '0']);
-        $this->fakeSuccessfulDump();
-
-        $this->artisan('backup:run')->assertSuccessful();
-
-        $manifestPath = (glob($this->backupLocation.'/*/backup-*.manifest.json') ?: [])[0] ?? null;
-        $this->assertNotNull($manifestPath);
-        $manifest = json_decode((string) file_get_contents($manifestPath), true, flags: JSON_THROW_ON_ERROR);
-        $this->assertSame(['settings', 'users'], $manifest['tables']);
-        $this->assertSame(['important'], $manifest['tiers_included']);
     }
 
     public function test_backup_pause_preserves_a_stopped_tmux_state(): void
@@ -632,20 +605,7 @@ class BackupRunCommandTest extends TestCase
         Schema::create('users', fn (Blueprint $table) => $table->id());
         Schema::create('collections', fn (Blueprint $table) => $table->id());
         Schema::create('pulse_entries', fn (Blueprint $table) => $table->id());
-        Schema::create('database_backups', function (Blueprint $table): void {
-            $table->id();
-            $table->string('set_id');
-            $table->text('path')->nullable();
-            $table->unsignedBigInteger('bytes')->nullable();
-            $table->string('sha256', 64)->nullable();
-            $table->timestamp('started_at')->nullable();
-            $table->timestamp('finished_at')->nullable();
-            $table->string('status', 20);
-            $table->string('offsite_status', 20)->nullable();
-            $table->timestamp('offsite_at')->nullable();
-            $table->text('error')->nullable();
-            $table->timestamps();
-        });
+        ProductionTables::fromAuthority()->create('database_backups');
     }
 
     private function seedSettings(): void
@@ -667,55 +627,10 @@ class BackupRunCommandTest extends TestCase
     }
 
     /**
-     * Writes a verified backup; a kind writes a pre-change Full or Daily file and manifest.
-     */
-    private function writeExistingBackup(string $setId, ?string $kind, string $timestamp): void
-    {
-        $directory = $this->backupLocation.'/'.$setId;
-        if (! is_dir($directory)) {
-            mkdir($directory);
-        }
-
-        $dump = sprintf('%s/%s-%s.sql.gz', $directory, $kind ?? 'backup', $timestamp);
-        file_put_contents($dump, gzencode(($kind ?? 'backup')."\n"));
-        file_put_contents($dump.'.manifest.json', json_encode([
-            ...($kind === null ? [] : ['kind' => $kind]),
-            'started_at' => Carbon::createFromFormat('Ymd-Hi', $timestamp)->toIso8601String(),
-            'finished_at' => Carbon::createFromFormat('Ymd-Hi', $timestamp)->toIso8601String(),
-            'tables' => ['settings'],
-            'tiers_included' => ['important'],
-            'bytes' => filesize($dump),
-            'sha256' => hash_file('sha256', $dump),
-            'app_version' => 'test',
-            'db_server_version' => 'test',
-            'set_id' => $setId,
-        ], JSON_THROW_ON_ERROR));
-    }
-
-    /**
      * @return array<string, mixed>
      */
     private function manifestAt(string $dump): array
     {
         return json_decode((string) file_get_contents($this->backupLocation.'/'.$dump.'.manifest.json'), true, flags: JSON_THROW_ON_ERROR);
-    }
-
-    private function fakeSuccessfulDump(): void
-    {
-        Process::fake(function (PendingProcess $process) {
-            if ($process->command === ['sh', '-c', 'command -v mariadb-dump || command -v mysqldump']) {
-                return Process::result('/usr/bin/mariadb-dump'.PHP_EOL);
-            }
-
-            if ($process->command === ['sh', '-c', 'command -v pigz || command -v gzip']) {
-                return Process::result('/usr/bin/gzip'.PHP_EOL);
-            }
-
-            if (($process->environment['BACKUP_OUTPUT'] ?? null) !== null) {
-                file_put_contents($process->environment['BACKUP_OUTPUT'], gzencode("backup\n"));
-            }
-
-            return Process::result();
-        });
     }
 }

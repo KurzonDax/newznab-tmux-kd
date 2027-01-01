@@ -431,14 +431,7 @@ final class ReleaseDuplicateAbsorberTest extends TestCase
         $original = $this->nzbXml('old@example.test', 1, 2);
         $target = $this->nzbXml('new@example.test', 2, 2);
         $this->writeStoredNzb($nzb, (string) $anchor->guid, $original);
-        Schema::table('collections', function (Blueprint $table): void {
-            $table->unsignedInteger('groups_id')->default(1);
-            $table->timestamp('date')->nullable();
-        });
-        (require database_path('migrations/2026_09_08_121907_create_collection_reconciliation_tables.php'))->up();
-        (require database_path('migrations/2026_09_10_140952_create_reconciled_artifact_operations.php'))->up();
-        DB::table('reconciled_postings')->insert(['release_id' => $anchor->id, 'digest' => str_repeat('a', 64),
-            'state' => 'published', 'inventory' => '[]', 'decision' => '{}', 'artifact_digest' => hash('sha256', $original)]);
+        $this->publishReconciledAnchor($anchor, $original);
         DB::beginTransaction();
         $result = app(ReleaseDuplicateAbsorber::class)->absorbXml($anchor, $target, 2000, 1, 100.0);
         $this->assertSame(DuplicateAbsorbOutcome::Deferred, $result->outcome);
@@ -456,14 +449,7 @@ final class ReleaseDuplicateAbsorberTest extends TestCase
         $anchor = $this->anchor();
         $original = $this->nzbXml('repaired@example.test', 2, 2);
         $this->writeStoredNzb(app(NzbService::class), $anchor->guid, $original);
-        Schema::table('collections', function (Blueprint $table): void {
-            $table->unsignedInteger('groups_id')->default(1);
-            $table->timestamp('date')->nullable();
-        });
-        (require database_path('migrations/2026_09_08_121907_create_collection_reconciliation_tables.php'))->up();
-        (require database_path('migrations/2026_09_10_140952_create_reconciled_artifact_operations.php'))->up();
-        DB::table('reconciled_postings')->insert(['release_id' => $anchor->id, 'digest' => str_repeat('a', 64),
-            'state' => 'published', 'inventory' => '[]', 'decision' => '{}', 'artifact_digest' => hash('sha256', $original)]);
+        $this->publishReconciledAnchor($anchor, $original);
         DB::table('releases')->where('id', $anchor->id)->update(['completion' => 100.0]);
         $incoming = $this->nzbXml('incoming@example.test', 3, 4);
         $result = app(ReleaseDuplicateAbsorber::class)->absorbXml($anchor, $incoming, 3000, 1, 75.0);
@@ -481,14 +467,7 @@ final class ReleaseDuplicateAbsorberTest extends TestCase
         $original = $this->nzbXml('old@example.test', 1, 2);
         $target = $this->nzbXml('new@example.test', 2, 2);
         $this->writeStoredNzb($nzb, $anchor->guid, $original);
-        Schema::table('collections', function (Blueprint $table): void {
-            $table->unsignedInteger('groups_id')->default(1);
-            $table->timestamp('date')->nullable();
-        });
-        (require database_path('migrations/2026_09_08_121907_create_collection_reconciliation_tables.php'))->up();
-        (require database_path('migrations/2026_09_10_140952_create_reconciled_artifact_operations.php'))->up();
-        DB::table('reconciled_postings')->insert(['release_id' => $anchor->id, 'digest' => str_repeat('a', 64),
-            'state' => 'published', 'inventory' => '[]', 'decision' => '{}', 'artifact_digest' => hash('sha256', $original)]);
+        $this->publishReconciledAnchor($anchor, $original);
         $absorber = app(ReleaseDuplicateAbsorber::class);
         $this->assertSame(DuplicateAbsorbOutcome::Absorbed, $absorber->absorbXml($anchor, $target, 2000, 1, 100.0)->outcome);
         $this->assertTrue(app(ArtifactPublication::class)->replace($anchor->guid, $original)->success);
@@ -564,14 +543,7 @@ final class ReleaseDuplicateAbsorberTest extends TestCase
         $original = $this->phantomAnchorNzb();
         $target = PhantomTrailingSets::nzb(PhantomTrailingSets::base());
         $this->writeStoredNzb($nzb, (string) $anchor->guid, $original);
-        Schema::table('collections', function (Blueprint $table): void {
-            $table->unsignedInteger('groups_id')->default(1);
-            $table->timestamp('date')->nullable();
-        });
-        (require database_path('migrations/2026_09_08_121907_create_collection_reconciliation_tables.php'))->up();
-        (require database_path('migrations/2026_09_10_140952_create_reconciled_artifact_operations.php'))->up();
-        DB::table('reconciled_postings')->insert(['release_id' => $anchor->id, 'digest' => str_repeat('a', 64),
-            'state' => 'published', 'inventory' => '[]', 'decision' => '{}', 'artifact_digest' => hash('sha256', $original)]);
+        $this->publishReconciledAnchor($anchor, $original);
         DB::beginTransaction();
         $result = app(ReleaseDuplicateAbsorber::class)->absorbXml($anchor, $target, 2000, PhantomTrailingSets::DECLARED, (12 / 13) * 100);
         $this->assertSame(DuplicateAbsorbOutcome::Deferred, $result->outcome);
@@ -585,6 +557,22 @@ final class ReleaseDuplicateAbsorberTest extends TestCase
     /**
      * An anchor of the phantom-trailing shape missing segments: 98% against the twelve files held.
      */
+    /**
+     * Add the reconciliation tables and record $artifact as the anchor's published
+     * reconciled NZB, so an absorb goes through the artifact-operation path.
+     */
+    private function publishReconciledAnchor(Release $anchor, string $artifact): void
+    {
+        Schema::table('collections', function (Blueprint $table): void {
+            $table->unsignedInteger('groups_id')->default(1);
+            $table->timestamp('date')->nullable();
+        });
+        (require database_path('migrations/2026_09_08_121907_create_collection_reconciliation_tables.php'))->up();
+        (require database_path('migrations/2026_09_10_140952_create_reconciled_artifact_operations.php'))->up();
+        DB::table('reconciled_postings')->insert(['release_id' => $anchor->id, 'digest' => str_repeat('a', 64),
+            'state' => 'published', 'inventory' => '[]', 'decision' => '{}', 'artifact_digest' => hash('sha256', $artifact)]);
+    }
+
     private function phantomAnchor(): Release
     {
         DB::table('releases')->insert([

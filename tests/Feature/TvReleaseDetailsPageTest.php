@@ -17,6 +17,7 @@ use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\InteractsWithSecondaryProviders;
 use Tests\Support\IsolatedSqliteDatabase;
 use Tests\Support\ProductionTables;
+use Tests\Support\ReadsReleaseDetailsPage;
 use Tests\TestCase;
 
 /** The TV release details page, GET /details/{guid} for a TV release (issue #780; check.mjs lines 162-199). */
@@ -28,6 +29,7 @@ final class TvReleaseDetailsPageTest extends TestCase
     use InteractsWithReleaseBrowser;
     use InteractsWithSecondaryProviders;
     use IsolatedSqliteDatabase;
+    use ReadsReleaseDetailsPage;
 
     private const HD = 5040;
 
@@ -295,51 +297,6 @@ final class TvReleaseDetailsPageTest extends TestCase
         $this->app->forgetScopedInstances();
 
         return $this->actingAs($this->user())->get($uri);
-    }
-
-    /** @return list<string> */
-    private function buttons(string $html): array
-    {
-        preg_match('/<div class="tv-details-actions">(.*?)<\/div>/s', $html, $match);
-        preg_match_all('/<\/i>(?:<span[^>]*>)*([^<]+)/', $match[1] ?? '', $labels);
-
-        return array_map('trim', $labels[1]);
-    }
-
-    /** @return list<string> */
-    private function tabs(string $html): array
-    {
-        preg_match_all('/<button type="button" role="tab"[^>]*>([^<]+)<\/button>/', $html, $matches);
-
-        return array_map('trim', $matches[1]);
-    }
-
-    /** @return array<string, string> the Overview facts, label => value, in order */
-    private function facts(string $html): array
-    {
-        preg_match('/<dl class="tv-details-facts">(.*?)<\/dl>/s', $html, $match);
-        preg_match_all('/<dt[^>]*>([^<]+)<\/dt><dd[^>]*>([^<]*)<\/dd>/', $match[1] ?? '', $facts);
-
-        return array_combine($facts[1], $facts[2]);
-    }
-
-    /** @return list<int> release ids in table order */
-    private function rowIds(string $html): array
-    {
-        preg_match_all('/data-copy-nzb="([0-9a-f]{32})"/', $html, $matches);
-        $ids = DB::table('releases')->whereIn('guid', $matches[1])->pluck('id', 'guid');
-
-        return array_map(static fn (string $guid): int => (int) $ids[$guid], $matches[1]);
-    }
-
-    private function between(TestResponse $response, string $from, string $to): string
-    {
-        $html = (string) $response->getContent();
-        $start = strpos($html, $from);
-        $this->assertNotFalse($start, 'Missing '.$from);
-        $start += strlen($from);
-
-        return trim(substr($html, $start, strpos($html, $to, $start) - $start));
     }
 
     public function test_an_imported_release_shows_the_imported_chip_last_in_the_header_and_in_the_show_s_release_table(): void

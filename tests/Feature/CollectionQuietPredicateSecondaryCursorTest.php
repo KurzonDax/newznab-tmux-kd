@@ -84,18 +84,7 @@ class CollectionQuietPredicateSecondaryCursorTest extends TestCase
     #[DataProvider('stuckMoves')]
     public function test_stuck_deletion_follows_the_last_move_not_parking(int $movedMinutesAgo, bool $deleted): void
     {
-        $head = Carbon::parse(self::HEAD);
-        DB::table('usenet_groups')->insert(['id' => 1, 'name' => 'alt.test', 'active' => 1, 'backfill' => 0,
-            'last_record_postdate' => $head->copy()->addHours(49)->format('Y-m-d H:i:s')]);
-        DB::table('collections')->insert(['id' => 1, 'groups_id' => 1, 'filecheck' => 0,
-            'dateadded' => $head->format('Y-m-d H:i:s'), 'added' => $head->format('Y-m-d H:i:s'),
-            'last_seen_at' => $head->format('Y-m-d H:i:s'), 'last_seen_head_postdate' => $head->format('Y-m-d H:i:s')]);
-        DB::table('usenet_group_provider_cursors')->insert([
-            'usenet_groups_id' => 1, 'provider' => 'super', 'provider_host' => 'super.example.invalid', 'last_record' => 10,
-            'last_record_postdate' => $head->copy()->addHours(29)->format('Y-m-d H:i:s'),
-            'last_advanced_at' => now()->subMinute()->format('Y-m-d H:i:s'),
-            'last_moved_at' => now()->subMinutes($movedMinutesAgo)->format('Y-m-d H:i:s'),
-        ]);
+        $this->collectionInGroupWith(48, ['at_hours' => -19.0, 'moved_minutes_ago' => $movedMinutesAgo]);
 
         $ids = (new CollectionDeletionSelection(CollectionDeletionReason::Stuck, 48))->query([1])->pluck('id')->all();
 

@@ -17,17 +17,18 @@ use App\Services\AudioProcessing\DTO\AudioFetchResult;
 use App\Services\AudioProcessing\DTO\AudioSource;
 use App\Services\AudioProcessing\Enums\AudioSourceKind;
 use App\Services\Nzb\NzbService;
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Schema;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\LoadsMigrationFiles;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class AudioEvidenceSynthesizerTest extends TestCase
 {
+    use LoadsMigrationFiles;
+
     private string $nzbRoot;
 
     protected function setUp(): void
@@ -43,28 +44,11 @@ class AudioEvidenceSynthesizerTest extends TestCase
         DB::purge();
         DB::reconnect();
 
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('guid')->unique();
-            $table->string('name');
-            $table->string('searchname');
-            $table->unsignedInteger('categories_id');
-            $table->unsignedInteger('groups_id');
-            $table->unsignedBigInteger('size');
-            $table->dateTime('postdate')->nullable();
-        });
-        Schema::create('release_files', function (Blueprint $table): void {
-            $table->unsignedInteger('releases_id');
-            $table->string('name');
-            $table->unsignedBigInteger('size')->default(0);
-            $table->boolean('passworded')->default(false);
-            $table->string('crc32', 8)->default('');
-            $table->timestamps();
-            $table->primary(['releases_id', 'name']);
-        });
+        ProductionTables::fromAuthority()->create('releases', ['id', 'guid', 'name', 'searchname', 'categories_id', 'groups_id', 'size', 'postdate']);
+        ProductionTables::fromAuthority()->create('release_files');
 
-        $this->migration('*_create_release_audio_tags_table.php')->up();
-        $this->migration('*_create_release_audio_evidence_tables.php')->up();
+        $this->migration('*_create_release_audio_tags_table.php', 'Expected exactly one migration matching *_create_release_audio_tags_table.php')->up();
+        $this->migration('*_create_release_audio_evidence_tables.php', 'Expected exactly one migration matching *_create_release_audio_evidence_tables.php')->up();
     }
 
     #[Test]
@@ -335,16 +319,5 @@ class AudioEvidenceSynthesizerTest extends TestCase
         $path = $nzb->getNzbPath((string) $release->guid, 1, true);
         $contents = File::get(base_path('tests/Fixtures/music-evidence.nzb'));
         File::put($path, gzencode($contents));
-    }
-
-    private function migration(string $pattern): Migration
-    {
-        $paths = glob(database_path('migrations/'.$pattern)) ?: [];
-        $this->assertCount(1, $paths, 'Expected exactly one migration matching '.$pattern);
-
-        /** @var Migration $migration */
-        $migration = require $paths[0];
-
-        return $migration;
     }
 }

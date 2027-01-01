@@ -9,6 +9,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\Settings\InteractsWithSettingsHub;
 use Tests\TestCase;
 
 /**
@@ -22,6 +23,8 @@ use Tests\TestCase;
  */
 final class SettingsMigrationDefaultsTest extends TestCase
 {
+    use InteractsWithSettingsHub;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -43,65 +46,58 @@ final class SettingsMigrationDefaultsTest extends TestCase
     public function test_descriptive_title_setting_defaults_on_for_fresh_and_existing_installs(): void
     {
         (new SettingsTableSeeder)->run();
-        $this->assertSame('1', $this->settingValue('descriptive_title_rename'));
+        $this->assertSame('1', $this->storedSettingValue('descriptive_title_rename'));
 
         DB::table('settings')->where('name', 'descriptive_title_rename')->delete();
         $migration = $this->migration('2026_08_16_024113_add_descriptive_title_rename_setting.php');
         $migration->up();
-        $this->assertSame('1', $this->settingValue('descriptive_title_rename'));
+        $this->assertSame('1', $this->storedSettingValue('descriptive_title_rename'));
 
         DB::table('settings')->where('name', 'descriptive_title_rename')->update(['value' => '0']);
         $migration->up();
-        $this->assertSame('0', $this->settingValue('descriptive_title_rename'));
+        $this->assertSame('0', $this->storedSettingValue('descriptive_title_rename'));
 
         $migration->down();
-        $this->assertNull($this->settingValue('descriptive_title_rename'));
+        $this->assertNull($this->storedSettingValue('descriptive_title_rename'));
     }
 
     public function test_par2_naming_defaults_on_for_fresh_and_upgraded_installs_without_overwriting_operators(): void
     {
         (new SettingsTableSeeder)->run();
-        $this->assertSame('1', $this->settingValue('lookuppar2'));
+        $this->assertSame('1', $this->storedSettingValue('lookuppar2'));
 
         DB::table('settings')->where('name', 'lookuppar2')->delete();
         $migration = $this->migration('2026_09_14_135356_add_par2_naming_setting.php');
         $migration->up();
-        $this->assertSame('1', $this->settingValue('lookuppar2'));
+        $this->assertSame('1', $this->storedSettingValue('lookuppar2'));
 
         foreach (['0', '1', ''] as $stored) {
             DB::table('settings')->where('name', 'lookuppar2')->update(['value' => $stored]);
             $migration->up();
-            $this->assertSame($stored, $this->settingValue('lookuppar2'));
+            $this->assertSame($stored, $this->storedSettingValue('lookuppar2'));
         }
     }
 
     public function test_forced_root_pc_escape_defaults_off_for_fresh_and_existing_installs(): void
     {
         (new SettingsTableSeeder)->run();
-        $this->assertSame('0', $this->settingValue('forced_root_pc_escape'));
+        $this->assertSame('0', $this->storedSettingValue('forced_root_pc_escape'));
 
         DB::table('settings')->where('name', 'forced_root_pc_escape')->delete();
         $migration = $this->migration('2026_08_31_145035_add_forced_root_pc_escape_setting.php');
         $migration->up();
-        $this->assertSame('0', $this->settingValue('forced_root_pc_escape'));
+        $this->assertSame('0', $this->storedSettingValue('forced_root_pc_escape'));
 
         DB::table('settings')->where('name', 'forced_root_pc_escape')->update(['value' => '1']);
         $migration->up();
-        $this->assertSame('1', $this->settingValue('forced_root_pc_escape'));
+        $this->assertSame('1', $this->storedSettingValue('forced_root_pc_escape'));
 
         $migration->down();
-        $this->assertNull($this->settingValue('forced_root_pc_escape'));
+        $this->assertNull($this->storedSettingValue('forced_root_pc_escape'));
     }
 
     private function migration(string $file): Migration
     {
         return require database_path('migrations/'.$file);
-    }
-
-    private function settingValue(string $name): ?string
-    {
-        $value = DB::table('settings')->where('name', $name)->value('value');
-
-        return $value === null ? null : (string) $value;
     }
 }

@@ -36,12 +36,6 @@ class SevenZipObfuscatedSetTest extends TestCase
     /** @var list<array{path: string, bytes: string, context: ?MediaInfoProbeContext}> */
     private array $videos = [];
 
-    protected function tearDown(): void
-    {
-        Mockery::close();
-        parent::tearDown();
-    }
-
     public function test_the_search_finds_a_first_part_posted_last_and_inspects_the_set(): void
     {
         // Four parts of 8192 bytes (two articles) and a 2,960-byte last part

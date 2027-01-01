@@ -7,15 +7,14 @@ namespace Tests\Feature\Auth;
 use App\Mail\ForgottenPassword;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Spatie\Permission\Models\Role;
+use Tests\Support\ProductionTables;
 use Tests\TestCase;
 
 class PasswordResetSecurityTest extends TestCase
@@ -128,83 +127,10 @@ class PasswordResetSecurityTest extends TestCase
 
     protected function createSchema(): void
     {
-        Schema::create('settings', function (Blueprint $table): void {
-            $table->string('name')->primary();
-            $table->text('value')->nullable();
-        });
-
-        Schema::create('roles', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name');
-            $table->string('guard_name');
-            $table->integer('rate_limit')->default(60);
-            $table->boolean('isdefault')->default(false);
-            $table->unsignedInteger('defaultinvites')->default(0);
-            $table->timestamps();
-        });
-
-        Schema::create('permissions', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name');
-            $table->string('guard_name');
-            $table->timestamps();
-        });
-
-        Schema::create('users', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('username');
-            $table->string('email');
-            $table->string('password');
-            $table->string('resetguid')->nullable();
-            $table->unsignedInteger('roles_id')->default(1);
-            $table->integer('rate_limit')->default(60);
-            $table->string('api_token')->nullable()->unique();
-            $table->boolean('verified')->default(true);
-            $table->boolean('can_post')->default(true);
-            $table->timestamp('email_verified_at')->nullable();
-            $table->timestamp('lastlogin')->nullable();
-            $table->string('host')->nullable();
-            $table->rememberToken();
-            $table->string('session_token', 60)->nullable();
-            $table->timestamps();
-            $table->softDeletes();
-        });
-
-        Schema::create('password_reset_tokens', function (Blueprint $table): void {
-            $table->string('email')->primary();
-            $table->string('token');
-            $table->timestamp('created_at')->nullable();
-        });
-
-        Schema::create('model_has_roles', function (Blueprint $table): void {
-            $table->unsignedInteger('role_id');
-            $table->string('model_type');
-            $table->unsignedInteger('model_id');
-            $table->primary(['role_id', 'model_id', 'model_type']);
-        });
-
-        Schema::create('model_has_permissions', function (Blueprint $table): void {
-            $table->unsignedInteger('permission_id');
-            $table->string('model_type');
-            $table->unsignedInteger('model_id');
-            $table->primary(['permission_id', 'model_id', 'model_type']);
-        });
-
-        Schema::create('role_has_permissions', function (Blueprint $table): void {
-            $table->unsignedInteger('permission_id');
-            $table->unsignedInteger('role_id');
-            $table->primary(['permission_id', 'role_id']);
-        });
-
-        Schema::create('user_activities', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('user_id')->nullable();
-            $table->string('username');
-            $table->string('activity_type', 50);
-            $table->text('description');
-            $table->json('metadata')->nullable();
-            $table->timestamp('created_at')->nullable();
-        });
+        foreach (['settings', 'roles', 'permissions', 'users', 'password_reset_tokens', 'model_has_roles',
+            'model_has_permissions', 'role_has_permissions', 'user_activities'] as $table) {
+            ProductionTables::fromAuthority()->create($table);
+        }
     }
 
     protected function seedSettings(): void

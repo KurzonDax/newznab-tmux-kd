@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Settings;
 
 use App\Support\Settings\SettingsRegistry;
-use Database\Seeders\SettingsTableSeeder;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -42,17 +40,7 @@ final class DecisionModelSettingsTest extends TestCase
     {
         parent::setUp();
         $this->bootIsolatedDatabase();
-
-        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
-
-        Cache::flush();
-
-        $this->createSettingsHubSchema();
-        (new SettingsTableSeeder)->run();
-        DB::table('settings')->upsert([['name' => 'title', 'value' => 'NNTmux Test']], ['name'], ['value']);
-        Cache::flush();
-
-        $this->resetGlobalComposerState();
+        $this->bootSeededSettingsHub();
     }
 
     protected function tearDown(): void

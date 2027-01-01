@@ -48,7 +48,6 @@ use FFMpeg\FFProbe;
 use FFMpeg\FFProbe\DataMapping\Format;
 use FFMpeg\FFProbe\DataMapping\Stream;
 use FFMpeg\FFProbe\DataMapping\StreamCollection;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
@@ -107,71 +106,17 @@ class AudioReleaseProcessorTest extends TestCase
         DB::purge();
         DB::reconnect();
 
-        Schema::create('releases', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('guid')->unique();
-            $table->char('leftguid', 1)->default('a');
-            $table->string('name')->default('');
-            $table->string('searchname')->default('');
-            $table->string('searchname_normalized')->nullable();
-            $table->string('display_name')->nullable();
-            $table->unsignedInteger('categories_id')->default(0);
-            $table->unsignedInteger('groups_id')->default(0);
-            $table->unsignedInteger('predb_id')->default(0);
-            $table->string('fromname')->default('');
-            $table->unsignedInteger('videos_id')->default(0);
-            $table->integer('tv_episodes_id')->default(0);
-            $table->integer('movieinfo_id')->nullable();
-            $table->string('imdbid')->nullable();
-            $table->integer('musicinfo_id')->nullable();
-            $table->integer('consoleinfo_id')->nullable();
-            $table->integer('bookinfo_id')->nullable();
-            $table->integer('anidbid')->nullable();
-            $table->integer('gamesinfo_id')->default(0);
-            $table->integer('proc_pp')->default(0);
-            $table->boolean('iscategorized')->default(false);
-            $table->boolean('isrenamed')->default(false);
-            $table->boolean('is_trusted_name')->default(false);
-            $table->string('name_source', 64)->nullable();
-            $table->integer('haspreview')->default(-1);
-            $table->integer('passwordstatus')->default(-1);
-            $table->integer('nzbstatus')->default(1);
-            $table->unsignedBigInteger('size')->default(5 * 1024 * 1024);
-            $table->double('completion')->default(100);
-            $table->dateTime('postdate')->nullable();
-            $table->unsignedInteger('pp_timeout_count')->default(0);
-            $table->timestamp('additional_pp_claimed_at')->nullable();
-            $table->string('additional_pp_claim_token', 64)->nullable();
-        });
-
-        Schema::create('releases_groups', function (Blueprint $table): void {
-            $table->unsignedInteger('releases_id');
-            $table->unsignedInteger('groups_id');
-            $table->primary(['releases_id', 'groups_id']);
-        });
-
-        Schema::create('video_data', function (Blueprint $table): void {
-            $table->unsignedInteger('releases_id')->primary();
-            $table->string('videoformat')->nullable();
-        });
-
-        Schema::create('audio_data', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('releases_id');
-            $table->unsignedInteger('audioid')->default(0);
-            $table->string('audioformat')->nullable();
-            $table->unique(['releases_id', 'audioid']);
-        });
-
-        Schema::create('root_categories', function (Blueprint $table): void {
-            $table->unsignedInteger('id')->primary();
-            $table->boolean('generate_previews')->default(true);
-        });
-
-        Schema::create('categories', function (Blueprint $table): void {
-            $table->unsignedInteger('id')->primary();
-            $table->unsignedInteger('root_categories_id')->nullable();
-        });
+        $tables = ProductionTables::fromAuthority();
+        $tables->create('releases', [
+            'id', 'guid', 'leftguid', 'name', 'searchname', 'searchname_normalized', 'display_name', 'categories_id', 'groups_id',
+            'predb_id', 'fromname', 'videos_id', 'tv_episodes_id', 'movieinfo_id', 'imdbid', 'musicinfo_id', 'consoleinfo_id',
+            'bookinfo_id', 'anidbid', 'gamesinfo_id', 'proc_pp', 'iscategorized', 'isrenamed', 'is_trusted_name', 'name_source',
+            'haspreview', 'passwordstatus', 'nzbstatus', 'size', 'completion', 'postdate', 'pp_timeout_count',
+            'additional_pp_claimed_at', 'additional_pp_claim_token',
+        ]);
+        foreach (['releases_groups', 'video_data', 'audio_data', 'root_categories', 'categories', 'usenet_groups'] as $table) {
+            $tables->create($table);
+        }
 
         DB::table('root_categories')->insert([
             ['id' => Category::MUSIC_ROOT, 'generate_previews' => 1],
@@ -182,12 +127,6 @@ class AudioReleaseProcessorTest extends TestCase
             ['id' => Category::MUSIC_OTHER, 'root_categories_id' => Category::MUSIC_ROOT],
             ['id' => Category::PC_0DAY, 'root_categories_id' => Category::PC_ROOT],
         ]);
-
-        Schema::create('usenet_groups', function (Blueprint $table): void {
-            $table->unsignedInteger('id')->primary();
-            $table->string('name')->default('')->unique();
-            $table->unsignedInteger('forced_root_categories_id')->nullable();
-        });
 
         DB::table('usenet_groups')->insert([
             ['id' => 1, 'name' => 'alt.binaries.sounds.lossless', 'forced_root_categories_id' => null],
@@ -216,13 +155,6 @@ class AudioReleaseProcessorTest extends TestCase
         $this->encoderCommands = [];
         $this->encoderInputs = [];
         $this->probedFiles = [];
-    }
-
-    protected function tearDown(): void
-    {
-        Mockery::close();
-
-        parent::tearDown();
     }
 
     public function test_tags_are_persisted_from_the_probe_article_before_the_rest_is_fetched(): void
@@ -1345,9 +1277,15 @@ class AudioReleaseProcessorTest extends TestCase
     {
         $id = DB::table('releases')->insertGetId(array_merge([
             'guid' => 'audio-guid',
+            'leftguid' => 'a',
             'searchname' => 'Some.Album-GROUP',
+            'fromname' => '',
             'categories_id' => Category::MUSIC_MP3,
             'groups_id' => 1,
+            'haspreview' => -1,
+            'nzbstatus' => 1,
+            'size' => 5 * 1024 * 1024,
+            'completion' => 100,
         ], $attributes));
 
         return Release::query()->findOrFail($id);

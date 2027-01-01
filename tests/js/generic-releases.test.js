@@ -1,37 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test, { mock } from 'node:test';
-import { tvReleases } from '../../resources/js/alpine/components/tv-releases-component.js';
 import { posterIdentityBlacklist } from '../../resources/js/alpine/components/poster-identity-blacklist-component.js';
 import { POLL_MS, posterSweepStatus } from '../../resources/js/alpine/components/poster-sweep-status-component.js';
+import { focusable, screen, watchOpen } from './fakes.js';
 
 // The generic release lists (issue #1032; docs/proposals/generic-release-lists/SPEC.md 5): the checks of
 // prototype/check.mjs that live in the browser — the Category column's widths, the sort remembered under `all`
 // (the All, group and poster lists) and `other`, the blacklist confirmation's open and close, and the sweep status
 // that polls its own run and asks for the list once the run ends.
-
-function screen(href, preferenceRoot) {
-    const requests = [], posts = [];
-    globalThis.document = { querySelector: () => null };
-    globalThis.window = {
-        location: { href, assign(url) { this.href = url; } },
-        history: { replaceState: (state, title, url) => { window.location.href = url; } },
-        showToast() {},
-    };
-    globalThis.fetch = async (url, options = {}) => {
-        if (options.method === 'POST') {
-            posts.push(JSON.parse(options.body));
-            return { ok: true, json: async () => ({}) };
-        }
-        requests.push(String(url));
-        return { ok: true, redirected: false, text: async () => '<nav>new list</nav>' };
-    };
-    const component = tvReleases();
-    component.$el = { dataset: { preferenceUrl: '/profile/update-view', preferenceRoot, filtersClock: '5000' }, querySelectorAll: () => [], querySelector: () => null };
-    component.$refs = { list: { innerHTML: '' } };
-    component.init();
-    return { component, requests, posts };
-}
 
 test('the Category column is 160 px ("Console > Xbox 360 DLC" at 13.5 px plus the cell padding) and 92 px on the Other list', () => {
     const css = readFileSync(new URL('../../resources/css/tv.css', import.meta.url), 'utf8');
@@ -80,16 +57,12 @@ function dialogEnvironment() {
         removeEventListener: (name, handler) => { listeners[name] = listeners[name].filter(fn => fn !== handler); },
     };
     globalThis.document = document;
-    const control = () => ({ isConnected: true, getClientRects: () => [1], focus() { document.activeElement = this; } });
+    const control = () => focusable(document);
     const closeButton = control(), cancel = control();
     const modal = { ownerDocument: document, hasAttribute: () => false, contains: node => node === closeButton || node === cancel, querySelector: () => null, querySelectorAll: () => [closeButton, cancel] };
     const dialog = posterIdentityBlacklist();
-    let watcher = () => {};
-    let open = dialog.open;
-    Object.defineProperty(dialog, 'open', { get: () => open, set(value) { open = value; watcher(value); }, configurable: true });
+    watchOpen(dialog);
     dialog.$el = { querySelector: selector => (selector === '[data-modal-dialog]' ? modal : null) };
-    dialog.$watch = (name, fn) => { watcher = fn; };
-    dialog.$nextTick = fn => fn();
     dialog.init();
     return { dialog, document, closeButton, key: event => listeners.keydown.forEach(fn => fn(event)) };
 }
