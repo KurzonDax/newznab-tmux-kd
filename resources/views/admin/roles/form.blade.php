@@ -1,8 +1,6 @@
 {{-- Role add/edit fields. Included with ['role' => null] from add and ['role' => $role] from edit. --}}
 @php
     $permissionBoxes = [
-        ['canpreview', 'preview', 'Can Preview'],
-        ['hideads', 'hideads', 'Hide Ads'],
         ['editrelease', 'edit release', 'Edit Release'],
         ['viewconsole', 'view console', 'View Console'],
         ['viewmovies', 'view movies', 'View Movies'],

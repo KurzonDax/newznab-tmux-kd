@@ -42,6 +42,27 @@ final class DeadSettingsCleanupTest extends TestCase
      */
     private const array KEPT_DESPITE_THE_AUDIT = ['colors_start', 'colors_end', 'colors_exc'];
 
+    /**
+     * Issue #1335: the nine repair and re-scan tunables whose feature is gone, and three rows
+     * nothing reads (last_run_time was written on every header run but never read).
+     *
+     * @var list<string>
+     */
+    private const array THIRD_CLEANUP = [
+        'repair_retry_after_hours',
+        'repair_floor_completion',
+        'repair_stat_sample_per_file',
+        'repair_max_stat_probes',
+        'repair_limit',
+        'rescan_max_articles_per_release',
+        'rescan_max_articles_per_run',
+        'rescan_window_minutes',
+        'rescan_limit',
+        'nzbpath',
+        'code',
+        'last_run_time',
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -208,6 +229,32 @@ final class DeadSettingsCleanupTest extends TestCase
 
         $migration->down();
         $this->assertSame(['grabstatus'], DB::table('settings')->pluck('name')->all(), 'Rolling back restores nothing.');
+    }
+
+    public function test_the_third_cleanup_deletes_exactly_its_twelve_rows_and_is_safe_to_run_twice(): void
+    {
+        DB::table('settings')->insert(array_map(
+            static fn (string $name): array => ['name' => $name, 'value' => '1'],
+            [...self::THIRD_CLEANUP, 'grabstatus'],
+        ));
+
+        /** @var Migration $migration */
+        $migration = require database_path('migrations/2027_01_01_133510_delete_twelve_settings_with_no_reader.php');
+        $migration->up();
+
+        $this->assertSame(['grabstatus'], DB::table('settings')->pluck('name')->all());
+        $this->assertSame('1', DB::table('settings')->where('name', 'grabstatus')->value('value'));
+
+        $migration->up();
+        $this->assertSame(['grabstatus'], DB::table('settings')->pluck('name')->all(), 'A rerun must change nothing.');
+    }
+
+    public function test_the_seeder_seeds_none_of_the_twelve_rows_the_third_cleanup_deletes(): void
+    {
+        (new SettingsTableSeeder)->run();
+
+        $this->assertNotSame(0, DB::table('settings')->count(), 'The seeder should still seed settings.');
+        $this->assertSame([], DB::table('settings')->whereIn('name', self::THIRD_CLEANUP)->pluck('name')->all());
     }
 
     public function test_the_seeder_names_none_of_the_six_rows_the_second_cleanup_deletes(): void

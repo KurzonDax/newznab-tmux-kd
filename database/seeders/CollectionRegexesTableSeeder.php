@@ -135,14 +135,6 @@ class CollectionRegexesTableSeeder extends Seeder
                 'description' => '//05VANmA80DckBho "05VANmA80DckBho.part07.rar"08/94 yEnc',
                 'ordinal' => 15,
             ],
-            15 => [
-                'id' => 16,
-                'group_regex' => '^alt\\.binaries\\.amazing$',
-                'regex' => '/^\\(Angels4Always\\)[\-_ ]{0,3}\\[\\d+(?P<match0>\\/\\d+\\])[\-_ ]{0,3}"(?P<match1>[\\w\\säöüÄÖÜß¶!.,&_\\()\\[\\]\\\'\\`-]{8,}?\\b.?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol\\d+\\+\\d+\\.par2"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}yEnc$/ui',
-                'status' => 1,
-                'description' => '//(Angels4Always) [1/1] - "Vermeulen, John - De tweelingparadox.rar" yEnc',
-                'ordinal' => 20,
-            ],
             16 => [
                 'id' => 17,
                 'group_regex' => '^alt\\.binaries\\.amazing$',
@@ -1055,22 +1047,6 @@ class CollectionRegexesTableSeeder extends Seeder
                 'description' => '//[27849]-[altbinEFNet]-[Full]- "ppt-sogz.001" - 7,62 GB - yEnc ::: //[27925]--[altbinEFNet]-[Full]- "unl_p2rd.par2" yEnc ::: //[27608]-[FULL]-[#altbin@EFNet]-[007/136] "27608-1.005" yEnc ::: //[30605]-[altbinEFNet]-[FULL]- [10/165] - "plaza-the.witcher.3.wild.hunt.r09" yEnc ::: //[]-[#altbin@EFNet]-[Full]-[ACE.LIGHTNING.PLUS.6.TRAINER-DEViANCE]-[0/8] - "deviance.nfo" yEnc',
                 'ordinal' => 5,
             ],
-            130 => [
-                'id' => 131,
-                'group_regex' => '^alt\\.binaries\\.cd\\.image$',
-                'regex' => '/^(?P<match0>\\[\\d+\\]-\\[.+?\\]-\\[.+?\\]-\\[ .+? \\] ?- ?\\[)\\d+\\/\\d+\\] (- )?".+?" yEnc$/',
-                'status' => 1,
-                'description' => '//[27930]-[FULL]-[altbinEFNet]-[ Ubersoldier.UNCUT.PATCH-RELOADED ]-[3/5] "rld-usuc.par2" yEnc ::: //[27607]-[#altbin@EFNet]-[Full]-[ Cars.Radiator.Springs.Adventure.READNFO-CRIME ] - [02/49] - "crm-crsa.par2" yEnc',
-                'ordinal' => 10,
-            ],
-            131 => [
-                'id' => 132,
-                'group_regex' => '^alt\\.binaries\\.cd\\.image$',
-                'regex' => '/^(?P<match0>\\[\\d+\\]-\\[.+?\\]-\\[.+?\\]-\\[.+?\\]-\\[)\\d+\\/\\d+\\] - ".+?" yEnc$/',
-                'status' => 1,
-                'description' => '//[27575]-[#altbin@EFNet]-[Full]-[CD1]-[01/58] - "CD1.par2" yEnc ::: //[27575]-[altbinEFNet]-[Full]-[CD3]-[00/59] - "dev-gk3c.sfv" yEnc',
-                'ordinal' => 15,
-            ],
             132 => [
                 'id' => 133,
                 'group_regex' => '^alt\\.binaries\\.cd\\.image$',
@@ -1527,14 +1503,6 @@ class CollectionRegexesTableSeeder extends Seeder
                 'description' => '//[4197] [036/103] - "ant-mgstlcd2.r34" yEnc',
                 'ordinal' => 15,
             ],
-            189 => [
-                'id' => 190,
-                'group_regex' => '^alt\\.binaries\\.console\\.ps3$',
-                'regex' => '/(?P<match0>[A-Z0-9]\\w{10,}-?PS3-[a-zA-Z0-9]+ \\[)\\d+\\/\\d+\\] - ".+?" $/',
-                'status' => 1,
-                'description' => '//Musou_Orochi_Z_JPN_PS3-JPMORGAN [62/62] - "jpmorgan.nfo" yEnc',
-                'ordinal' => 20,
-            ],
             190 => [
                 'id' => 191,
                 'group_regex' => '^alt\\.binaries\\.console\\.ps3$',
@@ -1799,14 +1767,6 @@ class CollectionRegexesTableSeeder extends Seeder
                 'description' => '//(1/1) "Radiological Imaging of the Kidney - E. Quaia (Springer, 2011) WW.pdf" - 162,82 MB - (Radiological Imaging of the Kidney - E. Quaia (Springer, 2011) WW) yEnc',
                 'ordinal' => 55,
             ],
-            223 => [
-                'id' => 224,
-                'group_regex' => '^alt\\.binaries\\.ebook$',
-                'regex' => '/^\\(\\d+\\/(?P<match0>\\d+\\)) "(.+)(\\.part\\d*|\\.rar)?(\\.vol.+ \\(\\d+\\/\\d+\\) "|\\.[A-Za-z0-9]{2,4}").+?yEnc$/',
-                'status' => 1,
-                'description' => '//(1/7) "0865779767.epub" - 88,93 MB - "Anatomic Basis of Neurologic Diagnosis - epub" yEnc',
-                'ordinal' => 60,
-            ],
             224 => [
                 'id' => 225,
                 'group_regex' => '^alt\\.binaries\\.ebook$',
@@ -1951,14 +1911,6 @@ class CollectionRegexesTableSeeder extends Seeder
                 'description' => '//(1/1) "Radiological Imaging of the Kidney - E. Quaia (Springer, 2011) WW.pdf" - 162,82 MB - (Radiological Imaging of the Kidney - E. Quaia (Springer, 2011) WW) yEnc',
                 'ordinal' => 150,
             ],
-            242 => [
-                'id' => 243,
-                'group_regex' => '^alt\\.binaries\\.e-book$',
-                'regex' => '/^\\(\\d+\\/(?P<match0>\\d+\\)) "(.+)(\\.part\\d*|\\.rar)?(\\.vol.+ \\(\\d+\\/\\d+\\) "|\\.[A-Za-z0-9]{2,4}").+?yEnc$/',
-                'status' => 1,
-                'description' => '//(1/7) "0865779767.epub" - 88,93 MB - "Anatomic Basis of Neurologic Diagnosis - epub" yEnc',
-                'ordinal' => 155,
-            ],
             243 => [
                 'id' => 244,
                 'group_regex' => '^alt\\.binaries\\.e-book$',
@@ -2006,14 +1958,6 @@ class CollectionRegexesTableSeeder extends Seeder
                 'status' => 1,
                 'description' => '//"D. F. Jones - 03 - Colossus and The Crab.epub" (1/3)',
                 'ordinal' => 185,
-            ],
-            249 => [
-                'id' => 250,
-                'group_regex' => '^alt\\.binaries\\.e-book$',
-                'regex' => '/^"(?P<match0>.+?)\\.(txt|pdf|mobi|epub|azw|lit|rar|nfo|par)" $/',
-                'status' => 1,
-                'description' => '//"D. F. Jones - 01 - Colossus.epub" (note the space on the end)',
-                'ordinal' => 190,
             ],
             250 => [
                 'id' => 251,
@@ -2118,14 +2062,6 @@ class CollectionRegexesTableSeeder extends Seeder
                 'status' => 1,
                 'description' => '//(1/1) "Radiological Imaging of the Kidney - E. Quaia (Springer, 2011) WW.pdf" - 162,82 MB - (Radiological Imaging of the Kidney - E. Quaia (Springer, 2011) WW) yEnc',
                 'ordinal' => 255,
-            ],
-            263 => [
-                'id' => 264,
-                'group_regex' => '^alt\\.binaries\\.e-book.flood$',
-                'regex' => '/^\\(\\d+\\/(?P<match0>\\d+\\)) "(.+)(\\.part\\d*|\\.rar)?(\\.vol.+ \\(\\d+\\/\\d+\\) "|\\.[A-Za-z0-9]{2,4}").+?yEnc$/',
-                'status' => 1,
-                'description' => '//(1/7) "0865779767.epub" - 88,93 MB - "Anatomic Basis of Neurologic Diagnosis - epub" yEnc',
-                'ordinal' => 260,
             ],
             264 => [
                 'id' => 265,

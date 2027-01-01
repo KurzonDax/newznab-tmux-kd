@@ -238,7 +238,6 @@ class BackfillArticleQuantityTest extends TestCase
     private function binaries(): BinariesService&MockInterface
     {
         $binaries = Mockery::mock(BinariesService::class);
-        $binaries->shouldReceive('logIndexerStart')->andReturnNull();
         $binaries->shouldReceive('lastScanWasRejected')->andReturnUsing(fn (): bool => $this->rejectScan);
         $binaries->shouldReceive('getMessageBuffer')->andReturn(20_000);
         $binaries->shouldReceive('daytopost')->andReturn('90000');

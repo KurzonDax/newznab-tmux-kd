@@ -58,7 +58,6 @@ final class SettingsNameLengthTest extends TestCase
             ->all();
 
         foreach ([
-            '2026_08_21_120200_add_repair_and_rescan_settings.php',
             '2026_08_21_140000_add_audio_postprocessing_settings.php',
         ] as $migrationFile) {
             $names = [...$names, ...$this->migrationSettingNames($migrationFile)];

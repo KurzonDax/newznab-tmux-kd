@@ -15,22 +15,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
         DB::table('release_naming_regexes')->delete();
 
         DB::table('release_naming_regexes')->insert([
-            0 => [
-                'id' => 1,
-                'group_regex' => '^alt\\.binaries\\.teevee$',
-                'regex' => '/\\[\\d+\\]-\\[.+?\\]-\\[.+?\\]-\\[ (?P<match0>.+\\.S\\d\\dE\\d\\d\\..+?) \\][ -]\\[\\d+\\/\\d+\\][ -]{0,3}"[\\w\\säöüÄÖÜß+¤¶!.,&_()\\[\\]\\\'\\`{}-]{8,}?\\b.?([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}d+([.,]\\d+)? [kKmMgG][bB][\-_\\s]{0,3}[\-_\\s]{0,3}yEnc$/ui',
-                'status' => 1,
-                'description' => 'rename these teevee releases as the requestid is for the full season ::: [169018]-[FULL]-[a.b.teevee]-[ House.of.Lies.S01E01.720p.WEB-DL.DD5.1.H.264-BS ]-[04/32] - "House.of.Lies.S01E01.The.Gods.of.Dangerous.Financial.Instruments.720p.WEB-DL.DD5.1.H.264-BS.part03.rar" yEnc',
-                'ordinal' => 5,
-            ],
-            1 => [
-                'id' => 2,
-                'group_regex' => '^alt\\.binaries\\.teevee$',
-                'regex' => '/\\[\\d+\\]-\\[.+?\\]-\\[.+?\\]-\\[ .+\\.S\\d\\d\\..+? \\][ -]\\[\\d+\\/\\d+\\][ -]{0,3}"(?P<match0>[\\w\\säöüÄÖÜß+¤¶!.,&_()[]\\\'\\`{}#-]{8,}?\\b.?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}d+([.,]\\d+)? [kKmMgG][bB][\-_\\s]{0,3}[\-_\\s]{0,3}yEnc$/ui',
-                'status' => 1,
-                'description' => 'Season only in 4th block so take filename ::: [169019]-[FULL]-[a.b.teevee]-[ House.of.Lies.S02.720p.WEB-DL.DD5.1.H.264-BS ]-[24/32] - "House.of.Lies.S02E02.When.Dinosaurs.Ruled.the.Planet.720p.WEB-DL.DD5.1.H.264-BS.vol000+01.par2" yEnc',
-                'ordinal' => 10,
-            ],
             2 => [
                 'id' => 3,
                 'group_regex' => '^alt\\.binaries\\.teevee$',
@@ -126,14 +110,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'status' => 1,
                 'description' => '//(Ass Backwards (2013) WEBrip XviD AC3 (english subs)) [18/35] - "Ass Backwards (2013) WEBrip XviD AC3 (english subs).part17.rar" yEnc',
                 'ordinal' => 10,
-            ],
-            15 => [
-                'id' => 16,
-                'group_regex' => '^alt\\.binaries\\.amazing$',
-                'regex' => '/^\\(Angels4Always\\)[\-_\\s]{0,3}\\[\\d+\\/\\d+\\][\-_\\s]{0,3}"(?P<match0>[\\w\\säöüÄÖÜß+¤¶!.,&_\\()\\[\\]\\\'\\`{}#-]{8,}?\\b.?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}yEnc$/ui',
-                'status' => 1,
-                'description' => '//(Angels4Always) [1/1] - "Vermeulen, John - De tweelingparadox.rar" yEnc',
-                'ordinal' => 15,
             ],
             16 => [
                 'id' => 17,
@@ -1310,14 +1286,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'status' => 1,
                 'description' => '//[01/45] - "Minder S01E08.sfv" yEnc',
                 'ordinal' => 55,
-            ],
-            163 => [
-                'id' => 164,
-                'group_regex' => '^alt\\.binaries\\.bungabunga$',
-                'regex' => '/^[\\[(?P<match0>]\\d+\\/\\d+[\\])] - "([A-Z0-9].{2,}?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|") - \\d+[.,]\\d+ [kKmMgG][bB]( -)? yEnc$/',
-                'status' => 1,
-                'description' => '//[01/29] - "Bellflower.2011.German.AC3.BDRip.XviD-EPHEMERiD.par2" - 1,01 GB yEnc ::: //(3/9) - "Microsoft Frontpage 2003 - 4 Town-Up from Kraenk.rar.par2" - 181,98 MB - yEnc',
-                'ordinal' => 5,
             ],
             164 => [
                 'id' => 165,
@@ -2751,14 +2719,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'description' => '//[09/14] Sven Hassel - Legion of the Damned 09, Reign of Hell.mobi  sven hassel as requested (1/7) yEnc ::: //[1/1] Alex Berenson - John Wells 05, The Secret Soldier.mobi (space at end)',
                 'ordinal' => 115,
             ],
-            343 => [
-                'id' => 344,
-                'group_regex' => '^alt\\.binaries\\.e-book$',
-                'regex' => '/^\\[\\d+\\/(\\d+\\]) - "(?P<match0>.+?)\\.(txt|pdf|mobi|epub|azw|lit|rar|nfo|par)"(  \\d+K)?( )?$/',
-                'status' => 1,
-                'description' => '//[1/1] - "Die Kunst der Fotografie Lehrbuch und Bildband f  r ambitionierte Fotografen.rar" ::: //[1/1] - "Demonic_ How the Liberal Mob Is Endanger - Coulter, Ann.mobi" (note space at end) ::: //[1/1] - "Paris in Love_ A Memoir - Eloisa James.mobi"  1861K',
-                'ordinal' => 120,
-            ],
             344 => [
                 'id' => 345,
                 'group_regex' => '^alt\\.binaries\\.e-book$',
@@ -3494,14 +3454,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'status' => 1,
                 'description' => '//(????) [01/15] - "PMRJDNN.par2" yEnc ::: // *Note space after yEnc',
                 'ordinal' => 170,
-            ],
-            440 => [
-                'id' => 441,
-                'group_regex' => '^alt\\.binaries\\.erotica$',
-                'regex' => '/^"(?P<match0>[\\w\\säöüÄÖÜß+¤¶!.,&_\\()\\[\\]\\\'\\`{}#-]{8,}?\\b.?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}yEnc$/ui',
-                'status' => 1,
-                'description' => '//"Cuties 6.part.vol551+106.par2" yEnc',
-                'ordinal' => 175,
             ],
             441 => [
                 'id' => 442,
@@ -4809,14 +4761,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'description' => '//nEwZNZB.wz.cz - Club_FG-SAT-05-22 - File 4 of 4: "01-jean_jerome-club_fg-05-22-2013-tdmlive.mp3" yEnc',
                 'ordinal' => 50,
             ],
-            109 => [
-                'id' => 610,
-                'group_regex' => '^alt\\.binaries\\.inner-sanctum$',
-                'regex' => '/^[a-zA-Z0-9._-]+ \\[\\d+\\/\\d+\\] - "(?P<match0>[\\w\\säöüÄÖÜß+¤¶!.,&_\\()\\[\\]\\\'\\`{}#-]{8,}?\\b.?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}yEnc$/ui',
-                'status' => 1,
-                'description' => '//Big.Brother.IL.S05E01.WS.PDTV.XviD-Silver007 [1/1] - "Big.Brother.IL.S05E01.WS.PDTV.XviD-Silver007.avi" yEnc',
-                'ordinal' => 55,
-            ],
             110 => [
                 'id' => 611,
                 'group_regex' => '^alt\\.binaries\\.inner-sanctum$',
@@ -6113,14 +6057,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'description' => '//El.Huervo-Do.Not.Lay.Waste.To.Homes.WEB-DL.MP3.VBR.V0.2012 [00/25] - "vbr.nzb" yEnc',
                 'ordinal' => 115,
             ],
-            273 => [
-                'id' => 774,
-                'group_regex' => '^alt\\.binaries\\.music$',
-                'regex' => '/^[\\(\\[]\\d+\\/\\d+[\\]\\)][\-_\\s]{0,3}(?P<match0>.+) ".+?([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}nightsteff[\-_\\s]{0,3}yEnc$/',
-                'status' => 1,
-                'description' => '// a.b.music.mp3 ::: public function music_mp3() ::: { ::: //(00/20]  Nomadi - Terzo Tempo (2012) "Nomadi - Terzo Tempo (2012).nzb" - nightsteff  yEnc',
-                'ordinal' => 120,
-            ],
             274 => [
                 'id' => 775,
                 'group_regex' => '^alt\\.binaries\\.music$',
@@ -6128,22 +6064,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'status' => 1,
                 'description' => '//(????) [0/8] - Crionics Post - Alice In Chains - Dirt REPOST"Alice In Chains - Dirt.nzb" yEnc',
                 'ordinal' => 125,
-            ],
-            275 => [
-                'id' => 776,
-                'group_regex' => '^alt\\.binaries\\.music$',
-                'regex' => '/^\\(\\?+\\) \\[\\d+\\/\\d+\\][\-_\\s]{0,3}"(?P<match0>[\\w\\säöüÄÖÜß+¤¶!.,&_\\()\\[\\]\\\'\\`{}#-]{8,}?\\b.?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|").+yEnc$/',
-                'status' => 1,
-                'description' => '//(????) [001/153] - "C4 House Party Horse Meat Disco Set 6.nfo" C4 House Party Horse Meat Disco Set 6 yEnc',
-                'ordinal' => 130,
-            ],
-            276 => [
-                'id' => 777,
-                'group_regex' => '^alt\\.binaries\\.music$',
-                'regex' => '/^\\(\\?+\\) \\[\\d+\\/\\d+\\] - (?P<match0>.+)[\-_\\s]{0,3}".+?([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|").+yEnc$/',
-                'status' => 1,
-                'description' => '//(????) [19/22] - C.K.N. Demo 85  "19-rotten system.mp3" yEnc',
-                'ordinal' => 135,
             ],
             277 => [
                 'id' => 778,
@@ -6193,22 +6113,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'description' => '//100 Greatest One Hit Wonders 80s[mp3].rar  yEnc',
                 'ordinal' => 165,
             ],
-            283 => [
-                'id' => 784,
-                'group_regex' => '^alt\\.binaries\\.music$',
-                'regex' => '/^\\(\\d+\\/\\d+\\) "(?P<match0>[\\w\\säöüÄÖÜß+¤¶!.,&_\\()\\[\\]\\\'\\`{}#-]{8,}?\\b.?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}\\d+([.,]\\d+)? [kKmMgG][bB][\-_\\s]{0,3}[\-_\\s]{0,3}yEnc$/ui',
-                'status' => 1,
-                'description' => '//(001/225) "Dead Can Dance (mp3 - 320Kbs - CBR).part001.rar" - 1.11 GB - yEnc',
-                'ordinal' => 170,
-            ],
-            284 => [
-                'id' => 785,
-                'group_regex' => '^alt\\.binaries\\.music$',
-                'regex' => '/^[\\(\\[]\\d+\\/\\d+[\\]\\)][\-_\\s]{0,3}\\(MP3 Album\\)[\-_\\s]{0,3}"(?P<match0>[\\w\\säöüÄÖÜß+¤¶!.,&_\\()\\[\\]\\\'\\`{}#-]{8,}?\\b.?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}yEnc$/ui',
-                'status' => 1,
-                'description' => '//[1/1] (MP3 Album)- "Agnes Obel - Aventine.rar"  yEnc',
-                'ordinal' => 175,
-            ],
             285 => [
                 'id' => 786,
                 'group_regex' => '^alt\\.binaries\\.music$',
@@ -6217,14 +6121,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'description' => '//[ech0park]-[spotnet]-[Snow Patrol 2012 Tour Sampler - 2012-iND] [02/20] - "02-snow_patrol-ill_never_let_go.mp3" yEnc',
                 'ordinal' => 180,
             ],
-            286 => [
-                'id' => 787,
-                'group_regex' => '^alt\\.binaries\\.music$',
-                'regex' => '/^.+usenet-piraten\\.info.+[\-_\\s]{0,3}\\[\\d+\\/\\d+\\][\-_\\s]{0,3}"(?P<match0>[\\w\\säöüÄÖÜß+¤¶!.,&_\\()\\[\\]\\\'\\`{}#-]{8,}?\\b.?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}yEnc$/ui',
-                'status' => 1,
-                'description' => '//<< http://usenet-piraten.info >> - [13/15] - "Monster Cyborg - Overkill (mp3).vol0+1.par2" yEnc',
-                'ordinal' => 185,
-            ],
             287 => [
                 'id' => 788,
                 'group_regex' => '^alt\\.binaries\\.music$',
@@ -6232,14 +6128,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'status' => 1,
                 'description' => '//[1/8] - "Nightwish - Storytime (Retail-Single 2011).sfv" -  ShapterV yEnc',
                 'ordinal' => 190,
-            ],
-            288 => [
-                'id' => 789,
-                'group_regex' => '^alt\\.binaries\\.music$',
-                'regex' => '/^.+usenet-piraten\\.info.+newsconnection\\.eu.+[\-_\\s]{0,3}\\(\\d+\\/\\d+\\)[\-_\\s]{0,3}"(?P<match0>[\\w\\säöüÄÖÜß+¤¶!.,&_\\()\\[\\]\\\'\\`{}#-]{8,}?\\b.?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}\\d+([.,]\\d+)? [kKmMgG][bB][\-_\\s]{0,3}[\-_\\s]{0,3}yEnc$/ui',
-                'status' => 1,
-                'description' => '//100 Rock - Vol.04<>usenet-piraten.info<>www.newsconnection.eu<> - (1/5)  "100 Rock - Vol.04.par2" - 101,65 MB - yEnc',
-                'ordinal' => 195,
             ],
             289 => [
                 'id' => 790,
@@ -6328,14 +6216,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'status' => 1,
                 'description' => '//Goodbye.Charlie.1964.COLOR.TVRip.XviD-CG [01/56] - "Goodbye.Charlie.1964.COLOR.TVRip.XviD-CG.nfo" yEnc',
                 'ordinal' => 40,
-            ],
-            300 => [
-                'id' => 801,
-                'group_regex' => '^alt\\.binaries\\.multimedia\\.vintage-film\\.pre-1960$',
-                'regex' => '/^(?P<match0>\\S+\\d{4})\\.COLOR\\.DVDRip.+ \\[\\d+\\/\\d+\\] - ("|#34;).+("|#34;) yEnc$/',
-                'status' => 1,
-                'description' => '//The.Adventures.of.Sadie.(Our.Girl.Friday).1953.COLOR.DVDRip.XviD-CG [01/69] - "Our.Girl.Friday.1953.COLOR.DVDRip.XviD-CG.nfo" yEnc',
-                'ordinal' => 45,
             ],
             301 => [
                 'id' => 802,
@@ -7201,14 +7081,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'description' => '//Metallica - Ride The Lightning    "01 - Fight Fire With Fire.mp3" yEnc',
                 'ordinal' => 60,
             ],
-            410 => [
-                'id' => 911,
-                'group_regex' => '^alt\\.binaries\\.sounds\\.mp3\\.complete_cd$',
-                'regex' => '/^\\(\\d+\\/\\d+\\) "(?P<match0>[\\w.,& \\()\\[\\]\\\'\\`-]{8,}?) www\\.brothers-of-usenet\\.org - empfehlen - Newsconnection\\.eu([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}yEnc$/ui',
-                'status' => 1,
-                'description' => '//(01/11) "Der Kleine Vampir Komplett - Folge 01 bis 18 www.brothers-of-usenet.org - empfehlen - Newsconnection.eu.nfo" yEnc',
-                'ordinal' => 65,
-            ],
             411 => [
                 'id' => 912,
                 'group_regex' => '^alt\\.binaries\\.sounds\\.mp3\\.complete_cd$',
@@ -7849,14 +7721,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'description' => '//-=->EnJoY!<-=- (Day1/5) [01/17] - "The Machine that Changed the World S01E01 - Giant Brains - 1992 (480p,x264).nfo" yEnc ::: //-=>EnJoY!<-=->Req:The Animated Alias:Tribunal (2004)<=- [01/17] - "Da Vinci\'s Demons - S01E07 - The Hierophant (480p,x264).nfo" yEnc',
                 'ordinal' => 370,
             ],
-            491 => [
-                'id' => 992,
-                'group_regex' => '^alt\\.binaries\\.teevee$',
-                'regex' => '/^[\\w. -]+\\[\\d+\\/\\d+\\][\-_\\s]{0,3}"(?P<match0>[\\w\\säöüÄÖÜß+¤¶!.,&_\\()\\[\\]\\\'\\`{}#-]{8,}?\\b.?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}yEnc$/ui',
-                'status' => 1,
-                'description' => '//The.Colbert.Report.2013.07.29.The.Lumineers.WEBRip.AAC2.0.H.264-DCK [01/11] - "The.Colbert.Report.2013.07.29.The.Lumineers.WEBRip.AAC2.0.H.264-DCK.mp4"  yEnc',
-                'ordinal' => 375,
-            ],
             492 => [
                 'id' => 993,
                 'group_regex' => '^alt\\.binaries\\.teevee$',
@@ -7912,14 +7776,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'status' => 1,
                 'description' => '//07/14  "Sister.Wives.S06E06.STV.XviD-kralcx.vol000+01.PAR2" yEnc',
                 'ordinal' => 410,
-            ],
-            499 => [
-                'id' => 1000,
-                'group_regex' => '^alt\\.binaries\\.teevee$',
-                'regex' => '/^\\d+\\/\\d+[\-_\\s]{0,3}"(?P<match0>[\\w\\säöüÄÖÜß+¤¶!.,&_\\()\\[\\]\\\'\\`{}#-]{8,}?\\b.?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")[\-_\\s]{0,3}yEnc$/ui',
-                'status' => 1,
-                'description' => '//07/14  "Sister.Wives.S06E06.STV.XviD-kralcx.vol000+01.PAR2" yEnc',
-                'ordinal' => 415,
             ],
         ]);
         DB::table('release_naming_regexes')->insert([
@@ -7987,52 +7843,12 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'description' => '//brothers-of-usenet.net><Sons.of.Anarchy.S03E02.Letzte.Oelung.GERMAN.DUBBED.720p.BLURAY.x264-ZZGtv>>(01/31) "zzgtv-soa-s03e02.nfo" - 1,98 GB - yEnc ::: else',
                 'ordinal' => 15,
             ],
-            8 => [
-                'id' => 1009,
-                'group_regex' => '^alt\\.binaries\\.town$',
-                'regex' => '/^[\\[(?P<match0>]\\d+\\/\\d+[\\])] - "([A-Z0-9].{2,}?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|") - \\d+[.,]\\d+ [kKmMgG][bB]( -)? yEnc$/',
-                'status' => 1,
-                'description' => '//[01/29] - "Bellflower.2011.German.AC3.BDRip.XviD-EPHEMERiD.par2" - 1,01 GB yEnc ::: //(3/9) - "Microsoft Frontpage 2003 - 4 Town-Up from Kraenk.rar.par2" - 181,98 MB - yEnc',
-                'ordinal' => 5,
-            ],
             9 => [
                 'id' => 1010,
                 'group_regex' => '^alt\\.binaries\\.town$',
                 'regex' => '/^"(?P<match0>.+)__www.realmom.info__.+" \\(\\d+\\/(\\d+\\)) \\d+[.,]\\d+ [kKmMgG][bB] yEnc$/',
                 'status' => 1,
                 'description' => '//"Armored_Core_V_PS3-ANTiDOTE__www.realmom.info__.r00" (03/78) 3,32 GB yEnc',
-                'ordinal' => 10,
-            ],
-            10 => [
-                'id' => 1011,
-                'group_regex' => '^alt\\.binaries\\.town\\.cine$',
-                'regex' => '/^[\\[(?P<match0>]\\d+\\/\\d+[\\])] - "([A-Z0-9].{2,}?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|") - \\d+[.,]\\d+ [kKmMgG][bB]( -)? yEnc$/',
-                'status' => 1,
-                'description' => '//[01/29] - "Bellflower.2011.German.AC3.BDRip.XviD-EPHEMERiD.par2" - 1,01 GB yEnc ::: //(3/9) - "Microsoft Frontpage 2003 - 4 Town-Up from Kraenk.rar.par2" - 181,98 MB - yEnc',
-                'ordinal' => 5,
-            ],
-            11 => [
-                'id' => 1012,
-                'group_regex' => '^alt\\.binaries\\.town\\.xxx$',
-                'regex' => '/^[\\[(?P<match0>]\\d+\\/\\d+[\\])] - "([A-Z0-9].{2,}?)([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|") - \\d+[.,]\\d+ [kKmMgG][bB]( -)? yEnc$/',
-                'status' => 1,
-                'description' => '//[01/29] - "Bellflower.2011.German.AC3.BDRip.XviD-EPHEMERiD.par2" - 1,01 GB yEnc ::: //(3/9) - "Microsoft Frontpage 2003 - 4 Town-Up from Kraenk.rar.par2" - 181,98 MB - yEnc',
-                'ordinal' => 5,
-            ],
-            12 => [
-                'id' => 1013,
-                'group_regex' => '^alt\\.binaries\\.tun$',
-                'regex' => '/^\\[ nEwZ\\[NZB\\]\\.iNFO - \\[ (?P<match0>[a-z0-9A-Z]{3,}=) \\] - File \\[\\d+\\/\\d+\\]: ".+?" yEnc$/',
-                'status' => 0,
-                'description' => '// Leaving here to show that you can get the names from these. ::: // Useless since all these are passworded and',
-                'ordinal' => 5,
-            ],
-            13 => [
-                'id' => 1014,
-                'group_regex' => '^alt\\.binaries\\.tun$',
-                'regex' => '/^\\[PRiVATE\\] (?P<match0>[a-z0-9A-Z]{4,}=*) \\[\\d+\\/\\d+\\] - ".+?" yEnc$/',
-                'status' => 0,
-                'description' => '//[PRiVATE] VHdpc3R5cy5jb21fMTMuMDguMDkuQWlkZW4uQXNobGV5LkVsbGUuQWxleGFuZHJhLldoYXQuWW91ci5GdXR1cmUuSG9sZHMuWFhYLklNQUdFU0VULUZ1R0xp [06/10] - "89857cebff1efd7927ebddf30281b0e4.part2.rar" yEnc',
                 'ordinal' => 10,
             ],
             14 => [
@@ -8074,14 +7890,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'status' => 1,
                 'description' => '//>ghost-of-usenet.org<24.S07E01.German.SATRip.XviD-ITG>Sponsored by Astinews< (02/27) "itg-24-s07e01.nfo" yEnc',
                 'ordinal' => 25,
-            ],
-            19 => [
-                'id' => 1020,
-                'group_regex' => '^alt\\.binaries\\.tv$',
-                'regex' => '/^(?P<match0>[\\w.\\\' -]{8,}) [\\[\\(]\\d+\\/\\d+[\\]\\)] - ".+?([\-_](proof|sample|thumbs?))*(\\.part\\d*(\\.rar)?|\\.rar|\\.7z)?(\\d{1,3}\\.rev"|\\.vol.+?"|\\.[A-Za-z0-9]{2,4}"|")([\-_\\s]{0,3}[\\w.-]+)?[ _-]{0,3}yEncs$/',
-                'status' => 1,
-                'description' => '//World\'s.Strongest.Man.2013.Episode1.Webrip [01/46] - "2013x01.nfo" yEnc',
-                'ordinal' => 30,
             ],
             20 => [
                 'id' => 1021,
@@ -8898,14 +8706,6 @@ class ReleaseNamingRegexesTableSeeder extends Seeder
                 'status' => 1,
                 'description' => '[FETiSH]-[ In.Dreams.1999.DVDRip.x264-FETiSH ]-[32/40] " fetish-ids1999.vol000+001.PAR2 " yEnc',
                 'ordinal' => 100,
-            ],
-            130 => [
-                'id' => 1131,
-                'group_regex' => '^korea\\.binaries\\.music\\.videos)$',
-                'regex' => '/^\\[KoreanMusic\\] \\[(?P<match0>(뮤직뱅크|스케치북|음악중심|인기가요|더\\.쇼))\\](?P<match1>\\.\\d{6}\\..+?) \\[\\d+\\/\\d+\\] - ".+?" yEnc$/',
-                'status' => 1,
-                'description' => '[KoreanMusic] [더.쇼].150730.워너비.전체.차렷.ts [5/16] - "[더.쇼].150730.워너비.전체.차렷.part04.rar" yEnc',
-                'ordinal' => 0,
             ],
             131 => [
                 'id' => 1132,

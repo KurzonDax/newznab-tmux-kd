@@ -673,27 +673,6 @@ CREATE TABLE `gdpr_audit_logs` (
   KEY `ix_gdpr_audit_event_created` (`event`,`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `gdpr_consents`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `gdpr_consents` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` bigint(20) unsigned DEFAULT NULL,
-  `consent_type` varchar(64) NOT NULL,
-  `status` varchar(32) NOT NULL DEFAULT 'granted',
-  `policy_version` varchar(64) DEFAULT NULL,
-  `consented_at` timestamp NULL DEFAULT NULL,
-  `withdrawn_at` timestamp NULL DEFAULT NULL,
-  `ip_address` varchar(45) DEFAULT NULL,
-  `user_agent_hash` varchar(64) DEFAULT NULL,
-  `metadata` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`metadata`)),
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `ix_gdpr_consents_user_type` (`user_id`,`consent_type`),
-  KEY `ix_gdpr_consents_type_status` (`consent_type`,`status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
-/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `gdpr_requests`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -2207,25 +2186,6 @@ CREATE TABLE `permissions` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `personal_access_tokens`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `personal_access_tokens` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `tokenable_type` varchar(255) NOT NULL,
-  `tokenable_id` bigint(20) unsigned NOT NULL,
-  `name` varchar(255) NOT NULL,
-  `token` varchar(64) NOT NULL,
-  `abilities` mediumtext DEFAULT NULL,
-  `last_used_at` timestamp NULL DEFAULT NULL,
-  `expires_at` timestamp NULL DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `personal_access_tokens_token_unique` (`token`),
-  KEY `personal_access_tokens_tokenable_type_tokenable_id_index` (`tokenable_type`,`tokenable_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
-/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `player_perspectives`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -3550,43 +3510,6 @@ CREATE TABLE `system_metrics` (
   KEY `ix_system_metrics_type_recorded` (`metric_type`,`recorded_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `telescope_entries`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `telescope_entries` (
-  `sequence` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `uuid` char(36) NOT NULL,
-  `batch_id` char(36) NOT NULL,
-  `family_hash` varchar(255) DEFAULT NULL,
-  `should_display_on_index` tinyint(1) NOT NULL DEFAULT 1,
-  `type` varchar(20) NOT NULL,
-  `content` longtext NOT NULL,
-  `created_at` datetime DEFAULT NULL,
-  PRIMARY KEY (`sequence`),
-  UNIQUE KEY `telescope_entries_uuid_unique` (`uuid`),
-  KEY `telescope_entries_batch_id_index` (`batch_id`),
-  KEY `telescope_entries_type_should_display_on_index_index` (`type`,`should_display_on_index`),
-  KEY `telescope_entries_family_hash_index` (`family_hash`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
-/*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `telescope_entries_tags`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `telescope_entries_tags` (
-  `entry_uuid` char(36) NOT NULL,
-  `tag` varchar(255) NOT NULL,
-  KEY `telescope_entries_tags_entry_uuid_tag_index` (`entry_uuid`,`tag`),
-  KEY `telescope_entries_tags_tag_index` (`tag`),
-  CONSTRAINT `telescope_entries_tags_entry_uuid_foreign` FOREIGN KEY (`entry_uuid`) REFERENCES `telescope_entries` (`uuid`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
-/*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `telescope_monitoring`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `telescope_monitoring` (
-  `tag` varchar(255) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
-/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `trusted_devices`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -3929,7 +3852,6 @@ CREATE TABLE `users` (
   `remember_token` varchar(100) DEFAULT NULL,
   `session_token` varchar(60) DEFAULT NULL,
   `timezone` varchar(255) DEFAULT NULL,
-  `movie_layout` tinyint(4) NOT NULL DEFAULT 2 COMMENT '1=1-column, 2=2-columns',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `verified` tinyint(1) NOT NULL DEFAULT 0,
@@ -4398,3 +4320,6 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (341,'2026_11_16_13
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (342,'2026_11_21_120000_group_media_named_par2_in_multimedia_collection_regex',47);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (343,'2026_12_23_120000_add_last_moved_at_to_usenet_group_provider_cursors',48);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (344,'2027_01_01_000000_drop_duplicate_release_reports_admin_index',49);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (345,'2027_01_01_133500_drop_tables_and_column_nothing_uses',50);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (346,'2027_01_01_133510_delete_twelve_settings_with_no_reader',50);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (347,'2027_01_01_133520_delete_unenforced_and_api_guard_permissions',50);

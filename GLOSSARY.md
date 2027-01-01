@@ -197,7 +197,7 @@ The collections/binaries/parts/missed_parts family (including per-group and mult
 _Avoid_: CBP (in UI copy), transient.
 
 **Throwaway tables**:
-Telemetry, logs, sessions, cache and queue tables (`pulse_*`, `telescope_*`, metrics, request logs, `sessions`, `cache*`, `jobs`, `failed_jobs`, …). Never backed up.
+Telemetry, logs, sessions, cache and queue tables (`pulse_*`, metrics, request logs, `sessions`, `cache*`, `jobs`, `failed_jobs`, …). Never backed up.
 _Avoid_: junk, ephemeral.
 
 **Backup location**:
