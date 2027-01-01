@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Facades\Categorization;
 use App\Models\Category;
+use App\Services\Categorization\CategorizationPipeline;
 use Carbon\Carbon;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Schema\Blueprint;
@@ -910,7 +910,7 @@ class AdminGroupListPageTest extends TestCase
             'obfuscated_default_root_categories_id' => Category::XXX_ROOT,
         ]);
 
-        $result = Categorization::categorize($groupId, 'ABCDEFGH1234567890XY', debug: true);
+        $result = app(CategorizationPipeline::class)->categorize($groupId, 'ABCDEFGH1234567890XY', debug: true);
 
         $this->assertSame(Category::XXX_OTHER, $result['categories_id']);
         $this->assertSame('group_obfuscated_default_root', $result['debug']['matched_by']);

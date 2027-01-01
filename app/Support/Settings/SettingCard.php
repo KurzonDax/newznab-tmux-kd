@@ -30,17 +30,6 @@ final readonly class SettingCard
         public ?string $asideView = null,
     ) {}
 
-    public function definition(string $key): ?SettingDefinition
-    {
-        foreach ($this->settings as $definition) {
-            if ($definition->key === $key) {
-                return $definition;
-            }
-        }
-
-        return null;
-    }
-
     /**
      * Every form field this card accepts, including the unit selects that ride alongside
      * size fields.

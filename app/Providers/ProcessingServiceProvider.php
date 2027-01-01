@@ -23,12 +23,4 @@ class ProcessingServiceProvider extends ServiceProvider
             return new ReleaseProcessingService;
         });
     }
-
-    /**
-     * Bootstrap services.
-     */
-    public function boot(): void
-    {
-        //
-    }
 }

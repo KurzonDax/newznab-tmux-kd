@@ -121,16 +121,12 @@
                                             </a>
                                             <button type="button"
                                                     class="content-toggle-status text-{{ $item->status == 1 ? 'green' : 'gray' }}-600 dark:text-{{ $item->status == 1 ? 'green' : 'gray' }}-400 hover:text-{{ $item->status == 1 ? 'green' : 'gray' }}-900 dark:hover:text-{{ $item->status == 1 ? 'green' : 'gray' }}-300"
-                                                    data-content-id="{{ $item->id }}"
-                                                    data-current-status="{{ $item->status }}"
-                                                    x-on:click.prevent="toggleStatus({{ $item->id }}, {{ $item->status }}, $el)"
+                                                    x-on:click.prevent="toggleStatus({{ $item->id }}, $el)"
                                                     title="{{ $item->status == 1 ? 'Disable' : 'Enable' }}">
                                                 <i class="fas fa-toggle-{{ $item->status == 1 ? 'on' : 'off' }}"></i>
                                             </button>
                                             <button type="button"
                                                     class="content-delete text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300"
-                                                    data-content-id="{{ $item->id }}"
-                                                    data-content-title="{{ filled($item->title) ? $item->title : 'Untitled' }}"
                                                     x-on:click.prevent="deleteContent({{ $item->id }}, @js(filled($item->title) ? $item->title : 'Untitled'), $el)"
                                                     title="Delete">
                                                 <i class="fas fa-trash"></i>

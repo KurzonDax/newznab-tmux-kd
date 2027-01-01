@@ -158,12 +158,12 @@ class ReleasesOptimizePreflight extends Command
     {
         $counts = [];
         foreach ([
-            'updatetime' => ['not_null', null],
-            'gid' => ['non_empty', null],
-            'source' => ['not_null', null],
-            'proc_sorter' => ['non_zero', null],
-            'audiostatus' => ['non_zero', null],
-        ] as $column => [$condition]) {
+            'updatetime' => 'not_null',
+            'gid' => 'non_empty',
+            'source' => 'not_null',
+            'proc_sorter' => 'non_zero',
+            'audiostatus' => 'non_zero',
+        ] as $column => $condition) {
             $counts['releases.'.$column] = $this->countByCondition('releases', $column, $condition);
         }
 

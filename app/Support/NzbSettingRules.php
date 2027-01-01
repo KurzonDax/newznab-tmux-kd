@@ -18,15 +18,6 @@ use App\Services\Nzb\NzbService;
 final class NzbSettingRules
 {
     /**
-     * Setting name => human label, in the order they appear on the form.
-     *
-     * @var array<string, string>
-     */
-    public const array FIELDS = [
-        'nzbsplitlevel' => 'NZB storage depth',
-    ];
-
-    /**
      * @return array<string, list<string>>
      */
     public static function rules(): array
@@ -34,13 +25,5 @@ final class NzbSettingRules
         return [
             'nzbsplitlevel' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:'.NzbService::MAX_SPLIT_LEVEL],
         ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function attributes(): array
-    {
-        return self::FIELDS;
     }
 }

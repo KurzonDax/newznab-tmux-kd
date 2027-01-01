@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use App\Enums\BrowseRoot;
 use App\Enums\ReleaseResolution;
 use App\Enums\ReleaseSource;
 
@@ -20,31 +19,6 @@ final class ReleaseQuality
 
     /** Video resolution name token. */
     public const RESOLUTION_PATTERN = self::TOKEN_START.'(2160|1080|720|576|480)[pi]'.self::TOKEN_END;
-
-    public static function fromName(BrowseRoot $root, string $name): string
-    {
-        if ($root === BrowseRoot::Audio) {
-            if (preg_match('/\bFLAC\b/i', $name)) {
-                return preg_match('/\b24[ ._-]?(?:bit|bits)\b/i', $name) ? '24-bit FLAC' : 'FLAC';
-            }
-            if (preg_match('/\b(MP3|AAC|ALAC|OGG|OPUS|WAV)\b/i', $name, $match)) {
-                return strtoupper($match[1]);
-            }
-        } elseif (($resolution = self::resolutionToken($name)) !== '') {
-            return $resolution;
-        }
-
-        return '';
-    }
-
-    public static function label(BrowseRoot $root, string $name): string
-    {
-        $quality = self::fromName($root, $name);
-        $source = preg_match(self::regex(self::sourcePattern()), $name, $match)
-            ? str_replace(['.', '_', ' '], '-', $match[1]) : '';
-
-        return implode(' · ', array_filter([$quality, $source]));
-    }
 
     /** The leftmost resolution token in the name, lower-cased, or ''. */
     public static function resolutionToken(string $name): string

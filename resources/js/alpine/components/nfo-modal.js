@@ -72,15 +72,6 @@ Alpine.data('nfoModal', () => ({
         this.initModal();
         const self = this;
 
-        this._nfoHashChanged = () => {
-            const trigger = document.querySelector('#nfo.nfo-badge');
-            if (window.location.hash !== '#nfo' || !trigger) return;
-            trigger.focus();
-            self.openNfo(trigger.dataset.guid, trigger.dataset.releaseDisplayName);
-        };
-        window.addEventListener('hashchange', this._nfoHashChanged);
-        this.$nextTick(this._nfoHashChanged);
-
         // Document-level click delegation for NFO triggers
         document.addEventListener('click', function(e) {
             const nfoBadge = e.target.closest('.nfo-badge');
@@ -89,7 +80,6 @@ Alpine.data('nfoModal', () => ({
     },
 
     destroy() {
-        window.removeEventListener('hashchange', this._nfoHashChanged);
         this._modalTeardown?.();
     }
 }));

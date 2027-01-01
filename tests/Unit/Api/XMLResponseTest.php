@@ -186,21 +186,6 @@ final class XMLResponseTest extends TestCase
         self::assertStringContainsString('<genre id="1" name="Action" categoryid="2000"/>', $xml);
     }
 
-    public function test_registration_xml_and_array_match_legacy_shape(): void
-    {
-        $array = $this->registrationResponse()->returnArray();
-        $xml = $this->registrationResponse()->returnXML();
-
-        self::assertSame([
-            'username' => 'tester',
-            'password' => 'secret',
-            'apikey' => 'test-token',
-        ], $array);
-
-        self::assertIsString($xml);
-        self::assertStringContainsString('<register username="tester" password="secret" apikey="test-token"/>', $xml);
-    }
-
     public function test_rss_xml_removes_invalid_control_characters_from_cdata(): void
     {
         $release = $this->release([
@@ -310,21 +295,6 @@ final class XMLResponseTest extends TestCase
             ]),
             'Offset' => 0,
             'Type' => 'caps',
-        ]);
-    }
-
-    private function registrationResponse(): XML_Response
-    {
-        return new XML_Response([
-            'Parameters' => [
-                'username' => 'tester',
-                'password' => 'secret',
-                'token' => 'test-token',
-            ],
-            'Data' => null,
-            'Server' => $this->server(),
-            'Offset' => 0,
-            'Type' => 'reg',
         ]);
     }
 

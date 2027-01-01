@@ -20,7 +20,6 @@ final readonly class ReleaseEntityData
     public function titleUrl(): ?string
     {
         return match (true) {
-            $this->root === 'tv' => route('tv.show', ['videosId' => $this->id]),
             $this->root === 'movies' => $this->filmId === null ? null : route('movies.film', ['movieinfoId' => $this->filmId]),
             default => null,
         };

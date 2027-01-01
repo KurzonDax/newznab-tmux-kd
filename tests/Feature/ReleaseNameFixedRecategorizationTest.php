@@ -1276,7 +1276,6 @@ class ReleaseNameFixedRecategorizationTest extends TestCase
             'old-name',
             'new-name',
             Category::OTHER_HASHED,
-            1,
         ));
 
         $this->assertSame(Category::MOVIE_HD, (int) $release->fresh()->categories_id);
@@ -1297,7 +1296,7 @@ class ReleaseNameFixedRecategorizationTest extends TestCase
         $categorization->shouldReceive('determineCategory')->once()->andReturn(['categories_id' => Category::MOVIE_OTHER]);
         $this->app->instance(CategorizationService::class, $categorization);
 
-        event(new ReleaseNameFixed((int) $release->id, 'old-name', 'new-name', Category::OTHER_HASHED, 1));
+        event(new ReleaseNameFixed((int) $release->id, 'old-name', 'new-name', Category::OTHER_HASHED));
 
         $this->assertSame(Category::MOVIE_OTHER, (int) $release->fresh()->categories_id);
     }
@@ -1358,7 +1357,6 @@ class ReleaseNameFixedRecategorizationTest extends TestCase
             'old-name',
             'Artist - Album FLAC',
             Category::MUSIC_OTHER,
-            1,
             categoryOverride: Category::MUSIC_MP3,
         ));
 

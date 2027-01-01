@@ -11,7 +11,6 @@ use App\Models\Invitation;
 use App\Models\User;
 use App\Rules\ValidEmailDomain;
 use App\Services\RegistrationStatusService;
-use App\Support\Auth\RegistersUsers;
 use App\Support\PermissionSyncHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,17 +33,9 @@ class RegisterController extends Controller
     |--------------------------------------------------------------------------
     |
     | This controller handles the registration of new users as well as their
-    | validation and creation. By default this controller uses a trait to
-    | provide this functionality without requiring any additional code.
+    | validation and creation.
     |
     */
-
-    use RegistersUsers;
-
-    /**
-     * Where to redirect users after registration.
-     */
-    protected string $redirectTo = '/';
 
     public function __construct(
         private readonly RegistrationStatusService $registrationStatusService
@@ -88,7 +79,6 @@ class RegisterController extends Controller
     public function register(CaptchaRequest $request)
     {
         $error = '';
-        $showRegister = 1;
         $inviteCode = $this->extractInviteCode($request);
 
         $validator = Validator::make($request->all(), [
@@ -166,13 +156,6 @@ class RegisterController extends Controller
                         'defaultinvites' => $userDefault !== null ? $userDefault['defaultinvites'] : Invitation::DEFAULT_INVITES,
                     ];
 
-                    // Apply invitation metadata if available
-                    if ($invitation && $invitation->metadata) {
-                        if (isset($invitation->metadata['role'])) {
-                            $userData['roles_id'] = $invitation->metadata['role'];
-                        }
-                    }
-
                     try {
                         DB::transaction(function () use ($invitation, $userData): void {
                             $user = $this->create($userData);
@@ -210,10 +193,10 @@ class RegisterController extends Controller
                 break;
         }
 
-        return $this->showRegistrationForm($request, $error, $showRegister);
+        return $this->showRegistrationForm($request, $error);
     }
 
-    public function showRegistrationForm(Request $request, string $error = '', int $showRegister = 0): mixed
+    public function showRegistrationForm(Request $request, string $error = ''): mixed
     {
         $inviteCode = $this->extractInviteCode($request);
 

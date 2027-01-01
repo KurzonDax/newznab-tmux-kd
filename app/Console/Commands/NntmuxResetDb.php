@@ -73,16 +73,6 @@ class NntmuxResetDb extends Command
     protected $description = 'This command will reset your database to blank state (will retain settings)';
 
     /**
-     * Create a new command instance.
-     *
-     * @return void
-     */
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
-    /**
      * @throws \Exception
      */
     public function handle(StreamingDirectoryCleaner $cleaner): void

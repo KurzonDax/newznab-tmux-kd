@@ -16,7 +16,6 @@ class ValidEmailDomain implements ValidationRule
      */
     private const SUSPICIOUS_PATTERNS = [
         'temp',
-        'temporary',
         'disposable',
         'throwaway',
         'fake',
@@ -25,14 +24,10 @@ class ValidEmailDomain implements ValidationRule
         'guerrilla',
         '10minute',
         'minutemail',
-        'tempmail',
-        'guerrillamail',
         'mailinator',
         'yopmail',
         'maildrop',
-        'trashmail',
         'getnada',
-        'throwawaymail',
         'sharklasers',
         'grr.la',
     ];
@@ -164,17 +159,6 @@ class ValidEmailDomain implements ValidationRule
 
             return;
         }
-
-        // Check 5: Block common free email services with plus addressing abuse
-        // (optional - you may want to comment this out if you want to allow Gmail, etc.)
-        // if ($this->hasSuspiciousPlusAddressing($value)) {
-        //     Log::warning('Suspicious plus addressing detected', [
-        //         'email' => $value,
-        //         'domain' => $domain,
-        //     ]);
-        //     $fail('This email format is not allowed.');
-        //     return;
-        // }
     }
 
     /**
@@ -190,27 +174,6 @@ class ValidEmailDomain implements ValidationRule
         // Fall back to A record check (some domains use A records for email)
         if (@checkdnsrr($domain, 'A')) {
             return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * Check for suspicious plus addressing patterns
-     * Some users abuse plus addressing to create multiple accounts
-     *
-     * @phpstan-ignore method.unused
-     */
-    private function hasSuspiciousPlusAddressing(string $email): bool
-    {
-        $parts = explode('@', $email);
-        $localPart = $parts[0];
-
-        // Check if contains + with suspicious patterns
-        if (str_contains($localPart, '+')) {
-            // You can add more sophisticated checks here
-            // For now, just log it but don't block
-            return false;
         }
 
         return false;

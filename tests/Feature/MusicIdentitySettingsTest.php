@@ -98,7 +98,7 @@ final class MusicIdentitySettingsTest extends TestCase
             $this->assertSame('music', $registry->locate($name)?->card->id, $name.' must stay editable from the hub.');
         }
 
-        $this->assertFalse($registry->has('music_identity_shadow'), 'The retired shadow switch must not come back.');
+        $this->assertNull($registry->locate('music_identity_shadow'), 'The retired shadow switch must not come back.');
 
         (new SettingsTableSeeder)->run();
         foreach (self::SETTINGS as $name => $default) {

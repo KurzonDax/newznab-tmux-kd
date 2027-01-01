@@ -209,7 +209,7 @@ Alpine.data('contentToggle', () => ({
         });
     },
 
-    toggleStatus(contentId, currentStatus, el) {
+    toggleStatus(contentId, el) {
         const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
         if (!contentId || !csrf) { showToast('Error: Missing required data', 'error'); return; }
 
@@ -237,7 +237,6 @@ Alpine.data('contentToggle', () => ({
                     el.className = 'content-toggle-status text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-300';
                     el.innerHTML = '<i class="fa fa-toggle-off"></i>';
                 }
-                el.setAttribute('data-current-status', ns);
                 el.title = ns === 1 ? 'Disable' : 'Enable';
                 showToast(data.message, 'success');
             } else {

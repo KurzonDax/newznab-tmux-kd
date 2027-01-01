@@ -113,17 +113,6 @@ class AdminBlacklistController extends BasePageController
 
                 return redirect()->to('admin/binaryblacklist-list');
 
-            case 'addtest':
-                if ($request->has('regex') && $request->has('groupname')) {
-                    $regex += [
-                        'groupname' => $request->input('groupname'),
-                        'regex' => $request->input('regex'),
-                        'ordinal' => 1,
-                        'status' => 1,
-                    ];
-                }
-                break;
-
             case 'view':
             default:
                 if ($request->has('id')) {

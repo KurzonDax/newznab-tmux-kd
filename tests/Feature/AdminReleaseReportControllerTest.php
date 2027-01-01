@@ -106,7 +106,6 @@ class AdminReleaseReportControllerTest extends TestCase
         $content = file_get_contents($viewPath);
 
         // Check that the view contains the revert button with proper data attributes
-        $this->assertStringContainsString('revert-report-btn', $content);
         $this->assertStringContainsString('data-action-url', $content);
         $this->assertStringContainsString('admin.release-reports.revert', $content);
         $this->assertStringContainsString('fa-undo', $content);
@@ -129,7 +128,6 @@ class AdminReleaseReportControllerTest extends TestCase
         $this->assertStringContainsString('revertConfirmModal', $content);
         $this->assertStringContainsString('revertConfirmForm', $content);
         $this->assertStringContainsString('Confirm Revert', $content);
-        $this->assertStringContainsString('revert-modal-close', $content);
     }
 
     /**
@@ -319,7 +317,6 @@ class AdminReleaseReportControllerTest extends TestCase
 
         $this->assertStringContainsString('reportResponseModal', $view);
         $this->assertStringContainsString('reportResponseForm', $view);
-        $this->assertStringContainsString('response-report-btn', $view);
         $this->assertStringContainsString('admin.release-reports.update-response', $view);
         $this->assertStringContainsString('showResponse(', $script);
         $this->assertStringContainsString('submitResponse()', $script);

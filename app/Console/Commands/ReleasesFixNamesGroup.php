@@ -40,8 +40,6 @@ class ReleasesFixNamesGroup extends Command
 
     private NameFixingQueryService $queries;
 
-    private int $checked = 0;
-
     /**
      * Execute the console command.
      */
@@ -116,7 +114,6 @@ class ReleasesFixNamesGroup extends Command
         };
 
         $stats = $this->nameFixingService->processStandardBatch($guidChar, $maxPerRun, true, $par2Processor);
-        $this->checked += $stats['checked'];
 
         if ($stats['checked'] === 0) {
             $this->info('No releases to process');
@@ -195,12 +192,11 @@ class ReleasesFixNamesGroup extends Command
                 ]);
             }
         });
-        $this->checked += count($outcomes);
 
         $bar->finish();
         $this->newLine(2);
 
-        $this->info("✅ Processed {$this->checked} PreDB entries");
+        $this->info('✅ Processed '.count($outcomes).' PreDB entries');
 
         return Command::SUCCESS;
     }

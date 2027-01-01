@@ -168,7 +168,7 @@ class GamesServiceLookupAndSaveTest extends TestCase
     {
         $images = Mockery::mock(ReleaseImageService::class);
         if ($withCoverSave) {
-            $images->shouldReceive('saveRemoteImage')->once()->andReturn(ImageProcessingResult::success('/covers/x.jpg', 10, 10, 'image/jpeg'));
+            $images->shouldReceive('saveRemoteImage')->once()->andReturn(ImageProcessingResult::success('/covers/x.jpg'));
         }
         $genres = Mockery::mock(GenreService::class);
         $genres->shouldReceive('loadGenres')->with((string) GenreService::GAME_TYPE)->andReturn([-1 => 'unknown', 7 => 'action']);

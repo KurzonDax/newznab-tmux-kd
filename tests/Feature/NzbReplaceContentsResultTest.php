@@ -71,7 +71,6 @@ final class NzbReplaceContentsResultTest extends TestCase
 
         $this->assertFalse($result->success);
         $this->assertSame(NzbReplaceResult::FAILURE_MISSING_NZB, $result->failureType);
-        $this->assertTrue($result->isDeterministicFailure());
         $this->assertStringContainsString($this->guid, $result->reason);
     }
 
@@ -90,7 +89,6 @@ final class NzbReplaceContentsResultTest extends TestCase
 
         $this->assertFalse($result->success);
         $this->assertSame(NzbReplaceResult::FAILURE_TEMP_OPEN, $result->failureType);
-        $this->assertTrue($result->isTransientFailure());
         $this->assertStringContainsString('.nzb.gz.tmp.', $result->reason);
         $this->assertSame('<nzb>old</nzb>', $nzb->readNzbContents($this->guid));
     }
@@ -110,7 +108,6 @@ final class NzbReplaceContentsResultTest extends TestCase
 
         $this->assertFalse($result->success);
         $this->assertSame(NzbReplaceResult::FAILURE_WRITE, $result->failureType);
-        $this->assertTrue($result->isTransientFailure());
         $this->assertStringContainsString('3 of '.strlen('<nzb>new</nzb>').' bytes', $result->reason);
         $this->assertSame('<nzb>old</nzb>', $nzb->readNzbContents($this->guid));
         $this->assertSame([], $this->leftoverTemporaryFiles());
@@ -131,7 +128,6 @@ final class NzbReplaceContentsResultTest extends TestCase
 
         $this->assertFalse($result->success);
         $this->assertSame(NzbReplaceResult::FAILURE_RENAME, $result->failureType);
-        $this->assertTrue($result->isTransientFailure());
         $this->assertStringContainsString($this->guid.'.nzb.gz', $result->reason);
         $this->assertSame('<nzb>old</nzb>', $nzb->readNzbContents($this->guid));
         $this->assertSame([], $this->leftoverTemporaryFiles());

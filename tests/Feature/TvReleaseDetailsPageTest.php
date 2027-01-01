@@ -169,7 +169,7 @@ final class TvReleaseDetailsPageTest extends TestCase
         DB::table('user_excluded_categories')->insert(['users_id' => $this->user()->id, 'categories_id' => self::FOREIGN]);
 
         $response = $this->details($mine);
-        $table = $this->between($response, '<section class="tv-siblings" x-ref="siblings">', '</section>');
+        $table = $this->between($response, '<section class="tv-siblings">', '</section>');
 
         $this->assertStringContainsString('<h2 data-part="episode releases heading">All 3 releases of this episode</h2>', $table);
         $this->assertSame([$large, $mine, $small], $this->rowIds($table));

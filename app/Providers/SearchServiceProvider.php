@@ -33,17 +33,5 @@ class SearchServiceProvider extends ServiceProvider
 
         // Register individual drivers as singletons for direct access
         $this->app->singleton(ManticoreSearchDriver::class);
-
-        // Register aliases (using prefixed names to avoid conflicts with other packages)
-        $this->app->alias(SearchService::class, 'search');
-        $this->app->alias(ManticoreSearchDriver::class, 'search.manticore');
-    }
-
-    /**
-     * Bootstrap any application services.
-     */
-    public function boot(): void
-    {
-        //
     }
 }

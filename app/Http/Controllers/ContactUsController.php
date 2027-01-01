@@ -6,7 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ContactContactURequest;
 use App\Mail\ContactUs;
-use App\Support\CaptchaHelper;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -26,7 +25,6 @@ class ContactUsController extends BasePageController
             $mailTo = config('mail.from.address');
             $mailBody = 'Values submitted from contact form: ';
 
-            $captchaFieldName = CaptchaHelper::getResponseFieldName();
             foreach ($request->all() as $key => $value) {
                 if ($key !== 'submit' && $key !== '_token' && $key !== 'g-recaptcha-response' && $key !== 'cf-turnstile-response') {
                     $mailBody .= "$key : $value".PHP_EOL;

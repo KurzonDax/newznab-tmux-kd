@@ -490,7 +490,7 @@ class NzbCreationReliabilityTest extends TestCase
         $result = $this->writeNzb(1, $nzb);
 
         $this->assertFalse($result->success);
-        $this->assertTrue($result->isTransientFailure());
+        $this->assertSame(NzbCreationResult::FAILURE_TRANSIENT, $result->failureType);
         $this->assertStringContainsString('move temporary NZB into place', $result->reason);
         $this->assertFileDoesNotExist($nzb->getNzbPath((string) DB::table('releases')->where('id', 1)->value('guid')));
         $this->assertSame(0, (int) DB::table('releases')->where('id', 1)->value('nzbstatus'));

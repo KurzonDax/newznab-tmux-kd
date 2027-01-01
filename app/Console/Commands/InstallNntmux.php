@@ -25,16 +25,6 @@ class InstallNntmux extends Command
      */
     protected $description = 'Install NNTmux';
 
-    /**
-     * Create a new command instance.
-     *
-     * @return void
-     */
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
     public function handle(): void
     {
         $yesMode = $this->option('yes');

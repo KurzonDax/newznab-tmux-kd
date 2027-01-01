@@ -20,9 +20,4 @@ enum UserRole: int
             self::MODERATOR => 'Moderator',
         };
     }
-
-    public function isAdmin(): bool
-    {
-        return $this === self::ADMIN;
-    }
 }

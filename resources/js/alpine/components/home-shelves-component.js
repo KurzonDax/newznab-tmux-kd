@@ -158,10 +158,6 @@ export function homeShelves() {
             this.$nextTick(() => this.screen.querySelector('[data-shelves-open]')?.focus());
         },
 
-        close() {
-            this.closeDialog();
-        },
-
         zone() {
             return this.screen.querySelector('[data-drag-zone]');
         },

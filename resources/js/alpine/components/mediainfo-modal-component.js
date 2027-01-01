@@ -13,7 +13,7 @@ export function mediainfoModal() {
       if (this.$refs?.content) this.$refs.content.innerHTML = html;
     },
 
-    show(releaseId, releaseName, trigger = null) {
+    show(releaseId, releaseName) {
       const version = ++this.requestVersion;
       this.releaseName = releaseName || "";
       this.open = true;
@@ -55,7 +55,7 @@ export function mediainfoModal() {
         const badge = event.target.closest(".mediainfo-badge");
         if (badge) {
           event.preventDefault();
-          self.show(badge.dataset.releaseId, badge.dataset.releaseDisplayName, badge);
+          self.show(badge.dataset.releaseId, badge.dataset.releaseDisplayName);
         }
       });
     },

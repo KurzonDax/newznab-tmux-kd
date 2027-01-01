@@ -19,10 +19,6 @@ class Google2FAAuthenticator extends Authenticator
         $cookie = request()->cookie('2fa_trusted_device');
 
         if ($cookie && $this->checkCookieValidity($cookie)) {
-            // Force the session to be marked as 2FA authenticated
-            session([config('google2fa.session_var') => true]);
-            session([config('google2fa.session_var').'.auth.passed_at' => time()]);
-
             // Successful authentication with cookie
             return true;
         }

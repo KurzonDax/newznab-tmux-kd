@@ -17,7 +17,6 @@ class ReleaseNameFixed
         public readonly string $oldName,
         public readonly string $newName,
         public readonly int $oldCategoryId,
-        public readonly int|string $groupId,
         public readonly string $poster = '',
         public readonly ?int $categoryOverride = null,
     ) {}

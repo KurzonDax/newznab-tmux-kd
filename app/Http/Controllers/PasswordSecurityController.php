@@ -108,8 +108,6 @@ class PasswordSecurityController extends Controller
             return redirect()->route('account', ['section' => 'security'])->with('error_2fa', 'Your password does not match with your account password. Please try again.');
         }
 
-        $validatedData = $request->validated();
-
         // Delete the password security record entirely to fully disable 2FA
         if ($user->passwordSecurity) {
             $user->passwordSecurity->delete();

@@ -110,7 +110,7 @@ final class DecisionModelSettingsTest extends TestCase
 
     public function test_the_music_album_mode_offers_off_shadow_and_apply(): void
     {
-        $definition = app(SettingsRegistry::class)->definition('decision_model_music_album_mode');
+        $definition = app(SettingsRegistry::class)->locate('decision_model_music_album_mode')?->definition;
 
         $this->assertSame(['off', 'shadow', 'apply'], array_keys($definition?->resolvedOptions() ?? []));
     }
@@ -133,7 +133,7 @@ final class DecisionModelSettingsTest extends TestCase
 
     public function test_the_mode_offers_off_shadow_and_apply(): void
     {
-        $definition = app(SettingsRegistry::class)->definition('decision_model_mode');
+        $definition = app(SettingsRegistry::class)->locate('decision_model_mode')?->definition;
 
         $this->assertSame(['off', 'shadow', 'apply'], array_keys($definition?->resolvedOptions() ?? []));
     }

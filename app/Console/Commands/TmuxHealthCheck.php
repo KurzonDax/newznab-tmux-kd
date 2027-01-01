@@ -141,14 +141,6 @@ class TmuxHealthCheck extends Command
             return true;
         }
 
-        $commandResult = Process::timeout(10)->run(
-            ['tmux', 'display-message', '-p', '-t', $monitorPane, '#{pane_current_command}']
-        );
-
-        if (! $commandResult->successful()) {
-            return true;
-        }
-
         return false;
     }
 

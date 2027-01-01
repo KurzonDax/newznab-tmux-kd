@@ -21,20 +21,9 @@ class CategorizationServiceProvider extends ServiceProvider
             return CategorizationPipeline::createDefault();
         });
 
-        // Alias for easier access
-        $this->app->alias(CategorizationPipeline::class, 'categorization');
-
         // Shared per process: the arbiter keeps the settings it read for a minute,
         // and the use case keeps the criteria file it parsed.
         $this->app->singleton(CategoryArbiter::class);
         $this->app->singleton(CategoryArbitrationUseCase::class);
-    }
-
-    /**
-     * Bootstrap services.
-     */
-    public function boot(): void
-    {
-        //
     }
 }

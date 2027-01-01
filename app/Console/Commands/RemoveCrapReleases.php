@@ -17,11 +17,6 @@ class RemoveCrapReleases extends Command
 
     protected $description = 'Remove crap releases based on various criteria';
 
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
     public function handle(): int
     {
         $type = $this->option('type') ?? '';

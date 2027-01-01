@@ -24,16 +24,6 @@ class NntmuxUpdateExpiredRoles extends Command
     protected $description = 'Update users who\'s user role has expired';
 
     /**
-     * Create a new command instance.
-     *
-     * @return void
-     */
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
-    /**
      * Execute the console command.
      */
     public function handle(): void

@@ -170,7 +170,7 @@ class MediaExtractionServiceTest extends TestCase
         $images->imgSavePath = $this->tmpPath.'preview/';
         $images->shouldReceive('saveExtractedImage')->once()
             ->with('moovless-guid', Mockery::type('string'), $images->imgSavePath, ImageAssetProfile::Preview)
-            ->andReturn(ImageProcessingResult::success('preview.jpg', 64, 64, 'image/jpeg'));
+            ->andReturn(ImageProcessingResult::success('preview.jpg'));
 
         $log = Mockery::mock();
         $log->shouldReceive('debug')->once()->with('Moovless still stored', ['guid' => 'moovless-guid']);
@@ -201,7 +201,7 @@ class MediaExtractionServiceTest extends TestCase
         $images = Mockery::mock(ReleaseImageService::class);
         $images->imgSavePath = $this->tmpPath.'preview/';
         $images->shouldReceive('saveExtractedImage')->once()
-            ->andReturn(ImageProcessingResult::success('preview.jpg', 64, 64, 'image/jpeg'));
+            ->andReturn(ImageProcessingResult::success('preview.jpg'));
 
         $log = Mockery::mock();
         $log->shouldNotReceive('debug');

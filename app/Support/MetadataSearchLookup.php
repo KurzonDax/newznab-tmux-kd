@@ -10,7 +10,7 @@ namespace App\Support;
 final class MetadataSearchLookup
 {
     /**
-     * Turn legacy "+word1 +word2" boolean query into a space-separated phrase for Manticore/ES.
+     * Turn legacy "+word1 +word2" boolean query into a space-separated phrase for Manticore.
      */
     public static function normalizeBooleanSearchWords(string $searchwords): string
     {

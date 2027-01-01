@@ -1,8 +1,8 @@
 /**
  * Row actions shared by the TV screens' release lists (tv-releases, tv-episode-list): Copy NZB
  * link, the cart toggle, and the floating bar's Download NZBs / Add to cart. The host component
- * supplies `screen` (its root, carrying data-nzb-link-base and data-api-token), `selectedGuids()`
- * and `clearSelection()`.
+ * supplies `screen` (its root, carrying data-nzb-link-base and data-api-token); a host with a
+ * floating bar also supplies `selectedGuids()` and `clearSelection()`.
  */
 import { postJson } from './tv-list.js';
 

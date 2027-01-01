@@ -52,10 +52,14 @@ class SettingsRegistryTest extends TestCase
             'fixture_classes',
             'discard_executables',
             'dynamic_preview_budget',
-        ], $this->registry->keys());
+        ], collect($this->registry->sections())
+            ->flatMap(static fn ($section): array => $section->cards)
+            ->flatMap(static fn ($card): array => $card->settings)
+            ->map(static fn ($definition): string => $definition->key)
+            ->all());
 
-        $this->assertTrue($this->registry->has('fixture_mode'));
-        $this->assertFalse($this->registry->has('drop_all_releases'));
+        $this->assertNotNull($this->registry->locate('fixture_mode'));
+        $this->assertNull($this->registry->locate('drop_all_releases'));
     }
 
     public function test_a_setting_reports_the_section_and_card_it_lives_in(): void
@@ -112,7 +116,7 @@ class SettingsRegistryTest extends TestCase
 
     public function test_a_definition_without_declared_rules_falls_back_to_its_type_defaults(): void
     {
-        $definition = $this->registry->definition('fixture_date');
+        $definition = $this->registry->locate('fixture_date')?->definition;
 
         $this->assertNotNull($definition);
         $this->assertSame(SettingType::Date, $definition->type);
@@ -121,11 +125,11 @@ class SettingsRegistryTest extends TestCase
 
     public function test_declared_rules_replace_the_type_defaults_but_never_the_type_guard(): void
     {
-        $threads = $this->registry->definition('fixture_threads');
+        $threads = $this->registry->locate('fixture_threads')?->definition;
         $this->assertNotNull($threads);
         $this->assertSame(['fixture_threads' => ['required', 'integer', 'min:1', 'max:16']], $threads->validationRules());
 
-        $mode = $this->registry->definition('fixture_mode');
+        $mode = $this->registry->locate('fixture_mode')?->definition;
         $this->assertNotNull($mode);
         $rules = $mode->validationRules()['fixture_mode'];
         $this->assertSame('required', $rules[0]);
@@ -134,7 +138,7 @@ class SettingsRegistryTest extends TestCase
 
     public function test_bool_definitions_carry_a_yes_no_option_pair_by_default(): void
     {
-        $definition = $this->registry->definition('fixture_switch');
+        $definition = $this->registry->locate('fixture_switch')?->definition;
 
         $this->assertNotNull($definition);
         $this->assertSame([1 => 'Yes', 0 => 'No'], $definition->resolvedOptions());

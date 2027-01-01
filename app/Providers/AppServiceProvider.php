@@ -77,12 +77,9 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useTailwind();
 
         // Share public-site global data with layouts that need menu/category data.
-        // search.* needs direct registration because @section blocks are evaluated
-        // before the layout composer runs.
         view()->composer([
             'layouts.main',
             'layouts.guest',
-            'search.*',
         ], GlobalDataComposer::class);
 
         // Admin pages use a leaner composer and do not need public-site menu data.

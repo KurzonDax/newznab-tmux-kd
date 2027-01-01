@@ -10,16 +10,6 @@ use Illuminate\Support\Facades\DB;
 class UpdateUserAccessedApi
 {
     /**
-     * Create the event listener.
-     *
-     * @return void
-     */
-    public function __construct()
-    {
-        //
-    }
-
-    /**
      * Handle the event.
      */
     public function handle(UserAccessedApi $event): void

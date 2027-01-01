@@ -17,15 +17,5 @@ class TvProcessingServiceProvider extends ServiceProvider
         $this->app->singleton(TvProcessingPipeline::class, function ($app) {
             return TvProcessingPipeline::createDefault();
         });
-
-        $this->app->alias(TvProcessingPipeline::class, 'tv-processing');
-    }
-
-    /**
-     * Bootstrap services.
-     */
-    public function boot(): void
-    {
-        //
     }
 }

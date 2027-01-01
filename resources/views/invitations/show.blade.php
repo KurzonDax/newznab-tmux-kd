@@ -8,7 +8,6 @@
                 <h2>You've been invited</h2>
                 <p><strong>{{ $preview['invited_by'] ?? 'Someone' }}</strong> has invited you to join {{ $site['title'] }}.</p>
                 <dl class="account-readonly"><dt>Email</dt><dd>{{ $preview['email'] ?? 'Not specified' }}</dd><dt>Expires</dt><dd>{{ isset($preview['expires_at']) ? date('M j, Y H:i', $preview['expires_at']) : 'Not specified' }}</dd>
-                    @if(isset($preview['role_name']))<dt>Role</dt><dd>{{ $preview['role_name'] }}</dd>@endif
                 </dl>
                 @if($preview['is_used'])
                     <p>This invitation has already been used.</p>

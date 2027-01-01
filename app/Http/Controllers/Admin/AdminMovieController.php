@@ -53,10 +53,6 @@ class AdminMovieController extends BasePageController
      */
     public function create(Request $request)
     {
-        if (! \defined('STDOUT')) {
-            \define('STDOUT', fopen('php://stdout', 'wb'));
-        }
-
         $title = 'Movie Add';
 
         // If no ID provided, show the add form
@@ -132,10 +128,6 @@ class AdminMovieController extends BasePageController
         // Handle update from TMDB
         if ($request->has('update') && (int) $request->input('update') === 1) {
             try {
-                if (! \defined('STDOUT')) {
-                    \define('STDOUT', fopen('php://stdout', 'wb'));
-                }
-
                 $movieInfo = $this->movieService->updateMovieInfo($id);
 
                 if ($movieInfo) {

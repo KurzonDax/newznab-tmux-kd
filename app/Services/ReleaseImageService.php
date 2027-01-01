@@ -562,12 +562,7 @@ class ReleaseImageService
             $temporaryPath = null;
             File::chmod($destinationPath, 0644);
 
-            return ImageProcessingResult::success(
-                $destinationPath,
-                (int) $dimensions[0],
-                (int) $dimensions[1],
-                $expectedMime,
-            );
+            return ImageProcessingResult::success($destinationPath);
         } catch (Throwable $e) {
             Log::debug('Unable to process image.', [
                 'destination' => $destinationDirectory,

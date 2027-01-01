@@ -168,10 +168,7 @@ class AdminReleasesController extends BasePageController
             }
 
             // Default redirection logic for other cases
-            $redirectUrl = session('intended_redirect') ?? route('admin.release-list');
-            session()->forget('intended_redirect');
-
-            return redirect($redirectUrl);
+            return redirect(route('admin.release-list'));
         } catch (\Exception $e) {
             // Handle AJAX requests
             if (request()->wantsJson() || request()->ajax()) {

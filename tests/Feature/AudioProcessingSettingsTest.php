@@ -103,7 +103,7 @@ class AudioProcessingSettingsTest extends TestCase
             $this->assertSame('audio', $location->card->id, $name.' belongs on the Audio previews card');
         }
 
-        $this->assertFalse($registry->has('saveaudiopreview'), 'The retired switch must not come back.');
+        $this->assertNull($registry->locate('saveaudiopreview'), 'The retired switch must not come back.');
     }
 
     public function test_audio_archive_megabytes_are_converted_to_bytes_and_zero_is_unlimited(): void

@@ -65,14 +65,4 @@ final readonly class NzbReplaceResult
     {
         return new self(false, self::FAILURE_RENAME, $reason);
     }
-
-    public function isDeterministicFailure(): bool
-    {
-        return $this->failureType === self::FAILURE_MISSING_NZB;
-    }
-
-    public function isTransientFailure(): bool
-    {
-        return ! $this->success && ! $this->isDeterministicFailure();
-    }
 }

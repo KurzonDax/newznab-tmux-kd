@@ -42,10 +42,10 @@
     <footer class="public-footer">@include('partials.footer')</footer>
 
     <!-- Confirmation Modal (used on many pages) -->
-    @include('partials.confirmation-modal', ['publicModal' => true])
+    @include('partials.confirmation-modal')
 
     <!-- Toast Notifications (Alpine.js CSP Safe) -->
-    @include('partials.toast-notifications', ['publicToasts' => true])
+    @include('partials.toast-notifications')
 
     {{-- Release-specific modals: pushed by pages that show releases --}}
     @auth @include('partials.watchlist-picker') @endauth
@@ -53,16 +53,6 @@
 
     @stack('scripts')
 
-    <!-- Theme Management Data (moved to csp-safe.js) -->
-    @php $themePreference = $userTheme; @endphp
-    <div id="current-theme-data"
-         data-theme="{{ $themePreference }}"
-         data-authenticated="{{ $loggedin ? 'true' : 'false' }}"
-         data-update-url="{{ route('profile.update-theme') }}"
-         class="hidden">
-    </div>
-
-    <!-- Flash Messages Data (moved to csp-safe.js) -->
     @include('partials.flash-messages-data')
 </body>
 </html>

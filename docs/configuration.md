@@ -54,12 +54,9 @@ is indexed.
 | **Branding & layout** | | |
 | `strapline` | `A great usenet indexer` | Shown beside the site name in the header of every public page, and in the API capabilities. |
 | `metatitle` | `An indexer` | Appended to every page's title tag. |
-| `metadescription` | `A usenet indexing website` | Appended to every page's meta description. |
 | `metakeywords` | `usenet,nzbs,cms,community` | Appended to every page's meta keywords. |
-| `footer` | `Usenet binary indexer.` | Footer text of every public page. |
 | `home_link` | `/` | Where the logo and home links go, as a path relative to the site root. |
 | `dereferrer_link` | blank | Prefix put in front of outbound links so the destination does not see the referring page. Blank links out directly. |
-| `tandc` | seeded text | Body of the terms page; HTML allowed. |
 | **Browse & display** | | |
 | `showpasswordedrelease` | 0 (hide) | Whether releases flagged as passworded appear in browse, search, the API and the feeds. Hiding does not delete. |
 | `grabstatus` | 1 (on) | Records a grab against the release and the user on every NZB download. Off freezes the download counts. |

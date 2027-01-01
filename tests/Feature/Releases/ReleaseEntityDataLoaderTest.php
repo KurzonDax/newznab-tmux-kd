@@ -69,7 +69,6 @@ final class ReleaseEntityDataLoaderTest extends TestCase
         self::assertSame($root === 'tv' ? 2 : null, $entities[1]->season);
         self::assertSame($root === 'tv' ? 4 : null, $entities[1]->episode);
         self::assertSame(match ($root) {
-            'tv' => route('tv.show', ['videosId' => 7]),
             'movies' => route('movies.film', ['movieinfoId' => 21]),
             default => null,
         }, $entities[1]->titleUrl());

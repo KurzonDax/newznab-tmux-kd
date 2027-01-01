@@ -74,11 +74,6 @@ final readonly class NzbCreationResult
         return $this->failureType === self::FAILURE_DETERMINISTIC;
     }
 
-    public function isTransientFailure(): bool
-    {
-        return $this->failureType === self::FAILURE_TRANSIENT;
-    }
-
     public function isClaimLost(): bool
     {
         return $this->failureType === self::FAILURE_CLAIM_LOST;

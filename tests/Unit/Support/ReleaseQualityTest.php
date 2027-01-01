@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support;
 
-use App\Enums\BrowseRoot;
 use App\Enums\ReleaseResolution;
 use App\Enums\ReleaseSource;
 use App\Support\ReleaseQuality;
@@ -86,14 +85,6 @@ class ReleaseQualityTest extends TestCase
     public function test_source_rule(string $name, ReleaseSource $expected): void
     {
         $this->assertSame($expected, ReleaseQuality::source($name));
-    }
-
-    public function test_the_label_still_shows_the_leftmost_name_tokens(): void
-    {
-        $this->assertSame('1080p · WEB-DL', ReleaseQuality::label(BrowseRoot::Tv, 'Show.S01E01.1080p.WEB.DL-GRP'));
-        $this->assertSame('2160p · BluRay', ReleaseQuality::label(BrowseRoot::Movies, 'Movie.2160p.BluRay.REMUX'));
-        $this->assertSame('24-bit FLAC', ReleaseQuality::label(BrowseRoot::Audio, 'Album.24bit.FLAC'));
-        $this->assertSame('1080p · WEB', ReleaseQuality::label(BrowseRoot::Tv, 'Show_S01E01_1080p_WEB_GRP'));
     }
 
     public function test_enum_values_and_labels_are_the_stored_contract(): void

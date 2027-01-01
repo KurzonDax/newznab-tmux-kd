@@ -10,9 +10,7 @@ use App\Http\Controllers\GetNzbController;
 use App\Models\Category;
 use App\Models\Release;
 use App\Models\ReleaseNfo;
-use App\Models\Settings;
 use App\Models\User;
-use App\Services\Api\ApiCapabilitiesService;
 use App\Services\Api\ApiQueryParameters;
 use App\Services\Api\ApiReleaseRowCache;
 use App\Services\Api\ApiSortAndMaxAge;
@@ -31,16 +29,12 @@ use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ApiController extends BasePageController
 {
-    private string $type;
-
     protected ReleaseSearchService $releaseSearchService;
 
     protected ReleaseBrowseService $releaseBrowseService;
@@ -53,8 +47,6 @@ class ApiController extends BasePageController
 
     private ApiUserResolver $userResolver;
 
-    private ApiCapabilitiesService $capabilitiesService;
-
     private ApiV1Presenter $presenter;
 
     private NzbUploadStagingService $nzbUploadStagingService;
@@ -66,7 +58,6 @@ class ApiController extends BasePageController
         ?ApiQueryParameters $queryParameters = null,
         ?ApiUsageService $usageService = null,
         ?ApiUserResolver $userResolver = null,
-        ?ApiCapabilitiesService $capabilitiesService = null,
         ?ApiV1Presenter $presenter = null,
         ?NzbUploadStagingService $nzbUploadStagingService = null,
     ) {
@@ -77,7 +68,6 @@ class ApiController extends BasePageController
         $this->queryParameters = $queryParameters ?? app(ApiQueryParameters::class);
         $this->usageService = $usageService ?? app(ApiUsageService::class);
         $this->userResolver = $userResolver ?? app(ApiUserResolver::class);
-        $this->capabilitiesService = $capabilitiesService ?? app(ApiCapabilitiesService::class);
         $this->presenter = $presenter ?? app(ApiV1Presenter::class);
         $this->nzbUploadStagingService = $nzbUploadStagingService ?? app(NzbUploadStagingService::class);
     }
@@ -672,24 +662,7 @@ class ApiController extends BasePageController
      */
     public function output(mixed $data, array $params, bool $xml, int $offset, string $type = '', array $headers = [])
     {
-        $this->type = $type;
-
         return $this->presenter->output($data, $params, $xml, $offset, $type, $headers);
-    }
-
-    /**
-     * Collect and return various capability information for usage in API.
-     * Cached for 10 minutes to avoid repeated Settings DB lookups on every API response.
-     *
-     * @return array<string, mixed>
-     *
-     * @throws \Exception
-     */
-    public function getForMenu(): array
-    {
-        $includeCats = $this->type === 'caps';
-
-        return $this->capabilitiesService->v1($includeCats);
     }
 
     /**

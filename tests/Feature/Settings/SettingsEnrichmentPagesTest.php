@@ -104,7 +104,7 @@ class SettingsEnrichmentPagesTest extends TestCase
 
     public function test_the_nfo_help_no_longer_claims_it_governs_movie_lookups(): void
     {
-        $help = app(SettingsRegistry::class)->definition('lookupnfo')?->help;
+        $help = app(SettingsRegistry::class)->locate('lookupnfo')?->definition->help;
 
         $this->assertIsString($help);
         $this->assertStringNotContainsString('disable movie lookups', $help);
@@ -219,7 +219,7 @@ class SettingsEnrichmentPagesTest extends TestCase
 
     public function test_the_custom_class_picker_offers_exactly_what_the_sweep_accepts(): void
     {
-        $definition = app(SettingsRegistry::class)->definition('fix_crap');
+        $definition = app(SettingsRegistry::class)->locate('fix_crap')?->definition;
 
         $this->assertNotNull($definition);
         $this->assertSame(
@@ -271,7 +271,7 @@ class SettingsEnrichmentPagesTest extends TestCase
         $registry = app(SettingsRegistry::class);
 
         foreach (self::DEAD_FIELDS as $key) {
-            $this->assertFalse($registry->has($key), $key.' has no reader and must not be offered.');
+            $this->assertNull($registry->locate($key), $key.' has no reader and must not be offered.');
         }
 
         foreach (array_keys($registry->sections()) as $section) {

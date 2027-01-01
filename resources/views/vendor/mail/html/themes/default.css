@@ -71,11 +71,6 @@ p {
     color: #334155;
 }
 
-p.sub {
-    font-size: 12px;
-    color: #64748b;
-}
-
 img {
     max-width: 100%;
 }
@@ -265,7 +260,6 @@ img {
     letter-spacing: 0.01em;
 }
 
-.button-blue,
 .button-primary {
     background-color: #2563eb;
     border-bottom: 10px solid #2563eb;
@@ -274,7 +268,6 @@ img {
     border-top: 10px solid #2563eb;
 }
 
-.button-green,
 .button-success {
     background-color: #16a34a;
     border-bottom: 10px solid #16a34a;
@@ -283,7 +276,6 @@ img {
     border-top: 10px solid #16a34a;
 }
 
-.button-red,
 .button-error {
     background-color: #dc2626;
     border-bottom: 10px solid #dc2626;

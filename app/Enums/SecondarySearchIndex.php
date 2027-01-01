@@ -68,7 +68,7 @@ enum SecondarySearchIndex: string
     }
 
     /**
-     * Fields used for full-text MATCH (Manticore) / multi_match (ES).
+     * Fields used for full-text MATCH in Manticore.
      *
      * @return list<string>
      */

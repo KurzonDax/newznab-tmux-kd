@@ -2,7 +2,6 @@
 
 namespace Tests\Unit;
 
-use App\Facades\Yenc;
 use App\Services\YencService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -244,10 +243,5 @@ class YencServiceTest extends TestCase
 
         $this->assertEquals($data, $decoded->data);
         $this->assertFalse($decoded->crcFailed);
-    }
-
-    public function test_facade_works(): void
-    {
-        $this->assertTrue(Yenc::enabled());
     }
 }
