@@ -92,7 +92,6 @@ services:
             --max_connections=200
         volumes:
             - 'mariadb:/var/lib/mysql'
-            - './vendor/laravel/sail/database/mariadb/create-testing-database.sh:/docker-entrypoint-initdb.d/10-create-testing-database.sh'
         networks:
             - nntmux
         healthcheck:
@@ -167,5 +166,4 @@ volumes:
     redis:
     manticore:
     storage:
-    resources:
     install:

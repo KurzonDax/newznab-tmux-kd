@@ -3,8 +3,7 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "php artisan typescript:transform --quiet && vite build",
-        "types": "php artisan typescript:transform",
+        "build": "vite build",
         "format": "prettier --write 'resources/**/*.{css,js,vue}'",
         "test:js": "node --test tests/js/*.test.js",
         "package-update": "ncu -u -x prettier-plugin-tailwindcss"

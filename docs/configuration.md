@@ -241,8 +241,7 @@ which `App\Rules\ValidEmailDomain` uses to refuse disposable addresses at regist
 profile email changes. That rule also checks a built-in domain list, suspicious words in the
 domain and the domain's MX or A records. The file has no environment keys:
 
-- `source`: the blocklist URL, the disposable-email-domains project's blocklist file on
-  GitHub.
+- `sources`: not set in this file, so the package default applies (`https://cdn.jsdelivr.net/gh/disposable/disposable-email-domains@master/domains.json`).
 - `storage`: the local copy, `storage/framework/disposable_domains.json`.
 - `cache`: enabled, default store, key `disposable_email.domains`.
 

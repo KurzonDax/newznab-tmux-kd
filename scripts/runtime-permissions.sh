@@ -226,7 +226,7 @@ done < <("${git_command[@]}" ls-files -z --stage -- storage bootstrap/cache)
 
 normalize_tree() {
     local root="$1"
-    local directory file mode
+    local directory file
 
     [[ -e "$root" ]] || return
     while IFS= read -r -d '' directory; do

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # One-time, dependency-free hook installation, shared by this clone's checkouts.
 set -euo pipefail
-root="$(git rev-parse --show-toplevel)"
 common="$(git rev-parse --git-common-dir)"
 common="$(cd "$common" && pwd -P)"
 destination="$common/agent-hooks"

@@ -14,11 +14,9 @@
     }
   },
   "readable": {
-    "type": "noul",
     "instructions": "Is the release name a human-readable title that says what the content is, rather than a random string, hash, encoded text, or bare file name?"
   },
   "adult": {
-    "type": "noul",
     "instructions": "Does the release name describe adult pornographic content?"
   },
   "sub": {
@@ -174,14 +172,9 @@
       "foreign": 7060,
       "ebook": 7020,
       "unknown": 7999
-    },
-    "other": {
-      "misc": 10,
-      "hashed": 20
     }
   },
   "root_of_id": {
-    "0": "other",
     "1": "games",
     "2": "movies",
     "3": "audio",

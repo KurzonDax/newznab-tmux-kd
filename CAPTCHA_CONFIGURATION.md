@@ -136,15 +136,13 @@ The warning is logged when both providers are enabled with a site key and secret
 
 ## Technical Details
 
-### Files Modified
+### Files
 
 - **Config:** `config/captcha.php` - Main configuration
 - **Services:** `app/Services/RecaptchaService.php` and `app/Services/TurnstileService.php` - reCAPTCHA and Turnstile API integration
 - **Helper:** `app/Support/CaptchaHelper.php` - Unified captcha interface
 - **Rules:** `app/Rules/RecaptchaRule.php` and `app/Rules/TurnstileRule.php` - validation rules
 - **Command:** `app/Console/Commands/CaptchaStatus.php` - `php artisan captcha:status`
-- **Views:** Updated to use dynamic captcha provider
-- **Requests:** Updated validation to support both providers
 
 ### API Endpoints
 

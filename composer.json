@@ -74,8 +74,7 @@
         "spatie/laravel-permission": "^7.0.0",
         "spatie/laravel-typescript-transformer": "^2",
         "stechstudio/laravel-zipstream": "^5.4",
-        "symfony/process": "^7.0",
-        "voku/simple_html_dom": "^4.8"
+        "symfony/process": "^7.0"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.7",
@@ -126,11 +125,8 @@
     },
     "config": {
         "allow-plugins": {
-            "composer/package-versions-deprecated": true,
             "captainhook/plugin-composer": true,
-            "treeware/plant": true,
             "ergebnis/composer-normalize": true,
-            "pestphp/pest-plugin": true,
             "php-http/discovery": true
         },
         "discard-changes": true,
@@ -153,7 +149,6 @@
         "post-create-project-cmd": [
             "@php artisan key:generate --ansi"
         ],
-        "fix-style": "pint",
         "production-optimize": [
             "@php artisan config:cache",
             "@php artisan route:cache",

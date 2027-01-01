@@ -4,21 +4,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | JSON Source URL
-    |--------------------------------------------------------------------------
-    |
-    | The source URL yielding a list of disposable email domains. Change this
-    | to whatever source you like. Just make sure it returns a JSON array.
-    |
-    | Updated to use the actively maintained disposable-email-domains repository
-    | from GitHub's raw content URL.
-    |
-    */
-
-    'source' => 'https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/master/disposable_email_blocklist.conf',
-
-    /*
-    |--------------------------------------------------------------------------
     | Storage Path
     |--------------------------------------------------------------------------
     |
