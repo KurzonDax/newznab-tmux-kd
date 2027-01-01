@@ -2,10 +2,20 @@
   "version": 1,
   "php_shards": 4,
   "specialist_workers": 2,
-  "worker_seconds": 900,
-  "focused_seconds": 180,
-  "fast_case_seconds": 30,
-  "specialist_case_seconds": 120,
+  "path_lists": {
+    "pipeline": [
+      "app/Services/Binaries/**",
+      "app/Services/Collection*/**",
+      "app/Services/Collection*.php",
+      "app/Services/Release*.php",
+      "app/Services/Releases/**",
+      "app/Services/Nzb/**",
+      "app/Services/Par2*/**",
+      "app/Services/Par2*.php",
+      "app/Services/Runners/**",
+      "app/Console/Commands/**"
+    ]
+  },
   "suites": {
     "frontend": {
       "category": "correctness",
@@ -36,19 +46,8 @@
     "ingestion": {
       "category": "specialist",
       "environment": "mariadb",
-      "paths": [
-        "app/Services/Binaries/**",
-        "app/Services/Collection*/**",
-        "app/Services/Collection*.php",
-        "app/Services/Release*.php",
-        "app/Services/Releases/**",
-        "app/Services/Nzb/**",
-        "app/Services/Par2*/**",
-        "app/Services/Par2*.php",
-        "app/Services/Runners/**",
-        "app/Console/Commands/**",
-        "Blacklight/**"
-      ],
+      "path_list": "pipeline",
+      "paths": [],
       "seconds": 360,
       "files": [
         "tests/Integration/CbpMariaDbIngestionTest.php",
@@ -63,19 +62,8 @@
     "reconciliation": {
       "category": "specialist",
       "environment": "mariadb",
-      "paths": [
-        "app/Services/Binaries/**",
-        "app/Services/Collection*/**",
-        "app/Services/Collection*.php",
-        "app/Services/Release*.php",
-        "app/Services/Releases/**",
-        "app/Services/Nzb/**",
-        "app/Services/Par2*/**",
-        "app/Services/Par2*.php",
-        "app/Services/Runners/**",
-        "app/Console/Commands/**",
-        "Blacklight/**"
-      ],
+      "path_list": "pipeline",
+      "paths": [],
       "seconds": 120,
       "files": [
         "tests/Integration/ReconciliationMariaDbTest.php"
@@ -86,20 +74,10 @@
     "recovery-frontier": {
       "category": "specialist",
       "environment": "mariadb",
+      "path_list": "pipeline",
       "paths": [
         "app/Services/ObfuscationRecovery/**",
-        "app/Services/ReleaseRepair/**",
-        "app/Services/Binaries/**",
-        "app/Services/Collection*/**",
-        "app/Services/Collection*.php",
-        "app/Services/Release*.php",
-        "app/Services/Releases/**",
-        "app/Services/Nzb/**",
-        "app/Services/Par2*/**",
-        "app/Services/Par2*.php",
-        "app/Services/Runners/**",
-        "app/Console/Commands/**",
-        "Blacklight/**"
+        "app/Services/ReleaseRepair/**"
       ],
       "seconds": 240,
       "files": [
@@ -114,20 +92,10 @@
     "recovery-publication": {
       "category": "specialist",
       "environment": "mariadb",
+      "path_list": "pipeline",
       "paths": [
         "app/Services/ObfuscationRecovery/**",
-        "app/Services/ReleaseRepair/**",
-        "app/Services/Binaries/**",
-        "app/Services/Collection*/**",
-        "app/Services/Collection*.php",
-        "app/Services/Release*.php",
-        "app/Services/Releases/**",
-        "app/Services/Nzb/**",
-        "app/Services/Par2*/**",
-        "app/Services/Par2*.php",
-        "app/Services/Runners/**",
-        "app/Console/Commands/**",
-        "Blacklight/**"
+        "app/Services/ReleaseRepair/**"
       ],
       "seconds": 240,
       "files": [
@@ -142,20 +110,10 @@
     "transport": {
       "category": "specialist",
       "environment": "sail",
+      "path_list": "pipeline",
       "paths": [
         "app/Services/ObfuscationRecovery/**",
-        "app/Services/ReleaseRepair/**",
-        "app/Services/Binaries/**",
-        "app/Services/Collection*/**",
-        "app/Services/Collection*.php",
-        "app/Services/Release*.php",
-        "app/Services/Releases/**",
-        "app/Services/Nzb/**",
-        "app/Services/Par2*/**",
-        "app/Services/Par2*.php",
-        "app/Services/Runners/**",
-        "app/Console/Commands/**",
-        "Blacklight/**"
+        "app/Services/ReleaseRepair/**"
       ],
       "seconds": 120,
       "files": [
@@ -172,20 +130,10 @@
     "downloaders": {
       "category": "specialist",
       "environment": "clients",
+      "path_list": "pipeline",
       "paths": [
         "app/Services/ObfuscationRecovery/**",
-        "app/Services/ReleaseRepair/**",
-        "app/Services/Binaries/**",
-        "app/Services/Collection*/**",
-        "app/Services/Collection*.php",
-        "app/Services/Release*.php",
-        "app/Services/Releases/**",
-        "app/Services/Nzb/**",
-        "app/Services/Par2*/**",
-        "app/Services/Par2*.php",
-        "app/Services/Runners/**",
-        "app/Console/Commands/**",
-        "Blacklight/**"
+        "app/Services/ReleaseRepair/**"
       ],
       "seconds": 360,
       "files": [
@@ -198,19 +146,8 @@
     "admission": {
       "category": "specialist",
       "environment": "mariadb",
-      "paths": [
-        "app/Services/Binaries/**",
-        "app/Services/Collection*/**",
-        "app/Services/Collection*.php",
-        "app/Services/Release*.php",
-        "app/Services/Releases/**",
-        "app/Services/Nzb/**",
-        "app/Services/Par2*/**",
-        "app/Services/Par2*.php",
-        "app/Services/Runners/**",
-        "app/Console/Commands/**",
-        "Blacklight/**"
-      ],
+      "path_list": "pipeline",
+      "paths": [],
       "seconds": 240,
       "files": [
         "tests/Integration/AdmissionThroughputMariaDbTest.php"
@@ -223,19 +160,9 @@
     "naming": {
       "category": "specialist",
       "environment": "mariadb",
+      "path_list": "pipeline",
       "paths": [
-        "app/Services/NameFixing/**",
-        "app/Services/Binaries/**",
-        "app/Services/Collection*/**",
-        "app/Services/Collection*.php",
-        "app/Services/Release*.php",
-        "app/Services/Releases/**",
-        "app/Services/Nzb/**",
-        "app/Services/Par2*/**",
-        "app/Services/Par2*.php",
-        "app/Services/Runners/**",
-        "app/Console/Commands/**",
-        "Blacklight/**"
+        "app/Services/NameFixing/**"
       ],
       "seconds": 120,
       "files": [

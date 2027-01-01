@@ -25,6 +25,11 @@ def files():
     return sorted(set(filter(None, output.split('\0'))))
 
 
+def verification_inputs():
+    """Tracked and untracked files that verification records fingerprint."""
+    return [p for p in files() if not p.endswith('.md') and not p.startswith('docs/')] + ['.env.testing']
+
+
 def content_digest(inputs):
     value = hashlib.sha256()
     for filename in sorted(set(inputs)):
@@ -103,8 +108,7 @@ def final_checks(args):
         unstaged = set(subprocess.check_output(['git', 'diff', '--name-only', '-z']).decode().split('\0'))
         if (staged & unstaged) - {''}:
             raise ValueError('staged/unstaged versions differ; stage the intended verified version before committing')
-    inputs = [p for p in files() if not p.endswith('.md') and not p.startswith('docs/')]
-    inputs += ['.env.testing']
+    inputs = verification_inputs()
     php_affecting = any(p.endswith('.php') or p in ['composer.json', 'composer.lock', 'phpunit.xml'] or p.startswith(('bootstrap/', 'config/')) for p in paths)
     identity = runtime_identity() if php_affecting or frontend else sys.version
     identity += git('rev-parse', args.base)
@@ -226,7 +230,7 @@ def measurement_covers(path, base, inputs, identity, state=None):
 def focused(args):
     if not args.test or not Path(args.test).is_file():
         raise ValueError('focused requires an existing --test file')
-    inputs = [p for p in files() if not p.endswith('.md') and not p.startswith('docs/')] + ['.env.testing']
+    inputs = verification_inputs()
     identity = runtime_identity() + git('rev-parse', args.base)
     specialist = args.test.startswith('tests/Integration/')
     limit = 120 if specialist else 30
@@ -281,7 +285,7 @@ def main():
             raise ValueError('run requires --key and -- command')
         checked(args.key, argv[split + 1:], args.seconds, args.inputs, sys.version)
     elif args.mode == 'evidence':
-        inputs = [p for p in files() if not p.endswith('.md') and not p.startswith('docs/')] + ['.env.testing']
+        inputs = verification_inputs()
         identity = runtime_identity() + git('rev-parse', args.base)
         if not measurement_covers(args.test, args.base, inputs, identity):
             raise ValueError('changed tests have not all been measured')

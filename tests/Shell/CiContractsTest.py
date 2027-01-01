@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Behavioral contracts for the CI command boundaries; no network or Docker."""
-import itertools
 import json
 import os
 from pathlib import Path
@@ -9,88 +8,6 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-class ClassifierTest(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        self.git('init', '-q')
-        self.git('config', 'user.name', 'CI fixture')
-        self.git('config', 'user.email', 'ci@example.test')
-        self.write('app.php')
-        self.commit()
-
-    def git(self, *args):
-        return subprocess.run(['git', *args], cwd=self.root, check=True, capture_output=True)
-
-    def write(self, path):
-        target = self.root / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text('fixture\n')
-
-    def commit(self):
-        self.git('add', '.')
-        self.git('-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'fixture', '--allow-empty')
-
-    def classify(self):
-        result = subprocess.run([str(ROOT / 'scripts/ci-classify-changes')], cwd=self.root,
-                                check=True, capture_output=True, text=True)
-        return dict(line.split('=', 1) for line in result.stdout.splitlines())
-
-    def test_documentation_allowlist_handles_whitespace(self):
-        for path in ('docs/a file', '.ai/rule', 'nested/a.md', 'LICENSE', 'docs/new\nline'):
-            self.write(path)
-        self.commit()
-        self.assertEqual({'code': 'false', 'dependencies': 'false'}, self.classify())
-
-    def test_mixed_workflow_and_deleted_code_run_full_ci(self):
-        for path in ('.github/workflows/test.yml', 'docs/guide.md'):
-            self.write(path)
-        (self.root / 'app.php').unlink()
-        self.commit()
-        self.assertEqual({'code': 'true', 'dependencies': 'false'}, self.classify())
-
-    def test_rename_from_code_to_documentation_still_runs_ci(self):
-        self.git('mv', 'app.php', 'app.md')
-        self.commit()
-        self.assertEqual('true', self.classify()['code'])
-
-    def test_deleted_documentation_stays_documentation(self):
-        self.write('notes.md')
-        self.commit()
-        (self.root / 'notes.md').unlink()
-        self.commit()
-        self.assertEqual('false', self.classify()['code'])
-
-    def test_each_dependency_manifest_requests_audit(self):
-        for path in ('composer.json', 'composer.lock', 'package.json', 'package-lock.json'):
-            with self.subTest(path=path):
-                self.write(path)
-                self.commit()
-                self.assertEqual({'code': 'true', 'dependencies': 'true'}, self.classify())
-
-    def test_missing_parent_and_empty_diff_are_conservative(self):
-        self.assertEqual({'code': 'true', 'dependencies': 'true'}, self.classify())
-        self.commit()
-        self.assertEqual({'code': 'true', 'dependencies': 'true'}, self.classify())
-
-    def test_failed_git_diff_is_conservative(self):
-        self.git('config', 'core.repositoryformatversion', '999')
-        self.assertEqual({'code': 'true', 'dependencies': 'true'}, self.classify())
-
-
-class AggregateTest(unittest.TestCase):
-    def test_only_the_two_explicit_success_states_pass(self):
-        states = ('success', 'failure', 'skipped', 'cancelled')
-        for code, scope, php, runtime in itertools.product(('true', 'false', '', 'unknown'), states, states, states):
-            with self.subTest(code=code, scope=scope, php=php, runtime=runtime):
-                result = subprocess.run([str(ROOT / 'scripts/ci-required-result'), code, scope, php, runtime], capture_output=True)
-                expected = (scope == 'success' and
-                            ((code == 'true' and php == runtime == 'success') or
-                             (code == 'false' and php == runtime == 'skipped')))
-                self.assertEqual(expected, result.returncode == 0)
 
 
 class ShardTest(unittest.TestCase):

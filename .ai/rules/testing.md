@@ -15,7 +15,7 @@ The [root verification workflow](../../AGENTS.md#commands-and-testing) and
 - Tests are PHPUnit classes with `#[Test]` or a `test` prefix. Use existing factories
   and their relevant states. Create a test through
   `scripts/agent-sail artisan make:test --phpunit NAME --no-interaction` when needed.
-- `phpunit.xml` defines the default Install/Unit/Feature suites with in-memory
+- `phpunit.xml` defines the default Unit/Feature suites with in-memory
   SQLite (`DB_CONNECTION=testing`) and forces stderr logging. Selected Integration
   suites also run in CI with isolated services; `.github/ci-policy.json` owns that
   inventory. Other integration tests deliberately contact live APIs. Mock HTTP in
