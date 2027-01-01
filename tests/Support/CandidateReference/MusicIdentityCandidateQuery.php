@@ -10,7 +10,6 @@ use App\Services\MusicIdentity\Enums\IdentificationStatus;
 use App\Services\ObfuscationRecovery\RecoveryReleaseGate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Single admission predicate for the evidence-based music identity worker.
@@ -113,24 +112,6 @@ final class MusicIdentityCandidateQuery
                         });
                 });
         });
-    }
-
-    /**
-     * @return list<object{id: string}>
-     */
-    public static function buckets(): array
-    {
-        $expression = DB::getDriverName() === 'sqlite'
-            ? 'substr(r.leftguid, 1, 1)'
-            : 'LEFT(r.leftguid, 1)';
-
-        return self::query()
-            ->selectRaw($expression.' AS id')
-            ->distinct()
-            ->limit(16)
-            ->toBase()
-            ->get()
-            ->all();
     }
 
     private static function identificationForEvidence(

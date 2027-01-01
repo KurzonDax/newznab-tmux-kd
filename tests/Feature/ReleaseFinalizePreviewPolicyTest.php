@@ -179,8 +179,6 @@ class ReleaseFinalizePreviewPolicyTest extends TestCase
         $releaseImage->shouldReceive('videoArtifactPath')
             ->with('guid-1')->andReturn(null);
 
-        $synchronized = [];
-
         return new ReleaseFileManager(
             $this->makeConfig(),
             $releaseImage,
@@ -189,9 +187,7 @@ class ReleaseFinalizePreviewPolicyTest extends TestCase
             Mockery::mock(NameFixingService::class),
             searchSyncCoordinator: new ReleaseSearchSyncCoordinator(
                 new PersistenceMetricsCollector,
-                static function (int $releaseId) use (&$synchronized): void {
-                    $synchronized[] = $releaseId;
-                },
+                static function (int $releaseId): void {},
             ),
         );
     }

@@ -41,19 +41,6 @@ class BinariesStoreHeadersTest extends TestCase
             name TEXT PRIMARY KEY,
             value TEXT NULL
         )');
-        // Seed the settings queried in Binaries constructor.
-        $defaults = [
-            'maxmssgs' => '20000',
-            'partrepair' => '1',
-            'newgroupscanmethod' => '0',
-            'newgroupmsgstoscan' => '50000',
-            'newgroupdaystoscan' => '3',
-            'maxpartrepair' => '15000',
-            'partrepairmaxtries' => '3',
-        ];
-        foreach ($defaults as $k => $v) {
-            DB::table('settings')->insert(['name' => $k, 'value' => $v]);
-        }
 
         DB::statement('CREATE TABLE collections (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

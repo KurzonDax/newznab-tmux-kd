@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Release;
-use App\Models\User;
 use App\Services\Releases\ReleaseSearchService;
 use App\Services\Search\SearchService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -26,8 +24,6 @@ final class TvSearchApiTest extends TestCase
         config([
             'database.default' => 'sqlite',
             'database.connections.sqlite.database' => ':memory:',
-            'mail.from.address' => 'tvsearch@example.test',
-            'app.key' => 'base64:'.base64_encode(random_bytes(32)),
         ]);
 
         DB::purge();
@@ -187,80 +183,6 @@ final class TvSearchApiTest extends TestCase
 
     private function createSchema(): void
     {
-        Schema::create('roles', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name');
-            $table->string('guard_name')->default('web');
-            $table->integer('rate_limit')->default(60);
-            $table->integer('apirequests')->default(1000);
-            $table->integer('downloadrequests')->default(100);
-            $table->integer('addyears')->default(0);
-            $table->timestamps();
-        });
-
-        Schema::create('users', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('username');
-            $table->string('email');
-            $table->string('password');
-            $table->unsignedInteger('roles_id')->default(1);
-            $table->string('api_token')->nullable()->unique();
-            $table->string('host')->nullable();
-            $table->timestamp('apiaccess')->nullable();
-            $table->boolean('verified')->default(true);
-            $table->timestamp('email_verified_at')->nullable();
-            $table->integer('rate_limit')->default(60);
-            $table->timestamps();
-            $table->softDeletes();
-        });
-
-        Schema::create('user_requests', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('users_id');
-            $table->text('request')->nullable();
-            $table->timestamp('timestamp')->nullable();
-        });
-
-        Schema::create('user_downloads', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('users_id');
-            $table->timestamp('timestamp')->nullable();
-        });
-
-        Schema::create('permissions', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('name');
-            $table->string('guard_name')->default('web');
-            $table->timestamps();
-        });
-
-        Schema::create('model_has_roles', function (Blueprint $table): void {
-            $table->unsignedInteger('role_id');
-            $table->string('model_type');
-            $table->unsignedInteger('model_id');
-            $table->primary(['role_id', 'model_id', 'model_type']);
-        });
-
-        Schema::create('model_has_permissions', function (Blueprint $table): void {
-            $table->unsignedInteger('permission_id');
-            $table->string('model_type');
-            $table->unsignedInteger('model_id');
-            $table->primary(['permission_id', 'model_id', 'model_type']);
-        });
-
-        Schema::create('role_has_permissions', function (Blueprint $table): void {
-            $table->unsignedInteger('permission_id');
-            $table->unsignedInteger('role_id');
-            $table->primary(['permission_id', 'role_id']);
-        });
-
-        Schema::create('user_excluded_categories', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->unsignedInteger('users_id');
-            $table->unsignedInteger('categories_id');
-            $table->unique(['users_id', 'categories_id']);
-        });
-
         Schema::create('settings', function (Blueprint $table): void {
             $table->string('name')->primary();
             $table->text('value')->nullable();
@@ -346,63 +268,6 @@ final class TvSearchApiTest extends TestCase
     {
         DB::table('settings')->insert([
             ['name' => 'showpasswordedrelease', 'value' => '0'],
-            ['name' => 'strapline', 'value' => 'Test'],
-            ['name' => 'metakeywords', 'value' => 'test'],
-            ['name' => 'registerstatus', 'value' => '0'],
-            ['name' => 'catwebdl', 'value' => '0'],
-            ['name' => 'title', 'value' => 'NNTmux Test'],
-            ['name' => 'home_link', 'value' => '/'],
-        ]);
-
-        DB::table('roles')->insert([
-            'id' => 1,
-            'name' => 'User',
-            'guard_name' => 'web',
-            'rate_limit' => 60,
-            'apirequests' => 1000,
-            'downloadrequests' => 100,
-            'addyears' => 0,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('users')->insert([
-            'username' => 'tvsearch_user',
-            'email' => 'tvsearch@example.test',
-            'password' => bcrypt('secret'),
-            'roles_id' => 1,
-            'api_token' => Str::random(32),
-            'verified' => 1,
-            'email_verified_at' => now(),
-            'rate_limit' => 60,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('permissions')->insert([
-            'id' => 1,
-            'name' => 'view tv',
-            'guard_name' => 'web',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $userModelClass = User::class;
-        DB::table('model_has_roles')->insert([
-            'role_id' => 1,
-            'model_type' => $userModelClass,
-            'model_id' => 1,
-        ]);
-
-        DB::table('role_has_permissions')->insert([
-            'permission_id' => 1,
-            'role_id' => 1,
-        ]);
-
-        DB::table('model_has_permissions')->insert([
-            'permission_id' => 1,
-            'model_type' => $userModelClass,
-            'model_id' => 1,
         ]);
 
         DB::table('root_categories')->insert([

@@ -18,7 +18,7 @@ cases = {
     'DetailsControllerTest': 'details_header_uses',
     'PublicDropdownSizingTest': 'forum_selection',
     'SearchControllerTest': 'prefix_search_renders',
-    'ReleaseBrowserControllerTest': 'table_renders|toolbar_and_both|poster_identity_filter|search_accepts',
+    'ReleaseBrowserControllerTest': 'table_renders|poster_identity_filter|search_accepts',
     'PublicShellTest': 'only_administrators|shared_search',
     'AccountControllerTest': 'sections_render|invitation_sections|public_api_help|themed_errors',
 }

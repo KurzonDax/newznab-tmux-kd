@@ -372,12 +372,6 @@ class PendingReconciliationTest extends TestCase
         return [['UTC'], ['America/Chicago']];
     }
 
-    public static function ordinaryWriterCases(): iterable
-    {
-        yield 'replacement then late addition' => [false];
-        yield 'replacement then real segment repair then late addition' => [true];
-    }
-
     public function test_partial_verified_union_keeps_original_sources_pending(): void
     {
         (require database_path('migrations/2026_09_10_134847_add_reconciliation_admissions.php'))->up();

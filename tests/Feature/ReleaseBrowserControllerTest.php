@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\Schema;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\InteractsWithAdminListPages;
-use Tests\Support\AssertsFollowWording;
 use Tests\Support\AssertsNoRetiredAddress;
 use Tests\Support\InteractsWithReleaseBrowser;
 use Tests\Support\InteractsWithSecondaryProviders;
@@ -26,7 +25,6 @@ use Tests\TestCase;
 
 final class ReleaseBrowserControllerTest extends TestCase
 {
-    use AssertsFollowWording;
     use AssertsNoRetiredAddress;
     use InteractsWithAdminListPages;
     use InteractsWithReleaseBrowser;

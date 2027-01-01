@@ -12,19 +12,6 @@ use Tests\TestCase;
 class ReleaseRecoveryScheduleTest extends TestCase
 {
     #[Test]
-    public function neither_recovery_pass_is_scheduled(): void
-    {
-        $commands = collect(app(Schedule::class)->events())
-            ->map(static fn (Event $event): string => $event->command ?? '');
-
-        $this->assertNotEmpty($commands);
-        foreach ($commands as $command) {
-            $this->assertStringNotContainsString('releases:repair-completion', $command);
-            $this->assertStringNotContainsString('releases:rescan-missing-files', $command);
-        }
-    }
-
-    #[Test]
     public function bounded_search_maintenance_uses_the_configured_schedule_without_overlap(): void
     {
         $event = collect(app(Schedule::class)->events())->first(

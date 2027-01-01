@@ -168,7 +168,6 @@ trait BuildsPortablePublication
         $provider = NntpProvider::fromConfig(['position' => 1, 'name' => 'fixture', 'host' => '127.0.0.1', 'port' => (int) file_get_contents($root.'/server-port')]);
         $policy = new NeverBlacklistedService;
         $this->app->instance(BlacklistService::class, $policy);
-        $chunks = $frontier === 'cross_chunk' ? array_chunk($headers, 2) : [$headers];
         $headersBefore = DB::table('obfuscation_recovery_headers')->count();
         $ranges = str_starts_with($frontier, 'retained_right') || str_starts_with($frontier, 'inherited_') || str_starts_with($frontier, 'irrelevant_')
             ? [[3999940001, 3999960000], [3999960001, 3999980000], [3999980001, 4000000000], [4000000001, 4000020000], [4000020001, 4000040000]]
@@ -417,7 +416,7 @@ trait BuildsPortablePublication
         $membership = DB::table('obfuscation_recovery_bundles')->where('kind', 'posting')->value('membership_changed_at');
         $repairs = 0;
         for ($cycle = 0; $cycle < 10; $cycle++) {
-            $report = app(RecoveryScheduler::class)->local(RecoveryStage::Discover, 2, 10);
+            app(RecoveryScheduler::class)->local(RecoveryStage::Discover, 2, 10);
             $claim = app(RecoveryWork::class)->claim(RecoveryStage::Download);
             if ($claim === null) {
                 continue;

@@ -43,11 +43,6 @@ final class NfoImportServiceTest extends TestCase
             'nntmux.tmp_unrar_path' => $this->makeTempPath('nntmux-nfo-import-tmp'),
         ]);
 
-        Schema::dropAllTables();
-        Schema::create('settings', function (Blueprint $table): void {
-            $table->string('name')->primary();
-            $table->text('value')->nullable();
-        });
         Schema::create('releases', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('guid')->unique();
@@ -57,9 +52,6 @@ final class NfoImportServiceTest extends TestCase
             $table->unsignedInteger('releases_id')->primary();
             $table->binary('nfo')->nullable();
         });
-        DB::table('settings')->insert([
-            ['name' => 'timeoutseconds', 'value' => '60'],
-        ]);
 
         $this->uploadFolder = $this->makeTempDirectory('nntmux-nfo-import');
     }

@@ -115,11 +115,11 @@ class NntmuxSearchReconcileFetchIndexedIdsTest extends TestCase
         // Regression guard: Manticore SQL applies an implicit LIMIT 20 and max_matches=1000
         // when not specified, which previously caused most ids in large batches to be
         // falsely flagged as missing. The probe SQL MUST raise both to the batch size.
-        $client = new class(false) extends Client
+        $client = new class extends Client
         {
             public ?string $capturedSql = null;
 
-            public function __construct(private readonly bool $unused) {}
+            public function __construct() {}
 
             public function sql(mixed ...$params): mixed
             {

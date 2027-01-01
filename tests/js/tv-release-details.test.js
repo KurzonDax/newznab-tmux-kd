@@ -6,11 +6,11 @@ import { fileSize, fileTable, loadAllFiles } from '../../resources/js/alpine/com
 import { attributes, cssRules } from './fakes.js';
 
 function browser({ hash = '', responses = {} } = {}) {
-    const requests = [], history = [], listeners = {};
+    const requests = [], history = [];
     globalThis.window = {
         location: { href: 'https://nntmux.test/details/abc' + hash, hash },
         history: { replaceState: (state, title, url) => history.push(url) },
-        addEventListener: (name, handler) => { listeners[name] = handler; },
+        addEventListener() {},
         removeEventListener() {},
         showToast() {},
         requestAnimationFrame: callback => callback(),
@@ -27,7 +27,7 @@ function browser({ hash = '', responses = {} } = {}) {
             return { querySelector: () => (match ? { textContent: match[1] } : null) };
         }
     };
-    return { requests, history, listeners };
+    return { requests, history };
 }
 
 function detailsPage({ media = '1', nfo = '1', table = null, shown = TABS, players = {} } = {}) {

@@ -8,12 +8,11 @@ function icon(style) {
 }
 
 // A follow button as each partial renders it: its own wording for both states in data-watch-on-* / data-watch-off-*.
-function button(key, { watched = '0', dataset = {}, pressed = false, label = null } = {}) {
+function button(key, { watched = '0', dataset = {}, pressed = false } = {}) {
     const attributes = new Map(pressed ? [['aria-pressed', watched === '1' ? 'true' : 'false']] : []), bookmark = icon(watched === '1' ? 'fas' : 'far');
-    const labelElement = label === null ? null : { textContent: label };
     return {
-        dataset: { watchKey: key, watched, ...dataset }, attributes, bookmark, labelElement,
-        querySelector: selector => selector === '.fa-bookmark' ? bookmark : selector === '[data-watch-label]' ? labelElement : null,
+        dataset: { watchKey: key, watched, ...dataset }, attributes, bookmark,
+        querySelector: selector => selector === '.fa-bookmark' ? bookmark : null,
         hasAttribute: name => attributes.has(name), getAttribute: name => attributes.get(name) ?? null, setAttribute: (name, value) => attributes.set(name, String(value)),
     };
 }
@@ -90,7 +89,7 @@ test('the picker opens on a follow button that is not followed, and on the Follo
     await picker.activate(row);
     assert.deepEqual(requests.map(request => request.method), ['GET']);
     assert.equal(picker.open, true);
-    const edit = button('movies:0137523', { watched: '1', label: 'Edit', dataset: { watchPicker: '/watchlist/movies/0137523', watchLabelKind: 'Edit' } });
+    const edit = button('movies:0137523', { watched: '1', dataset: { watchPicker: '/watchlist/movies/0137523', watchLabelKind: 'Edit' } });
     picker.open = false;
     await picker.activate(edit);
     assert.deepEqual(requests.map(request => request.method), ['GET', 'GET']);

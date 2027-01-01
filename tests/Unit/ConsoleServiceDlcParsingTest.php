@@ -5,46 +5,17 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Services\ConsoleService;
-use App\Services\IGDBService;
-use App\Services\ReleaseImageService;
-use Tests\Support\IsolatedSqliteDatabase;
+use ReflectionClass;
 use Tests\TestCase;
 
 class ConsoleServiceDlcParsingTest extends TestCase
 {
-    use IsolatedSqliteDatabase;
-
-    private DlcTestDouble $service;
-
-    /**
-     * @return array<string, string>
-     */
-    protected function bootstrapSettings(): array
-    {
-        return [
-            'categorizeforeign' => '0',
-            'catwebdl' => '0',
-            'title' => 'NNTmux Test',
-            'home_link' => '/',
-        ];
-    }
+    private ConsoleService $service;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->bootIsolatedDatabase();
-
-        config([
-            'app.key' => 'base64:'.base64_encode(random_bytes(32)),
-        ]);
-
-        $this->service = new DlcTestDouble;
-    }
-
-    protected function tearDown(): void
-    {
-        $this->tearDownIsolatedDatabase();
-        parent::tearDown();
+        $this->service = (new ReflectionClass(ConsoleService::class))->newInstanceWithoutConstructor();
     }
 
     public function test_dlc_title_with_hyphen_splits_on_first_hyphen(): void
@@ -117,20 +88,5 @@ class ConsoleServiceDlcParsingTest extends TestCase
         $this->assertIsArray($result);
         $this->assertSame('1', $result['dlc']);
         $this->assertSame('XBOX360', $result['platform']);
-    }
-}
-
-class DlcTestDouble extends ConsoleService
-{
-    public function __construct()
-    {
-        $this->echoOutput = false;
-        $this->gameQty = 0;
-        $this->lookupThrottleMs = 0;
-        $this->imgSavePath = '';
-        $this->renamed = false;
-        $this->failCache = [];
-        $this->igdbService = new class extends IGDBService {};
-        $this->imageService = new ReleaseImageService;
     }
 }

@@ -80,7 +80,7 @@ class TvEpisodeRevisitTest extends TestCase
     public function tmdb_adds_and_binds_a_title_year_show_without_episode_http_requests(): void
     {
         Event::fake();
-        config(['tmdb.api_key' => 'test-key', 'services.trakt.client_id' => '']);
+        config(['tmdb.api_key' => 'test-key']);
         Schema::table('videos', function (Blueprint $table): void {
             $table->string('countries_id')->default('');
             $table->unique(['title', 'type', 'started', 'countries_id']);

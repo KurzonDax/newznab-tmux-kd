@@ -101,7 +101,6 @@ final class ResolveReleaseMusicIdentityTest extends TestCase
         });
         DB::table('settings')->insert([
             ['name' => 'music_identity_enabled', 'value' => '1'],
-            ['name' => 'music_identity_shadow', 'value' => '1'],
             ['name' => 'music_identity_workers', 'value' => '1'],
         ]);
         Schema::create('usenet_groups', function (Blueprint $table): void {

@@ -9,40 +9,18 @@ use App\Services\Nzb\NzbUploadManifestService;
 use App\Services\Nzb\NzbUploadStagingService;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
-use Tests\Support\IsolatedSqliteDatabase;
 use Tests\TestCase;
 
 final class NzbUploadStagingServiceTest extends TestCase
 {
-    use IsolatedSqliteDatabase;
-
     private string $uploadFolder;
-
-    /**
-     * @return array<string, string>
-     */
-    protected function bootstrapSettings(): array
-    {
-        return [
-            'categorizeforeign' => '0',
-            'catwebdl' => '0',
-            'innerfileblacklist' => '',
-        ];
-    }
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->bootIsolatedDatabase();
 
         $this->uploadFolder = $this->makeTempPath('nntmux-nzb-upload');
         config(['nntmux.nzb_upload_folder' => $this->uploadFolder]);
-    }
-
-    protected function tearDown(): void
-    {
-        $this->tearDownIsolatedDatabase();
-        parent::tearDown();
     }
 
     public function test_it_stages_an_nzb_and_arbitrarily_named_nfo_with_a_manifest(): void
