@@ -1,7 +1,7 @@
 {{--
-    Regex list page shared by the category, collection and release naming regex lists.
-    Takes $slug (the URL prefix, e.g. category_regexes), $deleteAction, $icon, $defaultTitle,
-    $blurb (HtmlString), $withCategory and $withTestLink; reads the page's $regex and $group.
+    Regex list page shared by the collection and release naming regex lists.
+    Takes $slug (the URL prefix, e.g. collection_regexes), $deleteAction, $icon, $defaultTitle
+    and $blurb (HtmlString); reads the page's $regex and $group.
 --}}
 <div class="space-y-6">
     <x-admin.card>
@@ -57,9 +57,6 @@
                     <x-admin.th>Regex</x-admin.th>
                     <x-admin.th align="center" class="w-24">Ordinal</x-admin.th>
                     <x-admin.th align="center" class="w-24">Status</x-admin.th>
-                    @if($withCategory)
-                        <x-admin.th align="center" class="w-28">Category</x-admin.th>
-                    @endif
                     <x-admin.th align="center" class="w-28">Actions</x-admin.th>
                 </x-slot:head>
                         @foreach($regex as $row)
@@ -92,13 +89,6 @@
                                         </x-admin.badge>
                                     @endif
                                 </td>
-                                @if($withCategory)
-                                    <td class="px-6 py-4 whitespace-nowrap text-center">
-                                        <x-admin.badge tone="gray">
-                                            <i class="fas fa-folder-open mr-1"></i>{{ $row->categories_id }}
-                                        </x-admin.badge>
-                                    </td>
-                                @endif
                                 <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
                                     <div class="flex gap-2 justify-center">
                                         <a href="{{ url('/admin/'.$slug.'-edit?id=' . $row->id) }}"
@@ -136,16 +126,12 @@
                         No entries
                     @endif
                 </span>
-                @if($withTestLink)
-                    <div class="flex gap-2">
-                        <a href="{{ url('/admin/'.$slug.'-test') }}" class="px-4 py-2 bg-purple-600 dark:bg-purple-700 text-white rounded-lg hover:bg-purple-700 dark:hover:bg-purple-800 text-sm">
-                            <i class="fas fa-flask mr-2"></i>Test Regex
-                        </a>
-                        <x-button-link href="{{ url('/admin/'.$slug.'-edit') }}" icon="fas fa-plus">Add New Regex</x-button-link>
-                    </div>
-                @else
+                <div class="flex gap-2">
+                    <a href="{{ url('/admin/'.$slug.'-test') }}" class="px-4 py-2 bg-purple-600 dark:bg-purple-700 text-white rounded-lg hover:bg-purple-700 dark:hover:bg-purple-800 text-sm">
+                        <i class="fas fa-flask mr-2"></i>Test Regex
+                    </a>
                     <x-button-link href="{{ url('/admin/'.$slug.'-edit') }}" icon="fas fa-plus">Add New Regex</x-button-link>
-                @endif
+                </div>
             </div>
         </div>
     </x-admin.card>

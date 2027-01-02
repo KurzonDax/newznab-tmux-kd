@@ -187,7 +187,6 @@ final class AdminRecoveredReleasesTest extends TestCase
             [url('/admin/book-list'), 'Book List'],
             [url('/admin/predb'), 'PreDB'],
             [url('/admin/binaryblacklist-list'), 'Binary Blacklist'],
-            [url('/admin/category_regexes-list'), 'Category Regexes'],
             [url('/admin/collection_regexes-list'), 'Collection Regexes'],
             [url('/admin/release_naming_regexes-list'), 'Release Naming Regexes'],
             [url('/admin/group-list'), 'All Groups'],

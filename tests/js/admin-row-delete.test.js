@@ -24,7 +24,7 @@ function mountRow({ answer = true, respond = async () => ({ ok: true, status: 20
         dataset: {
             ajaxUrl: 'https://indexer.test/admin/ajax',
             csrfToken: 'csrf-token-1',
-            ajaxAction: 'category_regex_delete',
+            ajaxAction: 'collection_regex_delete',
             rowId: '7',
             question: REGEX_QUESTION,
             deletedMessage: 'Regex deleted',
@@ -68,7 +68,7 @@ test('accepting sends one POST with the action, the row id and the CSRF token', 
     assert.equal(options.method, 'POST');
     assert.equal(options.headers['X-CSRF-TOKEN'], 'csrf-token-1');
     const body = new URLSearchParams(options.body);
-    assert.deepEqual([...body.entries()].sort(), [['action', 'category_regex_delete'], ['row_id', '7']]);
+    assert.deepEqual([...body.entries()].sort(), [['action', 'collection_regex_delete'], ['row_id', '7']]);
 });
 
 test('a 2xx answer removes the row and shows the success toast', async () => {

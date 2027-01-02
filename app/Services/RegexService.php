@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Models\Category;
-use App\Models\CategoryRegex;
 use App\Models\CollectionRegex;
 use App\Models\ReleaseNamingRegex;
 use App\Models\UsenetGroup;
@@ -15,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Service for managing regex patterns for collections, categories, and release naming.
+ * Service for managing regex patterns for collections and release naming.
  */
 class RegexService
 {
@@ -41,14 +39,9 @@ class RegexService
     private string $collectionRevision = '';
 
     /**
-     * Default category ID
-     */
-    protected int $_categoriesID = Category::OTHER_MISC;
-
-    /**
      * RegexService constructor.
      *
-     * @param  string  $tableName  The table name to work with (collection_regexes, category_regexes, release_naming_regexes)
+     * @param  string  $tableName  The table name to work with (collection_regexes, release_naming_regexes)
      */
     public function __construct(string $tableName = '')
     {
@@ -64,15 +57,13 @@ class RegexService
     {
         return (bool) DB::insert(
             sprintf(
-                'INSERT INTO %s (group_regex, regex, status, description, ordinal%s) VALUES (%s, %s, %d, %s, %d%s)',
+                'INSERT INTO %s (group_regex, regex, status, description, ordinal) VALUES (%s, %s, %d, %s, %d)',
                 $this->tableName,
-                ($this->tableName === 'category_regexes' ? ', categories_id' : ''),
                 trim(escapeString($data['group_regex'])),
                 trim(escapeString($data['regex'])),
                 $data['status'],
                 trim(escapeString($data['description'])),
-                $data['ordinal'],
-                ($this->tableName === 'category_regexes' ? (', '.$data['categories_id']) : '')
+                $data['ordinal']
             )
         );
     }
@@ -87,7 +78,7 @@ class RegexService
         return (bool) DB::update(
             sprintf(
                 'UPDATE %s
-                SET group_regex = %s, regex = %s, status = %d, description = %s, ordinal = %d %s
+                SET group_regex = %s, regex = %s, status = %d, description = %s, ordinal = %d
                 WHERE id = %d',
                 $this->tableName,
                 trim(escapeString($data['group_regex'])),
@@ -95,7 +86,6 @@ class RegexService
                 $data['status'],
                 trim(escapeString($data['description'])),
                 $data['ordinal'],
-                ($this->tableName === 'category_regexes' ? (', categories_id = '.$data['categories_id']) : ''),
                 $data['id']
             )
         );
@@ -118,13 +108,7 @@ class RegexService
      */
     public function getRegex(string $group_regex = '')
     {
-        if ($this->tableName === 'collection_regexes') {
-            $table = CollectionRegex::class;
-        } elseif ($this->tableName === 'category_regexes') {
-            $table = CategoryRegex::class;
-        } else {
-            $table = ReleaseNamingRegex::class;
-        }
+        $table = $this->tableName === 'collection_regexes' ? CollectionRegex::class : ReleaseNamingRegex::class;
 
         $result = $table::query();
         if ($group_regex !== '') {
@@ -264,10 +248,6 @@ class RegexService
         // If there are no regex, return and try regex in this file.
         if ($this->_regexCache[$groupName]['regex']) {
             foreach ($this->_regexCache[$groupName]['regex'] as $regex) {
-                if ($this->tableName === 'category_regexes') {
-                    $this->_categoriesID = $regex->categories_id;
-                }
-
                 $returnString = $this->_matchRegex($regex->regex, $subject);
                 // If this regex found something, break and return, or else continue trying other regex.
                 if ($returnString) {
@@ -301,8 +281,7 @@ class RegexService
 
         // Get all regex from DB which match the current group name. Cache them for 15 minutes. #CACHEDQUERY#
         $sql = sprintf(
-            'SELECT r.id, r.regex %s FROM %s r WHERE \'%s\' REGEXP r.group_regex AND r.status = 1 ORDER BY r.ordinal ASC, r.group_regex ASC',
-            ($this->tableName === 'category_regexes' ? ', r.categories_id' : ''),
+            'SELECT r.id, r.regex FROM %s r WHERE \'%s\' REGEXP r.group_regex AND r.status = 1 ORDER BY r.ordinal ASC, r.group_regex ASC',
             $this->tableName,
             $groupName
         );
@@ -344,9 +323,6 @@ class RegexService
                         }
                         $returnString .= $value; // Concatenate the string to return.
                         break;
-                    case 'category_regexes':
-                        $returnString = (string) $this->_categoriesID; // Regex matched, so return the category ID.
-                        break 2;
                 }
             }
         }

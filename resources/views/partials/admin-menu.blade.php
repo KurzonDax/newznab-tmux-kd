@@ -54,7 +54,6 @@
             ['href' => url('/admin/binaryblacklist-list'), 'icon' => 'fas fa-file-circle-xmark mr-2 text-red-400', 'label' => 'Binary Blacklist'],
         ]],
         ['label' => 'Regexes', 'icon' => 'fas fa-code', 'links' => [
-            ['href' => url('/admin/category_regexes-list'), 'icon' => 'fas fa-folder mr-2 text-yellow-400', 'label' => 'Category Regexes'],
             ['href' => url('/admin/collection_regexes-list'), 'icon' => 'fas fa-layer-group mr-2 text-primary-400', 'label' => 'Collection Regexes'],
             ['href' => url('/admin/release_naming_regexes-list'), 'icon' => 'fas fa-tag mr-2 text-green-400', 'label' => 'Release Naming Regexes'],
         ]],

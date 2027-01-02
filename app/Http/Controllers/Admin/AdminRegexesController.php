@@ -12,16 +12,15 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * The list and the add/edit form the category, collection and release naming regex screens
- * share. Each screen names its table, titles and views, its form defaults, its Add-form value,
- * whether an empty description is stored as '', and any view data of its own.
+ * The list and the add/edit form the collection and release naming regex screens share.
+ * Each screen names its table, titles and views, its form defaults and its Add-form value.
  */
 abstract class AdminRegexesController extends BasePageController
 {
     /** The regex table, which also names the list route (`admin/<table>-list`). */
     abstract protected function table(): string;
 
-    /** The screen's title stem: "Category Regex", "Collections Regex", "Release Naming Regex". */
+    /** The screen's title stem: "Collections Regex", "Release Naming Regex". */
     abstract protected function titleStem(): string;
 
     /** The views' stem under admin.regexes: `<stem>-list` and `<stem>-edit`. */
@@ -39,18 +38,6 @@ abstract class AdminRegexesController extends BasePageController
     protected function addFormRegex(array $defaults): array
     {
         return $defaults;
-    }
-
-    /** Whether an empty description is stored as '' on submit. */
-    protected function storesEmptyDescription(): bool
-    {
-        return true;
-    }
-
-    /** @return array<string, mixed> view data the edit form of this screen adds */
-    protected function editViewData(): array
-    {
-        return [];
     }
 
     /**
@@ -99,7 +86,7 @@ abstract class AdminRegexesController extends BasePageController
                     break;
                 }
 
-                if ($this->storesEmptyDescription() && empty($request->input('description'))) {
+                if (empty($request->input('description'))) {
                     $request->merge(['description' => '']);
                 }
 
@@ -138,7 +125,6 @@ abstract class AdminRegexesController extends BasePageController
             'regex' => (object) $regex,
             'status_ids' => [Category::STATUS_ACTIVE, Category::STATUS_INACTIVE],
             'status_names' => ['Yes', 'No'],
-        ], $this->editViewData(), [
             'title' => $title,
             'meta_title' => $meta_title,
         ]);
