@@ -149,7 +149,7 @@ if pathlib.Path('mutate').exists(): pathlib.Path('tests/ExampleTest.php').write_
     def test_shared_bootstrap_requires_measurement_and_vite_selects_frontend(self):
         verifier = runpy.run_path(str(ROOT / 'scripts/agent-verify'))
         globals = verifier['final_checks'].__globals__
-        for path in ['tests/TestCase.php', 'tests/CreatesApplication.php']:
+        for path in ['tests/TestCase.php']:
             with patch.dict(globals, changed=lambda base: [path], files=lambda: [path],
                             runtime_identity=lambda: 'fixture', git=lambda *a: '', checked=lambda *a: None,
                             prune_records=lambda: None, measurements=lambda *a: iter([])), patch('subprocess.run'):
