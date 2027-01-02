@@ -1,6 +1,6 @@
 // Drives headless Chrome over CDP: clicks every control on releases.html (All releases, a group's list, a poster's list, Other)
 // and reports pass/fail. One check per rule: the TV / Movies / Adult / Books SPEC rules these lists inherit, plus the
-// generic-list decisions of 2026-10-09 (RELEASES-DESIGN-RECORD.md).   node check.mjs      (V=1 prints progress on stderr)
+// generic-list decisions of 2026-10-09 (../SPEC.md).   node check.mjs      (V=1 prints progress on stderr)
 import {spawn} from 'node:child_process';
 import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';

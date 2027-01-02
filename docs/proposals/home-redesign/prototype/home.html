@@ -719,11 +719,6 @@ button.tile:focus-visible .art{outline:2px solid var(--ink);outline-offset:2px}
 .empty.inline{margin:18px 0 0;padding:26px 24px;border:1px dashed var(--line);border-radius:14px;text-align:left;color:var(--dim);font-size:14.5px;line-height:1.55}
 .empty.inline b{color:var(--ink);font-weight:700;display:block;margin-bottom:4px;font-size:16px}
 .empty.inline a{color:var(--ink);font-weight:600;border-bottom:1px solid var(--line)}
-/* the last-visit hairline (Following first): a day-row through the list */
-.feed tr.dayrow.visit td{padding:18px 0 8px;border-bottom:0;font:500 14px/1.3 Manrope,sans-serif;color:var(--dim);letter-spacing:0}
-.feed tr.dayrow.visit td .vline{display:flex;align-items:center;gap:10px;white-space:nowrap}
-.feed tr.dayrow.visit td .vline b{color:var(--ink);font-weight:700}
-.feed tr.dayrow.visit td .vline::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--ink);margin-left:6px}
 /* the shelves (idea 2): a horizontal rail of fixed tiles with arrows, the tile opens an inline panel under the rail */
 .railnav{display:inline-flex;gap:6px;align-self:center}
 .rail{display:flex;gap:16px;margin-top:14px;padding:4px 2px 10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -937,7 +932,6 @@ table.ntab td.bars{padding-right:0;width:1%}
 <main class="wrap" id="app"></main>
 <div id="modal"></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.ONLY=2;</script>
 <script>
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const ic=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -949,8 +943,8 @@ const SECTION_PATH=Object.fromEntries(NAV);
 const NOCACHE='?t='+Date.now();
 const store={get(k,d){try{const v=localStorage.getItem('nntmux.home.'+k);return v==null?d:v;}catch(e){return d;}},set(k,v){try{localStorage.setItem('nntmux.home.'+k,v);}catch(e){}},del(k){try{localStorage.removeItem('nntmux.home.'+k);}catch(e){}}};
 let D,INV,NOW,LAST_VISIT,BYID={},ENT={},REL={},CONTENT=[];
-// the user's own state (cart, follows) is shared by the four mockups so switching between them keeps what you did
-const state={m:1,cart:new Set(),follow:new Set(),dd:null,m1:null,m2:null,m3:null,m4:null,open:null,panelTile:null};
+// the user's own state on the Shelves page: cart, follows, the shelves choice and the open shelf panel
+const state={cart:new Set(),follow:new Set(),dd:null,m2:null,open:null};
 const R=a=>a&&({id:a[0],name:a[1],size:a[2],t:a[3],added:a[4],comp:a[5],root:a[6],sub:a[7],guid:a[8],pw:a[9],pv:a[10],nfo:a[11],group:a[12],poster:a[13],files:a[14]});
 const E=r=>ENT[r.id]||null;
 const gb=b=>b>=1073741824?(b/1073741824).toFixed(b>=10737418240?1:2)+' GB':b>=1048576?Math.round(b/1048576)+' MB':Math.max(1,Math.round(b/1024))+' KB';
@@ -991,11 +985,11 @@ function rowActions(r){const inC=state.cart.has(r.id),fk=followKey(r),w=fk&&stat
   return `<div class="iconacts stack"><button class="ia dl" data-nzb="${r.id}" title="Download NZB" aria-label="Download NZB">${ic('down')}</button><button class="ia" data-copynzb="${r.id}" title="Copy NZB link for SABnzbd or NZBGet" aria-label="Copy NZB link for SABnzbd or NZBGet">${ic('link')}</button><button class="ia" data-cart="${r.id}" aria-pressed="${inC}" title="${inC?'In cart · click to remove':'Add to cart'}" aria-label="${inC?'Remove from cart':'Add to cart'}">${ic('cart')}</button>${fk?`<button class="ia" data-watch="${fk}" aria-pressed="${!!w}" title="${w?'Following this '+what+' · click to unfollow':'Follow this '+what}" aria-label="${w?'Unfollow '+what:'Follow '+what}">${fic()}</button>`:'<span class="ia slot" aria-hidden="true"></span>'}</div>`;}
 const catLabel=(r,root)=>root&&root!=='All'?r.sub:r.root+' > '+r.sub;
 // the generic list's row (releases.html): name, entity line, chips, "Root > Sub" (the sub alone inside one section), size, added, 2 x 2 buttons
-function rowsTable(rows,{root=null,dateLabel='Added',dayrow=null}={}){
+function rowsTable(rows,{root=null}={}){
   if(!rows.length)return '';
   const catW=root&&root!=='All'?110:190;
-  let h=`<table class="feed hm"><colgroup><col><col style="width:${catW}px"><col style="width:82px"><col style="width:112px"><col style="width:96px"></colgroup><thead><tr><th>Release</th><th>Category</th><th class="num">Size</th><th class="num">${dateLabel}</th><th><span class="vh">Actions</span></th></tr></thead><tbody>`;
-  rows.forEach((x,i)=>{if(dayrow&&dayrow.at===i)h+=dayrow.html;
+  let h=`<table class="feed hm"><colgroup><col><col style="width:${catW}px"><col style="width:82px"><col style="width:112px"><col style="width:96px"></colgroup><thead><tr><th>Release</th><th>Category</th><th class="num">Size</th><th class="num">Added</th><th><span class="vh">Actions</span></th></tr></thead><tbody>`;
+  rows.forEach(x=>{
     h+=`<tr><td class="what"><a class="rname" href="#" data-applink="/details/${x.guid}" title="${esc(x.name)}">${esc(x.name)}</a>${entLine(x)}<div class="rchips">${chips(x)}${rowOrigin(x)}</div></td>
     <td class="c-cat" title="${esc(x.root+' > '+x.sub)}">${esc(catLabel(x,root))}</td><td class="num c-size">${gb(x.size)}</td>
     <td class="num c-date" title="Posted ${fullDate(x.t)} · Added ${fullDate(x.added)}">${ago(x.added)}</td>
@@ -1054,13 +1048,12 @@ function custM2(){const s=m2();return `<div class="grp" style="border:0;padding:
 
 /* ---------- dialogs ---------- */
 let lastFocus=null;
-function openDialog(title,sub,body,cls='cust'){lastFocus=document.activeElement;
-  $('#modal').innerHTML=`<div class="scrim" data-close><div class="dlg ${cls}" role="dialog" aria-modal="true" aria-labelledby="dlh"><div class="dlghead"><div><h2 id="dlh">${title}</h2>${sub?`<p>${sub}</p>`:''}</div><button class="ia" data-close aria-label="Close">${ic('x')}</button></div><div class="body">${body}</div></div></div>`;
+function openDialog(title,sub,body){lastFocus=document.activeElement;
+  $('#modal').innerHTML=`<div class="scrim" data-close><div class="dlg cust" role="dialog" aria-modal="true" aria-labelledby="dlh"><div class="dlghead"><div><h2 id="dlh">${title}</h2>${sub?`<p>${sub}</p>`:''}</div><button class="ia" data-close aria-label="Close">${ic('x')}</button></div><div class="body">${body}</div></div></div>`;
   const first=$('#modal input.name,#modal select,#modal input:not([type=hidden])')||$('#modal .chk')||$('#modal .ia');first&&first.focus();}
 function closeDialog(){$('#modal').innerHTML='';if(lastFocus&&document.contains(lastFocus))lastFocus.focus();}
-function refreshDialog(){const b=$('#modal .dlg .body');if(!b)return;const which=$('#modal .dlg').dataset.cust;b.innerHTML=which==='m1'?custM1():which==='m2'?custM2():custM3();}
-function custDialog(which){const [title,sub,body]=which==='m1'?['Customize the home page','Choose what the page shows and in what order. The page remembers it.',custM1()]:which==='m2'?['Shelves','Tick the shelves you want and put them in order.',custM2()]:['Manage views','Rename, reorder, remove, and choose the view that opens first.',custM3()];
-  openDialog(title,sub,body);$('#modal .dlg').dataset.cust=which;}
+function refreshDialog(){const b=$('#modal .dlg .body');if(!b)return;b.innerHTML=custM2();}
+function custDialog(){openDialog('Shelves','Tick the shelves you want and put them in order.',custM2());}
 
 /* ---------- the page ---------- */
 function render(){const y=scrollY;let h=viewM2();
@@ -1068,8 +1061,8 @@ function render(){const y=scrollY;let h=viewM2();
 
 </script>
 <script>
-/* ---------- routing: #/1 … #/4 is the mockup; everything else is state the page remembers ---------- */
-function route(){const m=location.hash.match(/^#\/([1-4])$/);state.m=window.ONLY||(m?+m[1]:+store.get('m','1')||1);store.set('m',state.m);state.dd=null;render();}
+/* ---------- routing: every hash draws the one Shelves page; everything else is state the page remembers ---------- */
+function route(){state.dd=null;render();}
 addEventListener('hashchange',()=>{closeDialog();route();scrollTo(0,0);});
 const saveM2=()=>store.set('m2',JSON.stringify(m2()));
 const saveUser=()=>{store.set('cart',JSON.stringify([...state.cart]));store.set('follow',JSON.stringify([...state.follow]));};
@@ -1091,7 +1084,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.cart){const id=+t.dataset.cart;if(state.cart.has(id)){state.cart.delete(id);toast('Removed from the cart');}else{state.cart.add(id);toast('Added to the cart');}saveUser();rerender();return;}
   if(t.dataset.watch){const k=t.dataset.watch,[kind]=k.split(':');if(state.follow.has(k)){state.follow.delete(k);toast('Unfollowed this '+kind);}else{state.follow.add(k);toast('Following this '+kind);}saveUser();rerender();return;}
   // customize dialogs
-  if(t.dataset.cust){custDialog(t.dataset.cust);return;}
+  if(t.dataset.cust){custDialog();return;}
   // idea 2
   if(t.dataset.m2on){const s=m2(),r=t.dataset.m2on;s.on=s.on.includes(r)?s.on.filter(x=>x!==r):[...s.on,r];saveM2();rerender();return;}
   if(t.dataset.tile){const shelf=t.closest('[data-shelf]');const key=shelf?shelf.dataset.shelf+'|'+t.dataset.tile:null;state.open=state.open===key?null:key;render();
