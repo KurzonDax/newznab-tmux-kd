@@ -9,7 +9,6 @@ use App\Facades\Search;
 use App\Services\CollectionCleanupService;
 use App\Services\ReleaseCleaningService;
 use App\Services\ReleaseCreationService;
-use App\Services\Releases\CollectionArticleRangeMeasurer;
 use App\Services\Releases\CollectionCompletionMeasurer;
 use App\Services\Releases\ReleaseDuplicateAbsorber;
 use App\Services\Releases\ReleaseDuplicateFinder;
@@ -245,28 +244,6 @@ class ReleaseCreationCompletionTest extends TestCase
     }
 
     #[Test]
-    public function the_article_anchors_span_the_part_numbers_the_binaries_held(): void
-    {
-        // The NZB keeps no article numbers -- the parts rows are deleted at NZB creation -- so a
-        // later header re-scan has nothing to aim at unless they are captured here.
-        $this->insertCollection(100, 'hash-anchors', 'Anchored.Release.S01E01', totalfiles: 2);
-        $this->insertBinary(100, 1000, 'Anchored.Release.S01E01.part01.rar', declaredParts: 3, presentParts: 3);
-        $this->insertBinary(100, 1001, 'Anchored.Release.S01E01.part02.rar', declaredParts: 3, presentParts: 3);
-
-        $this->service()->createReleases(null, 10, false);
-
-        $expected = DB::selectOne(
-            'SELECT MIN(p.number) AS first_article, MAX(p.number) AS last_article
-             FROM parts p INNER JOIN binaries b ON b.id = p.binaries_id
-             WHERE b.collections_id = 100'
-        );
-
-        $release = DB::table('releases')->orderBy('id')->first();
-        $this->assertSame((int) $expected->first_article, (int) $release->firstarticle);
-        $this->assertSame((int) $expected->last_article, (int) $release->lastarticle);
-    }
-
-    #[Test]
     public function subjects_declaring_no_part_totals_keep_the_never_measured_sentinel(): void
     {
         $this->insertCollection(100, 'hash-unknown', 'Unmeasurable.Release.S01E01', totalfiles: 1);
@@ -423,7 +400,6 @@ class ReleaseCreationCompletionTest extends TestCase
             app(ReleaseDuplicateFinder::class),
             app(CollectionCompletionMeasurer::class),
             app(ReleaseDuplicateAbsorber::class),
-            app(CollectionArticleRangeMeasurer::class),
         );
     }
 
@@ -502,8 +478,6 @@ class ReleaseCreationCompletionTest extends TestCase
             display_name VARCHAR(255),
             totalpart INTEGER,
             declaredfiles INTEGER NULL,
-            firstarticle INTEGER NULL,
-            lastarticle INTEGER NULL,
             groups_id INTEGER,
             adddate DATETIME NULL,
             guid VARCHAR(64) UNIQUE,
@@ -536,8 +510,6 @@ class ReleaseCreationCompletionTest extends TestCase
             groups_id INTEGER,
             totalfiles INTEGER,
             declaredfiles INTEGER NOT NULL DEFAULT 0,
-            firstarticle INTEGER NULL,
-            lastarticle INTEGER NULL,
             filesize INTEGER,
             filecheck INTEGER,
             collectionhash VARCHAR(255) UNIQUE,

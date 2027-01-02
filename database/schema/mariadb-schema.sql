@@ -248,8 +248,6 @@ CREATE TABLE `collections` (
   `xref` varchar(2000) NOT NULL DEFAULT '',
   `totalfiles` int(10) unsigned NOT NULL DEFAULT 0,
   `declaredfiles` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Files the [n/N] header token declared; written once, never overwritten',
-  `firstarticle` bigint(20) unsigned DEFAULT NULL COMMENT 'Lowest parts.number seen for this collection',
-  `lastarticle` bigint(20) unsigned DEFAULT NULL COMMENT 'Highest parts.number seen for this collection',
   `groups_id` int(10) unsigned NOT NULL DEFAULT 0,
   `collectionhash` binary(20) NOT NULL,
   `collection_regexes_id` int(11) NOT NULL DEFAULT 0 COMMENT 'FK to collection_regexes.id',
@@ -3099,8 +3097,6 @@ CREATE TABLE `releases` (
   `display_name` varchar(255) DEFAULT NULL,
   `totalpart` int(11) DEFAULT 0,
   `declaredfiles` int(10) unsigned DEFAULT NULL COMMENT 'Files the headers declared; null = unresolved (legacy), 0 = no usable declaration',
-  `firstarticle` bigint(20) unsigned DEFAULT NULL COMMENT 'Lowest article number the collection held',
-  `lastarticle` bigint(20) unsigned DEFAULT NULL COMMENT 'Highest article number the collection held',
   `groups_id` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'FK to groups.id',
   `size` bigint(20) unsigned NOT NULL DEFAULT 0,
   `postdate` datetime DEFAULT NULL,
@@ -4324,3 +4320,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (345,'2027_01_01_13
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (346,'2027_01_01_133510_delete_twelve_settings_with_no_reader',50);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (347,'2027_01_01_133520_delete_unenforced_and_api_guard_permissions',50);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (348,'2027_01_01_133300_delete_website_settings_with_no_reader',51);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (349,'2027_01_02_120000_drop_article_anchors',52);

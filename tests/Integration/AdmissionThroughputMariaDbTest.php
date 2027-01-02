@@ -15,7 +15,6 @@ use App\Services\CollectionReconciliation\PopulationQuery;
 use App\Services\Nzb\NzbService;
 use App\Services\ReleaseCreationService;
 use App\Services\ReleaseProcessingService;
-use App\Services\Releases\CollectionArticleRangeMeasurer;
 use Carbon\Carbon;
 use Database\Seeders\CategoriesTableSeeder;
 use Database\Seeders\RootCategoriesTableSeeder;
@@ -714,7 +713,7 @@ final class AdmissionThroughputMariaDbTest extends TestCase
         $this->assertDiscoveryRemainsBounded(100000, 1000000);
     }
 
-    public function test_nzb_stream_and_article_ranges_ignore_unrelated_parts_growth(): void
+    public function test_nzb_stream_ignores_unrelated_parts_growth(): void
     {
         DB::table('usenet_groups')->insert(['id' => 2, 'name' => 'alt.binaries.background']);
         AdmissionMariaDbFixture::collections(1, 8, 1);
@@ -756,18 +755,9 @@ final class AdmissionThroughputMariaDbTest extends TestCase
             }
             $this->assertSame($expectedRows, $rows);
             $this->assertSame(6, $pages);
-            $before = AdmissionTelemetry::handlerReads();
-            $ranges = app(CollectionArticleRangeMeasurer::class)->measure(range(1, 8));
-            $metrics[$background]['range_reads'] = AdmissionTelemetry::handlerReads() - $before;
-            foreach (range(1, 8) as $source) {
-                $this->assertSame(['first' => $source * 2 + 1, 'last' => $source === 1 ? 901 : $source * 2 + 2], $ranges[$source]);
-            }
             $this->assertLessThan(2000, $metrics[$background]['stream_reads']);
-            $this->assertLessThan(500, $metrics[$background]['range_reads']);
         }
-        foreach (['stream_reads', 'range_reads'] as $metric) {
-            $this->assertLessThanOrEqual(2 * $metrics[1000][$metric] + 100, $metrics[100000][$metric]);
-        }
+        $this->assertLessThanOrEqual(2 * $metrics[1000]['stream_reads'] + 100, $metrics[100000]['stream_reads']);
         fwrite(STDERR, 'NZB_SCOPED_READS='.json_encode($metrics, JSON_THROW_ON_ERROR).PHP_EOL);
     }
 

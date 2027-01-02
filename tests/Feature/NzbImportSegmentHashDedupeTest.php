@@ -62,8 +62,6 @@ class NzbImportSegmentHashDedupeTest extends TestCase
         $this->assertSame($expected, DB::table('releases')->value('collectionhash'));
         $this->assertSame(100.0, (float) DB::table('releases')->value('completion'));
         $this->assertSame(2, DB::table('releases')->value('declaredfiles'));
-        $this->assertNull(DB::table('releases')->value('firstarticle'));
-        $this->assertNull(DB::table('releases')->value('lastarticle'));
     }
 
     public function test_import_of_a_partial_nzb_is_stored_complete_without_nfo_processing(): void
@@ -961,8 +959,6 @@ class NzbImportSegmentHashDedupeTest extends TestCase
             display_name VARCHAR(255),
             totalpart INTEGER,
             declaredfiles INTEGER NULL,
-            firstarticle INTEGER NULL,
-            lastarticle INTEGER NULL,
             groups_id INTEGER,
             adddate DATETIME NULL,
             guid VARCHAR(64) UNIQUE,

@@ -286,8 +286,6 @@ final class RecoveryPublicationMariaDbTest extends TestCase
         }
         $this->assertSame($state === 'finalized' ? 1 : 2, (int) $release->groups_id);
         $this->assertSame($state === 'finalized' ? $plan->manifestDigest : $artifact->digest, DB::table('obfuscation_recovery_publications')->value('manifest_digest'));
-        $this->assertSame($state === 'finalized' ? 4000000001 : 4000000101, (int) $release->firstarticle);
-        $this->assertSame($state === 'finalized' ? 4000000010 : 4000000110, (int) $release->lastarticle);
         $this->assertSame(0, DB::table('obfuscation_recovery_attempts')->count());
     }
 

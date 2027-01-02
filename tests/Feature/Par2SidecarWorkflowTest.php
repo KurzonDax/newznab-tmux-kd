@@ -66,7 +66,7 @@ class Par2SidecarWorkflowTest extends TestCase
             foreach (['name', 'searchname', 'searchname_normalized', 'display_name', 'fromname', 'leftguid'] as $column) {
                 $table->string($column)->default('');
             }
-            foreach (['size', 'totalpart', 'firstarticle', 'lastarticle', 'groups_id', 'categories_id', 'rarinnerfilecount', 'declaredfiles'] as $column) {
+            foreach (['size', 'totalpart', 'groups_id', 'categories_id', 'rarinnerfilecount', 'declaredfiles'] as $column) {
                 $table->unsignedBigInteger($column)->default(0);
             }
             foreach (['jpgstatus', 'videostatus', 'pp_timeout_count', 'isrenamed', 'is_trusted_name', 'iscategorized', 'predb_id', 'nzbstatus', 'nfostatus', 'passwordstatus', 'haspreview',
@@ -274,6 +274,41 @@ class Par2SidecarWorkflowTest extends TestCase
     public static function crashPhases(): array
     {
         return array_map(static fn (string $phase): array => [$phase], ['selected', 'named', 'nzb_written', 'delete_pending', 'source_deleted']);
+    }
+
+    /**
+     * An operation stored before a release column stopped being accounted (#1342 dropped two)
+     * still carries it in its snapshots. Resuming ignores it and merges the rest as before.
+     */
+    #[DataProvider('legacySnapshotPhases')]
+    public function test_a_snapshot_holding_a_field_no_longer_accounted_still_resumes(string $phase): void
+    {
+        Search::spy();
+        Event::fake([ReleaseNameFixed::class]);
+        $this->seedPostingPair();
+        $combiner = app(InterruptingSidecarCombiner::class);
+        $combiner->failAfter = $phase;
+        $this->app->instance(SidecarCombiner::class, $combiner);
+        $worker = app(SidecarWork::class);
+        $worker->run();
+        $this->assertSame($phase, DB::table('par2_sidecar_operations')->value('phase'));
+        $accounting = json_decode(DB::table('par2_sidecar_operations')->value('accounting'), true, flags: JSON_THROW_ON_ERROR);
+        $accounting['target']['retired_field'] = 10;
+        $accounting['source']['retired_field'] = 20;
+        DB::table('par2_sidecar_operations')->update(['accounting' => json_encode($accounting, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION), 'retry_at' => null]);
+
+        $this->travel(2)->minutes();
+        $worker->run();
+
+        $this->assertSame('done', DB::table('par2_sidecar_operations')->value('phase'), (string) DB::table('par2_sidecar_operations')->value('reason'));
+        $this->assertNull(Release::query()->find(2));
+        $target = Release::query()->findOrFail(1);
+        $this->assertSame([2200000, 4, 2, 100.0], [(int) $target->size, (int) $target->totalpart, (int) $target->declaredfiles, (float) $target->completion]);
+    }
+
+    public static function legacySnapshotPhases(): array
+    {
+        return [['selected'], ['delete_pending']];
     }
 
     public function test_a_new_source_claim_during_deletion_handoff_retries_deletion_only(): void
@@ -691,8 +726,7 @@ class Par2SidecarWorkflowTest extends TestCase
             $guid = str_repeat((string) $id, 40);
             DB::table('releases')->updateOrInsert(['id' => $id], ['guid' => $guid, 'leftguid' => (string) $id,
                 'name' => 'random', 'searchname' => 'random', 'categories_id' => 8010, 'nzbstatus' => 1,
-                'size' => $id === 1 ? 2100000 : 100000, 'totalpart' => $segments, 'declaredfiles' => 1,
-                'firstarticle' => $id * 10, 'lastarticle' => $id * 10 + 3]);
+                'size' => $id === 1 ? 2100000 : 100000, 'totalpart' => $segments, 'declaredfiles' => 1]);
             $xml = '<nzb xmlns="http://www.newzbin.com/DTD/2003/nzb"><file poster="fixture" date="100" subject="random yEnc (1/'.$segments.')"><groups><group>alt.binaries.test</group></groups><segments>';
             for ($part = 1; $part <= $segments; $part++) {
                 $bytes = $id === 2 ? 100000 : ($part === 3 ? 500000 : 800000);

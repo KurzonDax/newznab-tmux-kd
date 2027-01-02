@@ -496,8 +496,8 @@ it can, merges the two.
   Post-Processing → PAR2 sidecars → `par2_sidecar_absorb` ("Combine matching
   repair releases", on by default) is on. Combining appends the sidecar's
   NZB `<file>` entries to the target's NZB, sums `size`, `totalpart` and
-  `declaredfiles`, widens `firstarticle`/`lastarticle`, copies the PAR2
-  hashes, and deletes the sidecar release (reason `par2_sidecar_combined`).
+  `declaredfiles`, copies the PAR2 hashes, and deletes the sidecar release
+  (reason `par2_sidecar_combined`).
 - **Journal**: each job is a `par2_sidecar_operations` row whose rows are
   kept, so a release is never processed twice; its stored NZB copies are
   cleared when the job finishes. Failed steps retry after a minute.

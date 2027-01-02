@@ -20,8 +20,6 @@ trait CreatesRecoveryReleaseSchema
     {
         Schema::table('usenet_groups', fn (Blueprint $table) => $table->unsignedInteger('forced_root_categories_id')->nullable());
         Schema::table('collections', function (Blueprint $table): void {
-            $table->unsignedBigInteger('firstarticle')->nullable();
-            $table->unsignedBigInteger('lastarticle')->nullable();
             $table->unsignedInteger('absorb_attempts')->default(0);
         });
         Schema::create('categories', function (Blueprint $table): void {
@@ -36,7 +34,7 @@ trait CreatesRecoveryReleaseSchema
             foreach (['name', 'searchname', 'searchname_normalized', 'display_name', 'guid', 'leftguid', 'fromname'] as $name) {
                 $table->string($name);
             }
-            foreach (['totalpart', 'declaredfiles', 'firstarticle', 'lastarticle', 'groups_id', 'size', 'categories_id', 'predb_id'] as $name) {
+            foreach (['totalpart', 'declaredfiles', 'groups_id', 'size', 'categories_id', 'predb_id'] as $name) {
                 $table->unsignedBigInteger($name)->nullable();
             }
             foreach (['passwordstatus', 'haspreview', 'nfostatus', 'nzbstatus', 'isrenamed', 'is_trusted_name', 'is_imported', 'iscategorized'] as $name) {
