@@ -43,7 +43,7 @@ class UpdateReleasesIndexSchema extends Command
      * @var array<string, string>
      */
     private const array MEDIA_FIELDS = [
-        'imdbid' => 'int',
+        'imdbid' => 'string',
         'tmdbid' => 'int',
         'traktid' => 'int',
         'tvdb' => 'int',
@@ -56,10 +56,10 @@ class UpdateReleasesIndexSchema extends Command
         'adddate_ts' => 'bigint',
         'totalpart' => 'int',
         'grabs' => 'int',
-        'passwordstatus' => 'int',
+        'passwordstatus' => 'bigint',
         'groups_id' => 'int',
         'nzbstatus' => 'int',
-        'haspreview' => 'int',
+        'haspreview' => 'bigint',
         'is_imported' => 'int',
     ];
 
