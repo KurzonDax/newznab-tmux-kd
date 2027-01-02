@@ -20,6 +20,9 @@ use Throwable;
 /** The journal owns the irreversible handoff, including retries after either release is renamed. */
 class SidecarCombiner
 {
+    /** The release columns an operation snapshots, compares and merges. */
+    private const array ACCOUNTED_FIELDS = ['size', 'totalpart', 'declaredfiles', 'completion'];
+
     public function __construct(private readonly NzbService $nzb, private readonly ReleaseManagementService $releases,
         private readonly ReleaseImageService $images) {}
 
@@ -130,7 +133,7 @@ class SidecarCombiner
                 $operation = $this->mutate($id, $leases, function (object $operation, array $rows) use ($leases): void {
                     $target = $rows[$operation->target_id];
                     $this->assertXml($rows[$operation->source_id], $operation->source_fingerprint);
-                    $accounting = json_decode($operation->accounting, true, flags: JSON_THROW_ON_ERROR);
+                    $accounting = $this->storedAccounting($operation);
                     if ($this->accounting($target) !== $accounting['target']
                         || $this->accounting($rows[$operation->source_id]) !== $accounting['source']) {
                         throw new RuntimeException('accounting_changed');
@@ -157,7 +160,7 @@ class SidecarCombiner
                 $this->mutate($id, $leases, function (object $operation, array $rows): void {
                     $target = $rows[$operation->target_id];
                     $this->assertXml($target, $operation->combined_fingerprint);
-                    $accounting = json_decode($operation->accounting, true, flags: JSON_THROW_ON_ERROR);
+                    $accounting = $this->storedAccounting($operation);
                     if ($this->accounting($target) !== $this->combinedAccounting($accounting)) {
                         throw new RuntimeException('committed_target_changed');
                     }
@@ -171,7 +174,7 @@ class SidecarCombiner
                 if (Release::query()->whereKey($operation->source_id)->exists()) {
                     $deleted = $this->releases->deleteSingleIfUnclaimed(['i' => (int) $operation->source_id, 'g' => $operation->source_guid],
                         $this->nzb, $this->images, 'par2_sidecar_combined', function (Release $source) use ($operation): array {
-                            $accounting = json_decode($operation->accounting, true, flags: JSON_THROW_ON_ERROR);
+                            $accounting = $this->storedAccounting($operation);
                             $valid = (new SidecarEligibility)->allows((int) $source->id)
                                 && $this->accounting($source) === $accounting['source']
                                 && hash('sha256', $this->read($source->guid)) === $operation->source_fingerprint;
@@ -292,12 +295,29 @@ class SidecarCombiner
         return $xml;
     }
 
-    /** @return array{size:int,totalpart:int,firstarticle:int,lastarticle:int,declaredfiles:int,completion:float} */
+    /** @return array{size:int,totalpart:int,declaredfiles:int,completion:float} Keyed by {@see ACCOUNTED_FIELDS}, in that order. */
     private function accounting(Release $release): array
     {
         return ['size' => (int) $release->size, 'totalpart' => (int) $release->totalpart,
-            'firstarticle' => (int) $release->firstarticle, 'lastarticle' => (int) $release->lastarticle,
             'declaredfiles' => (int) $release->declaredfiles, 'completion' => (float) $release->completion];
+    }
+
+    /**
+     * The operation's stored snapshots, narrowed to the fields {@see accounting()} returns.
+     *
+     * An operation stored before a field stopped being accounted still carries it in both
+     * snapshots; left in, every comparison with a fresh snapshot would fail.
+     *
+     * @return array<string,mixed>
+     */
+    private function storedAccounting(object $operation): array
+    {
+        $accounting = json_decode($operation->accounting, true, flags: JSON_THROW_ON_ERROR);
+        foreach (['target', 'source'] as $side) {
+            $accounting[$side] = array_intersect_key($accounting[$side], array_flip(self::ACCOUNTED_FIELDS));
+        }
+
+        return $accounting;
     }
 
     /**
@@ -310,7 +330,6 @@ class SidecarCombiner
         $source = $inputs['source'];
 
         return ['size' => $target['size'] + $source['size'], 'totalpart' => $target['totalpart'] + $source['totalpart'],
-            'firstarticle' => min($target['firstarticle'], $source['firstarticle']), 'lastarticle' => max($target['lastarticle'], $source['lastarticle']),
             'declaredfiles' => $target['declaredfiles'] + $source['declaredfiles'], 'completion' => (float) $target['completion']];
     }
 

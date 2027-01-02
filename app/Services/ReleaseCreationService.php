@@ -26,7 +26,6 @@ use App\Services\ObfuscationRecovery\RecoveryPlan;
 use App\Services\ObfuscationRecovery\RecoveryStage;
 use App\Services\ObfuscationRecovery\RecoverySurvivor;
 use App\Services\ObfuscationRecovery\RecoveryWorkClaim;
-use App\Services\Releases\CollectionArticleRangeMeasurer;
 use App\Services\Releases\CollectionCompletionMeasurer;
 use App\Services\Releases\ReleaseDuplicateAbsorber;
 use App\Services\Releases\ReleaseDuplicateFinder;
@@ -45,7 +44,6 @@ class ReleaseCreationService
         private readonly ReleaseDuplicateFinder $releaseDuplicateFinder,
         private readonly CollectionCompletionMeasurer $completionMeasurer,
         private readonly ReleaseDuplicateAbsorber $releaseDuplicateAbsorber,
-        private readonly CollectionArticleRangeMeasurer $articleRangeMeasurer = new CollectionArticleRangeMeasurer,
     ) {}
 
     /**
@@ -111,8 +109,6 @@ class ReleaseCreationService
                     || (int) $release->groups_id !== (int) $collection->groups_id || (int) $release->nzbstatus !== NzbService::NZB_NONE) {
                     return 'release_association_conflict';
                 }
-                $range = $this->articleRangeMeasurer->measure([(int) $collection->id])[(int) $collection->id] ?? null;
-                Release::query()->whereKey($release->id)->update(['firstarticle' => $range['first'] ?? null, 'lastarticle' => $range['last'] ?? null]);
                 DB::table('obfuscation_recovery_publications')->where('id', $publicationId)->update(['state' => 'created', 'reason' => null, 'updated_at' => now()]);
 
                 return 'created';
@@ -176,17 +172,12 @@ class ReleaseCreationService
             ])->all()
         );
 
-        // The last moment the article numbers exist: NZB creation deletes the parts rows.
-        $articleRanges = $this->articleRangeMeasurer->measure(
-            $collections->pluck('id')->map(static fn ($id): int => (int) $id)->all()
-        );
-
         if ($echoCLI && $collections->count() > 0) {
             cli()->primary(\count($collections).' Collections ready to be converted to releases.', true);
         }
 
         foreach ($collections as $collection) {
-            DB::transaction(function () use ($collection, $recovery, $categorize, $releaseGroupIds, $completionSignals, $articleRanges, $echoCLI, &$returnCount, &$duplicate): void {
+            DB::transaction(function () use ($collection, $recovery, $categorize, $releaseGroupIds, $completionSignals, $echoCLI, &$returnCount, &$duplicate): void {
                 if ($recovery === null && ! app(CollectionAdmission::class)->lockAndScreen([(int) $collection->id])) {
                     return;
                 }
@@ -241,8 +232,6 @@ class ReleaseCreationService
                     $releaseSize
                 );
 
-                $articleRange = $articleRanges[(int) $collection->id] ?? null;
-
                 $releaseID = null;
                 if ($dupeCheck === null) {
                     $completion = ($completionSignals[(int) $collection->id] ?? null)?->percentage() ?? 0.0;
@@ -260,8 +249,6 @@ class ReleaseCreationService
                             'searchname' => $searchName,
                             'totalpart' => $collection->totalfiles,
                             'declaredfiles' => (int) $collection->declaredfiles,
-                            'firstarticle' => $articleRange['first'] ?? null,
-                            'lastarticle' => $articleRange['last'] ?? null,
                             'groups_id' => $collection->groups_id,
                             'guid' => $recovery->guid ?? Str::uuid()->toString(),
                             'postdate' => $collection->date,
@@ -287,12 +274,10 @@ class ReleaseCreationService
                                 'initialization_state' => 'pending', 'updated_at' => now(),
                             ]);
                         }
-                        DB::transaction(static function () use ($collection, $releaseID, $articleRange) {
+                        DB::transaction(static function () use ($collection, $releaseID) {
                             Collection::query()->where('id', $collection->id)->update([
                                 'filecheck' => CollectionFileCheckStatus::Inserted->value,
                                 'releases_id' => $releaseID,
-                                'firstarticle' => $articleRange['first'] ?? null,
-                                'lastarticle' => $articleRange['last'] ?? null,
                             ]);
                         }, 10);
 

@@ -218,8 +218,6 @@ class Release extends Model
                     'totalpart' => $parameters['totalpart'],
                     // Explicit list: a column not named here is silently dropped.
                     'declaredfiles' => $parameters['declaredfiles'] ?? null,
-                    'firstarticle' => $parameters['firstarticle'] ?? null,
-                    'lastarticle' => $parameters['lastarticle'] ?? null,
                     'groups_id' => $parameters['groups_id'],
                     'adddate' => now(),
                     'guid' => $parameters['guid'],

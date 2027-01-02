@@ -221,8 +221,6 @@ class IncompleteReleaseSweepTest extends TestCase
             declaredfiles INTEGER NULL,
             totalpart INTEGER NOT NULL DEFAULT 0,
             groups_id INTEGER NULL,
-            firstarticle INTEGER NULL,
-            lastarticle INTEGER NULL,
             postdate DATETIME NULL,
             adddate DATETIME NULL,
             collectionhash BLOB NULL UNIQUE,

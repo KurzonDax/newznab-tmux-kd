@@ -51,8 +51,6 @@ class BinariesStoreHeadersTest extends TestCase
             groups_id INT,
             totalfiles INT,
             declaredfiles INT NOT NULL DEFAULT 0,
-            firstarticle INT NULL,
-            lastarticle INT NULL,
             collectionhash VARCHAR(40) UNIQUE,
             collection_regexes_id INT,
             dateadded DATETIME NULL,
