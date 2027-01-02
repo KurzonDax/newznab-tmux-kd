@@ -45,9 +45,9 @@ def plan(policy, paths):
                  or path in policy['suites'][key].get('files', [])}
         shared = matches(path, ['bootstrap/**', 'config/**', 'database/**', 'app/Providers/**', 'app/Models/**',
                                 'composer.*', 'phpunit.xml', 'tests/Support/**', 'tests/Fixtures/**',
-                                'tests/TestCase.php', 'tests/CreatesApplication.php', '.github/**', 'docker/**'])
+                                'tests/TestCase.php', '.github/**', 'docker/**'])
         known = matches(path, ['resources/**', 'app/**', 'routes/**', 'tests/Unit/**', 'tests/Feature/**',
-                               'tests/Install/**', 'tests/Shell/**', 'scripts/**', 'package*.json', 'vite.config.*',
+                               'tests/Shell/**', 'scripts/**', 'package*.json', 'vite.config.*',
                                'Makefile', 'captainhook.json', 'sail'])
         if shared or (not found and not known):
             found = bounded
