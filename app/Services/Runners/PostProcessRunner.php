@@ -34,9 +34,15 @@ class PostProcessRunner extends BaseRunner
     }
 
     /**
-     * @param  array<int, object{id?: mixed}>  $releases
+     * Run one `postprocess:guid` child per release, where each release's `id`
+     * is (or starts with) its GUID bucket character. A release carrying its own
+     * `type` runs under that type; the others run under $type, so one run can
+     * mix several post-processing types. Pass a null $type only when every
+     * release carries its own.
+     *
+     * @param  array<int, object{id?: mixed, type?: string}>  $releases
      */
-    private function runPostProcess(array $releases, int $maxProcesses, string $type, string $desc): void
+    private function runPostProcess(array $releases, int $maxProcesses, ?string $type, string $desc): void
     {
         if (empty($releases)) {
             $this->headerNone();
@@ -44,45 +50,42 @@ class PostProcessRunner extends BaseRunner
             return;
         }
 
+        $commandFor = static function (object $release) use ($type): array {
+            $releaseType = isset($release->type) ? (string) $release->type : $type;
+            if ($releaseType === null) {
+                throw new \LogicException('A post-processing task has no type.');
+            }
+            // id may already be a single GUID bucket char; if not, take first char defensively
+            $char = isset($release->id) ? substr((string) $release->id, 0, 1) : '';
+            $command = [PHP_BINARY, 'artisan', 'postprocess:guid', $releaseType, $char];
+            if ($releaseType === 'additional') {
+                $command[] = '--worker';
+                $command[] = '--max-batches='.self::ADDITIONAL_WORKER_MAX_BATCHES;
+            }
+
+            return $command;
+        };
+        $commands = array_map($commandFor, $releases);
+
         // Additional post-processing can run for a long time per bucket. Always
         // stream it so tmux shows active parallel children instead of buffering
         // all output until the entire pool finishes.
-        if ((bool) config('nntmux.stream_fork_output', false) === true || $type === 'additional') {
-            $commands = [];
-            foreach ($releases as $release) {
-                // id may already be a single GUID bucket char; if not, take first char defensively
-                $char = isset($release->id) ? substr((string) $release->id, 0, 1) : '';
-                // Use postprocess:guid command which accepts the GUID character
-                $command = [PHP_BINARY, 'artisan', 'postprocess:guid', $type, $char];
-                if ($type === 'additional') {
-                    $command[] = '--worker';
-                    $command[] = '--max-batches='.self::ADDITIONAL_WORKER_MAX_BATCHES;
-                }
-                $commands[] = $command;
-            }
+        if ((bool) config('nntmux.stream_fork_output', false) === true || in_array('additional', array_column($commands, 3), true)) {
             $this->runStreamingCommands($commands, $maxProcesses, $desc);
 
             return;
         }
 
-        $count = count($releases);
+        $count = count($commands);
         $this->headerStart('postprocess: '.$desc, $count, $maxProcesses);
 
         if ($count <= 1 || $maxProcesses <= 1) {
-            foreach ($releases as $release) {
-                $char = isset($release->id) ? substr((string) $release->id, 0, 1) : '';
-                $command = [PHP_BINARY, 'artisan', 'postprocess:guid', $type, $char];
+            foreach ($commands as $command) {
                 echo $this->executeCommand($command);
                 cli()->primary('Finished task for '.$desc);
             }
 
             return;
-        }
-
-        $commands = [];
-        foreach ($releases as $idx => $release) {
-            $char = isset($release->id) ? substr((string) $release->id, 0, 1) : '';
-            $commands[$idx] = [PHP_BINARY, 'artisan', 'postprocess:guid', $type, $char];
         }
 
         try {
@@ -96,46 +99,6 @@ class PostProcessRunner extends BaseRunner
             Log::error('Postprocess batch failed: '.$e->getMessage());
             cli()->error('Postprocess batch failed: '.$e->getMessage());
         }
-    }
-
-    /**
-     * @param  array<int, object{type: string, id: string}>  $tasks
-     */
-    private function runPostProcessMixed(array $tasks, int $maxProcesses, string $desc): void
-    {
-        if ($tasks === []) {
-            $this->headerNone();
-
-            return;
-        }
-
-        $command = static fn (object $task): array => [PHP_BINARY, 'artisan', 'postprocess:guid', $task->type, substr((string) $task->id, 0, 1)];
-
-        if ((bool) config('nntmux.stream_fork_output', false) === true) {
-            $this->runStreamingCommands(array_map($command, $tasks), $maxProcesses, $desc);
-
-            return;
-        }
-
-        $count = count($tasks);
-        $this->headerStart('postprocess: '.$desc, $count, $maxProcesses);
-
-        if ($count <= 1 || $maxProcesses <= 1) {
-            foreach ($tasks as $task) {
-                echo $this->executeCommand($command($task));
-                cli()->primary('Finished task for '.$desc);
-            }
-
-            return;
-        }
-
-        $this->runCommandBatches(
-            $tasks,
-            $maxProcesses,
-            $command,
-            static fn () => cli()->primary('Finished task for '.$desc),
-            'Postprocess mixed batch failed:',
-        );
     }
 
     /**
@@ -586,7 +549,7 @@ class PostProcessRunner extends BaseRunner
             }
         }
 
-        $this->runPostProcessMixed($tasks, $maxProcesses, 'amazon (books+console+games)');
+        $this->runPostProcess($tasks, $maxProcesses, null, 'amazon (books+console+games)');
         $this->processMusic();
     }
 }
