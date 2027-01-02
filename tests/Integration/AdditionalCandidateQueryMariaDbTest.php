@@ -14,10 +14,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
+use Tests\Support\SetsEnvironmentValues;
 use Tests\TestCase;
 
 final class AdditionalCandidateQueryMariaDbTest extends TestCase
 {
+    use SetsEnvironmentValues;
+
     private string $tablePrefix;
 
     /**
@@ -39,10 +42,10 @@ final class AdditionalCandidateQueryMariaDbTest extends TestCase
         $this->tablePrefix = 'phase4_'.getmypid().'_'.bin2hex(random_bytes(4)).'_';
         $database = (string) ($_ENV['DB_DATABASE'] ?? 'nntmux');
 
-        $this->setEnvironmentValue('APP_ENV', 'testing');
-        $this->setEnvironmentValue('DB_URL', null);
-        $this->setEnvironmentValue('DB_CONNECTION', 'mariadb');
-        $this->setEnvironmentValue('DB_DATABASE', $database);
+        $this->writeEnvironmentValue('APP_ENV', 'testing');
+        $this->writeEnvironmentValue('DB_URL', null);
+        $this->writeEnvironmentValue('DB_CONNECTION', 'mariadb');
+        $this->writeEnvironmentValue('DB_DATABASE', $database);
 
         $app = require __DIR__.'/../../bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
@@ -90,12 +93,12 @@ final class AdditionalCandidateQueryMariaDbTest extends TestCase
         parent::tearDown();
 
         foreach ($this->originalEnvironment as $key => $value) {
-            $this->setEnvironmentValue($key, $value === false ? null : $value);
+            $this->writeEnvironmentValue($key, $value === false ? null : $value);
         }
     }
 
     #[Test]
-    public function current_indexes_bound_examined_rows_for_per_status_claim_and_backlog_plans(): void
+    public function test_current_indexes_bound_examined_rows_for_per_status_claim_and_backlog_plans(): void
     {
         $releasesTable = $this->tableName('releases');
 
@@ -169,7 +172,7 @@ final class AdditionalCandidateQueryMariaDbTest extends TestCase
     }
 
     #[Test]
-    public function optimized_builders_drive_primary_key_lookups_from_narrow_seeds(): void
+    public function test_optimized_builders_drive_primary_key_lookups_from_narrow_seeds(): void
     {
         DB::table('usenet_groups')->insert(['id' => 1, 'forced_root_categories_id' => 3000]);
         DB::table('releases')->insert([
@@ -205,7 +208,7 @@ final class AdditionalCandidateQueryMariaDbTest extends TestCase
     }
 
     #[Test]
-    public function claims_exclude_fresh_rows_recover_stale_rows_and_preserve_ordering(): void
+    public function test_claims_exclude_fresh_rows_recover_stale_rows_and_preserve_ordering(): void
     {
         DB::table('releases')->insert([
             $this->releaseRow(1, '2026-08-10 12:00:00', now()),
@@ -224,7 +227,7 @@ final class AdditionalCandidateQueryMariaDbTest extends TestCase
     }
 
     #[Test]
-    public function concurrent_workers_do_not_claim_the_same_hot_bucket_rows(): void
+    public function test_concurrent_workers_do_not_claim_the_same_hot_bucket_rows(): void
     {
         if (! function_exists('pcntl_fork')) {
             $this->markTestSkipped('The pcntl extension is required for the MariaDB contention test.');
@@ -326,6 +329,7 @@ final class AdditionalCandidateQueryMariaDbTest extends TestCase
                 postdate DATETIME NULL,
                 additional_pp_claimed_at TIMESTAMP NULL,
                 additional_pp_claim_token VARCHAR(64) NULL,
+                UNIQUE KEY ux_releases_guid (guid),
                 KEY ix_releases_categories_id_passwordstatus (categories_id, passwordstatus),
                 KEY ix_releases_groups_id_passwordstatus (groups_id, passwordstatus),
                 KEY ix_releases_haspreview_passwordstatus (haspreview, passwordstatus),
@@ -416,19 +420,5 @@ final class AdditionalCandidateQueryMariaDbTest extends TestCase
     private function tableName(string $table): string
     {
         return $this->tablePrefix.$table;
-    }
-
-    private function setEnvironmentValue(string $key, ?string $value): void
-    {
-        if ($value === null) {
-            putenv($key);
-            unset($_ENV[$key], $_SERVER[$key]);
-
-            return;
-        }
-
-        putenv($key.'='.$value);
-        $_ENV[$key] = $value;
-        $_SERVER[$key] = $value;
     }
 }
