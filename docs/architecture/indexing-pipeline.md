@@ -736,8 +736,8 @@ automatic delete path yet and are listed as kept in
 
 ## The three regex tables
 
-Three database tables hold admin-editable regexes (managed under
-Admin → Regexes, all served by `app/Services/RegexService.php`). For a given
+Three database tables hold regexes. The first two are edited under
+Admin → Regexes and served by `app/Services/RegexService.php`. For a given
 newsgroup, `RegexService` loads every enabled row whose `group_regex` matches
 the group name (`status = 1`, ordered by `ordinal`, cached ~15 minutes) and
 tries them in order — first match wins.
@@ -746,7 +746,7 @@ tries them in order — first match wins.
 | --- | --- | --- | --- |
 | `collection_regexes` | `CollectionsCleaningService::collectionsCleaner()` | Header ingestion | The regex's **named capture groups** are concatenated into the collection's canonical name, which (plus file count) is hashed into `collections.collectionhash`. These regexes define collection identity: too loose merges unrelated posts, too strict splinters one upload into collections that never complete. Falls back to generic hard-coded cleaning when nothing matches. |
 | `release_naming_regexes` | `ReleaseCleaningService::releaseCleaner()` | Release creation | Named captures build the human-facing `searchname` and set `properlynamed`. This name feeds the predb match and categorization. |
-| `category_regexes` | Admin UI only | — | **Dormant at runtime in this fork.** `RegexService` still supports it (a match would return the row's `categories_id`), but the only code constructing `RegexService('category_regexes')` is the admin CRUD controller. Live categorization uses the `CategorizationPipeline` with hard-coded PHP regexes; the legacy `Blacklight\Categorize` consumer no longer exists. |
+| `category_regexes` | Nothing | — | **Dormant in this fork.** No code reads or writes the table, and it has no admin page. Live categorization uses the `CategorizationPipeline` with hard-coded PHP regexes; the legacy `Blacklight\Categorize` consumer no longer exists. The table and its retention entry remain. |
 
 Traceability: when a release is created, the matched collection regex id and
 naming regex id are recorded in the `release_regexes` table, so any release

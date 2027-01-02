@@ -46,6 +46,16 @@ class AdminRegexesControllerTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_the_category_regex_admin_pages_are_gone(): void
+    {
+        $this->actingAs($this->createUserWithRole('Admin'));
+
+        foreach (['/admin/category_regexes-list', '/admin/category_regexes-edit', '/admin/category_regexes-edit?id=1'] as $url) {
+            $this->get($url)->assertNotFound();
+        }
+        $this->post('/admin/category_regexes-edit', ['action' => 'submit'])->assertNotFound();
+    }
+
     public function test_admin_regex_test_pages_render_get_forms(): void
     {
         $this->actingAs($this->createUserWithRole('Admin'));
@@ -70,15 +80,6 @@ class AdminRegexesControllerTest extends TestCase
             'status' => 1,
         ]);
 
-        $categoryRegexId = DB::table('category_regexes')->insertGetId([
-            'group_regex' => 'alt\\.binaries\\.movies',
-            'regex' => '/movie/i',
-            'description' => 'Category regex description',
-            'ordinal' => 20,
-            'categories_id' => 1,
-            'status' => 1,
-        ]);
-
         $collectionRegexId = DB::table('collection_regexes')->insertGetId([
             'group_regex' => 'alt\\.binaries\\.multimedia',
             'regex' => '/collection/i',
@@ -95,13 +96,6 @@ class AdminRegexesControllerTest extends TestCase
             ->assertSee('value="'.$releaseNamingRegexId.'"', false);
 
         $this->actingAs($admin)
-            ->get(route('admin.category_regexes-edit', ['id' => (string) $categoryRegexId]))
-            ->assertOk()
-            ->assertSee('Category Regex Edit')
-            ->assertSee('Category regex description')
-            ->assertSee('value="'.$categoryRegexId.'"', false);
-
-        $this->actingAs($admin)
             ->get(route('admin.collection_regexes-edit', ['id' => (string) $collectionRegexId]))
             ->assertOk()
             ->assertSee('Collections Regex Edit')
@@ -114,8 +108,8 @@ class AdminRegexesControllerTest extends TestCase
         $this->actingAs($this->createUserWithRole('Admin'));
 
         // Release Naming replaces its defaults with ['status' => 1], so `'' ?? 0` never runs and
-        // the ordinal reads 0; Collection and Category keep their '' ordinal.
-        foreach (['release_naming' => '0', 'collection' => '', 'category' => ''] as $type => $ordinal) {
+        // the ordinal reads 0; Collection keeps its '' ordinal.
+        foreach (['release_naming' => '0', 'collection' => ''] as $type => $ordinal) {
             $content = $this->get(route('admin.'.$type.'_regexes-edit'))->assertOk()->getContent();
             $this->assertIsString($content);
             $this->assertSame(1, preg_match('/name="ordinal"[^>]*value="([^"]*)"/s', $content, $match), $type);
@@ -142,28 +136,13 @@ class AdminRegexesControllerTest extends TestCase
             $this->assertSame('', $row->description, $type.': an empty description is stored as an empty string');
             $this->assertSame(5, (int) $row->ordinal, $type);
         }
-
-        $this->post(route('admin.category_regexes-edit'), [
-            'action' => 'submit',
-            'group_regex' => 'alt\\.binaries\\.movies',
-            'regex' => '/category/i',
-            'description' => 'A category regex',
-            'ordinal' => '7',
-            'categories_id' => '1',
-            'status' => '1',
-        ])->assertRedirect('admin/category_regexes-list');
-
-        $row = DB::table('category_regexes')->where('regex', '/category/i')->first();
-        $this->assertNotNull($row);
-        $this->assertSame('A category regex', $row->description);
-        $this->assertSame(1, (int) $row->categories_id);
     }
 
     public function test_admin_regex_submit_refuses_an_empty_regex_and_shows_the_form_again(): void
     {
         $this->actingAs($this->createUserWithRole('Admin'));
 
-        foreach (['release_naming', 'collection', 'category'] as $type) {
+        foreach (['release_naming', 'collection'] as $type) {
             $this->post(route('admin.'.$type.'_regexes-edit'), [
                 'action' => 'submit',
                 'group_regex' => 'alt\\.binaries\\.x',
@@ -182,10 +161,6 @@ class AdminRegexesControllerTest extends TestCase
             ->assertNotFound();
 
         $this->actingAs($admin)
-            ->get(route('admin.category_regexes-edit', ['id' => 'invalid']))
-            ->assertNotFound();
-
-        $this->actingAs($admin)
             ->get(route('admin.collection_regexes-edit', ['id' => 'invalid']))
             ->assertNotFound();
     }
@@ -198,7 +173,7 @@ class AdminRegexesControllerTest extends TestCase
         $scriptTag = '<'.'script>alert("x")</'.'script>';
         $htmlLookingRegex = '/^(?P&lt;name&gt;.+?)'.$scriptTag.'$/i';
 
-        foreach (['release_naming_regexes', 'collection_regexes', 'category_regexes'] as $table) {
+        foreach (['release_naming_regexes', 'collection_regexes'] as $table) {
             $this->insertRegexFixture($table, $rawRegex, 'Raw regex fixture');
             $this->insertRegexFixture($table, $entityEncodedRegex, 'Entity encoded regex fixture');
             $this->insertRegexFixture($table, $htmlLookingRegex, 'HTML-looking regex fixture');
@@ -207,7 +182,6 @@ class AdminRegexesControllerTest extends TestCase
         foreach ([
             route('admin.release_naming_regexes-list'),
             route('admin.collection_regexes-list'),
-            route('admin.category_regexes-list'),
         ] as $url) {
             $response = $this->actingAs($admin)->get($url);
 
@@ -230,12 +204,10 @@ class AdminRegexesControllerTest extends TestCase
 
         $releaseNamingRegexId = $this->insertRegexFixture('release_naming_regexes', $entityEncodedRegex, 'Release naming encoded regex');
         $collectionRegexId = $this->insertRegexFixture('collection_regexes', $entityEncodedRegex, 'Collection encoded regex');
-        $categoryRegexId = $this->insertRegexFixture('category_regexes', $entityEncodedRegex, 'Category encoded regex');
 
         foreach ([
             route('admin.release_naming_regexes-edit', ['id' => (string) $releaseNamingRegexId]),
             route('admin.collection_regexes-edit', ['id' => (string) $collectionRegexId]),
-            route('admin.category_regexes-edit', ['id' => (string) $categoryRegexId]),
         ] as $url) {
             $this->actingAs($admin)
                 ->get($url)
@@ -426,16 +398,6 @@ class AdminRegexesControllerTest extends TestCase
             $table->integer('status')->default(1);
         });
 
-        Schema::create('category_regexes', function (Blueprint $table): void {
-            $table->increments('id');
-            $table->string('group_regex');
-            $table->text('regex');
-            $table->text('description')->nullable();
-            $table->integer('ordinal')->default(0);
-            $table->unsignedInteger('categories_id');
-            $table->integer('status')->default(1);
-        });
-
         Schema::create('collection_regexes', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('group_regex');
@@ -448,18 +410,12 @@ class AdminRegexesControllerTest extends TestCase
 
     private function insertRegexFixture(string $table, string $regex, string $description): int
     {
-        $data = [
+        return (int) DB::table($table)->insertGetId([
             'group_regex' => 'alt\\.binaries\\.example',
             'regex' => $regex,
             'description' => $description,
             'ordinal' => 10,
             'status' => 1,
-        ];
-
-        if ($table === 'category_regexes') {
-            $data['categories_id'] = 1;
-        }
-
-        return (int) DB::table($table)->insertGetId($data);
+        ]);
     }
 }

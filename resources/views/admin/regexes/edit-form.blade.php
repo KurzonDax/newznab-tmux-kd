@@ -1,8 +1,8 @@
 {{--
-    Regex edit page shared by the category, collection and release naming regex editors.
-    Takes $slug (the URL prefix, e.g. category_regexes), $defaultTitle, $regexHelp,
-    $descriptionExample, $activeProcess and $withCategory; reads the page's $regex, $error,
-    $status_ids and $status_names, plus $category_ids and $category_names when $withCategory.
+    Regex edit page shared by the collection and release naming regex editors.
+    Takes $slug (the URL prefix, e.g. collection_regexes), $defaultTitle, $regexHelp,
+    $descriptionExample and $activeProcess; reads the page's $regex, $error,
+    $status_ids and $status_names.
 --}}
 <div class="space-y-6">
     <x-admin.card>
@@ -140,33 +140,6 @@
                     Only active regex are used during the {{ $activeProcess }} process.
                 </p>
             </div>
-
-            @if($withCategory)
-                <!-- Category -->
-                <div class="mb-6">
-                    <x-label for="categories_id">
-                        Category: <span class="text-red-500">*</span>
-                    </x-label>
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i class="fas fa-folder-open text-gray-400"></i>
-                        </div>
-                        <x-select id="categories_id"
-                                  name="categories_id"
-                                  class="pl-10"
-                                  required>
-                            @foreach($category_ids as $k => $catId)
-                                <option value="{{ $catId }}" @selected(($regex->categories_id ?? '') == $catId)>
-                                    {{ $category_names[$k] }}
-                                </option>
-                            @endforeach
-                        </x-select>
-                    </div>
-                    <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                        Select a category which releases matched to this regex will go into.
-                    </p>
-                </div>
-            @endif
         </form>
 
         <!-- Footer -->

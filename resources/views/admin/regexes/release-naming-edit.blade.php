@@ -7,6 +7,5 @@
     'regexHelp' => 'Regex to use when renaming releases.',
     'descriptionExample' => 'release name',
     'activeProcess' => 'release naming',
-    'withCategory' => false,
 ])
 @endsection

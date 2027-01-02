@@ -33,7 +33,6 @@ final class AdminListActionsTest extends TestCase
     private ?User $administrator = null;
 
     private const REGEX_LISTS = [
-        'category_regexes' => ['/admin/category_regexes-list', 'category_regex_delete'],
         'collection_regexes' => ['/admin/collection_regexes-list', 'collection_regex_delete'],
         'release_naming_regexes' => ['/admin/release_naming_regexes-list', 'release_naming_regex_delete'],
     ];
@@ -195,7 +194,7 @@ final class AdminListActionsTest extends TestCase
     {
         $this->createRegexAndBlacklistTables();
         $admin = $this->admin();
-        $this->expectOutputString('Regex 3 deleted.Regex 3 deleted.Regex 3 deleted.Blacklist 3 deleted.');
+        $this->expectOutputString('Regex 3 deleted.Regex 3 deleted.Blacklist 3 deleted.');
 
         foreach ([...array_map(static fn (array $list): string => $list[1], self::REGEX_LISTS), 'binaryblacklist' => 'binary_blacklist_delete'] as $table => $action) {
             foreach ([3, 8] as $id) {
@@ -206,21 +205,6 @@ final class AdminListActionsTest extends TestCase
 
             $this->assertSame([8], DB::table($table)->orderBy('id')->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all(), $table);
         }
-    }
-
-    public function test_every_add_new_regex_button_on_the_category_regex_list_opens_the_edit_page(): void
-    {
-        $this->createRegexAndBlacklistTables();
-        $edit = url('/admin/category_regexes-edit');
-
-        $empty = $this->xpath($this->adminPage('/admin/category_regexes-list'));
-        $this->assertSame([$edit, $edit, $edit], $this->addNewRegexLinks($empty), 'header, empty box and footer');
-
-        DB::table('category_regexes')->insert(['id' => 3, 'group_regex' => 'alt\.binaries\.invented', 'regex' => '/^invented$/i', 'description' => 'Invented rule', 'status' => 1, 'ordinal' => 1]);
-        $filled = $this->xpath($this->adminPage('/admin/category_regexes-list'));
-        $this->assertSame([$edit, $edit], $this->addNewRegexLinks($filled), 'header and footer');
-
-        $this->adminPage($edit);
     }
 
     public function test_the_invitations_list_keeps_every_row_form_outside_the_bulk_form(): void
@@ -464,16 +448,5 @@ final class AdminListActionsTest extends TestCase
             ProductionTables::fromAuthority()->create($table);
         }
         ProductionTables::fromAuthority()->create('usenet_groups', ['id', 'name', 'active']);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function addNewRegexLinks(\DOMXPath $xpath): array
-    {
-        return array_map(
-            static fn (\DOMElement $link): string => $link->getAttribute('href'),
-            $this->elements($xpath, '//a[contains(normalize-space(.), "Add New Regex")]'),
-        );
     }
 }
