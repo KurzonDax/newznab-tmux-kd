@@ -42,7 +42,6 @@ class DeleteReleases extends Command
         'completion-max' => 'completion=smaller=%s',
         'nzb-status' => 'nzbstatus=equals=%s',
         'imdb' => 'imdbid=equals=%s',
-        'rage' => 'rageid=equals=%s',
     ];
 
     /**
@@ -73,7 +72,6 @@ class DeleteReleases extends Command
                             {--completion-max= : Maximum completion percentage}
                             {--nzb-status= : NZB status to filter by}
                             {--imdb= : IMDB ID to filter by (use NULL for no IMDB)}
-                            {--rage= : Rage ID to filter by}
                             {--dry-run : Show what would be deleted without actually deleting}
                             {--force : Skip confirmation prompt}';
 
@@ -303,31 +301,30 @@ class DeleteReleases extends Command
         $value = trim($args[2], '"\'');
 
         $sql = match ($column) {
-            'categories_id' => $modifier === 'equals' ? " AND categories_id = {$value}" : null,
-            'imdbid' => $modifier === 'equals' ? ($value === 'NULL' ? ' AND imdbid IS NULL' : " AND imdbid = {$value}") : null,
-            'nzbstatus' => $modifier === 'equals' ? " AND nzbstatus = {$value}" : null,
-            'rageid' => $modifier === 'equals' ? " AND rageid = {$value}" : null,
+            'categories_id' => $modifier === 'equals' ? " AND categories_id = {$this->number($value)}" : null,
+            'imdbid' => $modifier === 'equals' ? ($value === 'NULL' ? ' AND imdbid IS NULL' : " AND imdbid = {$this->number($value)}") : null,
+            'nzbstatus' => $modifier === 'equals' ? " AND nzbstatus = {$this->number($value)}" : null,
             'totalpart' => match ($modifier) {
-                'equals' => " AND totalpart = {$value}",
-                'bigger' => " AND totalpart > {$value}",
-                'smaller' => " AND totalpart < {$value}",
+                'equals' => " AND totalpart = {$this->number($value)}",
+                'bigger' => " AND totalpart > {$this->number($value)}",
+                'smaller' => " AND totalpart < {$this->number($value)}",
                 default => null,
             },
-            'completion' => $modifier === 'smaller' ? " AND completion < {$value}" : null,
+            'completion' => $modifier === 'smaller' ? " AND completion < {$this->number($value)}" : null,
             'size' => match ($modifier) {
-                'equals' => " AND size = {$value}",
-                'bigger' => " AND size > {$value}",
-                'smaller' => " AND size < {$value}",
+                'equals' => " AND size = {$this->number($value)}",
+                'bigger' => " AND size > {$this->number($value)}",
+                'smaller' => " AND size < {$this->number($value)}",
                 default => null,
             },
             'adddate' => match ($modifier) {
-                'bigger' => " AND adddate < (NOW() - INTERVAL {$value} HOUR)",
-                'smaller' => " AND adddate > (NOW() - INTERVAL {$value} HOUR)",
+                'bigger' => " AND adddate < (NOW() - INTERVAL {$this->number($value)} HOUR)",
+                'smaller' => " AND adddate > (NOW() - INTERVAL {$this->number($value)} HOUR)",
                 default => null,
             },
             'postdate' => match ($modifier) {
-                'bigger' => " AND postdate < (NOW() - INTERVAL {$value} HOUR)",
-                'smaller' => " AND postdate > (NOW() - INTERVAL {$value} HOUR)",
+                'bigger' => " AND postdate < (NOW() - INTERVAL {$this->number($value)} HOUR)",
+                'smaller' => " AND postdate > (NOW() - INTERVAL {$this->number($value)} HOUR)",
                 default => null,
             },
             'fromname' => match ($modifier) {
@@ -363,6 +360,16 @@ class DeleteReleases extends Command
         };
 
         return $sql ?? throw new InvalidArgumentException("modifier \"{$modifier}\" is not supported for column \"{$column}\"");
+    }
+
+    /**
+     * A value that is interpolated into the SQL unquoted, so it must be a number.
+     *
+     * @throws InvalidArgumentException when the value is not a number
+     */
+    private function number(string $value): string
+    {
+        return is_numeric($value) ? $value : throw new InvalidArgumentException("\"{$value}\" is not a number");
     }
 
     /**
