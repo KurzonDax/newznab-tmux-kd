@@ -291,6 +291,16 @@
       ],
       "exclude_groups": [],
       "filter": "test_retained_evidence_work_stays_bounded_across_all_buckets"
+    },
+    "additional-candidate-scale": {
+      "category": "acceptance",
+      "environment": "mariadb",
+      "paths": [],
+      "seconds": 1800,
+      "files": [
+        "tests/Integration/AdditionalCandidateQueryMariaDbTest.php"
+      ],
+      "exclude_groups": []
     }
   }
 }
