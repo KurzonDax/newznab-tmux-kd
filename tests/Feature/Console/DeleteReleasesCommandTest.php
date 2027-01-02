@@ -9,6 +9,7 @@ use App\Services\Nzb\NzbService;
 use App\Services\ReleaseImageService;
 use App\Services\Releases\ReleaseManagementService;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
@@ -261,16 +262,90 @@ class DeleteReleasesCommandTest extends TestCase
     }
 
     /**
+     * @param  array<string, mixed>  $arguments
+     */
+    #[Test]
+    #[DataProvider('nonNumericValues')]
+    public function a_numeric_criterion_whose_value_is_not_a_number_is_rejected_and_nothing_is_deleted(array $arguments, string $rejection): void
+    {
+        $this->seedReleases();
+
+        $this->artisan('nntmux:delete-releases', [...$arguments, '--force' => true])
+            ->expectsOutput($rejection)
+            ->expectsOutput('Nothing was deleted.')
+            ->assertFailed();
+
+        $this->assertSame(3, DB::table('releases')->count());
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, string}>
+     */
+    public static function nonNumericValues(): array
+    {
+        return [
+            'category option' => [['--category' => '1 OR 1=1'], 'Rejected categories_id=equals=1 OR 1=1: "1 OR 1=1" is not a number.'],
+            'maximum size option' => [['--size-max' => '1 OR 1=1'], 'Rejected size=smaller=1 OR 1=1: "1 OR 1=1" is not a number.'],
+            'hand-written criterion' => [['criteria' => ['categories_id=equals=abc']], 'Rejected categories_id=equals=abc: "abc" is not a number.'],
+        ];
+    }
+
+    #[Test]
+    public function a_numeric_category_deletes_only_the_releases_in_it(): void
+    {
+        $this->seedReleases();
+
+        $this->artisan('nntmux:delete-releases', ['--category' => '5030', '--force' => true])
+            ->expectsOutput('Successfully deleted 1 release(s).')
+            ->assertSuccessful();
+
+        $this->assertSame([1, 3], DB::table('releases')->orderBy('id')->pluck('id')->all());
+    }
+
+    #[Test]
+    public function a_dry_run_with_a_category_that_is_not_a_number_is_rejected(): void
+    {
+        $this->seedReleases();
+
+        $this->artisan('nntmux:delete-releases', ['--category' => '1 OR 1=1', '--dry-run' => true])
+            ->expectsOutput('Rejected categories_id=equals=1 OR 1=1: "1 OR 1=1" is not a number.')
+            ->doesntExpectOutputToContain('Total:')
+            ->assertFailed();
+    }
+
+    #[Test]
+    public function the_command_has_no_rage_option(): void
+    {
+        $this->assertFalse(Artisan::all()['nntmux:delete-releases']->getDefinition()->hasOption('rage'));
+    }
+
+    #[Test]
+    public function a_hand_written_rage_criterion_is_rejected_as_an_unknown_column_and_nothing_is_deleted(): void
+    {
+        $this->seedReleases();
+
+        $this->artisan('nntmux:delete-releases', ['criteria' => ['rageid=equals=5'], '--force' => true])
+            ->expectsOutput('Rejected rageid=equals=5: unknown column "rageid".')
+            ->expectsOutput('Nothing was deleted.')
+            ->assertFailed();
+
+        $this->assertSame(3, DB::table('releases')->count());
+    }
+
+    /**
      * Three releases in one group, added two hours ago; a bare `WHERE 1=1` selects them all.
+     * Only the second release is in category 5030; their sizes are 100, 200 and 300 bytes.
      */
     private function seedReleases(): void
     {
         Search::spy();
         DB::table('usenet_groups')->insert(['id' => 1, 'name' => 'alt.binaries.example']);
-        foreach (['first', 'a=b', 'third'] as $index => $name) {
+        foreach ([['first', 2999], ['a=b', 5030], ['third', 2999]] as $index => [$name, $category]) {
+            $id = $index + 1;
             DB::table('releases')->insert([
-                'id' => $index + 1, 'guid' => str_repeat((string) ($index + 1), 40), 'searchname' => $name,
-                'name' => $name, 'groups_id' => 1, 'adddate' => now()->subHours(2)->toDateTimeString(),
+                'id' => $id, 'guid' => str_repeat((string) $id, 40), 'searchname' => $name,
+                'name' => $name, 'groups_id' => 1, 'categories_id' => $category, 'size' => $id * 100,
+                'adddate' => now()->subHours(2)->toDateTimeString(),
             ]);
         }
     }
@@ -292,7 +367,7 @@ class DeleteReleasesCommandTest extends TestCase
     private function createSchema(): void
     {
         $tables = ProductionTables::fromAuthority();
-        $tables->create('releases', ['id', 'guid', 'searchname', 'name', 'groups_id', 'adddate']);
+        $tables->create('releases', ['id', 'guid', 'searchname', 'name', 'groups_id', 'categories_id', 'size', 'adddate']);
         $tables->create('usenet_groups', ['id', 'name']);
         // ProductionTables emits no foreign keys; production cascades release_files on release delete.
         Schema::create('release_files', function (Blueprint $table): void {
