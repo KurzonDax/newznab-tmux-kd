@@ -274,6 +274,14 @@ class XxxCategorizer extends AbstractCategorizer
             }
         }
 
+        // Date pattern with 2-digit year: site.YY.MM.DD.performer.title.1080p
+        if (preg_match('/^([A-Z][a-zA-Z0-9]+)[.\-_ ](19|20)?\d{2}[.\-_ ]\d{2}[.\-_ ]\d{2}[.\-_ ]/i', $name) &&
+            ! preg_match('/\b(S\d{2}E\d{2}|Documentary|Series)\b/i', $name)) {
+            if ($hasHD || preg_match('/\b('.self::ADULT_KEYWORDS.')\b/i', $name)) {
+                return $this->matched(Category::XXX_CLIPHD, 0.85, 'clip_hd_date');
+            }
+        }
+
         // JAV compact date pattern: site.YYMMDD (e.g., 10musume.121025)
         if (preg_match('/^('.self::KNOWN_STUDIOS.')[.\-_ ](\d{6})/i', $name)) {
             if ($hasHD) {

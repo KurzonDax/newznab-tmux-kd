@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Models\Category;
 use App\Services\Categorization\Categorizers\XxxCategorizer;
 use App\Services\Categorization\ReleaseContext;
+use App\Services\NameFixing\Extractors\ObfuscatedSubjectExtractor;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -232,6 +233,42 @@ class XxxCategorizationTest extends TestCase
             Category::rootCategoryFor($categoryId),
             "'{$releaseName}' resolved to {$categoryId} via {$passable->bestResult->matchedBy}"
         );
+    }
+
+    /**
+     * Dated site clips and dated sport games, named as posters name them (#1372).
+     *
+     * @return array<string, array{0: string, 1: int, 2: ?string}>
+     */
+    public static function datedSiteAndSportNameProvider(): array
+    {
+        return [
+            'site with two-digit date and performer' => ['SomeSite.24.03.02.Jane.Doe.1080p.mp4', Category::XXX_CLIPHD, 'clip_hd_date'],
+            'site with two-digit date, performer and title' => ['MySite.23.11.15.Jane.Doe.Scene.Title.720p.mp4', Category::XXX_CLIPHD, 'clip_hd_date'],
+            'site with four-digit date and performer' => ['SomeSite.2024.03.02.Jane.Doe.1080p.mp4', Category::XXX_CLIPHD, 'clip_hd_date_4digit'],
+            'nhl game with two-digit date' => ['NHL.24.10.15.Buffalo.Sabres.Vs.Toronto.Maple.Leafs.720p.WEB.H264-NiGHTNiNJAS', Category::TV_ROOT, null],
+            'nfl game with two-digit date' => ['nfl.17.11.16.titans.vs.steelers.720p-dhd', Category::TV_ROOT, null],
+        ];
+    }
+
+    /**
+     * The pipeline cleans every name before the categorizers see it, so the
+     * names here are cleaned the same way first.
+     */
+    #[DataProvider('datedSiteAndSportNameProvider')]
+    public function test_dated_names_cleaned_as_production_cleans_them(string $releaseName, int $expectedCategory, ?string $expectedMatchedBy): void
+    {
+        $cleaned = (new ObfuscatedSubjectExtractor)->extract($releaseName) ?? $releaseName;
+        $result = $this->runPipeline($cleaned, 'alt.binaries.multimedia')->bestResult;
+        $message = "'{$cleaned}' resolved to {$result->categoryId} via {$result->matchedBy}";
+
+        if ($expectedMatchedBy === null) {
+            $this->assertSame($expectedCategory, Category::rootCategoryFor($result->categoryId), $message);
+
+            return;
+        }
+
+        $this->assertSame([$expectedCategory, $expectedMatchedBy], [$result->categoryId, $result->matchedBy], $message);
     }
 
     /**
