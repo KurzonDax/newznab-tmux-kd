@@ -22,7 +22,7 @@ catalogue. Nothing here is implemented yet.
 ```bash
 cd docs/proposals/home-redesign/prototype
 python3 -m http.server 8769          # then open http://localhost:8769/home.html
-ONLY=2 node check.mjs                 # must end "N checks, 0 failures"  (needs Google Chrome)
+node check.mjs                        # must end "N checks, 0 failures"  (needs Google Chrome)
 ```
 
 Every release name, guid, group, poster identity, show, film, album, performer and episode title in the prototype is
